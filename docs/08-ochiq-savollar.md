@@ -45,3 +45,25 @@ Ular ish boshlashga to'sqinlik qilmaydi: tizimda sozlama sifatida qoldiriladi va
 5. Viloyatga yetkazish narxi qism narxiga qo'shiladimi yoki alohida olinadimi?
 6. Shanba ish kuni hisoblanadimi (muddat hisobi uchun)?
 7. Yuridik shakl (oferta uchun).
+
+## 8.3. Ochiq savollar bo'yicha tizimdagi vaqtinchalik qarorlar
+
+Barchasi admin paneldagi **Biznes sozlamalari** (`/admin/core/businesssettings/`) da o'zgartiriladi.
+
+| № | Savol | Hozirgi qiymat (taxminiy) | Qayerda o'zgartiriladi |
+|---|---|---|---|
+| 1 | Chegaradagi "tovar summasi"ga yetkazish kiradimi | Kirmaydi | "Yetkazish narxi tovar summasiga qo'shiladi" belgisi |
+| 2 | Ushlab qolinadigan summa oldindan to'lovdan oshsa | Qaytarish 0, qo'shimcha undirilmaydi; menejerga ogohlantirish chiqadi | Kod (biznes qarori kerak) |
+| 3a | Menejer xatosida komissiya | 0% (to'liq qaytariladi) | "Menejer xatosida qaytarish komissiyasi" |
+| 3b | Qaytarishdagi 20% qaysi summadan | Qaytarilayotgan qism narxidan | Kod (biznes qarori kerak) |
+| 3c | 3 kun kalendar yoki ish kuni | Kalendar kuni | "Qaytarish muddati ish kunlarida" belgisi |
+| 4 | Toshkent shahri va Qoraqalpog'iston | Ikkalasi ham ro'yxatda, faol | Admin → Viloyatlar |
+| 5 | Viloyatga yetkazish narxi | Alohida maydon, menejer kiritadi (standart 0) | Buyurtma sahifasi (menejer paneli) |
+| 6 | Shanba ish kunimi | Yo'q (faqat dushanba–juma) | "Shanba ish kuni" belgisi |
+| 7 | Yuridik shakl | Oferta qoralama holatida | Admin → Sahifalar |
+| — | Standart ustama (narx qoidasi bo'lmasa) | 0% — menejerga ogohlantirish chiqadi | "Standart ustama" yoki Admin → Narx qoidalari |
+| — | Narx varianti amal qilish muddati | 7 kun | "Narx taklifi amal qiladi, kun" |
+| — | Mijoz rasmlari o'chirilishi | So'rov/buyurtma yopilgandan 30 kun keyin | "Mijoz rasmlari o'chiriladi, kun" |
+| — | Ramazon va Qurbon hayit, ko'chirilgan dam olish kunlari | Avtomatik qo'shilmaydi | Menejer paneli → Bayramlar |
+| — | SMS provayder | Tanlanmagan (Telegram ishlaydi; SMS o'chiq) | `.env`: `SMS_BACKEND=eskiz` + kalitlar |
+| — | Valyuta kursi manbasi | Menejer qo'lda kiritadi | "Kurslarni Markaziy bankdan avtomatik yangilash" belgisi |

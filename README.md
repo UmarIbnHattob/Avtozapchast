@@ -61,16 +61,52 @@ Katalog yordamchi vazifani bajaradi: ilgari olib kelingan va tez-tez so'raladiga
 | 9 | [Nom va domen](docs/09-nom-va-domen.md) | Tanlangan domen va keyingi qadamlar |
 | — | [Manbalar](docs/manbalar.md) | Barcha havolalar |
 
-## Repozitoriy tuzilmasi (reja)
+## Repozitoriy tuzilmasi
 
 ```
-zapchast-sayt/
-├── README.md
-├── CLAUDE.md            # Claude Code uchun loyiha qoidalari
-├── docs/                # shu yo'riqnoma
-├── design/              # dizayn variantlari (loyiha egasi qo'shadi)
-├── backend/             # Django loyihasi
-├── bot/                 # Telegram bot
+├── README.md, CLAUDE.md
+├── docs/                    # yo'riqnoma (bozor, funksiyalar, oqimlar, model, arxitektura, huquq)
+├── design/                  # dizayn variantlari (loyiha egasi qo'shadi)
+├── backend/                 # Django loyihasi
+│   ├── config/              # sozlamalar, URL, Celery
+│   ├── apps/
+│   │   ├── core/            # biznes sozlamalari (BusinessSettings), bayramlar, viloyatlar, yordamchi funksiyalar
+│   │   ├── accounts/        # xodimlar (admin, menejer)
+│   │   ├── vehicles/        # tur → marka → model → modifikatsiya
+│   │   ├── catalog/         # qismlar katalogi, analoglar, moslik
+│   │   ├── suppliers/       # yetkazib beruvchilar, kurslar, narx qoidalari, narx formulasi
+│   │   ├── customers/       # mijozlar, garaj, telefon/Telegram orqali kirish
+│   │   ├── inquiries/       # so'rovlar (VIN so'rov), narx variantlari
+│   │   ├── orders/          # buyurtma, to'lov, jo'natish, bekor qilish, qaytarish
+│   │   ├── notifications/   # Telegram/SMS xabarlari, Celery vazifalari
+│   │   ├── pages/           # bosh sahifa, ma'lumot va huquqiy sahifalar, SEO
+│   │   ├── manager/         # telefon uchun menejer paneli (/manager/)
+│   │   └── mobile/          # PWA: manifest, service worker, oflayn sahifa, .well-known
+│   ├── templates/, static/, locale/ (uz, uz_Cyrl, ru, en)
+├── bot/                     # Telegram bot (aiogram 3)
+├── mobile/                  # Android/iOS ilovalari (Capacitor): customer/, manager/ — mobile/README.md
+├── scripts/                 # ikonka yaratish, o'lchamlar auditi
+├── docker/, Dockerfile, docker-compose.yml, Caddyfile
+└── .github/workflows/       # Android APK yig'ish
+```
+
+### Asosiy manzillar
+
+| Manzil | Nima |
+|---|---|
+| `/` | Bosh sahifa (o'zbek lotin; `/uz-cyrl/`, `/ru/`, `/en/` — boshqa tillar) |
+| `/sorov/` | 4 qadamli VIN so'rov shakli |
+| `/sorov/<maxfiy-kod>/` | So'rov holati va narx variantlarini tanlash |
+| `/buyurtma/`, `/buyurtma/<maxfiy-kod>/` | Buyurtmani topish va holati |
+| `/katalog/` | Yordamchi katalog va qidiruv |
+| `/kirish/`, `/kabinet/`, `/garaj/` | Kirish (Telegram yoki SMS kod), kabinet, garaj |
+| `/manager/` | Menejer paneli (telefon uchun) |
+| `/admin/` | Django admin (sozlamalar, katalog, xodimlar) |
+
+### Testlar
+
+```bash
+cd backend && python -m pytest apps
 ```
 
 ## Ishga tushirish (deploy)
