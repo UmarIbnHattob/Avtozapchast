@@ -1,0 +1,16 @@
+{% load i18n %}
+<div class="item-row" data-item-row>
+  <div class="item-row-head">
+    <h3>{% translate "Part" %} <span data-item-num>{{ num }}</span></h3>
+    <button type="button" class="btn btn-link js-only" data-item-remove>{% translate "Remove" %}</button>
+  </div>
+  {% if item.non_field_errors %}<ul class="errorlist nonfield">{% for e in item.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% include "includes/form_field.html" with field=item.name %}
+  <div class="form-grid form-grid-2">
+    {% include "includes/form_field.html" with field=item.part_number %}
+    {% include "includes/form_field.html" with field=item.quantity %}
+  </div>
+  {% include "includes/form_field.html" with field=item.note %}
+  {% translate "Optional. Helps the manager identify the part." as photo_help %}
+  {% include "includes/form_field.html" with field=item.photo help=photo_help %}
+</div>

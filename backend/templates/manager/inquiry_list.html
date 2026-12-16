@@ -1,0 +1,32 @@
+{% extends "manager/base.html" %}
+{% load i18n manager_tags %}
+{% block title %}{% translate "Requests" %}{% endblock %}
+{% block heading %}{% translate "Requests" %}{% endblock %}
+{% block topbar_action %}<a class="topbar-btn" href="{% url 'manager:inquiry_add' %}">＋</a>{% endblock %}
+{% block content %}
+<form method="get" class="search" role="search">
+  {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+  {% if channel %}<input type="hidden" name="channel" value="{{ channel }}">{% endif %}
+  <input type="search" name="q" value="{{ q }}" placeholder="{% translate 'Number, phone, name, VIN, part' %}" autocomplete="off">
+  <button type="submit" class="btn btn-primary">{% translate "Find" %}</button>
+</form>
+
+<div class="chips scroll-x">
+  {% for value, label in status_chips %}
+  <a class="chip{% if status == value %} on{% endif %}" href="{% qs_with querystring status=value %}">{{ label }}</a>
+  {% endfor %}
+</div>
+<div class="chips scroll-x">
+  <a class="chip chip-sm{% if not channel %} on{% endif %}" href="{% qs_with querystring channel='' %}">{% translate "All channels" %}</a>
+  {% for value, label in channel_chips %}
+  <a class="chip chip-sm{% if channel == value %} on{% endif %}" href="{% qs_with querystring channel=value %}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<p class="muted small">{% blocktranslate count counter=page.paginator.count %}{{ counter }} request{% plural %}{{ counter }} requests{% endblocktranslate %}</p>
+<div class="list">
+  {% for inquiry in page %}{% include "manager/partials/inquiry_card.html" %}
+  {% empty %}<div class="empty">{% translate "Nothing found." %}</div>{% endfor %}
+</div>
+{% include "manager/partials/pagination.html" %}
+{% endblock %}

@@ -1,0 +1,8 @@
+{% load i18n zap %}
+<dl class="kv">
+  <dt>{% translate "Paid by customer" %}</dt><dd>{{ calc.advance_paid|som }}</dd>
+  <dt>{% translate "Travel costs" %}</dt><dd>−{{ calc.travel_costs|som }}</dd>
+  <dt>{% translate "Commission" %} {{ calc.commission_percent }}%</dt><dd>−{{ calc.commission_amount|som }}</dd>
+</dl>
+<div class="preview-total"><span>{% translate "To refund" %}</span><b>{{ calc.refund_amount|som }}</b></div>
+{% if calc.shortfall %}<div class="preview-error">{% blocktranslate with amount=calc.shortfall|som %}Withheld amount exceeds what was paid by {{ amount }}. Nothing extra is charged from the customer.{% endblocktranslate %}</div>{% endif %}

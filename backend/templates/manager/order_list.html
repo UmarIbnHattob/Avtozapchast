@@ -1,0 +1,33 @@
+{% extends "manager/base.html" %}
+{% load i18n zap manager_tags %}
+{% block title %}{% translate "Orders" %}{% endblock %}
+{% block heading %}{% translate "Orders" %}{% endblock %}
+{% block content %}
+<form method="get" class="search" role="search">
+  <input type="hidden" name="status" value="{{ status }}">
+  <input type="search" name="q" value="{{ q }}" placeholder="{% translate 'Number, phone, name, part' %}" autocomplete="off">
+  <button type="submit" class="btn btn-primary">{% translate "Find" %}</button>
+</form>
+<div class="chips scroll-x">
+  {% for value, label in status_chips %}
+  <a class="chip{% if status == value and not returns_only %} on{% endif %}" href="{% qs_with querystring status=value returns='' %}">{{ label }}</a>
+  {% endfor %}
+  <a class="chip{% if returns_only %} on{% endif %}" href="?status=all&amp;returns=1">{% translate "Returns / refunds" %}</a>
+</div>
+<p class="muted small">{% blocktranslate count counter=page.paginator.count %}{{ counter }} order{% plural %}{{ counter }} orders{% endblocktranslate %}</p>
+<div class="list">
+  {% for order in page %}
+  <a class="card card-link" href="{% url 'manager:order' order.pk %}">
+    <div class="row-between"><span class="num">{{ order.number }}</span><span class="age">{{ order.created_at|age }}</span></div>
+    <div class="row-wrap"><span class="badge s-{{ order.status }}">{{ order.get_status_display }}</span></div>
+    <div class="card-main">{{ order.customer.name|default:order.customer.phone|default:order.customer.instagram_username|default:"—" }}{% if order.customer.name and order.customer.phone %} <span class="muted">{{ order.customer.phone }}</span>{% endif %}</div>
+    <div class="row-between small">
+      <span>{% translate "Total" %}: <b>{{ order.total|som }}</b></span>
+      {% if order.due_now %}<span class="neg">{% translate "Due" %}: {{ order.due_now|som }}</span>{% endif %}
+    </div>
+    {% if order.expected_from %}<div class="small muted">{% translate "Expected" %}: {{ order.expected_from|humandate }} – {{ order.expected_to|humandate }}</div>{% endif %}
+  </a>
+  {% empty %}<div class="empty">{% translate "Nothing found." %}</div>{% endfor %}
+</div>
+{% include "manager/partials/pagination.html" %}
+{% endblock %}

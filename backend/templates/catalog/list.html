@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% load i18n zap %}
+{% block title %}{% if category %}{{ category.name }} — {% endif %}{% translate "Catalogue of spare parts" %}{% endblock %}
+{% block meta_description %}{% translate "Examples of rare spare parts for foreign cars and trucks that we have brought to order. Approximate prices and lead times." %}{% endblock %}
+{% block robots %}{% if request.GET.make or request.GET.q or request.GET.page or request.GET.all %}<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
+{% block body_attrs %}data-catalog-page="1"{% if 'make' in request.GET or request.GET.all or request.customer %} data-no-garage-redirect="1"{% endif %}{% endblock %}
+{% block content %}
+{% translate "Catalogue" as title %}{% include "pages/_page_header.html" %}
+<div class="container">
+  <p class="muted" style="margin-top:calc(-1 * var(--space-2))">{% translate "Examples of parts we have brought. Every part is brought to order — the price may change; the exact price is given by the manager." %}</p>
+
+  {% if vehicle %}
+  <div class="vehicle-bar" role="status">
+    <span><svg class="icon" aria-hidden="true"><use href="#i-car"/></svg> {% blocktranslate with v=vehicle_label %}Showing parts for <strong>{{ v }}</strong>{% endblocktranslate %}</span>
+    <a class="btn btn-sm btn-outline" href="{{ all_url }}" data-show-all>{% translate "All parts" %}</a>
+  </div>
+  {% endif %}
+
+  <div class="catalog-layout">
+    <aside>
+      <details class="filters card" open>
+        <summary>{% translate "Filters" %}</summary>
+        <form method="get" action="{% url 'catalog:list' %}">
+          <div class="form-field">
+            <label for="f-q">{% translate "Search" %}</label>
+            <input id="f-q" type="search" name="q" value="{{ q }}" placeholder="{% translate 'Name or number' %}">
+          </div>
+          <div class="form-field">
+            <label for="f-cat">{% translate "Category" %}</label>
+            <select id="f-cat" name="category">
+              <option value="">{% translate "All categories" %}</option>
+              {% for c in categories %}
+              <option value="{{ c.slug }}"{% if category and category.pk == c.pk %} selected{% endif %}>{{ c.name }}</option>
+              {% for child in c.children.all %}<option value="{{ child.slug }}"{% if category and category.pk == child.pk %} selected{% endif %}>— {{ child.name }}</option>{% endfor %}
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="f-type">{% translate "Vehicle type" %}</label>
+            <select id="f-type" name="type">
+              <option value="">{% translate "All types" %}</option>
+              {% for t in vehicle_types %}<option value="{{ t.code }}"{% if vtype and vtype.pk == t.pk %} selected{% endif %}>{{ t.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="f-make">{% translate "Make" %}</label>
+            <select id="f-make" name="make" hx-get="{% url 'customers:models_options' %}" hx-target="#f-model" hx-trigger="change">
+              <option value="">{% translate "All makes" %}</option>
+              {% for m in makes %}<option value="{{ m.pk }}"{% if vehicle and vehicle.make.pk == m.pk %} selected{% endif %}>{{ m.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="f-model">{% translate "Model" %}</label>
+            <select id="f-model" name="model">
+              <option value="">{% translate "— choose —" %}</option>
+              {% if vehicle %}{% for m in vehicle.make.models.all %}{% if m.is_active %}<option value="{{ m.pk }}"{% if vehicle.model and vehicle.model.pk == m.pk %} selected{% endif %}>{{ m.name }}</option>{% endif %}{% endfor %}{% endif %}
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="f-year">{% translate "Year" %}</label>
+            <input id="f-year" type="number" name="year" inputmode="numeric" min="1950" max="2100" value="{{ vehicle.year|default_if_none:'' }}">
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">{% translate "Apply" %}</button>
+          <a class="btn btn-link btn-block" href="{% url 'catalog:list' %}?all=1">{% translate "Reset filters" %}</a>
+        </form>
+      </details>
+    </aside>
+    <div>
+      <p class="muted small" aria-live="polite">{% blocktranslate count n=page_obj.paginator.count %}{{ n }} part{% plural %}{{ n }} parts{% endblocktranslate %}</p>
+      {% if parts %}
+      <div class="parts-grid">
+        {% for part in parts %}{% include "includes/part_card.html" %}{% endfor %}
+      </div>
+      {% include "includes/pagination.html" %}
+      {% else %}
+      <div class="card empty">
+        <h2>{% translate "Nothing found in the catalogue" %}</h2>
+        <p>{% translate "The catalogue shows only examples. We can find almost any part — send a request and the manager will check it." %}</p>
+        <p class="row" style="justify-content:center">
+          <a class="btn btn-primary" href="{% url 'inquiries:create' %}{% if vehicle %}?make={{ vehicle.make.pk }}{% if vehicle.model %}&amp;model={{ vehicle.model.pk }}{% endif %}{% if vehicle.year %}&amp;year={{ vehicle.year }}{% endif %}{% endif %}">{% translate "Send a request" %}</a>
+          {% if vehicle %}<a class="btn btn-outline" href="{{ all_url }}">{% translate "All parts" %}</a>{% endif %}
+        </p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

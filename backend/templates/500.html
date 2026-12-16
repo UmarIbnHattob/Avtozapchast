@@ -1,0 +1,21 @@
+{% load i18n %}<!DOCTYPE html>
+{% get_current_language as LANG %}<html lang="{{ LANG }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{% translate "Server error" %} — autozapchast.uz</title>
+<style>
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#f5f6f8;color:#1a1f29;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:1rem}
+  .box{max-width:520px;background:#fff;border:1px solid #d9dee6;border-radius:16px;padding:2rem;text-align:center}
+  h1{font-size:1.4rem;margin:0 0 .75rem}p{line-height:1.5;margin:.5rem 0}a{color:#1d4ed8}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>{% translate "A server error occurred" %}</h1>
+  <p>{% translate "Please try again a little later. If the problem persists, write to us in Telegram." %}</p>
+  <p><a href="/">autozapchast.uz</a></p>
+</div>
+</body>
+</html>

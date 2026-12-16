@@ -1,0 +1,45 @@
+{% extends "manager/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Home" %}{% endblock %}
+{% block heading %}{% translate "Today" %}{% endblock %}
+{% block content %}
+{% if missing_rates %}
+<a class="banner banner-warn" href="{% url 'manager:rates' %}">{% translate "Today's currency rate is not entered — prices will use the last rate." %} <b>{% translate "Enter rate" %} ›</b></a>
+{% endif %}
+
+<a href="{% url 'manager:inquiry_add' %}" class="btn btn-primary btn-block btn-xl">＋ {% translate "Quick add request" %}</a>
+
+<h2 class="section-title">{% translate "Requests" %}</h2>
+<div class="counters">
+  {% for key, label, count, status, tone in inquiry_cards %}
+  <a class="counter {% if count and tone %}tone-{{ tone }}{% endif %}" href="{% url 'manager:inquiry_list' %}?status={{ status }}">
+    <b>{{ count }}</b><span>{{ label }}</span>
+  </a>
+  {% endfor %}
+</div>
+
+<h2 class="section-title">{% translate "Orders" %}</h2>
+<div class="counters">
+  {% for key, label, count, tone in order_cards %}
+  <a class="counter {% if count and tone %}tone-{{ tone }}{% endif %}" href="{% url 'manager:order_list' %}?status={{ key }}">
+    <b>{{ count }}</b><span>{{ label }}</span>
+  </a>
+  {% endfor %}
+  <a class="counter {% if returns_pending or refunds_due %}tone-warn{% endif %}" href="{% url 'manager:order_list' %}?status=all&amp;returns=1">
+    <b>{{ returns_pending }}{% if refunds_due %}<small> +{{ refunds_due }}</small>{% endif %}</b><span>{% translate "Returns and refunds" %}</span>
+  </a>
+</div>
+
+{% if latest %}
+<h2 class="section-title">{% translate "Waiting for you" %}</h2>
+<div class="list">
+  {% for inquiry in latest %}{% include "manager/partials/inquiry_card.html" %}{% endfor %}
+</div>
+<a class="btn btn-block" href="{% url 'manager:inquiry_list' %}">{% translate "All open requests" %} ›</a>
+{% endif %}
+
+<div class="quick-links">
+  <a class="btn" href="{% url 'manager:rates' %}">{% translate "Currency rates" %}</a>
+  <a class="btn" href="{% url 'manager:holidays' %}">{% translate "Holidays" %}</a>
+</div>
+{% endblock %}

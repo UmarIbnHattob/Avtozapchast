@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load i18n zap %}
+{% block title %}{% translate "Payment and cancellation" %}{% endblock %}
+{% block meta_description %}{% blocktranslate with low=biz.advance_percent_low high=biz.advance_percent_high %}Advance payment {{ low }}% or {{ high }}% of the order amount, payment methods and cancellation terms.{% endblocktranslate %}{% endblock %}
+{% block content %}
+{% translate "Payment and cancellation" as title %}{% include "pages/_page_header.html" %}
+<div class="container prose">
+  <h2>{% translate "Advance payment" %}</h2>
+  <p>{% translate "Every part is ordered abroad specially for you, so we work with an advance payment." %}</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>{% translate "Goods total" %}</th><th class="num">{% translate "Advance payment" %}</th></tr></thead>
+      <tbody>
+        <tr><td>{% blocktranslate with t=biz.advance_threshold|som %}up to {{ t }} (inclusive){% endblocktranslate %}</td><td class="num">{{ biz.advance_percent_low }}%</td></tr>
+        <tr><td>{% blocktranslate with t=biz.advance_threshold|som %}more than {{ t }}{% endblocktranslate %}</td><td class="num">{{ biz.advance_percent_high }}%</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>{% translate "The remaining amount is paid when the part arrives, before it is handed over or sent to your region." %}</p>
+
+  <h2>{% translate "How to pay" %}</h2>
+  <ul>
+    <li>{% translate "Transfer to a bank card — the details are shown on the order page after you confirm the order." %}</li>
+    <li>{% translate "Cash — by agreement with the manager." %}</li>
+    <li>{% translate "Online payment (Payme, Click, Uzum) will be available later." %}</li>
+  </ul>
+
+  <h2>{% translate "If you cancel the order" %}</h2>
+  <p>{% blocktranslate with p=biz.cancellation_commission_percent %}If you cancel after paying the advance, the advance is refunded minus the travel expenses already incurred and a commission of {{ p }}% of the total goods amount.{% endblocktranslate %}</p>
+  <p class="notice mono small">{% translate "refund = advance − travel expenses − goods total ×" %} {{ biz.cancellation_commission_percent }}%</p>
+  <h3>{% translate "Example" %}</h3>
+  <ul>
+    <li>{% translate "Goods total" %}: {{ example.goods|som }}</li>
+    <li>{% translate "Advance payment" %} {{ example.advance_percent }}%: {{ example.advance|som }}</li>
+    <li>{% translate "Travel expenses" %}: {{ example.travel|som }}</li>
+    <li>{% translate "Commission" %} {{ example.commission_percent }}%: {{ example.commission|som }}</li>
+    <li><strong>{% translate "Refund" %}: {{ example.refund|som }}</strong></li>
+  </ul>
+  {% if example.negative %}<p class="muted">{% translate "The refund cannot be less than zero." %}</p>{% endif %}
+  <p class="muted">{% translate "Before the advance payment you can cancel the order free of charge." %}</p>
+</div>
+{% endblock %}

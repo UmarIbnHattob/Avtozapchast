@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% load i18n zap site_tags %}
+{% block title %}{% blocktranslate with n=inquiry.number %}Request {{ n }}{% endblocktranslate %}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block seo_links %}{% endblock %}
+{% block content %}
+<div class="container" style="max-width:860px">
+  {% if is_new %}
+  <div class="alert alert-success" role="status" style="margin-top:var(--space-4)">
+    <p><strong>{% blocktranslate with n=inquiry.number %}Request {{ n }} has been sent!{% endblocktranslate %}</strong></p>
+    <p>{% translate "The manager will check the parts and send you prices. Save the link to this page — the prices will appear here." %}</p>
+    {% if show_telegram and TELEGRAM_BOT_USERNAME %}
+    <p><a class="btn btn-telegram" href="https://t.me/{{ TELEGRAM_BOT_USERNAME }}?start=inq_{{ inquiry.token }}" target="_blank" rel="noopener"><svg class="icon"><use href="#i-telegram"/></svg>{% translate "Follow in Telegram" %}</a></p>
+    <p class="small" style="margin:0">{% translate "Get the prices and order status in Telegram instantly." %}</p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="page-header" style="padding-left:0;padding-right:0">
+    <div class="row">
+      <h1 style="margin:0">{% blocktranslate with n=inquiry.number %}Request {{ n }}{% endblocktranslate %}</h1>
+      <span class="badge badge-{{ inquiry.status }}">{{ inquiry.get_status_display }}</span>
+    </div>
+    <p class="muted small" style="margin-top:var(--space-2)">{% translate "Sent" %}: {{ inquiry.created_at|date:"d.m.Y H:i" }}</p>
+  </div>
+
+  {% if inquiry.status == "new" or inquiry.status == "in_review" %}
+    <div class="alert alert-info">{% translate "The manager is looking for your parts. We will send you a message as soon as the prices are ready." %}</div>
+  {% elif inquiry.status == "needs_info" %}
+    <div class="alert alert-warning">
+      <p><strong>{% translate "The manager needs more information" %}</strong></p>
+      {% if inquiry.clarification_message %}<p>{{ inquiry.clarification_message|linebreaksbr }}</p>{% endif %}
+      <p style="margin:0">{% translate "Please reply to the manager" %}:
+        {% if biz.telegram_username %}<a href="https://t.me/{{ biz.telegram_username }}" target="_blank" rel="noopener">Telegram</a>{% endif %}
+        {% if biz.contact_phone %} · <a href="tel:{{ biz.contact_phone|cut:' ' }}">{{ biz.contact_phone }}</a>{% endif %}
+      </p>
+    </div>
+  {% elif inquiry.status == "not_found" %}
+    <div class="alert alert-error">{% translate "Unfortunately, we could not find these parts. You can send a new request or contact the manager." %}</div>
+  {% elif inquiry.status == "rejected" %}
+    <div class="alert alert-info">{% translate "This request is closed." %} <a href="{% url 'inquiries:create' %}">{% translate "Send a new request" %}</a></div>
+  {% elif inquiry.status == "accepted" %}
+    <div class="alert alert-success">
+      <p><strong>{% translate "An order has been created for this request." %}</strong></p>
+      {% for order in orders %}<p style="margin:0"><a class="btn btn-primary btn-sm" href="{{ order.get_public_url }}">{% blocktranslate with n=order.number %}Open order {{ n }}{% endblocktranslate %}</a></p>{% endfor %}
+    </div>
+  {% endif %}
+
+  <section class="card" style="margin-bottom:var(--space-4)">
+    <h2 class="card-title">{% translate "Vehicle" %}</h2>
+    <dl class="kv">
+      {% if inquiry.vin %}<dt>{% translate "VIN or frame number" %}</dt><dd class="mono">{{ inquiry.vin }}</dd>{% endif %}
+      {% if inquiry.vehicle_label %}<dt>{% translate "Vehicle" %}</dt><dd>{{ inquiry.vehicle_label }}</dd>{% endif %}
+      {% if inquiry.vehicle_type %}<dt>{% translate "Vehicle type" %}</dt><dd>{{ inquiry.vehicle_type }}</dd>{% endif %}
+      {% if inquiry.region %}<dt>{% translate "Region" %}</dt><dd>{{ inquiry.region }}</dd>{% endif %}
+    </dl>
+  </section>
+
+  {% if inquiry.can_customer_choose %}
+  <form method="post" data-quote-form
+        data-threshold="{{ biz.advance_threshold }}" data-low="{{ biz.advance_percent_low }}" data-high="{{ biz.advance_percent_high }}"
+        data-currency="{% translate "so'm" %}">
+    {% csrf_token %}
+    {% if errors %}<ul class="errorlist nonfield" role="alert">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    <h2>{% translate "Choose options" %}</h2>
+    <p class="muted">{% translate "For each part choose one option, or “Not needed”. Prices are per piece; the total takes the quantity into account." %}</p>
+    {% for item in items %}
+    <section class="card" style="margin-bottom:var(--space-4)">
+      <h3 class="card-title">{{ item.name }} <span class="muted">× {{ item.quantity }}</span></h3>
+      {% if item.part_number %}<p class="muted small mono">{{ item.part_number }}</p>{% endif %}
+      {% with current=selected|get_item:item.pk %}
+      <fieldset style="border:0;padding:0;margin:0">
+        <legend class="visually-hidden">{{ item.name }}</legend>
+        <div class="quote-list">
+          {% for quote in item.quotes.all %}
+          <label class="quote{% if quote.is_expired %} is-expired{% endif %}">
+            <input type="radio" name="item_{{ item.pk }}" value="{{ quote.pk }}" data-line-total="{{ quote.line_total }}"
+                   {% if quote.is_expired %}disabled{% endif %}{% if current == quote.pk|stringformat:"s" %} checked{% endif %}>
+            <span>
+              <span class="quote-head">
+                <span class="badge badge-{{ quote.kind }}">{{ quote.get_kind_display }}</span>
+                <strong>{{ quote.brand_name }}</strong> <span class="mono small">{{ quote.part_number }}</span>
+              </span>
+              <span class="quote-price">{{ quote.sale_price|som }}</span>{% if item.quantity > 1 %} <span class="muted small">× {{ item.quantity }} = {{ quote.line_total|som }}</span>{% endif %}
+              <span class="quote-meta" style="display:block">
+                {% blocktranslate with min=quote.lead_time_min max=quote.lead_time_max %}Lead time: {{ min }}–{{ max }} business days{% endblocktranslate %}
+                · {% if quote.is_expired %}<strong>{% translate "Price expired — contact the manager" %}</strong>{% else %}{% translate "Price valid until" %} {{ quote.valid_until|humandate }}{% endif %}
+              </span>
+              {% if quote.note %}<span class="quote-meta" style="display:block">{{ quote.note }}</span>{% endif %}
+            </span>
+          </label>
+          {% empty %}
+          <p class="muted">{% translate "No options for this part." %}</p>
+          {% endfor %}
+          <label class="quote">
+            <input type="radio" name="item_{{ item.pk }}" value="none" data-line-total="0"{% if current == "none" %} checked{% endif %}>
+            <span>{% translate "Not needed" %}</span>
+          </label>
+        </div>
+      </fieldset>
+      {% endwith %}
+    </section>
+    {% endfor %}
+
+    <section class="card" style="margin-bottom:var(--space-4)">
+      <h2 class="card-title">{% translate "Delivery" %}</h2>
+      {% if delivery_form.non_field_errors %}<ul class="errorlist nonfield">{% for e in delivery_form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      {% include "includes/form_field.html" with field=delivery_form.delivery_method %}
+      <div class="form-grid form-grid-2">
+        {% include "includes/form_field.html" with field=delivery_form.region %}
+        {% include "includes/form_field.html" with field=delivery_form.city %}
+      </div>
+      {% include "includes/form_field.html" with field=delivery_form.address %}
+      {% include "includes/form_field.html" with field=delivery_form.comment %}
+      <p class="help">{% translate "The cost of delivery to the region is agreed with the manager." %}</p>
+    </section>
+
+    <div class="notice">
+      {% blocktranslate with low=biz.advance_percent_low high=biz.advance_percent_high threshold=biz.advance_threshold|som %}After confirmation an advance payment is required: {{ low }}% for orders up to {{ threshold }}, {{ high }}% above that.{% endblocktranslate %}
+      {% blocktranslate with p=biz.cancellation_commission_percent %}If you cancel after paying the advance, the travel expenses and {{ p }}% of the goods total are withheld.{% endblocktranslate %}
+    </div>
+
+    <div class="totals-bar">
+      <div class="row-between">
+        <div class="totals" aria-live="polite">
+          <span>{% translate "Goods total" %}: <strong data-total>0</strong></span>
+          <span>{% translate "Advance payment" %} <span data-advance-percent>{{ biz.advance_percent_low }}</span>%: <strong data-advance>0</strong></span>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg">{% translate "Confirm the order" %}</button>
+      </div>
+    </div>
+  </form>
+  {% else %}
+  <section class="card">
+    <h2 class="card-title">{% translate "Requested parts" %}</h2>
+    <ul class="list-plain">
+      {% for item in items %}
+      <li><strong>{{ item.name }}</strong> × {{ item.quantity }}{% if item.part_number %} · <span class="mono">{{ item.part_number }}</span>{% endif %}{% if item.note %}<br><span class="muted small">{{ item.note }}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

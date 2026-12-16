@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load i18n zap %}
+{% block title %}{% translate "Returns and warranty" %}{% endblock %}
+{% block content %}
+{% translate "Returns and warranty" as title %}{% include "pages/_page_header.html" %}
+<div class="container prose">
+  <h2>{% translate "Return period" %}</h2>
+  <p>{% if biz.return_period_business_days %}{% blocktranslate count days=biz.return_period_days %}You can request a return within {{ days }} business day from the day you received the part.{% plural %}You can request a return within {{ days }} business days from the day you received the part.{% endblocktranslate %}{% else %}{% blocktranslate count days=biz.return_period_days %}You can request a return within {{ days }} day from the day you received the part.{% plural %}You can request a return within {{ days }} days from the day you received the part.{% endblocktranslate %}{% endif %}</p>
+  <h2>{% translate "Conditions" %}</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>{% translate "Case" %}</th><th>{% translate "Decision" %}</th></tr></thead>
+      <tbody>
+        <tr><td>{% translate "The part is defective" %}</td><td>{% translate "We take it back and refund the full price." %}</td></tr>
+        <tr><td>{% translate "The part was ordered by mistake at the customer's request" %}</td><td>{% blocktranslate with p=biz.return_commission_percent %}We take it back and refund the price minus a {{ p }}% commission.{% endblocktranslate %}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>{% translate "How to return a part" %}</h2>
+  <ol>
+    <li>{% translate "Open your order page (the link from the message, or find the order by number and phone)." %}</li>
+    <li>{% translate "Click “Request a return”, choose the part, describe the problem and attach a photo." %}</li>
+    <li>{% translate "The manager checks the request and agrees how to hand the part back." %}</li>
+    <li>{% translate "After the part is received, the money is refunded." %}</li>
+  </ol>
+  <p><a class="btn btn-primary" href="{% url 'orders:lookup' %}">{% translate "Find my order" %}</a></p>
+  <p class="muted">{% translate "To avoid mistakes, always give the VIN in the request — the manager checks the part number against your vehicle." %}</p>
+</div>
+{% endblock %}

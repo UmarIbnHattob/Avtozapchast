@@ -1,4 +1,13 @@
-from django.urls import path  # noqa: F401
+from django.urls import path
+
+from . import views
 
 app_name = "pages"
-urlpatterns = []
+urlpatterns = [
+    path("", views.home, name="home"),
+    path("yetkazish/", views.delivery, name="delivery"),
+    path("tolov/", views.payment, name="payment"),
+    path("qaytarish/", views.returns, name="returns"),
+    path("aloqa/", views.contacts, name="contacts"),
+    path("sahifa/<slug:slug>/", views.page, name="page"),
+]

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "My garage" %}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
+{% block content %}
+{% translate "My garage" as title %}{% include "pages/_page_header.html" %}
+<div class="container" style="max-width:820px">
+  <p class="muted">{% translate "The garage is optional. When a vehicle is selected, the catalogue shows only parts that fit it. Press “All parts” to turn the filter off." %}</p>
+
+  {% if request.customer %}
+    <section class="card" style="margin-bottom:var(--space-4)">
+      <h2 class="card-title">{% translate "My vehicles" %}</h2>
+      {% if vehicles %}
+      <div class="vehicle-list">
+        {% for v in vehicles %}
+        <div class="vehicle-item{% if v.is_primary %} is-active{% endif %}">
+          <div><strong>{{ v.display_name }}</strong>{% if v.is_primary %} <span class="badge badge-quoted">{% translate "selected" %}</span>{% endif %}{% if v.vin %}<br><span class="small muted mono">{{ v.vin }}</span>{% endif %}</div>
+          <div class="actions">
+            {% if not v.is_primary %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="select"><input type="hidden" name="vehicle" value="{{ v.pk }}"><button class="btn btn-sm btn-primary" type="submit">{% translate "Select" %}</button></form>{% endif %}
+            <a class="btn btn-sm btn-outline" href="{% url 'inquiries:create' %}?{% if v.vin %}vin={{ v.vin }}&amp;{% endif %}{% if v.make_id %}make={{ v.make_id }}&amp;{% endif %}{% if v.model_id %}model={{ v.model_id }}&amp;{% endif %}{% if v.year %}year={{ v.year }}{% endif %}">{% translate "Request a part" %}</a>
+            <form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="vehicle" value="{{ v.pk }}"><button class="btn btn-sm btn-danger" type="submit">{% translate "Remove" %}</button></form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <form method="post" style="margin-top:var(--space-3)">{% csrf_token %}<input type="hidden" name="action" value="clear"><button class="btn btn-link" type="submit">{% translate "Show all parts (turn the filter off)" %}</button></form>
+      {% else %}<p class="muted">{% translate "Your garage is empty." %}</p>{% endif %}
+    </section>
+  {% else %}
+    <section class="card" style="margin-bottom:var(--space-4)" data-local-garage>
+      <h2 class="card-title">{% translate "My vehicles" %}</h2>
+      <p class="small muted">{% translate "You are not logged in, so the garage is kept only in this browser." %} <a href="{% url 'customers:login' %}?next={{ request.path|urlencode }}">{% translate "Log in" %}</a> — {% translate "to keep it on all devices." %}</p>
+      <div class="vehicle-list js-only" data-local-garage-list
+           data-i18n-select="{% translate 'Select' %}" data-i18n-remove="{% translate 'Remove' %}" data-i18n-selected="{% translate 'selected' %}"
+           data-i18n-empty="{% translate 'Your garage is empty.' %}" data-i18n-request="{% translate 'Request a part' %}"
+           data-inquiry-url="{% url 'inquiries:create' %}"></div>
+      <button type="button" class="btn btn-link js-only" data-local-garage-clear>{% translate "Show all parts (turn the filter off)" %}</button>
+      <p class="no-js-only alert alert-warning">{% translate "Turn on JavaScript in your browser to use the garage without logging in." %}</p>
+    </section>
+  {% endif %}
+
+  <section class="card">
+    <h2 class="card-title">{% translate "Add a vehicle" %}</h2>
+    <form method="post" {% if not request.customer %}data-local-garage-form{% endif %}>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add">
+      {% if form.non_field_errors %}<ul class="errorlist nonfield">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      <div class="form-grid form-grid-2">
+        {% include "includes/form_field.html" with field=form.make %}
+        {% include "includes/form_field.html" with field=form.model %}
+        {% include "includes/form_field.html" with field=form.year %}
+        {% include "includes/form_field.html" with field=form.vin %}
+      </div>
+      {% include "includes/form_field.html" with field=form.title %}
+      <button class="btn btn-primary" type="submit">{% translate "Add and select" %}</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,1093 @@
+"""Menejer paneli (telefon uchun). Barcha biznes qoidalari servislarda — bu yerda faqat shakl va javob.
+
+Har bir POST amal: CSRF, huquq tekshiruvi, servisdagi ValidationError — xabar sifatida, so'ng redirect.
+"""
+
+import mimetypes
+import re
+from urllib.parse import quote as urlquote
+
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import login as auth_login
+from django.contrib.auth import logout as auth_logout
+from django.core.exceptions import SuspiciousFileOperation, ValidationError
+from django.core.paginator import Paginator
+from django.db.models import (
+    BigIntegerField, Case, Count, IntegerField, OuterRef, Prefetch, Q, Subquery, Sum, Value, When,
+)
+from django.db.models.functions import Coalesce
+from django.http import FileResponse, Http404, HttpResponseNotAllowed
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import NoReverseMatch, reverse
+from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
+
+from apps.core.models import Holiday
+from apps.core.services import lead_time_range
+from apps.core.utils import clean_part_number, latin_to_cyrillic
+from apps.customers.models import Customer
+from apps.inquiries import services as inquiry_services
+from apps.inquiries.models import Channel, Inquiry, InquiryItem, Quote
+from apps.orders import services as order_services
+from apps.orders.models import (
+    Order, OrderCancellation, OrderItem, OrderStatusLog, Payment, ReturnRequest, Shipment,
+)
+from apps.suppliers.models import Currency, CurrencyRate, Supplier
+
+from . import forms
+from .permissions import is_panel_user, staff_required
+
+PAGE_SIZE = 20
+
+# Buyurtma ro'yxatidagi holat guruhlari (telefonda chiplar soni kam bo'lsin)
+ORDER_GROUPS = {
+    "active": [s for s in Order.Status if s not in (
+        Order.Status.COMPLETED, Order.Status.CANCELLED, Order.Status.RETURNED)],
+    "awaiting": [Order.Status.AWAITING_ADVANCE],
+    "progress": [Order.Status.ADVANCE_RECEIVED, Order.Status.ORDERED_ABROAD, Order.Status.IN_TRANSIT,
+                 Order.Status.AT_CUSTOMS],
+    "arrived": [Order.Status.ARRIVED, Order.Status.SHIPPED_TO_REGION, Order.Status.READY_FOR_PICKUP],
+    "completed": [Order.Status.COMPLETED],
+    "closed": [Order.Status.CANCELLED, Order.Status.RETURNED],
+    "all": None,
+}
+
+
+def _group_label(key):
+    # gettext modul yuklanganda emas, so'rov vaqtida tarjima qilinishi uchun
+    labels = {
+        "active": _("Active"), "awaiting": _("Awaiting advance"), "progress": _("In progress"),
+        "arrived": _("Arrived / shipped"), "completed": _("Completed"), "closed": _("Cancelled / returned"),
+        "all": _("All"),
+    }
+    return labels[key]
+
+
+# --- Yordamchilar --------------------------------------------------------------------
+
+
+def _public_url(obj) -> str:
+    """Mijoz sahifasining to'liq manzili (ochiq sayt qismi hali ulanmagan bo'lsa — bo'sh)."""
+    try:
+        return settings.SITE_URL + obj.get_public_url()
+    except NoReverseMatch:
+        return ""
+
+
+def _share_url(url: str, text: str = "") -> str:
+    if not url:
+        return ""
+    share = "https://t.me/share/url?url=" + urlquote(url, safe="")
+    if text:
+        share += "&text=" + urlquote(text, safe="")
+    return share
+
+
+def _error_messages(request, exc: ValidationError):
+    for message in exc.messages:
+        messages.error(request, message)
+
+
+def _form_errors(request, form):
+    for field, errors in form.errors.items():
+        label = form.fields[field].label if field in form.fields and form.fields[field].label else ""
+        for error in errors:
+            messages.error(request, f"{label}: {error}" if label else error)
+
+
+def _paginate(request, queryset):
+    paginator = Paginator(queryset, PAGE_SIZE)
+    page = paginator.get_page(request.GET.get("page"))
+    params = request.GET.copy()
+    params.pop("page", None)
+    return page, params.urlencode()
+
+
+def _is_htmx(request) -> bool:
+    return request.headers.get("HX-Request") == "true"
+
+
+# --- Kirish / chiqish -----------------------------------------------------------------
+
+
+def login_view(request):
+    next_url = request.POST.get("next") or request.GET.get("next") or ""
+    if not url_has_allowed_host_and_scheme(next_url, {request.get_host()}, request.is_secure()):
+        next_url = ""
+    if is_panel_user(request.user) and request.method == "GET":
+        return redirect(next_url or "manager:dashboard")
+    form = forms.StaffLoginForm(request, data=request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        auth_login(request, form.get_user())
+        return redirect(next_url or "manager:dashboard")
+    return render(request, "manager/login.html", {"form": form, "next": next_url})
+
+
+def logout_view(request):
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+    auth_logout(request)
+    return redirect("manager:login")
+
+
+# --- Bosh sahifa --------------------------------------------------------------------
+
+
+@staff_required
+def dashboard(request):
+    S = Inquiry.Status
+    inq = Inquiry.objects.aggregate(
+        new=Count("pk", filter=Q(status=S.NEW)),
+        in_review=Count("pk", filter=Q(status=S.IN_REVIEW)),
+        needs_info=Count("pk", filter=Q(status=S.NEEDS_INFO)),
+        quoted=Count("pk", filter=Q(status=S.QUOTED)),
+    )
+    groups = {key: ORDER_GROUPS[key] for key in ("awaiting", "progress", "arrived")}
+    orders = Order.objects.aggregate(
+        **{key: Count("pk", filter=Q(status__in=statuses)) for key, statuses in groups.items()}
+    )
+    returns = ReturnRequest.objects.filter(
+        status__in=[ReturnRequest.Status.REQUESTED, ReturnRequest.Status.APPROVED]
+    ).count()
+    refunds_due = OrderCancellation.objects.filter(refunded_at__isnull=True, refund_amount__gt=0).count()
+    today = timezone.localdate()
+    missing_rates = not CurrencyRate.objects.filter(date=today).exclude(currency=Currency.UZS).exists()
+    latest = (
+        Inquiry.objects.filter(status__in=[S.NEW, S.NEEDS_INFO])
+        .select_related("customer", "manager", "make", "model")
+        .prefetch_related("items")[:5]
+    )
+    inquiry_cards = [
+        ("new", _("New requests"), inq["new"], S.NEW, "hot"),
+        ("in_review", _("Being reviewed"), inq["in_review"], S.IN_REVIEW, ""),
+        ("needs_info", _("Clarification needed"), inq["needs_info"], S.NEEDS_INFO, "warn"),
+        ("quoted", _("Prices sent, waiting"), inq["quoted"], S.QUOTED, ""),
+    ]
+    order_cards = [
+        ("awaiting", _("Awaiting advance"), orders["awaiting"], "hot"),
+        ("progress", _("In progress"), orders["progress"], ""),
+        ("arrived", _("Arrived / shipped"), orders["arrived"], "warn"),
+    ]
+    return render(request, "manager/dashboard.html", {
+        "inquiry_cards": inquiry_cards,
+        "order_cards": order_cards,
+        "returns_pending": returns,
+        "refunds_due": refunds_due,
+        "missing_rates": missing_rates,
+        "latest": latest,
+        "nav": "home",
+    })
+
+
+@staff_required
+def more(request):
+    return render(request, "manager/more.html", {"nav": "more"})
+
+
+# --- So'rovlar ro'yxati ----------------------------------------------------------------
+
+
+def _inquiry_search(qs, q):
+    q = q.strip()
+    if not q:
+        return qs
+    cond = (
+        Q(number__icontains=q) | Q(customer__name__icontains=q) | Q(customer__phone__icontains=q)
+        | Q(vin__icontains=q.replace(" ", "")) | Q(items__name__icontains=q) | Q(items__part_number__icontains=q)
+        | Q(customer__instagram_username__icontains=q.lstrip("@"))
+        | Q(customer__telegram_username__icontains=q.lstrip("@")) | Q(vehicle_text__icontains=q)
+    )
+    digits = "".join(ch for ch in q if ch.isdigit())
+    if len(digits) >= 4:
+        cond |= Q(customer__phone__contains=digits[-9:])
+    clean = clean_part_number(q)
+    if len(clean) >= 4:
+        # Qism raqami bazada chiziqcha/bo'shliq bilan yozilgan bo'lishi mumkin: belgilar orasida ajratgichlarga ruxsat
+        pattern = "[^0-9A-Za-zА-Яа-яЁё]*".join(re.escape(ch) for ch in clean)
+        cond |= Q(items__part_number__iregex=pattern) | Q(items__quotes__part_number__iregex=pattern)
+    return qs.filter(cond).distinct()
+
+
+@staff_required
+def inquiry_list(request):
+    status = request.GET.get("status", "open")
+    channel = request.GET.get("channel", "")
+    q = request.GET.get("q", "")
+    qs = Inquiry.objects.select_related("customer", "manager", "make", "model", "region").prefetch_related("items")
+    if status == "open":
+        qs = qs.filter(status__in=Inquiry.OPEN_STATUSES)
+    elif status == "mine":
+        qs = qs.filter(manager=request.user, status__in=Inquiry.OPEN_STATUSES)
+    elif status in Inquiry.Status.values:
+        qs = qs.filter(status=status)
+    else:
+        status = "all"
+    if channel in Channel.values:
+        qs = qs.filter(channel=channel)
+    else:
+        channel = ""
+    qs = _inquiry_search(qs, q)
+    # Ochiq so'rovlar birinchi, keyin eng yangilari
+    qs = qs.annotate(
+        open_first=Case(When(status__in=Inquiry.OPEN_STATUSES, then=Value(0)), default=Value(1),
+                        output_field=IntegerField())
+    ).order_by("open_first", "-created_at")
+    page, querystring = _paginate(request, qs)
+    status_chips = [("open", _("Open")), ("mine", _("Mine"))] + [
+        (s.value, s.label) for s in Inquiry.Status
+    ] + [("all", _("All"))]
+    return render(request, "manager/inquiry_list.html", {
+        "page": page,
+        "querystring": querystring,
+        "status": status,
+        "channel": channel,
+        "q": q,
+        "status_chips": status_chips,
+        "channel_chips": Channel.choices,
+        "nav": "inquiries",
+    })
+
+
+@staff_required
+def inquiry_add(request):
+    form = forms.QuickAddForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        try:
+            customer = _quick_add_customer(data)
+            inquiry = inquiry_services.create_inquiry(
+                customer,
+                data["parts"],
+                channel=data["channel"],
+                notify=True,
+                vin=data["vin"],
+                vehicle_text=data["vehicle_text"],
+                region=data["region"],
+                customer_comment=data["comment"],
+                manager=request.user,
+                language=customer.language or settings.LANGUAGE_CODE,
+            )
+        except ValidationError as exc:
+            _error_messages(request, exc)
+        else:
+            messages.success(request, _("Request %(number)s created.") % {"number": inquiry.number})
+            return redirect("manager:inquiry", pk=inquiry.pk)
+    return render(request, "manager/inquiry_add.html", {"form": form, "nav": "add"})
+
+
+def _quick_add_customer(data) -> Customer:
+    phone, username, channel = data["phone"], data["username"], data["channel"]
+    telegram_username = username if channel == Channel.TELEGRAM else ""
+    instagram_username = username if channel != Channel.TELEGRAM else ""
+    if not phone and telegram_username:
+        # Telegram foydalanuvchi nomi bo'yicha mavjud mijozni qidiramiz (servis buni qilmaydi)
+        existing = Customer.objects.filter(telegram_username__iexact=telegram_username).first()
+        if existing:
+            changed = []
+            for field in ("name", "region"):
+                if data[field] and not getattr(existing, field):
+                    setattr(existing, field, data[field])
+                    changed.append(field)
+            if changed:
+                existing.save(update_fields=changed)
+            return existing
+    return inquiry_services.get_or_create_customer(
+        phone=phone,
+        name=data["name"],
+        region=data["region"],
+        telegram_username=telegram_username,
+        instagram_username=instagram_username,
+    )
+
+
+# --- So'rov sahifasi ---------------------------------------------------------------------
+
+
+def _inquiry_queryset():
+    quotes = Quote.objects.select_related("supplier", "created_by").order_by("sale_price", "id")
+    return Inquiry.objects.select_related(
+        "customer", "customer__region", "manager", "make", "model", "modification", "region", "vehicle_type"
+    ).prefetch_related(Prefetch("items", queryset=InquiryItem.objects.prefetch_related(
+        Prefetch("quotes", queryset=quotes))))
+
+
+def _supplier_options():
+    """Yetkazib beruvchi tanlanganda valyuta va ustama avtomatik qo'yilishi uchun (data-атрибутлар)."""
+    result = []
+    for supplier in Supplier.objects.filter(is_active=True):
+        markup, _min = inquiry_services.default_markup(supplier.country)
+        result.append({"pk": supplier.pk, "currency": supplier.currency, "markup": markup})
+    return result
+
+
+def _quote_initial():
+    initial = inquiry_services.quote_defaults()
+    markup, _min = inquiry_services.default_markup("")
+    initial.update({"markup_percent": markup, "currency": Currency.USD, "delivery_cost": 0, "cost": None})
+    return initial
+
+
+@staff_required
+def inquiry_detail(request, pk):
+    inquiry = get_object_or_404(_inquiry_queryset(), pk=pk)
+    items = list(inquiry.items.all())
+    public_url = _public_url(inquiry)
+    share_text = _("Prices for request %(number)s") % {"number": inquiry.number}
+    open_item = request.GET.get("item")
+    quote_forms = {
+        item.pk: forms.QuoteForm(initial=_quote_initial(), prefix=f"q{item.pk}") for item in items
+    }
+    for item in items:
+        item.quote_form = quote_forms[item.pk]
+        item.form_open = str(item.pk) == open_item or not item.quotes.all()
+        for quote in item.quotes.all():
+            quote.profit_total = quote.line_total - quote.cost_uzs_total
+    quotes_count = sum(len(item.quotes.all()) for item in items)
+    return render(request, "manager/inquiry_detail.html", {
+        "inquiry": inquiry,
+        "items": items,
+        "customer": inquiry.customer,
+        "public_url": public_url,
+        "share_url": _share_url(public_url, share_text),
+        "quotes_count": quotes_count,
+        "editable": inquiry.status != Inquiry.Status.ACCEPTED,
+        "orders": inquiry.orders.all(),
+        "supplier_options": _supplier_options(),
+        "reject_reasons": Inquiry.RejectReason.choices,
+        "brand_suggestions": _brand_suggestions(),
+        "note_form": forms.NoteForm(initial={"manager_note": inquiry.manager_note}),
+        "nav": "inquiries",
+    })
+
+
+def _brand_suggestions():
+    from apps.catalog.models import Brand
+
+    return list(Brand.objects.order_by("name").values_list("name", flat=True)[:300])
+
+
+@staff_required
+@require_POST
+def inquiry_status(request, pk):
+    inquiry = get_object_or_404(Inquiry, pk=pk)
+    form = forms.InquiryStatusForm(request.POST)
+    if not form.is_valid():
+        _form_errors(request, form)
+        return redirect("manager:inquiry", pk=pk)
+    data = form.cleaned_data
+    try:
+        inquiry_services.change_inquiry_status(
+            inquiry, data["status"], user=request.user, message=data["message"].strip(), reason=data["reason"]
+        )
+    except ValidationError as exc:
+        _error_messages(request, exc)
+    else:
+        messages.success(request, _("Status: %(status)s") % {"status": inquiry.get_status_display()})
+    return redirect("manager:inquiry", pk=pk)
+
+
+@staff_required
+@require_POST
+def inquiry_assign(request, pk):
+    inquiry = get_object_or_404(Inquiry, pk=pk)
+    inquiry.manager = request.user
+    inquiry.save(update_fields=["manager", "updated_at"])
+    messages.success(request, _("The request is assigned to you."))
+    return redirect("manager:inquiry", pk=pk)
+
+
+@staff_required
+@require_POST
+def inquiry_note(request, pk):
+    inquiry = get_object_or_404(Inquiry, pk=pk)
+    form = forms.NoteForm(request.POST)
+    if form.is_valid():
+        inquiry.manager_note = form.cleaned_data["manager_note"]
+        inquiry.save(update_fields=["manager_note", "updated_at"])
+        messages.success(request, _("Note saved."))
+    return redirect("manager:inquiry", pk=pk)
+
+
+@staff_required
+@require_POST
+def inquiry_send(request, pk):
+    inquiry = get_object_or_404(Inquiry, pk=pk)
+    try:
+        inquiry_services.send_quotes(inquiry, user=request.user)
+    except ValidationError as exc:
+        _error_messages(request, exc)
+    else:
+        messages.success(request, _("Prices sent to the customer."))
+    return redirect("manager:inquiry", pk=pk)
+
+
+# --- Variantlar (narx takliflari) ---------------------------------------------------------
+
+
+def _calc_quote(form, customer):
+    """Shakl ma'lumotlaridan narx hisobini qaytaradi: (natija, xato)."""
+    data = form.cleaned_data
+    markup = data.get("markup_percent")
+    return inquiry_services.price_preview(
+        data["cost"], data["currency"], data.get("delivery_cost") or 0,
+        markup_percent=markup, supplier=data.get("supplier"), customer=customer,
+    )
+
+
+def _save_quote(request, form, item, quote=None):
+    """Shakl to'g'ri bo'lsa variantni saqlaydi. Kurs yo'q bo'lsa — xato qaytaradi."""
+    result, error = _calc_quote(form, item.inquiry.customer)
+    if error:
+        return None, error
+    obj = form.save(commit=False)
+    obj.item = item
+    obj.rate = result["rate"]
+    obj.markup_percent = result["markup_percent"]
+    obj.delivery_cost = form.cleaned_data.get("delivery_cost") or 0
+    obj.sale_price = form.cleaned_data.get("sale_price") or result["calc"].sale_price
+    if quote is None:
+        obj.created_by = request.user
+    obj.save()
+    return obj, None
+
+
+@staff_required
+@require_POST
+def quote_add(request, item_pk):
+    item = get_object_or_404(InquiryItem.objects.select_related("inquiry", "inquiry__customer"), pk=item_pk)
+    inquiry = item.inquiry
+    url = reverse("manager:inquiry", kwargs={"pk": inquiry.pk})
+    if inquiry.status == Inquiry.Status.ACCEPTED:
+        messages.error(request, _("The request has already become an order."))
+        return redirect(url)
+    form = forms.QuoteForm(request.POST, prefix=f"q{item.pk}")
+    if not form.is_valid():
+        _form_errors(request, form)
+        return redirect(f"{url}?item={item.pk}#item-{item.pk}")
+    quote, error = _save_quote(request, form, item)
+    if error:
+        messages.error(request, error)
+        return redirect(f"{url}?item={item.pk}#item-{item.pk}")
+    # Yangi so'rovga birinchi variant qo'shilsa — "ko'rib chiqilmoqda" va menejerga biriktiriladi
+    if inquiry.status == Inquiry.Status.NEW:
+        inquiry_services.change_inquiry_status(inquiry, Inquiry.Status.IN_REVIEW, user=request.user)
+    elif not inquiry.manager_id:
+        inquiry.manager = request.user
+        inquiry.save(update_fields=["manager", "updated_at"])
+    messages.success(request, _("Option added: %(price)s so'm.") % {"price": f"{quote.sale_price:,}".replace(",", " ")})
+    return redirect(f"{url}#item-{item.pk}")
+
+
+def _quote_editable(request, quote) -> bool:
+    if quote.item.inquiry.status == Inquiry.Status.ACCEPTED:
+        messages.error(request, _("The request has already become an order — options cannot be changed."))
+        return False
+    if quote.order_items.exists():
+        messages.error(request, _("This option is used in an order."))
+        return False
+    return True
+
+
+@staff_required
+def quote_edit(request, pk):
+    quote = get_object_or_404(
+        Quote.objects.select_related("item", "item__inquiry", "item__inquiry__customer", "supplier"), pk=pk
+    )
+    item, inquiry = quote.item, quote.item.inquiry
+    if not _quote_editable(request, quote):
+        return redirect("manager:inquiry", pk=inquiry.pk)
+    initial = {}
+    if request.method != "POST":
+        # Narx qo'lda o'zgartirilmagan bo'lsa — maydon bo'sh: tannarx o'zgarsa narx qayta hisoblanadi
+        result, _error = inquiry_services.price_preview(
+            quote.cost, quote.currency, quote.delivery_cost, quote.markup_percent, rate=quote.rate,
+            customer=inquiry.customer,
+        )
+        if result and result["calc"].sale_price == quote.sale_price:
+            initial["sale_price"] = None
+    form = forms.QuoteForm(request.POST or None, instance=quote, prefix="q", initial=initial)
+    if request.method == "POST" and form.is_valid():
+        saved, error = _save_quote(request, form, item, quote=quote)
+        if error:
+            messages.error(request, error)
+        else:
+            messages.success(request, _("Option saved."))
+            return redirect(reverse("manager:inquiry", kwargs={"pk": inquiry.pk}) + f"#item-{item.pk}")
+    return render(request, "manager/quote_edit.html", {
+        "form": form,
+        "quote": quote,
+        "item": item,
+        "inquiry": inquiry,
+        "supplier_options": _supplier_options(),
+        "brand_suggestions": _brand_suggestions(),
+        "nav": "inquiries",
+    })
+
+
+@staff_required
+@require_POST
+def quote_delete(request, pk):
+    quote = get_object_or_404(Quote.objects.select_related("item", "item__inquiry"), pk=pk)
+    inquiry = quote.item.inquiry
+    if _quote_editable(request, quote):
+        quote.delete()
+        messages.success(request, _("Option deleted."))
+    return redirect(reverse("manager:inquiry", kwargs={"pk": inquiry.pk}) + f"#item-{quote.item_id}")
+
+
+@staff_required
+@require_POST
+def price_preview(request, item_pk):
+    """HTMX: variant shaklidagi har bir o'zgarishda narx hisobini qaytaradi."""
+    item = get_object_or_404(
+        InquiryItem.objects.select_related("inquiry", "inquiry__customer"), pk=item_pk
+    )
+    prefix = request.POST.get("_prefix") or f"q{item.pk}"
+    form = forms.QuoteForm(request.POST, prefix=prefix)
+    context = {"item": item}
+    # Hisob uchun faqat narxga oid maydonlar kerak — boshqa maydonlar xatosini e'tiborsiz qoldiramiz
+    form.is_valid()
+    data = getattr(form, "cleaned_data", {})
+    cost = data.get("cost")
+    currency = data.get("currency") or request.POST.get(f"{prefix}-currency")
+    if not cost or not currency:
+        context["empty"] = True
+        return render(request, "manager/partials/price_preview.html", context)
+    result, error = inquiry_services.price_preview(
+        cost, currency, data.get("delivery_cost") or 0, markup_percent=data.get("markup_percent"),
+        supplier=data.get("supplier"), customer=item.inquiry.customer,
+    )
+    if error:
+        context["error"] = error
+        return render(request, "manager/partials/price_preview.html", context)
+    calc = result["calc"]
+    sale_price = data.get("sale_price") or calc.sale_price
+    unit_profit = sale_price - calc.landed_uzs
+    context.update({
+        "result": result,
+        "calc": calc,
+        "currency": currency,
+        "sale_price": sale_price,
+        "overridden": bool(data.get("sale_price")),
+        "unit_profit": unit_profit,
+        "line_total": sale_price * item.quantity,
+        "profit_total": unit_profit * item.quantity,
+    })
+    # Butun so'rov bo'yicha oldindan to'lov: shu variant + boshqa qismlarning eng arzon varianti
+    exclude_quote = request.POST.get("_quote")
+    goods_total = sale_price * item.quantity
+    for other in item.inquiry.items.exclude(pk=item.pk).prefetch_related("quotes"):
+        prices = [q.sale_price for q in other.quotes.all() if str(q.pk) != exclude_quote]
+        if prices:
+            goods_total += min(prices) * other.quantity
+    percent, advance = order_services.advance_terms(goods_total)
+    context.update({"goods_total": goods_total, "advance_percent": percent, "advance_amount": advance})
+    return render(request, "manager/partials/price_preview.html", context)
+
+
+# --- Shaxsiy fayllar (texpasport, qism rasmlari) ------------------------------------------
+
+PRIVATE_FILES = {
+    # tur → (model, maydon)
+    "registration": (Inquiry, "registration_photo"),
+    "item": (InquiryItem, "photo"),
+    "return": (ReturnRequest, "photo"),
+}
+
+
+@staff_required
+def private_file(request, kind, pk):
+    """Shaxsiy rasm faqat xodimga, model yozuvi orqali beriladi (yo'l foydalanuvchidan olinmaydi)."""
+    if kind not in PRIVATE_FILES:
+        raise Http404
+    model, field = PRIVATE_FILES[kind]
+    obj = get_object_or_404(model, pk=pk)
+    file = getattr(obj, field)
+    if not file or not file.name:
+        raise Http404
+    storage = file.storage
+    try:
+        if not storage.exists(file.name):
+            raise Http404
+        handle = storage.open(file.name, "rb")
+    except (SuspiciousFileOperation, OSError, ValueError):
+        raise Http404 from None
+    content_type = mimetypes.guess_type(file.name)[0] or "application/octet-stream"
+    response = FileResponse(handle, content_type=content_type)
+    response["Cache-Control"] = "private, no-store"
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Content-Disposition"] = "inline"
+    return response
+
+
+# --- Buyurtmalar ------------------------------------------------------------------------
+
+
+@staff_required
+def order_list(request):
+    group = request.GET.get("status", "active")
+    if group not in ORDER_GROUPS:
+        group = "active"
+    q = request.GET.get("q", "").strip()
+    qs = Order.objects.select_related("customer", "region", "inquiry")
+    statuses = ORDER_GROUPS[group]
+    if statuses is not None:
+        qs = qs.filter(status__in=statuses)
+    if q:
+        cond = (
+            Q(number__icontains=q) | Q(customer__name__icontains=q) | Q(customer__phone__icontains=q)
+            | Q(inquiry__number__icontains=q) | Q(items__name__icontains=q) | Q(items__part_number__icontains=q)
+            | Q(inquiry__vin__icontains=q.replace(" ", ""))
+        )
+        digits = "".join(ch for ch in q if ch.isdigit())
+        if len(digits) >= 4:
+            cond |= Q(customer__phone__contains=digits[-9:])
+        qs = qs.filter(cond).distinct()
+    returns_only = request.GET.get("returns") == "1"
+    if returns_only:
+        # Qaror yoki pul qaytarishni kutayotgan qaytarish / bekor qilishlar
+        qs = qs.filter(
+            Q(items__returns__status__in=[ReturnRequest.Status.REQUESTED, ReturnRequest.Status.APPROVED])
+            | Q(cancellation__refunded_at__isnull=True, cancellation__refund_amount__gt=0)
+        ).distinct()
+    paid = (
+        Payment.objects.filter(
+            order=OuterRef("pk"), status=Payment.Status.CONFIRMED,
+            kind__in=[Payment.Kind.ADVANCE, Payment.Kind.REMAINING],
+        ).values("order").annotate(s=Sum("amount")).values("s")
+    )
+    qs = qs.annotate(paid_sum=Coalesce(Subquery(paid), Value(0), output_field=BigIntegerField()))
+    qs = qs.order_by("-created_at")
+    page, querystring = _paginate(request, qs)
+    for order in page:
+        if order.status == Order.Status.AWAITING_ADVANCE:
+            order.due_now = max(0, order.advance_amount - order.paid_sum)
+        elif order.is_active:
+            order.due_now = max(0, order.total - order.paid_sum)
+        else:
+            order.due_now = 0
+    chips = [(key, _group_label(key)) for key in ORDER_GROUPS]
+    return render(request, "manager/order_list.html", {
+        "page": page,
+        "querystring": querystring,
+        "status": group,
+        "status_chips": chips,
+        "returns_only": returns_only,
+        "q": q,
+        "nav": "orders",
+    })
+
+
+def _order_queryset():
+    return Order.objects.select_related(
+        "customer", "customer__region", "region", "inquiry", "cancellation", "cancellation__created_by"
+    ).prefetch_related(
+        Prefetch("items", queryset=OrderItem.objects.select_related("part", "quote", "quote__supplier")),
+        Prefetch("payments", queryset=Payment.objects.select_related("created_by")),
+        Prefetch("status_logs", queryset=OrderStatusLog.objects.select_related("changed_by")),
+        "shipments",
+        Prefetch("items__returns", queryset=ReturnRequest.objects.select_related("decided_by")),
+    )
+
+
+@staff_required
+def order_detail(request, pk):
+    order = get_object_or_404(_order_queryset(), pk=pk)
+    items = list(order.items.all())
+    profit = 0
+    for item in items:
+        item.profit = (item.price - item.cost_uzs) * item.quantity
+        profit += item.profit
+        item.available_return = item.quantity - sum(
+            r.quantity for r in item.returns.all() if r.status != ReturnRequest.Status.REJECTED
+        )
+    returns = [r for item in items for r in item.returns.all()]
+    for ret in returns:
+        if ret.status == ReturnRequest.Status.REQUESTED:
+            # Har bir sabab uchun qaytariladigan summa — tanlashda ko'rinadi
+            ret.options = [
+                (value, label, order_services.calculate_return(ret.order_item, ret.quantity, value)["refund_amount"])
+                for value, label in ReturnRequest.Reason.choices
+            ]
+    transitions = [s for s in order.allowed_transitions() if s != Order.Status.ADVANCE_RECEIVED]
+    try:
+        cancellation = order.cancellation
+    except OrderCancellation.DoesNotExist:
+        cancellation = None
+    is_awaiting = order.status == Order.Status.AWAITING_ADVANCE
+    expected = None
+    if is_awaiting:
+        last = [p for p in order.payments.all() if p.kind == Payment.Kind.ADVANCE and p.status == Payment.Status.CONFIRMED]
+        start = max((p.paid_at for p in last), default=timezone.localdate())
+        expected = {"start": start, "range": lead_time_range(start)}
+    payment_initial = {
+        "kind": Payment.Kind.ADVANCE if is_awaiting else Payment.Kind.REMAINING,
+        "amount": (order.advance_due if is_awaiting else order.balance_due) or None,
+        "paid_at": timezone.localdate(),
+        "method": Payment.Method.CARD_TRANSFER,
+    }
+    can_ship = Order.Status.SHIPPED_TO_REGION in order.allowed_transitions()
+    shipment_initial = {
+        "method": Shipment.Method.PICKUP if order.delivery_method == Order.DeliveryMethod.PICKUP else
+        Shipment.Method.TAXI if order.delivery_method == Order.DeliveryMethod.TAXI else Shipment.Method.COURIER,
+        "sent_at": timezone.localtime().replace(second=0, microsecond=0),
+        "set_shipped": can_ship,
+    }
+    public_url = _public_url(order)
+    return render(request, "manager/order_detail.html", {
+        "order": order,
+        "customer": order.customer,
+        "items": items,
+        "profit": profit,
+        "returns": returns,
+        "transitions": transitions,
+        "cancellation": cancellation,
+        "is_awaiting": is_awaiting,
+        "expected": expected,
+        "payment_form": forms.PaymentForm(initial=payment_initial),
+        "advance_form": forms.ConfirmAdvanceForm(initial={"paid_on": expected["start"] if expected else None}),
+        "delivery_form": forms.DeliveryFeeForm(initial={"delivery_fee": order.delivery_fee}),
+        "shipment_form": forms.ShipmentForm(initial=shipment_initial),
+        "can_ship": can_ship,
+        "cancel_form": forms.CancellationForm(),
+        "refund_form": forms.RefundForm(),
+        "return_reasons": ReturnRequest.Reason.choices,
+        "payment_methods": Payment.Method.choices,
+        "note_form": forms.NoteForm(initial={"manager_note": order.manager_note}),
+        "public_url": public_url,
+        "share_url": _share_url(public_url, _("Order %(number)s") % {"number": order.number}),
+        "is_completed": order.status == Order.Status.COMPLETED,
+        "nav": "orders",
+    })
+
+
+def _order_redirect(order, anchor=""):
+    return redirect(reverse("manager:order", kwargs={"pk": order.pk}) + (f"#{anchor}" if anchor else ""))
+
+
+@staff_required
+@require_POST
+def order_transition(request, pk):
+    order = get_object_or_404(Order, pk=pk)
+    form = forms.TransitionForm(request.POST)
+    if not form.is_valid():
+        _form_errors(request, form)
+        return _order_redirect(order)
+    try:
+        order = order_services.change_status(
+            order, form.cleaned_data["status"], user=request.user, note=form.cleaned_data["note"].strip()
+        )
+    except ValidationError as exc:
+        _error_messages(request, exc)
+    else:
+        messages.success(request, _("Status: %(status)s") % {"status": order.get_status_display()})
+    return _order_redirect(order)
+
+
+@staff_required
+@require_POST
+def order_payment(request, pk):
+    order = get_object_or_404(Order, pk=pk)
+    form = forms.PaymentForm(request.POST)
+    if not form.is_valid():
+        _form_errors(request, form)
+        return _order_redirect(order, "payments")
+    data = form.cleaned_data
+    try:
+        order_services.record_payment(
+            order, data["kind"], data["amount"], data["method"], user=request.user, paid_at=data["paid_at"],
+            transaction_id=data["transaction_id"], fiscal_receipt=data["fiscal_receipt"], note=data["note"],
+        )
+    except ValidationError as exc:
+        _error_messages(request, exc)
+    else:
+        messages.success(request, _("Payment recorded."))
+    return _order_redirect(order, "payments")
+
+
+@staff_required
+@require_POST
+def order_confirm_advance(request, pk):
+    order = get_object_or_404(Order, pk=pk)
+    form = forms.ConfirmAdvanceForm(request.POST)
+    if not form.is_valid():
+        _form_errors(request, form)
+        return _order_redirect(order)
+    try:
+        order = order_services.confirm_advance(
+            order, user=request.user, paid_on=form.cleaned_data["paid_on"],
+            allow_partial=form.cleaned_data["allow_partial"],
+        )
+    except ValidationError as exc:
+        _error_messages(request, exc)
+    else:
+        messages.success(request, _("Advance payment confirmed. Expected: %(from)s – %(to)s.") % {
+            "from": order.expected_from.strftime("%d.%m.%Y"), "to": order.expected_to.strftime("%d.%m.%Y"),
+        })
+    return _order_redirect(order)
+
+
+@staff_required
+@require_POST
+def order_delivery_fee(request, pk):
+    order = get_object_or_404(Order, pk=pk)
+    if order.status != Order.Status.AWAITING_ADVANCE:
+        messages.error(request, _("The delivery fee can only be changed before the advance payment."))
+        return _order_redirect(order)
+    form = forms.DeliveryFeeForm(request.POST)
+    if not form.is_valid():
+        _form_errors(request, form)
+        return _order_redirect(order)
+    order.delivery_fee = form.cleaned_data["delivery_fee"]
+    order.save(update_fields=["delivery_fee", "updated_at"])
+    order_services.recalculate_totals(order)
+    messages.success(request, _("Delivery fee saved. Total: %(total)s so'm.") % {
+        "total": f"{order.total:,}".replace(",", " ")})
+    return _order_redirect(order)
+
+
+@staff_required
+@require_POST
+def order_shipment(request, pk):
+    order = get_object_or_404(Order, pk=pk)
+    form = forms.ShipmentForm(request.POST)
+    if not form.is_valid():
+        _form_errors(request, form)
+        return _order_redirect(order, "shipment")
+    shipment = form.save(commit=False)
+    shipment.order = order
+    shipment.save()
+    messages.success(request, _("Shipment saved."))
+    if (
+        form.cleaned_data["set_shipped"]
+        and shipment.method != Shipment.Method.PICKUP
+        and Order.Status.SHIPPED_TO_REGION in order.allowed_transitions()
+    ):
+        note = " · ".join(x for x in (shipment.carrier_name, shipment.carrier_phone, shipment.vehicle_plate) if x)
+        try:
+            order_services.change_status(order, Order.Status.SHIPPED_TO_REGION, user=request.user, note=note)
+        except ValidationError as exc:
+            _error_messages(request, exc)
+        else:
+            messages.success(request, _("Status: %(status)s") % {"status": Order.Status.SHIPPED_TO_REGION.label})
+    return _order_redirect(order, "shipment")
+
+
+@staff_required
+@require_POST
+def order_cancel_preview(request, pk):
+    """HTMX: bekor qilishda qaytariladigan summani hisoblab ko'rsatadi."""
+    order = get_object_or_404(Order, pk=pk)
+    form = forms.CancellationForm(request.POST)
+    form.is_valid()
+    data = getattr(form, "cleaned_data", {})
+    calc = order_services.calculate_cancellation(
+        order, data.get("travel_costs") or 0, bool(data.get("initiated_by_customer"))
+    )
+    return render(request, "manager/partials/cancel_preview.html", {"calc": calc, "order": order})
+
+
+@staff_required
+@require_POST
+def order_cancel(request, pk):
+    order = get_object_or_404(Order, pk=pk)
+    form = forms.CancellationForm(request.POST)
+    if not form.is_valid():
+        _form_errors(request, form)
+        return _order_redirect(order, "cancel")
+    data = form.cleaned_data
+    try:
+        cancellation = order_services.cancel_order(
+            order, data["reason"], data["travel_costs"], user=request.user,
+            customer_initiated=data["initiated_by_customer"],
+        )
+    except ValidationError as exc:
+        _error_messages(request, exc)
+    else:
+        messages.success(request, _("Order cancelled. To refund: %(amount)s so'm.") % {
+            "amount": f"{cancellation.refund_amount:,}".replace(",", " ")})
+    return _order_redirect(order, "cancel")
+
+
+@staff_required
+@require_POST
+def order_cancel_refunded(request, pk):
+    order = get_object_or_404(Order.objects.select_related("cancellation"), pk=pk)
+    try:
+        cancellation = order.cancellation
+    except OrderCancellation.DoesNotExist:
+        raise Http404 from None
+    form = forms.RefundForm(request.POST)
+    if not form.is_valid():
+        _form_errors(request, form)
+        return _order_redirect(order, "cancel")
+    try:
+        order_services.mark_cancellation_refunded(cancellation, form.cleaned_data["method"], user=request.user)
+    except ValidationError as exc:
+        _error_messages(request, exc)
+    else:
+        messages.success(request, _("Refund recorded."))
+    return _order_redirect(order, "cancel")
+
+
+@staff_required
+@require_POST
+def return_create(request, pk):
+    order = get_object_or_404(Order, pk=pk)
+    form = forms.ReturnCreateForm(request.POST)
+    if not form.is_valid():
+        _form_errors(request, form)
+        return _order_redirect(order, "returns")
+    data = form.cleaned_data
+    item = get_object_or_404(OrderItem, pk=data["item"], order=order)
+    try:
+        order_services.create_return_request(
+            item, data["quantity"], data["reason"], description=data["description"], by_manager=True
+        )
+    except ValidationError as exc:
+        _error_messages(request, exc)
+    else:
+        messages.success(request, _("Return request created."))
+    return _order_redirect(order, "returns")
+
+
+@staff_required
+@require_POST
+def return_decide(request, pk):
+    ret = get_object_or_404(ReturnRequest.objects.select_related("order_item", "order_item__order"), pk=pk)
+    order = ret.order_item.order
+    form = forms.ReturnDecideForm(request.POST)
+    if not form.is_valid():
+        _form_errors(request, form)
+        return _order_redirect(order, "returns")
+    data = form.cleaned_data
+    approve = data["decision"] == "approve"
+    try:
+        ret = order_services.decide_return(ret, approve, reason=data["reason"], user=request.user, note=data["note"])
+    except ValidationError as exc:
+        _error_messages(request, exc)
+    else:
+        if approve:
+            messages.success(request, _("Return approved. To refund: %(amount)s so'm.") % {
+                "amount": f"{ret.refund_amount:,}".replace(",", " ")})
+        else:
+            messages.success(request, _("Return rejected."))
+    return _order_redirect(order, "returns")
+
+
+@staff_required
+@require_POST
+def return_refunded(request, pk):
+    ret = get_object_or_404(ReturnRequest.objects.select_related("order_item", "order_item__order"), pk=pk)
+    order = ret.order_item.order
+    form = forms.RefundForm(request.POST)
+    if not form.is_valid():
+        _form_errors(request, form)
+        return _order_redirect(order, "returns")
+    try:
+        order_services.mark_return_refunded(ret, form.cleaned_data["method"], user=request.user)
+    except ValidationError as exc:
+        _error_messages(request, exc)
+    else:
+        messages.success(request, _("Refund recorded."))
+    return _order_redirect(order, "returns")
+
+
+@staff_required
+@require_POST
+def item_to_catalog(request, pk):
+    item = get_object_or_404(
+        OrderItem.objects.select_related("order", "order__inquiry", "quote", "quote__item"), pk=pk
+    )
+    if item.order.status not in (Order.Status.COMPLETED, Order.Status.RETURNED):
+        messages.error(request, _("Only parts from completed orders can be added to the catalog."))
+        return _order_redirect(item.order, "items")
+    try:
+        part = order_services.add_item_to_catalog(item)
+    except ValidationError as exc:
+        _error_messages(request, exc)
+    else:
+        messages.success(request, _("Added to the catalog: %(part)s") % {"part": f"{part.brand.name} {part.number}"})
+    return _order_redirect(item.order, "items")
+
+
+@staff_required
+@require_POST
+def order_note(request, pk):
+    order = get_object_or_404(Order, pk=pk)
+    form = forms.NoteForm(request.POST)
+    if form.is_valid():
+        order.manager_note = form.cleaned_data["manager_note"]
+        order.save(update_fields=["manager_note", "updated_at"])
+        messages.success(request, _("Note saved."))
+    return _order_redirect(order, "note")
+
+
+# --- Bayramlar -----------------------------------------------------------------------------
+
+
+@staff_required
+def holidays(request):
+    form = forms.HolidayForm(request.POST or None)
+    if request.method == "POST":
+        if form.is_valid():
+            name = form.cleaned_data["name"].strip()
+            Holiday.objects.create(
+                date=form.cleaned_data["date"],
+                name=name,
+                name_uz=name,
+                name_uz_cyrl=latin_to_cyrillic(name),
+                name_ru=name,
+                name_en=name,
+            )
+            messages.success(request, _("Holiday added."))
+            return redirect("manager:holidays")
+        _form_errors(request, form)
+    today = timezone.localdate()
+    return render(request, "manager/holidays.html", {
+        "form": form,
+        "upcoming": Holiday.objects.filter(date__gte=today),
+        "past": Holiday.objects.filter(date__lt=today, date__year=today.year).order_by("-date"),
+        "nav": "more",
+    })
+
+
+@staff_required
+@require_POST
+def holiday_delete(request, pk):
+    holiday = get_object_or_404(Holiday, pk=pk)
+    holiday.delete()
+    messages.success(request, _("Holiday deleted."))
+    return redirect("manager:holidays")
+
+
+# --- Valyuta kurslari -------------------------------------------------------------------------
+
+
+@staff_required
+def rates(request):
+    form = forms.RateForm(request.POST or None, initial={"date": timezone.localdate()})
+    if request.method == "POST":
+        if form.is_valid():
+            rate = form.save()
+            messages.success(request, _("Rate saved: %(currency)s = %(rate)s so'm.") % {
+                "currency": rate.currency, "rate": rate.rate.normalize()})
+            return redirect("manager:rates")
+        _form_errors(request, form)
+    today = timezone.localdate()
+    latest = []
+    for code, label in Currency.choices:
+        if code == Currency.UZS:
+            continue
+        obj = CurrencyRate.objects.filter(currency=code).order_by("-date", "-id").first()
+        latest.append({"code": code, "obj": obj, "stale": obj is None or obj.date != today})
+    return render(request, "manager/rates.html", {
+        "form": form,
+        "latest": latest,
+        "recent": CurrencyRate.objects.order_by("-date", "currency")[:30],
+        "today": today,
+        "nav": "more",
+    })

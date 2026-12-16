@@ -1,4 +1,44 @@
-from django.urls import path  # noqa: F401
+from django.urls import path
+
+from . import views
 
 app_name = "manager"
-urlpatterns = []
+urlpatterns = [
+    path("", views.dashboard, name="dashboard"),
+    path("kirish/", views.login_view, name="login"),
+    path("chiqish/", views.logout_view, name="logout"),
+    path("menyu/", views.more, name="more"),
+    # So'rovlar
+    path("sorovlar/", views.inquiry_list, name="inquiry_list"),
+    path("sorovlar/yangi/", views.inquiry_add, name="inquiry_add"),
+    path("sorovlar/<int:pk>/", views.inquiry_detail, name="inquiry"),
+    path("sorovlar/<int:pk>/holat/", views.inquiry_status, name="inquiry_status"),
+    path("sorovlar/<int:pk>/menga/", views.inquiry_assign, name="inquiry_assign"),
+    path("sorovlar/<int:pk>/izoh/", views.inquiry_note, name="inquiry_note"),
+    path("sorovlar/<int:pk>/yuborish/", views.inquiry_send, name="inquiry_send"),
+    path("qism/<int:item_pk>/variant/", views.quote_add, name="quote_add"),
+    path("qism/<int:item_pk>/narx/", views.price_preview, name="price_preview"),
+    path("variant/<int:pk>/", views.quote_edit, name="quote_edit"),
+    path("variant/<int:pk>/ochirish/", views.quote_delete, name="quote_delete"),
+    path("fayl/<str:kind>/<int:pk>/", views.private_file, name="private_file"),
+    # Buyurtmalar
+    path("buyurtmalar/", views.order_list, name="order_list"),
+    path("buyurtmalar/<int:pk>/", views.order_detail, name="order"),
+    path("buyurtmalar/<int:pk>/holat/", views.order_transition, name="order_transition"),
+    path("buyurtmalar/<int:pk>/tolov/", views.order_payment, name="order_payment"),
+    path("buyurtmalar/<int:pk>/oldindan-tolov/", views.order_confirm_advance, name="order_confirm_advance"),
+    path("buyurtmalar/<int:pk>/yetkazish-narxi/", views.order_delivery_fee, name="order_delivery_fee"),
+    path("buyurtmalar/<int:pk>/jonatish/", views.order_shipment, name="order_shipment"),
+    path("buyurtmalar/<int:pk>/bekor/hisob/", views.order_cancel_preview, name="order_cancel_preview"),
+    path("buyurtmalar/<int:pk>/bekor/", views.order_cancel, name="order_cancel"),
+    path("buyurtmalar/<int:pk>/bekor/qaytarildi/", views.order_cancel_refunded, name="order_cancel_refunded"),
+    path("buyurtmalar/<int:pk>/qaytarish/", views.return_create, name="return_create"),
+    path("buyurtmalar/<int:pk>/izoh/", views.order_note, name="order_note"),
+    path("qaytarish/<int:pk>/qaror/", views.return_decide, name="return_decide"),
+    path("qaytarish/<int:pk>/qaytarildi/", views.return_refunded, name="return_refunded"),
+    path("buyurtma-qism/<int:pk>/katalogga/", views.item_to_catalog, name="item_to_catalog"),
+    # Sozlamalar
+    path("bayramlar/", views.holidays, name="holidays"),
+    path("bayramlar/<int:pk>/ochirish/", views.holiday_delete, name="holiday_delete"),
+    path("kurslar/", views.rates, name="rates"),
+]

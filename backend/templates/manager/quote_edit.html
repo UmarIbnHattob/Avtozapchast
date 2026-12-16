@@ -1,0 +1,16 @@
+{% extends "manager/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Edit option" %}{% endblock %}
+{% block heading %}{% translate "Edit option" %}{% endblock %}
+{% block back %}<a class="back" href="{% url 'manager:inquiry' inquiry.pk %}#item-{{ item.pk }}" aria-label="{% translate 'Back' %}">‹</a>{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="small muted">{{ inquiry.number }}</div>
+  <h2 class="card-title">{{ item.name }} × {{ item.quantity }}</h2>
+  {% url 'manager:quote_edit' quote.pk as action %}
+  {% url 'manager:price_preview' item.pk as preview_url %}
+  {% include "manager/partials/quote_form.html" with action=action preview_url=preview_url prefix=form.prefix load_preview=True submit_label=_("Save") %}
+</section>
+<datalist id="brand-list">{% for name in brand_suggestions %}<option value="{{ name }}">{% endfor %}</datalist>
+{{ supplier_options|json_script:"supplier-options" }}
+{% endblock %}

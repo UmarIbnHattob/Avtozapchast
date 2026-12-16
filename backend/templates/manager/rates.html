@@ -1,0 +1,34 @@
+{% extends "manager/base.html" %}
+{% load i18n zap %}
+{% block title %}{% translate "Currency rates" %}{% endblock %}
+{% block heading %}{% translate "Currency rates" %}{% endblock %}
+{% block back %}<a class="back" href="{% url 'manager:more' %}" aria-label="{% translate 'Back' %}">‹</a>{% endblock %}
+{% block content %}
+<div class="rates-grid">
+  {% for row in latest %}
+  <div class="rate-tile{% if row.stale %} stale{% endif %}">
+    <span class="code">{{ row.code }}</span>
+    {% if row.obj %}<b>{{ row.obj.rate|floatformat:"-2" }}</b><span class="small muted">{{ row.obj.date|humandate }}</span>
+    {% else %}<b>—</b><span class="small muted">{% translate "not entered" %}</span>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<form method="post" class="card stack" novalidate>{% csrf_token %}
+  <h2 class="card-title">{% translate "Enter rate" %}</h2>
+  {% include "manager/partials/field.html" with field=form.currency %}
+  <div class="grid-2">
+    {% include "manager/partials/field.html" with field=form.rate %}
+    {% include "manager/partials/field.html" with field=form.date %}
+  </div>
+  <button class="btn btn-primary btn-block">{% translate "Save rate" %}</button>
+  <small class="help">{% translate "If a rate for this date and currency exists, it is replaced." %}</small>
+</form>
+
+<h2 class="section-title">{% translate "Recent rates" %}</h2>
+<div class="card">
+  {% for rate in recent %}
+  <div class="line row-between small"><span>{{ rate.date|humandate }} · {{ rate.currency }}</span><span><b>{{ rate.rate|floatformat:"-4" }}</b> <span class="muted">{{ rate.get_source_display }}</span></span></div>
+  {% empty %}<div class="small muted">{% translate "No rates yet." %}</div>{% endfor %}
+</div>
+{% endblock %}

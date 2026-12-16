@@ -1,0 +1,1 @@
+{% load i18n %}{% if state == "expired" %}<span class="alert alert-warning" style="display:block">{% translate "The login link has expired." %} <a href="{% url 'customers:login' %}">{% translate "Refresh the page" %}</a></span>{% else %}<span><span class="spinner" aria-hidden="true"></span> {% translate "Waiting for confirmation in Telegram…" %}</span>{% endif %}

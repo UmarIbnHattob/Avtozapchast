@@ -1,0 +1,212 @@
+"""/start (deep-link), til, kontaktlar, bekor qilish, saytga Telegram orqali kirish."""
+
+from aiogram import F, Router
+from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
+from aiogram.fsm.context import FSMContext
+from aiogram.types import CallbackQuery, Message
+from django.utils import translation
+from django.utils.translation import gettext as _
+
+from .. import keyboards as kb
+from .. import services
+from ..states import LoginForm
+from ..utils import TextIs, db, esc
+from .orders import record_text
+
+router = Router(name="common")
+
+
+async def send_menu(message: Message, text: str | None = None) -> None:
+    await message.answer(
+        text or _("Choose an action from the menu below. You can also type the request or order number."),
+        reply_markup=kb.main_menu(),
+    )
+
+
+def _welcome() -> str:
+    return _(
+        "Welcome to <b>autozapchast.uz</b>!\n\n"
+        "We bring rare parts for foreign cars and trucks from abroad to order. "
+        "Send us the VIN and the part name — the manager will find it and send prices here."
+    )
+
+
+async def _ask_language(message: Message) -> None:
+    await message.answer(
+        "Tilni tanlang · Тилни танланг · Выберите язык · Choose a language", reply_markup=kb.language_kb()
+    )
+
+
+# --- /start ---------------------------------------------------------------------------------
+
+
+@router.message(CommandStart(deep_link=True))
+async def start_deep_link(message: Message, command: CommandObject, state: FSMContext, lang: str, lang_known: bool):
+    await state.clear()
+    payload = (command.args or "").strip()
+    kind, _sep, token = payload.partition("_")
+    user = message.from_user
+    if not lang_known:
+        # Havola orqali kelgan yangi foydalanuvchi: tilni Telegram sozlamasidan olamiz (keyin /lang bilan o'zgartiradi)
+        await db(services.set_language, user.id, lang)
+
+    if kind == "login" and token:
+        result = await db(services.check_login_token, token)
+        if result != services.LoginResult.OK:
+            await send_menu(message, _login_error(result))
+            return
+        await state.set_state(LoginForm.contact)
+        await state.update_data(token=token)
+        await message.answer(
+            _("To log in to the website, share your phone number with the button below."),
+            reply_markup=kb.contact_kb(),
+        )
+        return
+
+    if kind in ("inq", "ord") and token:
+        info, linked = await db(
+            services.link_by_token, "inquiry" if kind == "inq" else "order", token, user.id, user.username or "", lang
+        )
+        if info is None:
+            await send_menu(message, _("The link is invalid or outdated."))
+            return
+        text = record_text(info)
+        if linked:
+            text += "\n\n" + _("Status updates will be sent to this chat.")
+        await message.answer(text, reply_markup=kb.url_kb([(_("Open"), info.url)]))
+        await send_menu(message)
+        return
+
+    await _start_plain(message, lang_known)
+
+
+@router.message(CommandStart())
+async def start(message: Message, state: FSMContext, lang_known: bool):
+    await state.clear()
+    await _start_plain(message, lang_known)
+
+
+async def _start_plain(message: Message, lang_known: bool) -> None:
+    if not lang_known:
+        await _ask_language(message)
+        return
+    text = _welcome()
+    if await db(services.get_manager, message.from_user.id):
+        text += "\n\n" + _("Manager commands: /new — open requests, /panel — manager panel.")
+    await send_menu(message, text)
+
+
+# --- Til -------------------------------------------------------------------------------------
+
+
+@router.message(Command("lang", "language"))
+@router.message(TextIs(kb.BTN_LANGUAGE))
+async def choose_language(message: Message):
+    await _ask_language(message)
+
+
+@router.callback_query(F.data.startswith("lang:"))
+async def set_language(callback: CallbackQuery):
+    code = callback.data.split(":", 1)[1]
+    code = await db(services.set_language, callback.from_user.id, code)
+    with translation.override(code):
+        await callback.answer(services.LANGUAGE_LABELS.get(code, code))
+        try:
+            await callback.message.delete()
+        except Exception:  # noqa: BLE001 — eski xabarni o'chirib bo'lmasa muhim emas
+            pass
+        await send_menu(callback.message, _welcome())
+
+
+# --- Bekor qilish va kontaktlar ------------------------------------------------------------------
+
+
+@router.message(Command("cancel"))
+@router.message(TextIs(kb.BTN_CANCEL))
+async def cancel(message: Message, state: FSMContext):
+    await state.clear()
+    await send_menu(message, _("Cancelled."))
+
+
+@router.message(Command("contacts"))
+@router.message(TextIs(kb.BTN_CONTACTS))
+async def contacts(message: Message):
+    info = await db(services.business_contacts)
+    lines = [_("<b>Contacts</b>")]
+    if info["phone"]:
+        lines.append(_("Phone: %(phone)s") % {"phone": esc(info["phone"])})
+    if info["telegram"]:
+        lines.append(f"Telegram: @{esc(info['telegram'])}")
+    if info["instagram"]:
+        lines.append(f"Instagram: @{esc(info['instagram'])}")
+    if info["hours"]:
+        lines.append(_("Working hours: %(hours)s") % {"hours": esc(info["hours"])})
+    lines.append(_("Website: %(url)s") % {"url": esc(info["site"])})
+    lines.append("")
+    lines.append(_("The fastest way is to send a request right here: press \"📝 Request a part\"."))
+    await message.answer("\n".join(lines), reply_markup=kb.main_menu())
+
+
+@router.message(Command("help"))
+async def help_command(message: Message):
+    await send_menu(
+        message,
+        _(
+            "/start — main menu\n/request — request a part\n/orders — my requests and orders\n"
+            "/lang — change language\n/cancel — cancel the current step"
+        ),
+    )
+
+
+# --- Saytga kirish: kontakt -----------------------------------------------------------------------
+
+
+def _login_error(result: str) -> str:
+    return {
+        services.LoginResult.NOT_FOUND: _("The login link is invalid. Open the login page on the website again."),
+        services.LoginResult.EXPIRED: _("The login link has expired. Open the login page on the website again."),
+        services.LoginResult.USED: _("This login link has already been used. Open the login page on the website again."),
+        services.LoginResult.MISMATCH: _("Please share your own phone number with the button below."),
+        services.LoginResult.BAD_PHONE: _("This phone number cannot be used. Please contact us."),
+    }.get(result, _("Something went wrong. Please try again."))
+
+
+@router.message(LoginForm.contact, F.contact)
+async def login_contact(message: Message, state: FSMContext, lang: str):
+    data = await state.get_data()
+    contact = message.contact
+    user = message.from_user
+    name = " ".join(x for x in (contact.first_name, contact.last_name) if x) or user.full_name
+    result, _customer = await db(
+        services.confirm_login, data.get("token", ""), user.id, contact.user_id, contact.phone_number, name,
+        user.username or "", lang,
+    )
+    if result == services.LoginResult.MISMATCH:
+        await message.answer(_login_error(result), reply_markup=kb.contact_kb())
+        return
+    await state.clear()
+    if result == services.LoginResult.OK:
+        await send_menu(message, _("✅ You are logged in. Return to the website — the page will open automatically."))
+    else:
+        await send_menu(message, _login_error(result))
+
+
+@router.message(LoginForm.contact)
+async def login_waiting(message: Message):
+    await message.answer(
+        _("Press the \"📱 Share my phone number\" button below or /cancel."), reply_markup=kb.contact_kb()
+    )
+
+
+@router.message(StateFilter(None), F.contact)
+async def contact_outside_flow(message: Message, lang: str):
+    contact = message.contact
+    user = message.from_user
+    customer = await db(
+        services.save_verified_contact, user.id, contact.user_id, contact.phone_number,
+        " ".join(x for x in (contact.first_name, contact.last_name) if x), user.username or "", lang,
+    )
+    if customer is None:
+        await send_menu(message, _("Please share your own phone number."))
+    else:
+        await send_menu(message, _("✅ Your phone number is saved."))

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% if q %}{% blocktranslate %}Search: {{ q }}{% endblocktranslate %}{% else %}{% translate "Search" %}{% endif %}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
+{% block content %}
+{% translate "Search" as title %}{% include "pages/_page_header.html" %}
+<div class="container">
+  <form class="search-form" action="{% url 'catalog:search' %}" method="get" role="search" style="max-width:640px;margin-bottom:var(--space-4)">
+    <label for="s-q" class="visually-hidden">{% translate "Part number or name" %}</label>
+    <input id="s-q" type="search" name="q" value="{{ q }}" placeholder="{% translate 'Part number or name' %}" style="border:1px solid var(--color-border)">
+    <button class="btn btn-primary" type="submit">{% translate "Find" %}</button>
+  </form>
+  {% if q %}
+    {% if results %}
+      {% if by_number %}<p class="muted">{% translate "Parts with this number and their analogs:" %}</p>{% endif %}
+      <div class="parts-grid">{% for part in results %}{% include "includes/part_card.html" %}{% endfor %}</div>
+      <p class="muted" style="margin-top:var(--space-4)">{% translate "Did not find what you need?" %} <a href="{% url 'inquiries:create' %}?name={{ q|urlencode }}">{% translate "Send a request" %}</a></p>
+    {% else %}
+      <div class="card empty">
+        <h2>{% blocktranslate %}Nothing found for “{{ q }}”{% endblocktranslate %}</h2>
+        <p>{% translate "The catalogue shows only examples. Send a request — the manager will find the part." %}</p>
+        <a class="btn btn-primary" href="{% url 'inquiries:create' %}?name={{ q|urlencode }}">{% translate "Send a request" %}</a>
+      </div>
+    {% endif %}
+  {% else %}
+    <p class="muted">{% translate "Enter a part number (e.g. 04465-60320) or a part name." %}</p>
+  {% endif %}
+</div>
+{% endblock %}

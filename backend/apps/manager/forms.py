@@ -1,0 +1,363 @@
+"""Menejer paneli shakllari. Telefon ekrani uchun: maydonlar kam, katta, kerakli klaviatura turi bilan."""
+
+import re
+from decimal import Decimal
+
+from django import forms
+from django.contrib.auth.forms import AuthenticationForm
+from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+
+from apps.core.models import Holiday, Region
+from apps.core.utils import is_valid_vin, normalize_phone, normalize_vin
+from apps.inquiries.models import Channel, Inquiry, Quote
+from apps.orders.models import Order, Payment, ReturnRequest, Shipment
+from apps.suppliers.models import Currency, CurrencyRate, Supplier
+
+from .permissions import is_panel_user
+
+# Raqamli maydonlar telefonda raqamli klaviatura ochishi uchun
+NUM = {"inputmode": "numeric", "autocomplete": "off"}
+DEC = {"inputmode": "decimal", "autocomplete": "off"}
+
+
+class DateInput(forms.DateInput):
+    input_type = "date"
+
+    def __init__(self, attrs=None):
+        super().__init__(attrs=attrs, format="%Y-%m-%d")
+
+
+# --- Kirish --------------------------------------------------------------------------
+
+
+class StaffLoginForm(AuthenticationForm):
+    """Faqat xodimlar (is_staff) kira oladi."""
+
+    error_messages = {
+        **AuthenticationForm.error_messages,
+        "not_staff": _("This account has no access to the manager panel."),
+    }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["username"].widget.attrs.update({"autocapitalize": "none", "autocomplete": "username"})
+        self.fields["password"].widget.attrs.update({"autocomplete": "current-password"})
+
+    def confirm_login_allowed(self, user):
+        super().confirm_login_allowed(user)
+        if not is_panel_user(user):
+            raise forms.ValidationError(self.error_messages["not_staff"], code="not_staff")
+
+
+# --- Tez qo'shish -------------------------------------------------------------------------
+
+# "Moy filtri × 2", "Moy filtri x2", "Moy filtri *2", "Moy filtri 2 ta", "Moy filtri - 2 dona"
+_QTY_SUFFIX = re.compile(
+    r"^(?P<name>.*?)[\s,\-–—]*"
+    r"(?:(?:(?:×|\*|\bx|\bх)\s*(?P<q1>\d{1,3}))|(?:(?P<q2>\d{1,3})\s*(?i:ta|dona|шт|pcs|pc)\.?))\s*$"
+)
+
+
+def parse_parts(text: str) -> list[dict]:
+    """Har bir qator — bitta qism. Oxirida "× 2" (yoki x2, *2, "2 ta") bo'lsa — soni.
+    "nomi | raqami" ko'rinishida yozilsa, raqam alohida olinadi."""
+    items = []
+    for raw in (text or "").splitlines():
+        line = raw.strip().lstrip("-•*").strip()
+        if not line:
+            continue
+        quantity = 1
+        match = _QTY_SUFFIX.match(line)
+        if match and match.group("name").strip():
+            quantity = int(match.group("q1") or match.group("q2"))
+            line = match.group("name").strip()
+        part_number = ""
+        if "|" in line:
+            line, part_number = (x.strip() for x in line.split("|", 1))
+        if not line:
+            continue
+        items.append({"name": line[:255], "part_number": part_number[:64], "quantity": max(1, min(quantity, 999))})
+    return items
+
+
+class QuickAddForm(forms.Form):
+    channel = forms.ChoiceField(
+        label=_("Channel"),
+        choices=[(Channel.PHONE, Channel.PHONE.label), (Channel.INSTAGRAM, Channel.INSTAGRAM.label),
+                 (Channel.TELEGRAM, Channel.TELEGRAM.label), (Channel.SITE, Channel.SITE.label)],
+        initial=Channel.PHONE,
+        widget=forms.RadioSelect,
+    )
+    phone = forms.CharField(
+        label=_("Phone"), required=False, max_length=32,
+        widget=forms.TextInput(attrs={"inputmode": "tel", "placeholder": "+998 90 123 45 67", "autocomplete": "off"}),
+    )
+    username = forms.CharField(
+        label=_("Instagram / Telegram username"), required=False, max_length=64,
+        widget=forms.TextInput(attrs={"autocapitalize": "none", "placeholder": "@username", "autocomplete": "off"}),
+    )
+    name = forms.CharField(label=_("Name"), required=False, max_length=150)
+    region = forms.ModelChoiceField(
+        label=_("Region"), queryset=Region.objects.filter(is_active=True), required=False,
+        empty_label=_("— not specified —"),
+    )
+    vin = forms.CharField(
+        label=_("VIN or frame number"), required=False, max_length=30,
+        widget=forms.TextInput(attrs={"autocapitalize": "characters", "autocomplete": "off"}),
+    )
+    vehicle_text = forms.CharField(
+        label=_("Vehicle"), required=False, max_length=200,
+        widget=forms.TextInput(attrs={"placeholder": _("e.g. Toyota Camry 2018 2.5")}),
+    )
+    parts = forms.CharField(
+        label=_("Parts (one per line)"),
+        widget=forms.Textarea(attrs={"rows": 4, "placeholder": _("Oil filter × 2\nFront shock absorber")}),
+        help_text=_("Add “× 2” at the end of a line for quantity, “| number” for a part number."),
+    )
+    comment = forms.CharField(label=_("Comment"), required=False, widget=forms.Textarea(attrs={"rows": 2}))
+
+    def clean_phone(self):
+        value = self.cleaned_data["phone"].strip()
+        if not value:
+            return ""
+        phone = normalize_phone(value)
+        if not phone:
+            raise forms.ValidationError(_("Enter a valid phone number."))
+        return phone
+
+    def clean_username(self):
+        return self.cleaned_data["username"].strip().lstrip("@").strip()
+
+    def clean_vin(self):
+        vin = normalize_vin(self.cleaned_data["vin"])
+        if vin and not is_valid_vin(vin):
+            raise forms.ValidationError(_("Enter a valid VIN or frame number."))
+        return vin
+
+    def clean_parts(self):
+        items = parse_parts(self.cleaned_data["parts"])
+        if not items:
+            raise forms.ValidationError(_("Add at least one part."))
+        return items
+
+    def clean(self):
+        data = super().clean()
+        channel = data.get("channel")
+        if not data.get("phone") and not data.get("username"):
+            raise forms.ValidationError(_("Enter a phone number or a username."))
+        if not data.get("phone") and channel not in (Channel.INSTAGRAM, Channel.TELEGRAM):
+            self.add_error("phone", _("A phone number is required for this channel."))
+        return data
+
+
+# --- So'rov amallari ------------------------------------------------------------------------
+
+
+class InquiryStatusForm(forms.Form):
+    STATUSES = [
+        Inquiry.Status.IN_REVIEW, Inquiry.Status.NEEDS_INFO, Inquiry.Status.NOT_FOUND, Inquiry.Status.REJECTED,
+        Inquiry.Status.NEW,
+    ]
+    status = forms.ChoiceField(choices=[(s.value, s.label) for s in STATUSES])
+    message = forms.CharField(required=False, max_length=2000)
+    reason = forms.ChoiceField(choices=[("", "")] + list(Inquiry.RejectReason.choices), required=False)
+
+    def clean(self):
+        data = super().clean()
+        if data.get("status") == Inquiry.Status.NEEDS_INFO and not (data.get("message") or "").strip():
+            self.add_error("message", _("Write what the customer should clarify."))
+        return data
+
+
+class NoteForm(forms.Form):
+    manager_note = forms.CharField(
+        label=_("Internal note"), required=False, widget=forms.Textarea(attrs={"rows": 3})
+    )
+
+
+class QuoteForm(forms.ModelForm):
+    """Variant shakli. Sotuv narxi bo'sh qoldirilsa — avtomatik hisoblanadi."""
+
+    sale_price = forms.IntegerField(
+        label=_("Sale price (1 pc), so'm"), required=False, min_value=0,
+        widget=forms.TextInput(attrs={**NUM, "placeholder": _("auto")}),
+        help_text=_("Leave empty to use the calculated price."),
+    )
+
+    class Meta:
+        model = Quote
+        fields = [
+            "kind", "brand_name", "part_number", "supplier", "cost", "currency", "delivery_cost",
+            "markup_percent", "sale_price", "lead_time_min", "lead_time_max", "valid_until", "note",
+        ]
+        widgets = {
+            "kind": forms.RadioSelect,
+            "brand_name": forms.TextInput(attrs={"autocomplete": "off", "list": "brand-list"}),
+            "part_number": forms.TextInput(attrs={"autocomplete": "off", "autocapitalize": "characters"}),
+            "cost": forms.TextInput(attrs=DEC),
+            "delivery_cost": forms.TextInput(attrs=NUM),
+            "markup_percent": forms.TextInput(attrs=DEC),
+            "lead_time_min": forms.TextInput(attrs=NUM),
+            "lead_time_max": forms.TextInput(attrs=NUM),
+            "valid_until": DateInput(),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["supplier"].queryset = Supplier.objects.filter(is_active=True)
+        self.fields["supplier"].required = False
+        self.fields["supplier"].empty_label = _("— not specified —")
+        self.fields["cost"].min_value = 0
+        self.fields["delivery_cost"].required = False
+        self.fields["markup_percent"].required = False
+
+    def clean_cost(self):
+        cost = self.cleaned_data["cost"]
+        if cost is None or cost <= 0:
+            raise forms.ValidationError(_("Enter the cost price."))
+        return cost
+
+    def clean_delivery_cost(self):
+        return self.cleaned_data.get("delivery_cost") or 0
+
+    def clean_markup_percent(self):
+        value = self.cleaned_data.get("markup_percent")
+        if value is not None and value < 0:
+            raise forms.ValidationError(_("The markup cannot be negative."))
+        return value
+
+    def clean(self):
+        data = super().clean()
+        lo, hi = data.get("lead_time_min"), data.get("lead_time_max")
+        if lo is not None and hi is not None and lo > hi:
+            self.add_error("lead_time_max", _("“To” must not be less than “from”."))
+        return data
+
+
+# --- Buyurtma amallari ------------------------------------------------------------------------
+
+
+class TransitionForm(forms.Form):
+    status = forms.ChoiceField(choices=Order.Status.choices)
+    note = forms.CharField(required=False, max_length=500)
+
+
+class PaymentForm(forms.ModelForm):
+    class Meta:
+        model = Payment
+        fields = ["kind", "method", "amount", "paid_at", "transaction_id", "fiscal_receipt", "note"]
+        widgets = {
+            "kind": forms.RadioSelect,
+            "amount": forms.TextInput(attrs=NUM),
+            "paid_at": DateInput(),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Qaytarish to'lovi faqat bekor qilish / qaytarish orqali yoziladi
+        self.fields["kind"].choices = [
+            (Payment.Kind.ADVANCE, Payment.Kind.ADVANCE.label),
+            (Payment.Kind.REMAINING, Payment.Kind.REMAINING.label),
+        ]
+
+    def clean_amount(self):
+        amount = self.cleaned_data["amount"]
+        if amount is None or amount <= 0:
+            raise forms.ValidationError(_("The amount must be greater than zero."))
+        return amount
+
+
+class ConfirmAdvanceForm(forms.Form):
+    paid_on = forms.DateField(label=_("Advance received on"), required=False, widget=DateInput())
+    allow_partial = forms.BooleanField(label=_("Confirm even if the advance is not paid in full"), required=False)
+
+
+class DeliveryFeeForm(forms.Form):
+    delivery_fee = forms.IntegerField(
+        label=_("Delivery to the region, so'm"), min_value=0, widget=forms.TextInput(attrs=NUM)
+    )
+
+
+class ShipmentForm(forms.ModelForm):
+    set_shipped = forms.BooleanField(label=_("Set status “Sent to the region” and notify the customer"), required=False)
+
+    class Meta:
+        model = Shipment
+        fields = ["method", "carrier_name", "carrier_phone", "vehicle_plate", "sent_at", "note"]
+        widgets = {
+            "method": forms.RadioSelect,
+            "carrier_phone": forms.TextInput(attrs={"inputmode": "tel"}),
+            "vehicle_plate": forms.TextInput(attrs={"autocapitalize": "characters"}),
+            "sent_at": forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["sent_at"].input_formats = ["%Y-%m-%dT%H:%M", "%Y-%m-%d %H:%M", "%Y-%m-%d %H:%M:%S"]
+
+    def clean_carrier_phone(self):
+        value = self.cleaned_data["carrier_phone"].strip()
+        return normalize_phone(value) or value
+
+
+class CancellationForm(forms.Form):
+    travel_costs = forms.IntegerField(
+        label=_("Travel costs, so'm"), min_value=0, required=False, initial=0, widget=forms.TextInput(attrs=NUM)
+    )
+    reason = forms.CharField(label=_("Reason"), max_length=255)
+    initiated_by_customer = forms.BooleanField(label=_("The customer refused"), required=False, initial=True)
+
+    def clean_travel_costs(self):
+        return self.cleaned_data.get("travel_costs") or 0
+
+
+class RefundForm(forms.Form):
+    method = forms.ChoiceField(label=_("Refund method"), choices=Payment.Method.choices,
+                               initial=Payment.Method.CARD_TRANSFER)
+
+
+class ReturnDecideForm(forms.Form):
+    decision = forms.ChoiceField(choices=[("approve", "approve"), ("reject", "reject")])
+    reason = forms.ChoiceField(label=_("Reason"), choices=ReturnRequest.Reason.choices)
+    note = forms.CharField(label=_("Comment"), required=False, max_length=500)
+
+
+class ReturnCreateForm(forms.Form):
+    item = forms.IntegerField(widget=forms.HiddenInput)
+    quantity = forms.IntegerField(label=_("Quantity"), min_value=1, initial=1, widget=forms.TextInput(attrs=NUM))
+    reason = forms.ChoiceField(label=_("Reason"), choices=ReturnRequest.Reason.choices)
+    description = forms.CharField(label=_("Description"), required=False, widget=forms.Textarea(attrs={"rows": 2}))
+
+
+# --- Bayramlar va kurslar ---------------------------------------------------------------------
+
+
+class HolidayForm(forms.Form):
+    date = forms.DateField(label=_("Date"), widget=DateInput())
+    name = forms.CharField(label=_("Name (Uzbek, Latin)"), max_length=200)
+
+    def clean_date(self):
+        date = self.cleaned_data["date"]
+        if Holiday.objects.filter(date=date).exists():
+            raise forms.ValidationError(_("This date is already in the list."))
+        return date
+
+
+class RateForm(forms.Form):
+    date = forms.DateField(label=_("Date"), widget=DateInput(), initial=timezone.localdate)
+    currency = forms.ChoiceField(
+        label=_("Currency"), choices=[c for c in Currency.choices if c[0] != Currency.UZS], initial=Currency.USD
+    )
+    rate = forms.DecimalField(
+        label=_("Rate, so'm for 1 unit"), max_digits=14, decimal_places=4, min_value=Decimal("0.0001"),
+        widget=forms.TextInput(attrs=DEC),
+    )
+
+    def save(self):
+        data = self.cleaned_data
+        obj, _created = CurrencyRate.objects.update_or_create(
+            date=data["date"], currency=data["currency"],
+            defaults={"rate": data["rate"], "source": CurrencyRate.Source.MANUAL},
+        )
+        return obj

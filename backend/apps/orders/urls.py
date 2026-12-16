@@ -1,4 +1,10 @@
-from django.urls import path  # noqa: F401
+from django.urls import path
+
+from . import views
 
 app_name = "orders"
-urlpatterns = []
+urlpatterns = [
+    path("", views.lookup, name="lookup"),
+    path("<str:token>/", views.public, name="public"),
+    path("<str:token>/qaytarish/", views.return_request, name="return"),
+]

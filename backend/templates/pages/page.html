@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ page.title }}{% endblock %}
+{% block content %}
+{% include "pages/_page_header.html" with title=page.title %}
+<div class="container prose">
+  {% if page.is_draft_notice %}<p class="notice" role="note">⚠️ {% translate "Draft: this text is being reviewed by a lawyer and may change." %}</p>{% endif %}
+  {% for block in blocks %}
+    {% if block.type == "h" %}<h2>{{ block.text }}</h2>
+    {% elif block.type == "ul" %}<ul>{% for item in block.items %}<li>{{ item }}</li>{% endfor %}</ul>
+    {% else %}<p>{{ block.text|linebreaksbr }}</p>{% endif %}
+  {% endfor %}
+  <p class="muted small">{% translate "Updated" %}: {{ page.updated_at|date:"d.m.Y" }}</p>
+</div>
+{% endblock %}

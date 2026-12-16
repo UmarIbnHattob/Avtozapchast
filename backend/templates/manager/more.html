@@ -1,0 +1,30 @@
+{% extends "manager/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "More" %}{% endblock %}
+{% block heading %}{% translate "More" %}{% endblock %}
+{% block content %}
+<div class="card menu">
+  <a href="{% url 'manager:rates' %}">💱 {% translate "Currency rates" %}<span>›</span></a>
+  <a href="{% url 'manager:holidays' %}">📅 {% translate "Holidays" %}<span>›</span></a>
+  <a href="{% url 'manager:inquiry_list' %}?status=mine">🙋 {% translate "My open requests" %}<span>›</span></a>
+  <a href="{% url 'manager:order_list' %}?status=all&amp;returns=1">↩ {% translate "Returns and refunds" %}<span>›</span></a>
+</div>
+{% if request.user.is_admin_role %}
+<h2 class="section-title">{% translate "Administration" %}</h2>
+<div class="card menu">
+  <a href="{% url 'admin:core_businesssettings_changelist' %}">⚙ {% translate "Business settings" %}<span>›</span></a>
+  <a href="{% url 'admin:catalog_part_changelist' %}">📚 {% translate "Catalog" %}<span>›</span></a>
+  <a href="{% url 'admin:suppliers_supplier_changelist' %}">🚚 {% translate "Suppliers" %}<span>›</span></a>
+  <a href="{% url 'admin:suppliers_pricerule_changelist' %}">％ {% translate "Price rules" %}<span>›</span></a>
+  <a href="{% url 'admin:customers_customer_changelist' %}">👥 {% translate "Customers" %}<span>›</span></a>
+  <a href="{% url 'admin:accounts_user_changelist' %}">🔑 {% translate "Staff" %}<span>›</span></a>
+  <a href="{% url 'admin:index' %}">🛠 {% translate "Full admin panel" %}<span>›</span></a>
+</div>
+{% endif %}
+<div class="card">
+  <div class="small muted">{% translate "Signed in as" %} <b>{{ request.user }}</b> ({{ request.user.get_role_display }})</div>
+  <form method="post" action="{% url 'manager:logout' %}" class="mt">{% csrf_token %}
+    <button class="btn btn-block btn-ghost-danger">{% translate "Sign out" %}</button>
+  </form>
+</div>
+{% endblock %}

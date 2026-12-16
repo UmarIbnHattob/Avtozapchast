@@ -1,4 +1,9 @@
-from django.urls import path  # noqa: F401
+from django.urls import path
+
+from . import views
 
 app_name = "inquiries"
-urlpatterns = []
+urlpatterns = [
+    path("", views.create, name="create"),
+    path("<str:token>/", views.public, name="public"),
+]

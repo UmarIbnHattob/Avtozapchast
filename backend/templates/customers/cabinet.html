@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load i18n zap %}
+{% block title %}{% translate "My account" %}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block seo_links %}{% endblock %}
+{% block content %}
+<div class="page-header container">
+  <div class="row-between">
+    <h1 style="margin:0">{% translate "My account" %}</h1>
+    <form method="post" action="{% url 'customers:logout' %}">{% csrf_token %}<button class="btn btn-outline btn-sm" type="submit">{% translate "Log out" %}</button></form>
+  </div>
+  <p class="muted" style="margin-top:var(--space-2)">{{ customer.phone|default:"" }}{% if customer.name %} · {{ customer.name }}{% endif %}</p>
+</div>
+<div class="container grid" style="gap:var(--space-4)">
+  <div class="grid grid-2">
+    <section class="card">
+      <div class="row-between"><h2 class="card-title" style="margin:0">{% translate "My requests" %}</h2><a class="btn btn-primary btn-sm" href="{% url 'inquiries:create' %}">+ {% translate "New request" %}</a></div>
+      {% if inquiries %}
+      <ul class="list-plain">
+        {% for inq in inquiries %}
+        <li>
+          <div class="row-between"><a href="{{ inq.get_public_url }}"><strong>{{ inq.number }}</strong></a><span class="badge badge-{{ inq.status }}">{{ inq.get_status_display }}</span></div>
+          <div class="small muted">{{ inq.created_at|date:"d.m.Y" }}{% if inq.vehicle_label %} · {{ inq.vehicle_label }}{% endif %} · {% for item in inq.items.all %}{{ item.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="muted" style="margin-top:var(--space-3)">{% translate "You have no requests yet." %}</p>{% endif %}
+    </section>
+    <section class="card">
+      <h2 class="card-title">{% translate "My orders" %}</h2>
+      {% if orders %}
+      <ul class="list-plain">
+        {% for order in orders %}
+        <li>
+          <div class="row-between"><a href="{{ order.get_public_url }}"><strong>{{ order.number }}</strong></a><span class="badge badge-{{ order.status }}">{{ order.get_status_display }}</span></div>
+          <div class="small muted">{{ order.created_at|date:"d.m.Y" }} · {{ order.total|som }}{% if order.expected_to and order.is_active %} · {% translate "expected by" %} {{ order.expected_to|humandate }}{% endif %}</div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="muted">{% translate "You have no orders yet." %}</p>{% endif %}
+    </section>
+  </div>
+  <section class="card">
+    <div class="row-between"><h2 class="card-title" style="margin:0">{% translate "My garage" %}</h2><a href="{% url 'customers:garage' %}">{% blocktranslate count n=garage_count %}{{ n }} vehicle{% plural %}{{ n }} vehicles{% endblocktranslate %} →</a></div>
+  </section>
+  <section class="card">
+    <h2 class="card-title">{% translate "Profile" %}</h2>
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-grid form-grid-2">
+        {% include "includes/form_field.html" with field=form.name %}
+        {% include "includes/form_field.html" with field=form.region %}
+        {% include "includes/form_field.html" with field=form.city %}
+        {% include "includes/form_field.html" with field=form.address %}
+      </div>
+      {% include "includes/form_field.html" with field=form.customer_type %}
+      {% include "includes/form_field.html" with field=form.workshop_name extra_class="workshop-field" %}
+      {% include "includes/form_field.html" with field=form.language %}
+      <button class="btn btn-primary" type="submit">{% translate "Save" %}</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

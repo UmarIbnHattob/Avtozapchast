@@ -1,0 +1,286 @@
+{% extends "manager/base.html" %}
+{% load i18n zap manager_tags %}
+{% block title %}{{ order.number }}{% endblock %}
+{% block heading %}{{ order.number }}{% endblock %}
+{% block back %}<a class="back" href="{% url 'manager:order_list' %}" aria-label="{% translate 'Back' %}">‹</a>{% endblock %}
+{% block content %}
+{# --- Holat va mijoz --- #}
+<section class="card">
+  <div class="row-between">
+    <span class="badge badge-lg s-{{ order.status }}">{{ order.get_status_display }}</span>
+    <span class="small muted">{{ order.created_at|date:"d.m.Y" }}</span>
+  </div>
+  {% if order.inquiry %}<div class="small mt"><a href="{% url 'manager:inquiry' order.inquiry_id %}">{% translate "Request" %} {{ order.inquiry.number }} ›</a></div>{% endif %}
+  <div class="card-main mt">{{ customer.name|default:"—" }}</div>
+  <div class="small muted">{{ order.region|default:"" }}{% if order.city %}, {{ order.city }}{% endif %}{% if order.address %}, {{ order.address }}{% endif %} · {{ order.get_delivery_method_display }}</div>
+  {% if order.customer_comment %}<div class="note-box mt">{{ order.customer_comment }}</div>{% endif %}
+  <div class="actions-row mt">
+    {% if customer.phone %}<a class="btn btn-primary" href="{{ customer.phone|tel }}">📞 {{ customer.phone }}</a>{% endif %}
+    {% if customer.telegram_username %}<a class="btn" href="https://t.me/{{ customer.telegram_username }}" target="_blank" rel="noopener">Telegram</a>
+    {% elif customer.telegram_id %}<a class="btn" href="tg://user?id={{ customer.telegram_id }}">Telegram</a>{% endif %}
+    {% if customer.instagram_username %}<a class="btn" href="https://instagram.com/{{ customer.instagram_username }}" target="_blank" rel="noopener">Instagram</a>{% endif %}
+  </div>
+  {% if public_url %}
+  <div class="copy-row mt"><input type="text" readonly value="{{ public_url }}" class="link-input">
+    <button type="button" class="btn btn-sm" data-copy="{{ public_url }}">{% translate "Copy" %}</button>
+    <a class="btn btn-sm" href="{{ share_url }}" target="_blank" rel="noopener">✈</a></div>
+  {% endif %}
+</section>
+
+{# --- Pul --- #}
+<section class="card">
+  <h2 class="card-title">{% translate "Money" %}</h2>
+  <dl class="kv">
+    <dt>{% translate "Goods" %}</dt><dd>{{ order.goods_total|som }}</dd>
+    <dt>{% translate "Delivery to the region" %}</dt><dd>{{ order.delivery_fee|som }}</dd>
+    <dt><b>{% translate "Total" %}</b></dt><dd><b>{{ order.total|som }}</b></dd>
+    <dt>{% translate "Advance" %} {{ order.advance_percent }}%</dt><dd>{{ order.advance_amount|som }}</dd>
+    <dt>{% translate "Paid" %}</dt><dd class="pos">{{ order.amount_paid|som }}</dd>
+    {% if order.amount_refunded %}<dt>{% translate "Refunded" %}</dt><dd>{{ order.amount_refunded|som }}</dd>{% endif %}
+    {% if is_awaiting %}<dt>{% translate "Advance due" %}</dt><dd class="{% if order.advance_due %}neg{% endif %}">{{ order.advance_due|som }}</dd>{% endif %}
+    {% if order.is_active %}<dt>{% translate "Balance due" %}</dt><dd class="{% if order.balance_due %}neg{% endif %}">{{ order.balance_due|som }}</dd>{% endif %}
+    <dt>{% translate "Profit (internal)" %}</dt><dd class="{% if profit < 0 %}neg{% else %}pos{% endif %}">{{ profit|som }}</dd>
+    {% if order.expected_from %}<dt>{% translate "Expected" %}</dt><dd>{{ order.expected_from|humandate }} – {{ order.expected_to|humandate }}</dd>{% endif %}
+    {% if order.advance_paid_at %}<dt>{% translate "Advance received on" %}</dt><dd>{{ order.advance_paid_at|humandate }}</dd>{% endif %}
+    {% if order.handed_over_at %}<dt>{% translate "Handed over" %}</dt><dd>{{ order.handed_over_at|humandate }}</dd>{% endif %}
+  </dl>
+  {% if is_awaiting %}
+  <details class="fold mt">
+    <summary class="btn btn-block btn-sm">{% translate "Change delivery fee" %}</summary>
+    <form method="post" action="{% url 'manager:order_delivery_fee' order.pk %}" class="stack mt">{% csrf_token %}
+      {% include "manager/partials/field.html" with field=delivery_form.delivery_fee %}
+      <button class="btn btn-primary btn-block">{% translate "Save and recalculate" %}</button>
+    </form>
+  </details>
+  {% endif %}
+</section>
+
+{# --- Oldindan to'lovni tasdiqlash --- #}
+{% if is_awaiting %}
+<section class="card card-accent">
+  <h2 class="card-title">{% translate "Advance payment" %}</h2>
+  <div class="small">{% blocktranslate with paid=order.advance_paid|som need=order.advance_amount|som %}Received {{ paid }} of {{ need }}.{% endblocktranslate %}</div>
+  {% if expected %}<div class="small muted">{% blocktranslate with start=expected.start|humandate from=expected.range.0|humandate to=expected.range.1|humandate %}If confirmed with date {{ start }}: expected {{ from }} – {{ to }}.{% endblocktranslate %}</div>{% endif %}
+  <form method="post" action="{% url 'manager:order_confirm_advance' order.pk %}" class="stack mt" data-confirm="{% translate 'Confirm the advance payment and notify the customer?' %}">{% csrf_token %}
+    {% include "manager/partials/field.html" with field=advance_form.paid_on %}
+    {% if order.advance_due %}{% include "manager/partials/field.html" with field=advance_form.allow_partial %}{% endif %}
+    <button class="btn btn-primary btn-block btn-lg">✅ {% translate "Confirm advance payment" %}</button>
+  </form>
+  {% if order.advance_due %}<div class="small muted mt">{% translate "First record the payment below, then confirm." %}</div>{% endif %}
+</section>
+{% endif %}
+
+{# --- Holatni o'zgartirish --- #}
+{% if transitions %}
+<section class="card">
+  <h2 class="card-title">{% translate "Next status" %}</h2>
+  <form method="post" action="{% url 'manager:order_transition' order.pk %}" class="stack">{% csrf_token %}
+    <input type="text" name="note" maxlength="500" placeholder="{% translate 'Comment (optional)' %}">
+    {% for status in transitions %}
+    <button class="btn btn-block {% if forloop.first %}btn-primary{% endif %}" name="status" value="{{ status.value }}"
+      {% if status == 'completed' %}data-confirm-click="{% translate 'Mark the order as completed?' %}"{% endif %}>→ {{ status.label }}</button>
+    {% endfor %}
+  </form>
+  <div class="small muted mt">{% translate "The customer is notified about every status except “Completed”." %}</div>
+</section>
+{% endif %}
+
+{# --- Qismlar --- #}
+<section class="card" id="items">
+  <h2 class="card-title">{% translate "Items" %}</h2>
+  {% for item in items %}
+  <div class="line">
+    <div class="row-between"><b>{{ item.name }}</b><b>{{ item.line_total|som }}</b></div>
+    <div class="small">{{ item.get_kind_display }} · {{ item.brand_name }} <code>{{ item.part_number }}</code> · {{ item.price|som }} × {{ item.quantity }}</div>
+    <div class="small muted">{% translate "Cost" %}: {{ item.cost_uzs|som }}{% if item.quote.supplier %} · {{ item.quote.supplier }}{% endif %} · {% translate "Profit" %}: <span class="{% if item.profit < 0 %}neg{% else %}pos{% endif %}">{{ item.profit|som }}</span></div>
+    {% if is_completed or order.status == 'returned' %}
+      {% if item.part %}
+        <a class="btn btn-sm mt" href="{% url 'admin:catalog_part_change' item.part_id %}">📚 {% translate "In catalog" %}: {{ item.part.number }} ›</a>
+      {% else %}
+        <form method="post" action="{% url 'manager:item_to_catalog' item.pk %}" class="mt">{% csrf_token %}
+          <button class="btn btn-sm">📚 {% translate "Add to catalog" %}</button></form>
+      {% endif %}
+    {% endif %}
+  </div>
+  {% endfor %}
+</section>
+
+{# --- To'lovlar --- #}
+<section class="card" id="payments">
+  <h2 class="card-title">{% translate "Payments" %}</h2>
+  {% for payment in order.payments.all %}
+  <div class="line">
+    <div class="row-between"><span>{{ payment.get_kind_display }} · {{ payment.get_method_display }}</span><b class="{% if payment.kind == 'refund' %}neg{% endif %}">{% if payment.kind == 'refund' %}−{% endif %}{{ payment.amount|som }}</b></div>
+    <div class="small muted">{{ payment.paid_at|humandate }}{% if payment.status != 'confirmed' %} · {{ payment.get_status_display }}{% endif %}{% if payment.transaction_id %} · ID {{ payment.transaction_id }}{% endif %}{% if payment.fiscal_receipt %} · {% translate "receipt" %} {{ payment.fiscal_receipt }}{% endif %}{% if payment.note %} · {{ payment.note }}{% endif %}{% if payment.created_by %} · {{ payment.created_by }}{% endif %}</div>
+  </div>
+  {% empty %}<div class="small muted">{% translate "No payments yet." %}</div>{% endfor %}
+  {% if order.is_active %}
+  <details class="fold mt" {% if is_awaiting and order.advance_due %}open{% endif %}>
+    <summary class="btn btn-block btn-outline">＋ {% translate "Add payment" %}</summary>
+    <form method="post" action="{% url 'manager:order_payment' order.pk %}" class="stack mt">{% csrf_token %}
+      {% include "manager/partials/field.html" with field=payment_form.kind %}
+      {% include "manager/partials/field.html" with field=payment_form.method %}
+      <div class="grid-2">
+        {% include "manager/partials/field.html" with field=payment_form.amount %}
+        {% include "manager/partials/field.html" with field=payment_form.paid_at %}
+      </div>
+      <div class="grid-2">
+        {% include "manager/partials/field.html" with field=payment_form.transaction_id %}
+        {% include "manager/partials/field.html" with field=payment_form.fiscal_receipt %}
+      </div>
+      {% include "manager/partials/field.html" with field=payment_form.note %}
+      <button class="btn btn-primary btn-block">{% translate "Save payment" %}</button>
+    </form>
+  </details>
+  {% endif %}
+</section>
+
+{# --- Jo'natish --- #}
+{% if order.is_active and not is_awaiting or order.shipments.all %}
+<section class="card" id="shipment">
+  <h2 class="card-title">{% translate "Shipment" %}</h2>
+  {% for shipment in order.shipments.all %}
+  <div class="line">
+    <div class="row-between"><b>{{ shipment.get_method_display }}</b><span class="small">{{ shipment.sent_at|date:"d.m.Y H:i" }}</span></div>
+    <div class="small">{{ shipment.carrier_name }}{% if shipment.carrier_phone %} · <a href="{{ shipment.carrier_phone|tel }}">{{ shipment.carrier_phone }}</a>{% endif %}{% if shipment.vehicle_plate %} · {{ shipment.vehicle_plate }}{% endif %}</div>
+    {% if shipment.note %}<div class="small muted">{{ shipment.note }}</div>{% endif %}
+  </div>
+  {% endfor %}
+  {% if order.is_active and not is_awaiting %}
+  <details class="fold mt" {% if can_ship and not order.shipments.all %}open{% endif %}>
+    <summary class="btn btn-block btn-outline">＋ {% translate "Add shipment" %}</summary>
+    <form method="post" action="{% url 'manager:order_shipment' order.pk %}" class="stack mt">{% csrf_token %}
+      {% include "manager/partials/field.html" with field=shipment_form.method %}
+      <div class="grid-2">
+        {% include "manager/partials/field.html" with field=shipment_form.carrier_name %}
+        {% include "manager/partials/field.html" with field=shipment_form.carrier_phone %}
+      </div>
+      <div class="grid-2">
+        {% include "manager/partials/field.html" with field=shipment_form.vehicle_plate %}
+        {% include "manager/partials/field.html" with field=shipment_form.sent_at %}
+      </div>
+      {% include "manager/partials/field.html" with field=shipment_form.note %}
+      {% if can_ship %}{% include "manager/partials/field.html" with field=shipment_form.set_shipped %}{% endif %}
+      <button class="btn btn-primary btn-block">{% translate "Save shipment" %}</button>
+    </form>
+  </details>
+  {% endif %}
+</section>
+{% endif %}
+
+{# --- Qaytarish --- #}
+{% if returns or is_completed %}
+<section class="card" id="returns">
+  <h2 class="card-title">{% translate "Returns" %}</h2>
+  {% for ret in returns %}
+  <div class="line">
+    <div class="row-between"><b>{{ ret.order_item.name }} × {{ ret.quantity }}</b><span class="badge r-{{ ret.status }}">{{ ret.get_status_display }}</span></div>
+    <div class="small">{{ ret.get_reason_display }} · {{ ret.created_at|date:"d.m.Y" }}</div>
+    {% if ret.description %}<div class="note-box">{{ ret.description|linebreaksbr }}</div>{% endif %}
+    {% if ret.photo %}<a class="photo" href="{% url 'manager:private_file' 'return' ret.pk %}" target="_blank"><img src="{% url 'manager:private_file' 'return' ret.pk %}" alt="" loading="lazy"></a>{% endif %}
+    <dl class="kv small">
+      <dt>{% translate "Goods amount" %}</dt><dd>{{ ret.base_amount|som }}</dd>
+      <dt>{% translate "Commission" %} {{ ret.commission_percent }}%</dt><dd>{{ ret.commission_amount|som }}</dd>
+      <dt><b>{% translate "To refund" %}</b></dt><dd><b>{{ ret.refund_amount|som }}</b></dd>
+    </dl>
+    {% if ret.manager_note %}<div class="small muted">💬 {{ ret.manager_note }}</div>{% endif %}
+    {% if ret.status == 'requested' %}
+    <form method="post" action="{% url 'manager:return_decide' ret.pk %}" class="stack mt">{% csrf_token %}
+      <label class="label">{% translate "Reason (decides the commission)" %}</label>
+      <div class="stack-tight">
+        {% for value, label, refund in ret.options %}
+        <label class="check"><input type="radio" name="reason" value="{{ value }}" {% if value == ret.reason %}checked{% endif %}><span>{{ label }} — <b>{{ refund|som }}</b></span></label>
+        {% endfor %}
+      </div>
+      <input type="text" name="note" maxlength="500" placeholder="{% translate 'Comment for the customer (optional)' %}">
+      <div class="grid-2">
+        <button class="btn btn-primary" name="decision" value="approve">✅ {% translate "Approve" %}</button>
+        <button class="btn btn-danger" name="decision" value="reject" data-confirm-click="{% translate 'Reject this return?' %}">✖ {% translate "Reject" %}</button>
+      </div>
+    </form>
+    {% elif ret.status == 'approved' %}
+    <form method="post" action="{% url 'manager:return_refunded' ret.pk %}" class="stack mt" data-confirm="{% translate 'Record that the money was refunded?' %}">{% csrf_token %}
+      <label class="label">{% translate "Refund method" %}</label>
+      <select name="method">{% for value, label in payment_methods %}<option value="{{ value }}" {% if value == 'card' %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      <button class="btn btn-primary btn-block">💸 {% translate "Money refunded" %}</button>
+    </form>
+    {% endif %}
+  </div>
+  {% empty %}<div class="small muted">{% translate "No returns." %}</div>{% endfor %}
+
+  {% if is_completed %}
+  <details class="fold mt">
+    <summary class="btn btn-block btn-outline">＋ {% translate "Create return for the customer" %}</summary>
+    {% for item in items %}{% if item.available_return > 0 %}
+    <form method="post" action="{% url 'manager:return_create' order.pk %}" class="stack mt line">{% csrf_token %}
+      <input type="hidden" name="item" value="{{ item.pk }}">
+      <b>{{ item.name }}</b>
+      <div class="grid-2">
+        <div class="field"><label class="label">{% translate "Quantity" %}</label>
+          <input type="number" name="quantity" min="1" max="{{ item.available_return }}" value="{{ item.available_return }}" inputmode="numeric"></div>
+        <div class="field"><label class="label">{% translate "Reason" %}</label>
+          <select name="reason">{% for value, label in return_reasons %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+      </div>
+      <textarea name="description" rows="2" placeholder="{% translate 'Description (optional)' %}"></textarea>
+      <button class="btn btn-block">{% translate "Create return" %}</button>
+    </form>
+    {% endif %}{% endfor %}
+  </details>
+  {% endif %}
+</section>
+{% endif %}
+
+{# --- Bekor qilish --- #}
+<section class="card" id="cancel">
+  <h2 class="card-title">{% translate "Cancellation" %}</h2>
+  {% if cancellation %}
+    <div class="small">{{ cancellation.reason }} · {% if cancellation.initiated_by_customer %}{% translate "customer refused" %}{% else %}{% translate "by us" %}{% endif %} · {{ cancellation.created_at|date:"d.m.Y" }}</div>
+    <dl class="kv">
+      <dt>{% translate "Paid" %}</dt><dd>{{ cancellation.advance_paid|som }}</dd>
+      <dt>{% translate "Travel costs" %}</dt><dd>{{ cancellation.travel_costs|som }}</dd>
+      <dt>{% translate "Commission" %} {{ cancellation.commission_percent }}%</dt><dd>{{ cancellation.commission_amount|som }}</dd>
+      <dt><b>{% translate "To refund" %}</b></dt><dd><b>{{ cancellation.refund_amount|som }}</b></dd>
+    </dl>
+    {% if cancellation.refunded_at %}
+      <div class="small pos">{% translate "Refunded" %}: {{ cancellation.refunded_at|date:"d.m.Y H:i" }}</div>
+    {% else %}
+    <form method="post" action="{% url 'manager:order_cancel_refunded' order.pk %}" class="stack mt" data-confirm="{% translate 'Record that the money was refunded?' %}">{% csrf_token %}
+      {% if cancellation.refund_amount %}{% include "manager/partials/field.html" with field=refund_form.method %}{% else %}<input type="hidden" name="method" value="cash">{% endif %}
+      <button class="btn btn-primary btn-block">💸 {% if cancellation.refund_amount %}{% translate "Money refunded" %}{% else %}{% translate "Close (nothing to refund)" %}{% endif %}</button>
+    </form>
+    {% endif %}
+  {% elif order.is_cancellable %}
+  <details class="fold">
+    <summary class="btn btn-block btn-ghost-danger">{% translate "Cancel order" %}…</summary>
+    <form method="post" action="{% url 'manager:order_cancel' order.pk %}" class="stack mt"
+          hx-post="{% url 'manager:order_cancel_preview' order.pk %}" hx-trigger="load, input delay:400ms, change"
+          hx-target="#cancel-preview" data-confirm="{% translate 'Cancel the order? The customer will be notified.' %}">{% csrf_token %}
+      {% include "manager/partials/field.html" with field=cancel_form.reason %}
+      {% include "manager/partials/field.html" with field=cancel_form.travel_costs %}
+      {% include "manager/partials/field.html" with field=cancel_form.initiated_by_customer %}
+      <div id="cancel-preview" class="preview" aria-live="polite"></div>
+      <button class="btn btn-danger btn-block">{% translate "Cancel order" %}</button>
+    </form>
+  </details>
+  {% else %}<div class="small muted">{% translate "This order cannot be cancelled." %}</div>{% endif %}
+</section>
+
+{# --- Tarix --- #}
+<section class="card">
+  <h2 class="card-title">{% translate "History" %}</h2>
+  <ol class="timeline">
+    {% for log in order.status_logs.all %}
+    <li><b>{{ log.get_status_display }}</b> <span class="small muted">{{ log.created_at|date:"d.m.Y H:i" }}{% if log.changed_by %} · {{ log.changed_by }}{% endif %}</span>
+      {% if log.note %}<div class="small">{{ log.note }}</div>{% endif %}</li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section class="card" id="note">
+  <h2 class="card-title">{% translate "Internal note" %}</h2>
+  <form method="post" action="{% url 'manager:order_note' order.pk %}" class="stack">{% csrf_token %}
+    {{ note_form.manager_note }}
+    <button class="btn btn-block">{% translate "Save note" %}</button>
+  </form>
+</section>
+{% endblock %}

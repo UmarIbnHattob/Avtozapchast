@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Contacts" %}{% endblock %}
+{% block content %}
+{% translate "Contacts" as title %}{% include "pages/_page_header.html" %}
+<div class="container">
+  <div class="grid grid-2">
+    <div class="card">
+      <h2>{% translate "Contact us" %}</h2>
+      <dl class="kv">
+        {% if biz.contact_phone %}<dt>{% translate "Phone" %}</dt><dd><a href="tel:{{ biz.contact_phone|cut:' ' }}">{{ biz.contact_phone }}</a></dd>{% endif %}
+        {% if biz.telegram_username %}<dt>Telegram</dt><dd><a href="https://t.me/{{ biz.telegram_username }}" target="_blank" rel="noopener">@{{ biz.telegram_username }}</a></dd>{% endif %}
+        {% if TELEGRAM_BOT_USERNAME %}<dt>{% translate "Telegram bot" %}</dt><dd><a href="https://t.me/{{ TELEGRAM_BOT_USERNAME }}" target="_blank" rel="noopener">@{{ TELEGRAM_BOT_USERNAME }}</a></dd>{% endif %}
+        {% if biz.instagram_username %}<dt>Instagram</dt><dd><a href="https://instagram.com/{{ biz.instagram_username }}" target="_blank" rel="noopener">@{{ biz.instagram_username }}</a></dd>{% endif %}
+        {% if biz.working_hours %}<dt>{% translate "Working hours" %}</dt><dd>{{ biz.working_hours }}</dd>{% endif %}
+      </dl>
+      {% if not biz.contact_phone and not biz.telegram_username and not biz.instagram_username %}<p class="muted">{% translate "Contact details will be published soon. Meanwhile, send a request on the site — the manager will contact you." %}</p>{% endif %}
+      {% if biz.telegram_username %}<p style="margin-top:var(--space-4)"><a class="btn btn-telegram" href="https://t.me/{{ biz.telegram_username }}" target="_blank" rel="noopener"><svg class="icon"><use href="#i-telegram"/></svg>{% translate "Write in Telegram" %}</a></p>{% endif %}
+    </div>
+    <div class="card">
+      <h2>{% translate "The fastest way" %}</h2>
+      <p>{% translate "Send a request with the VIN and the list of parts — the manager will check everything and reply with prices." %}</p>
+      <a class="btn btn-primary" href="{% url 'inquiries:create' %}">{% translate "Send a request" %}</a>
+      <p class="muted small" style="margin-top:var(--space-3)">{% translate "We work by order only and have no showroom: every part is brought from abroad specially for you." %}</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

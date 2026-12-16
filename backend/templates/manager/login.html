@@ -1,0 +1,20 @@
+{% extends "manager/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Sign in" %}{% endblock %}
+{% block body_class %}login-page{% endblock %}
+{% block topbar %}{% endblock %}
+{% block bottomnav %}{% endblock %}
+{% block content %}
+<div class="login-box">
+  <div class="login-logo">{{ SITE_DOMAIN }}</div>
+  <h1>{% translate "Manager panel" %}</h1>
+  <form method="post" class="card stack" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% if form.non_field_errors %}<div class="form-error">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div>{% endif %}
+    {% include "manager/partials/field.html" with field=form.username %}
+    {% include "manager/partials/field.html" with field=form.password %}
+    <button type="submit" class="btn btn-primary btn-block btn-lg">{% translate "Sign in" %}</button>
+  </form>
+</div>
+{% endblock %}

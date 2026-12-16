@@ -1,0 +1,51 @@
+{% load static i18n %}<!DOCTYPE html>
+{% get_current_language as LANGUAGE_CODE %}
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f2a4a">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="format-detection" content="telephone=no">
+  <title>{% block title %}{% translate "Manager panel" %}{% endblock %} · {{ SITE_DOMAIN }}</title>
+  <link rel="stylesheet" href="{% static 'css/manager.css' %}">
+  <script src="{% static 'js/htmx.min.js' %}" defer></script>
+  <script src="{% static 'js/manager.js' %}" defer></script>
+</head>
+<body class="{% block body_class %}{% endblock %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  {% block topbar %}
+  <header class="topbar">
+    {% block back %}{% endblock %}
+    <h1 class="topbar-title">{% block heading %}{% translate "Manager panel" %}{% endblock %}</h1>
+    {% block topbar_action %}{% endblock %}
+  </header>
+  {% endblock %}
+
+  {% if messages %}
+  <div class="messages" role="status">
+    {% for message in messages %}
+    <div class="msg msg-{{ message.tags|default:'info' }}">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <main class="page">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block bottomnav %}
+  <nav class="bottomnav" aria-label="{% translate 'Main menu' %}">
+    <a href="{% url 'manager:dashboard' %}" class="{% if nav == 'home' %}active{% endif %}">
+      <span class="ico" aria-hidden="true">⌂</span><span>{% translate "Home" %}</span></a>
+    <a href="{% url 'manager:inquiry_list' %}" class="{% if nav == 'inquiries' %}active{% endif %}">
+      <span class="ico" aria-hidden="true">✉</span><span>{% translate "Requests" %}</span></a>
+    <a href="{% url 'manager:inquiry_add' %}" class="nav-add {% if nav == 'add' %}active{% endif %}" aria-label="{% translate 'Quick add' %}">
+      <span class="ico" aria-hidden="true">＋</span></a>
+    <a href="{% url 'manager:order_list' %}" class="{% if nav == 'orders' %}active{% endif %}">
+      <span class="ico" aria-hidden="true">▤</span><span>{% translate "Orders" %}</span></a>
+    <a href="{% url 'manager:more' %}" class="{% if nav == 'more' %}active{% endif %}">
+      <span class="ico" aria-hidden="true">☰</span><span>{% translate "More" %}</span></a>
+  </nav>
+  {% endblock %}
+</body>
+</html>

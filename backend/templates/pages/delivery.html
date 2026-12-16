@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load i18n zap %}
+{% block title %}{% translate "Delivery" %}{% endblock %}
+{% block meta_description %}{% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}Delivery of spare parts from abroad in {{ min }}–{{ max }} business days and to all regions of Uzbekistan by taxi or courier.{% endblocktranslate %}{% endblock %}
+{% block content %}
+{% translate "Delivery" as title %}{% include "pages/_page_header.html" %}
+<div class="container prose">
+  <h2>{% translate "How long it takes" %}</h2>
+  <p>{% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}We bring parts from abroad (mostly the UAE, China and Russia) in <strong>{{ min }}–{{ max }} business days</strong>. The same lead time applies to all countries.{% endblocktranslate %}</p>
+  <ul>
+    <li>{% translate "The period is counted from the day the advance payment is received." %}</li>
+    <li>{% if biz.saturday_is_workday %}{% translate "Sundays and public holidays are not business days." %}{% else %}{% translate "Weekends and public holidays are not business days." %}{% endif %}</li>
+    <li>{% translate "The exact lead time for each part is shown in the price offer." %}</li>
+  </ul>
+  <p class="notice">{% blocktranslate with from=example_from|humandate to=example_to|humandate %}Example: if you pay the advance today, the part is expected between {{ from }} and {{ to }}.{% endblocktranslate %}</p>
+
+  <h2>{% translate "Delivery to the regions" %}</h2>
+  <p>{% translate "When the part arrives in Uzbekistan, we send it to your region by trusted taxi drivers or couriers. We tell you who is bringing the part: the driver's name, phone and car number, and the sending time. You can also pick the part up yourself." %}</p>
+  <h3>{% translate "Regions we deliver to" %}</h3>
+  <ul>{% for region in regions %}<li>{{ region.name }}</li>{% endfor %}</ul>
+  <p>{% translate "The cost of delivery to the region is agreed with the manager when the order is confirmed." %}</p>
+  <p><a class="btn btn-primary" href="{% url 'inquiries:create' %}">{% translate "Send a request" %}</a></p>
+</div>
+{% endblock %}

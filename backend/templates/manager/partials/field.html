@@ -1,0 +1,16 @@
+{% load i18n %}{% with wt=field.widget_type %}
+<div class="field{% if field.errors %} has-error{% endif %}{% if wt == 'checkbox' %} field-check{% endif %}" id="field-{{ field.html_name }}">
+  {% if wt == 'radioselect' %}
+    <span class="label">{{ field.label }}</span>
+    <div class="chips chips-radio">
+      {% for radio in field %}<label class="chip">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}
+    </div>
+  {% elif wt == 'checkbox' %}
+    <label class="check">{{ field }}<span>{{ field.label }}</span></label>
+  {% else %}
+    <label class="label" for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %} <span class="opt">{% translate "optional" %}</span>{% endif %}</label>
+    {{ field }}
+  {% endif %}
+  {% if field.help_text %}<small class="help">{{ field.help_text }}</small>{% endif %}
+  {% for error in field.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+</div>{% endwith %}

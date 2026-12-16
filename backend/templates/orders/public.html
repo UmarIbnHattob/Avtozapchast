@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% load i18n zap %}
+{% block title %}{% blocktranslate with n=order.number %}Order {{ n }}{% endblocktranslate %}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block seo_links %}{% endblock %}
+{% block content %}
+<div class="container" style="max-width:860px">
+  {% if is_new %}
+  <div class="alert alert-success" role="status" style="margin-top:var(--space-4)">
+    <p><strong>{% blocktranslate with n=order.number %}Order {{ n }} has been created!{% endblocktranslate %}</strong></p>
+    <p style="margin:0">{% translate "Pay the advance payment to start the order. Save the link to this page to follow the order status." %}</p>
+  </div>
+  {% endif %}
+
+  <div class="page-header" style="padding-left:0;padding-right:0">
+    <div class="row">
+      <h1 style="margin:0">{% blocktranslate with n=order.number %}Order {{ n }}{% endblocktranslate %}</h1>
+      <span class="badge badge-{{ order.status }}">{{ order.get_status_display }}</span>
+    </div>
+    <p class="muted small" style="margin-top:var(--space-2)">{% translate "Created" %}: {{ order.created_at|date:"d.m.Y" }}{% if order.inquiry %} · {% translate "Request" %} <a href="{{ order.inquiry.get_public_url }}">{{ order.inquiry.number }}</a>{% endif %}</p>
+  </div>
+
+  <div class="grid" style="gap:var(--space-4)">
+    {% if awaiting_advance %}
+    <section class="card" style="border-color:var(--color-accent)">
+      <h2 class="card-title">{% translate "Advance payment" %}</h2>
+      <p class="quote-price">{% translate "To pay" %}: {{ order.advance_due|som }}</p>
+      <p class="muted">{% blocktranslate with p=order.advance_percent %}Advance payment is {{ p }}% of the goods total.{% endblocktranslate %}
+        {% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}After the advance payment is received the part arrives in {{ min }}–{{ max }} business days.{% endblocktranslate %}</p>
+      {% if biz.payment_instructions %}
+      <div class="notice">{{ biz.payment_instructions|linebreaks }}</div>
+      {% else %}
+      <p>{% translate "The manager will contact you and send the payment details." %}</p>
+      {% endif %}
+      <p class="small" style="margin-top:var(--space-3)">{% translate "Questions about payment" %}:
+        {% if biz.contact_phone %}<a href="tel:{{ biz.contact_phone|cut:' ' }}">{{ biz.contact_phone }}</a>{% endif %}
+        {% if biz.telegram_username %} · <a href="https://t.me/{{ biz.telegram_username }}" target="_blank" rel="noopener">Telegram</a>{% endif %}
+      </p>
+    </section>
+    {% endif %}
+
+    {% if order.status == "cancelled" %}
+    <section class="card">
+      <h2 class="card-title">{% translate "The order was cancelled" %}</h2>
+      {% if cancellation %}
+      <dl class="kv">
+        <dt>{% translate "Reason" %}</dt><dd>{{ cancellation.reason }}</dd>
+        {% if cancellation.advance_paid %}
+        <dt>{% translate "Advance paid" %}</dt><dd>{{ cancellation.advance_paid|som }}</dd>
+        <dt>{% translate "Travel expenses" %}</dt><dd>{{ cancellation.travel_costs|som }}</dd>
+        <dt>{% translate "Commission" %} {{ cancellation.commission_percent }}%</dt><dd>{{ cancellation.commission_amount|som }}</dd>
+        <dt>{% translate "To be refunded" %}</dt><dd class="total">{{ cancellation.refund_amount|som }}</dd>
+        <dt>{% translate "Refund" %}</dt><dd>{% if cancellation.refunded_at %}{% translate "refunded" %} {{ cancellation.refunded_at|date:"d.m.Y" }}{% else %}{% translate "in progress" %}{% endif %}</dd>
+        {% endif %}
+      </dl>
+      {% endif %}
+    </section>
+    {% elif order.status != "returned" %}
+    <section class="card">
+      <h2 class="card-title">{% translate "Status" %}</h2>
+      {% if order.expected_from and order.is_active %}
+      <p class="notice">{% blocktranslate with from=order.expected_from|humandate to=order.expected_to|humandate %}Expected between {{ from }} and {{ to }}.{% endblocktranslate %}</p>
+      {% endif %}
+      <ol class="timeline">
+        {% for step in timeline %}<li class="{% if step.done %}done{% elif step.current %}current{% endif %}"{% if step.current %} aria-current="step"{% endif %}>{{ step.label }}</li>{% endfor %}
+      </ol>
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <h2 class="card-title">{% translate "Parts" %}</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>{% translate "Part" %}</th><th class="num">{% translate "Qty" %}</th><th class="num">{% translate "Price" %}</th><th class="num">{% translate "Total" %}</th></tr></thead>
+          <tbody>
+          {% for item in items %}
+          <tr>
+            <td><strong>{{ item.name }}</strong><br><span class="small muted">{{ item.brand_name }} <span class="mono">{{ item.part_number }}</span> · {{ item.get_kind_display }}</span></td>
+            <td class="num">{{ item.quantity }}</td>
+            <td class="num">{{ item.price|som }}</td>
+            <td class="num">{{ item.line_total|som }}</td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <dl class="kv" style="margin-top:var(--space-4)">
+        <dt>{% translate "Goods total" %}</dt><dd>{{ order.goods_total|som }}</dd>
+        {% if order.delivery_fee %}<dt>{% translate "Delivery to the region" %}</dt><dd>{{ order.delivery_fee|som }}</dd>{% endif %}
+        <dt>{% translate "Total" %}</dt><dd class="total">{{ order.total|som }}</dd>
+        <dt>{% translate "Advance payment" %} ({{ order.advance_percent }}%)</dt><dd>{{ order.advance_amount|som }}</dd>
+        <dt>{% translate "Paid" %}</dt><dd>{{ order.amount_paid|som }}</dd>
+        {% if order.amount_refunded %}<dt>{% translate "Refunded" %}</dt><dd>{{ order.amount_refunded|som }}</dd>{% endif %}
+        {% if order.status != "cancelled" and order.status != "returned" %}<dt>{% translate "Left to pay" %}</dt><dd class="total">{{ order.balance_due|som }}</dd>{% endif %}
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">{% translate "Delivery" %}</h2>
+      <dl class="kv">
+        <dt>{% translate "Method" %}</dt><dd>{{ order.get_delivery_method_display }}</dd>
+        {% if order.region %}<dt>{% translate "Region" %}</dt><dd>{{ order.region }}</dd>{% endif %}
+        {% if order.city %}<dt>{% translate "District / city" %}</dt><dd>{{ order.city }}</dd>{% endif %}
+        {% if order.address %}<dt>{% translate "Address" %}</dt><dd>{{ order.address }}</dd>{% endif %}
+        {% if order.handed_over_at %}<dt>{% translate "Handed over" %}</dt><dd>{{ order.handed_over_at|humandate }}</dd>{% endif %}
+      </dl>
+      {% for s in shipments %}
+      <div class="notice" style="margin-top:var(--space-3)">
+        <p><strong>{% translate "Sent" %}: {{ s.sent_at|date:"d.m.Y H:i" }}</strong> · {{ s.get_method_display }}</p>
+        <p style="margin:0">
+          {% if s.carrier_name %}{{ s.carrier_name }}{% endif %}
+          {% if s.carrier_phone %} · <a href="tel:{{ s.carrier_phone|cut:' ' }}">{{ s.carrier_phone }}</a>{% endif %}
+          {% if s.vehicle_plate %} · {% translate "car" %} <span class="mono">{{ s.vehicle_plate }}</span>{% endif %}
+        </p>
+        {% if s.note %}<p class="small" style="margin:0">{{ s.note }}</p>{% endif %}
+      </div>
+      {% endfor %}
+    </section>
+
+    {% if returns or can_return %}
+    <section class="card">
+      <h2 class="card-title">{% translate "Returns" %}</h2>
+      {% if returns %}
+      <ul class="list-plain">
+        {% for r in returns %}
+        <li>
+          <div class="row-between"><strong>{{ r.order_item.name }} × {{ r.quantity }}</strong><span class="badge badge-{{ r.status }}">{{ r.get_status_display }}</span></div>
+          <div class="small muted">{{ r.get_reason_display }} · {{ r.created_at|date:"d.m.Y" }}{% if r.refund_amount %} · {% translate "to refund" %}: {{ r.refund_amount|som }}{% endif %}</div>
+          {% if r.manager_note %}<div class="small">{{ r.manager_note }}</div>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if can_return %}
+      <p style="margin-top:var(--space-3)"><a class="btn btn-outline" href="{% url 'orders:return' order.token %}">{% translate "Request a return" %}</a>
+        <span class="small muted">{% blocktranslate with d=return_deadline|humandate %}until {{ d }}{% endblocktranslate %}</span></p>
+      {% endif %}
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,134 @@
+{% load static i18n zap site_tags %}<!DOCTYPE html>
+{% get_current_language as LANG %}
+<html lang="{{ LANG|bcp47 }}" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}{% translate "Rare spare parts for foreign cars to order" %}{% endblock %} — autozapchast.uz</title>
+  <meta name="description" content="{% block meta_description %}{% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}We bring rare spare parts for foreign cars and trucks from the UAE, China and Russia to order. Request by VIN, price from the manager, delivery in {{ min }}–{{ max }} business days to all regions of Uzbekistan.{% endblocktranslate %}{% endblock %}">
+  {% block robots %}{% endblock %}
+  {% block seo_links %}
+  <link rel="canonical" href="{% canonical_url %}">
+  {% hreflang_alternates as alternates %}{% for code, url in alternates %}
+  <link rel="alternate" hreflang="{{ code }}" href="{{ url }}">{% endfor %}
+  {% endblock %}
+  <meta property="og:site_name" content="autozapchast.uz">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{% block og_title %}{% translate "Rare spare parts for foreign cars to order" %}{% endblock %}">
+  <meta property="og:url" content="{% canonical_url %}">
+  <meta property="og:locale" content="{{ LANG|bcp47 }}">
+  <meta name="theme-color" content="#111827">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <link rel="stylesheet" href="{% static 'css/site.css' %}">
+  <script>document.documentElement.classList.remove("no-js");document.documentElement.classList.add("js");</script>
+  <script src="{% static 'js/htmx.min.js' %}" defer></script>
+  <script src="{% static 'js/site.js' %}" defer></script>
+  {% block extra_head %}{% endblock %}
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+      data-logged-in="{% if request.customer %}1{% endif %}"
+      data-garage-sync-url="{% url 'customers:garage_sync' %}"
+      data-catalog-url="{% url 'catalog:list' %}"
+      data-i18n-choose-vehicle="{% translate 'My garage' %}"
+      {% block body_attrs %}{% endblock %}>
+{% include "includes/icons.html" %}
+<a class="skip-link" href="#main">{% translate "Skip to content" %}</a>
+<header class="site-header">
+  <div class="container">
+    <div class="header-top">
+      <a class="wordmark" href="{% url 'pages:home' %}">autozapchast<span>.uz</span></a>
+      <div class="header-actions">
+        <details class="lang-switch">
+          <summary class="header-link" aria-label="{% translate 'Language' %}"><svg class="icon"><use href="#i-globe"/></svg> {{ LANGUAGE_SHORT_NAMES|get_item:LANG }}</summary>
+          <ul class="lang-menu">
+            {% get_available_languages as languages %}
+            {% for code, name in languages %}{% get_language_info for code as info %}
+            <li><a href="{% switch_lang_url code %}" hreflang="{{ code|bcp47 }}" lang="{{ code|bcp47 }}" {% if code == LANG %}aria-current="true"{% endif %}>{{ info.name_local }} <span class="muted">{{ LANGUAGE_SHORT_NAMES|get_item:code }}</span></a></li>
+            {% endfor %}
+          </ul>
+        </details>
+        {% if request.customer %}
+        <a class="header-link" href="{% url 'customers:cabinet' %}"><svg class="icon"><use href="#i-user"/></svg><span class="label">{% translate "My account" %}</span></a>
+        {% else %}
+        <a class="header-link" href="{% url 'customers:login' %}"><svg class="icon"><use href="#i-user"/></svg><span class="label">{% translate "Log in" %}</span></a>
+        {% endif %}
+        {% if biz.telegram_username %}
+        <a class="btn btn-telegram btn-sm" href="https://t.me/{{ biz.telegram_username }}" target="_blank" rel="noopener"><svg class="icon"><use href="#i-telegram"/></svg><span>{% translate "Write in Telegram" %}</span></a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="header-search-row">
+      <form class="search-form" action="{% url 'catalog:search' %}" method="get" role="search">
+        <label for="header-q" class="visually-hidden">{% translate "Part number or name" %}</label>
+        <input id="header-q" type="search" name="q" value="{{ q|default:'' }}" placeholder="{% translate 'Part number or name' %}" autocomplete="off" spellcheck="false">
+        <button class="btn btn-accent" type="submit" aria-label="{% translate 'Search' %}"><svg class="icon"><use href="#i-search"/></svg></button>
+      </form>
+      {% primary_vehicle as pv %}
+      <a class="garage-chip{% if pv %} is-active{% endif %}" href="{% url 'customers:garage' %}" data-garage-chip {% if request.customer %}data-server="1"{% endif %}>
+        <svg class="icon"><use href="#i-car"/></svg><span class="chip-text">{% if pv %}{{ pv.display_name }}{% else %}{% translate "My garage" %}{% endif %}</span>
+      </a>
+    </div>
+  </div>
+  <nav class="main-nav" aria-label="{% translate 'Main menu' %}">
+    <div class="container">
+      {% url 'inquiries:create' as u_inq %}{% url 'catalog:list' as u_cat %}{% url 'orders:lookup' as u_ord %}{% url 'pages:delivery' as u_del %}{% url 'pages:payment' as u_pay %}{% url 'pages:returns' as u_ret %}{% url 'pages:contacts' as u_con %}
+      <ul>
+        <li><a href="{{ u_inq }}" {% if request.path == u_inq %}aria-current="page"{% endif %}>{% translate "Request a part" %}</a></li>
+        <li><a href="{{ u_cat }}" {% if request.path == u_cat %}aria-current="page"{% endif %}>{% translate "Catalogue" %}</a></li>
+        <li><a href="{{ u_ord }}" {% if request.path == u_ord %}aria-current="page"{% endif %}>{% translate "Order status" %}</a></li>
+        <li><a href="{{ u_del }}" {% if request.path == u_del %}aria-current="page"{% endif %}>{% translate "Delivery" %}</a></li>
+        <li><a href="{{ u_pay }}" {% if request.path == u_pay %}aria-current="page"{% endif %}>{% translate "Payment" %}</a></li>
+        <li><a href="{{ u_ret }}" {% if request.path == u_ret %}aria-current="page"{% endif %}>{% translate "Returns" %}</a></li>
+        <li><a href="{{ u_con }}" {% if request.path == u_con %}aria-current="page"{% endif %}>{% translate "Contacts" %}</a></li>
+      </ul>
+    </div>
+  </nav>
+</header>
+
+<main id="main" tabindex="-1">
+  {% include "includes/messages.html" %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <h2>autozapchast.uz</h2>
+        <p>{% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}Rare spare parts for foreign cars and trucks — brought from abroad to order in {{ min }}–{{ max }} business days.{% endblocktranslate %}</p>
+        {% if biz.contact_phone %}<p><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg> <a href="tel:{{ biz.contact_phone|cut:' ' }}">{{ biz.contact_phone }}</a></p>{% endif %}
+        {% if biz.working_hours %}<p>{% translate "Working hours" %}: {{ biz.working_hours }}</p>{% endif %}
+        <p class="row">
+          {% if biz.telegram_username %}<a href="https://t.me/{{ biz.telegram_username }}" target="_blank" rel="noopener">Telegram</a>{% endif %}
+          {% if biz.instagram_username %}<a href="https://instagram.com/{{ biz.instagram_username }}" target="_blank" rel="noopener">Instagram</a>{% endif %}
+          {% if TELEGRAM_BOT_USERNAME %}<a href="https://t.me/{{ TELEGRAM_BOT_USERNAME }}" target="_blank" rel="noopener">{% translate "Telegram bot" %}</a>{% endif %}
+        </p>
+      </div>
+      <div>
+        <h2>{% translate "For customers" %}</h2>
+        <ul>
+          <li><a href="{% url 'inquiries:create' %}">{% translate "Request a part" %}</a></li>
+          <li><a href="{% url 'catalog:list' %}">{% translate "Catalogue" %}</a></li>
+          <li><a href="{% url 'orders:lookup' %}">{% translate "Order status" %}</a></li>
+          <li><a href="{% url 'customers:garage' %}">{% translate "My garage" %}</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>{% translate "Information" %}</h2>
+        <ul>
+          <li><a href="{% url 'pages:delivery' %}">{% translate "Delivery" %}</a></li>
+          <li><a href="{% url 'pages:payment' %}">{% translate "Payment and cancellation" %}</a></li>
+          <li><a href="{% url 'pages:returns' %}">{% translate "Returns and warranty" %}</a></li>
+          <li><a href="{% url 'pages:contacts' %}">{% translate "Contacts" %}</a></li>
+          <li><a href="{% url 'pages:page' 'oferta' %}">{% translate "Public offer" %}</a></li>
+          <li><a href="{% url 'pages:page' 'privacy' %}">{% translate "Privacy policy" %}</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">© {% now "Y" %} autozapchast.uz</div>
+  </div>
+</footer>
+{% customer_garage as garage_data %}{{ garage_data|json_script:"server-garage" }}
+{% block scripts %}{% endblock %}
+</body>
+</html>

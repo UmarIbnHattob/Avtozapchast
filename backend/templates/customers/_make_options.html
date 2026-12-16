@@ -1,0 +1,2 @@
+{% load i18n %}<option value="">{% translate "— choose —" %}</option>{% for m in makes %}
+<option value="{{ m.pk }}"{% if selected == m.pk|stringformat:"s" %} selected{% endif %}>{{ m.name }}</option>{% endfor %}

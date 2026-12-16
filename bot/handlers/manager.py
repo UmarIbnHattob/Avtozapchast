@@ -1,0 +1,145 @@
+"""Menejer: xabarlardagi tezkor tugmalar (inq:<id>:<amal>), /new, /panel.
+
+Yangi so'rov va buyurtma xabarlarini Django tomoni (apps.notifications) yuboradi —
+bot faqat tugmalarni qayta ishlaydi.
+"""
+
+import logging
+
+from aiogram import F, Router
+from aiogram.exceptions import TelegramBadRequest
+from aiogram.filters import Command
+from aiogram.fsm.context import FSMContext
+from aiogram.types import CallbackQuery, Message
+from django.conf import settings
+from django.utils import timezone
+from django.utils.translation import gettext as _
+
+from .. import keyboards as kb
+from .. import services
+from ..states import ManagerForm
+from ..utils import TextIs, db, esc
+
+logger = logging.getLogger("bot")
+router = Router(name="manager")
+
+
+def _parse(data: str) -> tuple[int, str] | None:
+    parts = (data or "").split(":")
+    if len(parts) != 3:
+        return None
+    try:
+        return int(parts[1]), parts[2]
+    except ValueError:
+        return None
+
+
+async def _mark_message(message: Message | None, line: str) -> None:
+    """Asl xabarga natija qatorini qo'shadi (tugmalar saqlanadi — keyingi amal uchun)."""
+    if message is None or not getattr(message, "html_text", None):
+        return
+    stamp = timezone.localtime().strftime("%H:%M")
+    text = f"{message.html_text}\n\n✔️ {esc(line)} ({stamp})"
+    try:
+        await message.edit_text(text[:4096], reply_markup=message.reply_markup)
+    except TelegramBadRequest as exc:
+        logger.info("Xabar tahrirlanmadi: %s", exc)
+
+
+@router.callback_query(F.data.startswith("inq:"))
+async def inquiry_action(callback: CallbackQuery, state: FSMContext):
+    parsed = _parse(callback.data)
+    if parsed is None:
+        await callback.answer()
+        return
+    inquiry_id, action = parsed
+    user_id = callback.from_user.id
+    manager = await db(services.get_manager, user_id)
+    if manager is None:
+        await callback.answer(_("Access denied."), show_alert=True)
+        return
+
+    if action == "show":
+        card = await db(services.inquiry_card, inquiry_id)
+        await callback.answer()
+        if card is None:
+            await callback.message.answer(_("Request not found."))
+            return
+        text, buttons = card
+        await callback.message.answer(text[:4096], reply_markup=kb.from_dicts(buttons))
+        return
+
+    if action == "needs_info":
+        ok, info = await db(services.manager_can_act, user_id, inquiry_id)
+        if not ok:
+            await callback.answer(info, show_alert=True)
+            return
+        await state.set_state(ManagerForm.needs_info)
+        await state.update_data(inquiry_id=inquiry_id)
+        await callback.answer()
+        await callback.message.answer(
+            _("%(number)s: write what the customer needs to clarify. The text will be sent to the customer.")
+            % {"number": esc(info)},
+            reply_markup=kb.cancel_kb(),
+        )
+        return
+
+    result = await db(services.manager_action, user_id, inquiry_id, action)
+    await callback.answer(result.message[:190], show_alert=not result.ok)
+    if result.ok:
+        await _mark_message(callback.message, result.message)
+
+
+@router.message(ManagerForm.needs_info, F.text, ~TextIs(kb.BTN_CANCEL), ~F.text.startswith("/"))
+async def needs_info_text(message: Message, state: FSMContext):
+    data = await state.get_data()
+    result = await db(services.manager_action, message.from_user.id, data.get("inquiry_id"), "needs_info", message.text)
+    if not result.ok:
+        await message.answer(esc(result.message))
+        if result.inquiry is None:
+            await state.clear()
+        return
+    await state.clear()
+    await message.answer(
+        "✅ " + esc(result.message) + "\n" + _("The message has been sent to the customer."),
+        reply_markup=kb.main_menu(),
+    )
+
+
+@router.message(ManagerForm.needs_info, ~F.text)
+async def needs_info_wrong(message: Message):
+    await message.answer(_("Send the text of the message or press /cancel."))
+
+
+@router.message(Command("panel"))
+async def panel(message: Message):
+    if not await db(services.get_manager, message.from_user.id):
+        from .fallback import hint
+
+        await hint(message)
+        return
+    url = settings.SITE_URL + "/manager/"
+    counts = await db(services.open_counts)
+    text = _(
+        "New requests: %(new)s\nOpen requests: %(open)s\nOrders awaiting advance payment: %(awaiting)s"
+    ) % {"new": counts["new"], "open": counts["open"], "awaiting": counts["awaiting_advance"]}
+    if not services.is_button_url(url):
+        text += "\n" + esc(url)
+    await message.answer(text, reply_markup=kb.url_kb([(_("Open the manager panel"), url)]))
+
+
+@router.message(Command("new"))
+async def new_inquiries(message: Message):
+    if not await db(services.get_manager, message.from_user.id):
+        from .fallback import hint
+
+        await hint(message)
+        return
+    inquiries = await db(services.latest_open_inquiries, 10)
+    if not inquiries:
+        await message.answer(_("No open requests. 👍"))
+        return
+    lines = await db(services.manager_inquiry_lines, inquiries)
+    text = _("<b>Open requests (latest %(count)s)</b>") % {"count": len(lines)}
+    text += "\n" + _("Tap a request to see details and action buttons.")
+    await message.answer(text, reply_markup=kb.manager_list_kb(lines))

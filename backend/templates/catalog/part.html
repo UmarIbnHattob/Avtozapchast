@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load i18n zap %}
+{% block title %}{{ part.name }} {{ part.brand.name }} {{ part.number }}{% endblock %}
+{% block meta_description %}{{ part.name }} {{ part.brand.name }} {{ part.number }}. {% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}Brought to order in {{ min }}–{{ max }} business days, delivery to all regions of Uzbekistan.{% endblocktranslate %}{% endblock %}
+{% block og_title %}{{ part.name }} {{ part.brand.name }} {{ part.number }}{% endblock %}
+{% block extra_head %}{% if images %}<meta property="og:image" content="{{ SITE_URL }}{{ images.0.image.url }}">{% endif %}{% endblock %}
+{% block content %}
+<div class="page-header container">
+  <nav class="breadcrumbs" aria-label="{% translate 'Breadcrumbs' %}"><a href="{% url 'pages:home' %}">{% translate "Home" %}</a> / <a href="{% url 'catalog:list' %}">{% translate "Catalogue" %}</a>{% if part.category %} / <a href="{% url 'catalog:list' %}?category={{ part.category.slug }}">{{ part.category.name }}</a>{% endif %}</nav>
+  <h1>{{ part.name }}</h1>
+  <p class="muted">{{ part.brand.name }} · <span class="mono">{{ part.number }}</span></p>
+</div>
+<div class="container">
+  <div class="part-detail">
+    <div class="part-gallery">
+      {% for img in images %}<img src="{{ img.image.url }}" alt="{{ part.name }} {{ part.brand.name }} {{ part.number }}" loading="{% if forloop.first %}eager{% else %}lazy{% endif %}">{% empty %}
+      <div class="part-card-img" style="border-radius:var(--radius-lg)"><svg class="icon"><use href="#i-gear"/></svg></div>{% endfor %}
+    </div>
+    <div class="stack">
+      <div class="card">
+        <p class="quote-price">{% if part.approx_price %}≈ {{ part.approx_price|som }}{% else %}{% translate "Price on request" %}{% endif %}</p>
+        {% if part.approx_price %}<p class="muted small">{% translate "Approximate price. The exact price depends on the supplier and exchange rate — the manager will confirm it." %}</p>{% endif %}
+        <p>{% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}Lead time: {{ min }}–{{ max }} business days{% endblocktranslate %}</p>
+        <a class="btn btn-primary btn-lg btn-block" href="{% url 'inquiries:create' %}?part={{ part.pk }}">{% translate "Request this part" %}</a>
+        <p class="help text-center">{% translate "Add your VIN in the request — the manager will check that the part fits." %}</p>
+      </div>
+      <div class="card">
+        <h2 class="card-title">{% translate "Details" %}</h2>
+        <dl class="kv">
+          <dt>{% translate "Brand" %}</dt><dd>{{ part.brand.name }}{% if part.brand.is_original %} <span class="badge badge-original">{% translate "Original" %}</span>{% endif %}</dd>
+          <dt>{% translate "Part number" %}</dt><dd class="mono">{{ part.number }}</dd>
+          {% if part.category %}<dt>{% translate "Category" %}</dt><dd>{{ part.category.name }}</dd>{% endif %}
+          {% if part.vehicle_type %}<dt>{% translate "Vehicle type" %}</dt><dd>{{ part.vehicle_type.name }}</dd>{% endif %}
+          {% if part.weight_kg %}<dt>{% translate "Weight" %}</dt><dd>{{ part.weight_kg|floatformat:"-3" }} {% translate "kg" %}</dd>{% endif %}
+        </dl>
+        {% if part.description %}<div style="margin-top:var(--space-4)">{{ part.description|linebreaks }}</div>{% endif %}
+      </div>
+      {% if fitments %}
+      <div class="card">
+        <h2 class="card-title">{% translate "Fits" %}</h2>
+        <ul class="list-plain">
+          {% for f in fitments %}<li>{{ f.make.name }}{% if f.model %} {{ f.model.name }}{% endif %}{% if f.modification %} · {{ f.modification.name }}{% endif %}{% if f.year_from or f.year_to %} · {{ f.year_from|default_if_none:"" }}–{{ f.year_to|default_if_none:"" }}{% endif %}</li>{% endfor %}
+        </ul>
+        <p class="help">{% translate "Fitment was confirmed on these vehicles. Always check by VIN." %}</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% if analogs %}
+  <section class="section">
+    <h2>{% translate "Analogs" %}</h2>
+    <div class="parts-grid">{% for part in analogs %}{% include "includes/part_card.html" %}{% endfor %}</div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

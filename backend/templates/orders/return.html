@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load i18n zap %}
+{% block title %}{% translate "Request a return" %}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block seo_links %}{% endblock %}
+{% block content %}
+<div class="page-header container" style="max-width:720px">
+  <nav class="breadcrumbs"><a href="{{ order.get_public_url }}">{% blocktranslate with n=order.number %}Order {{ n }}{% endblocktranslate %}</a> / {% translate "Return" %}</nav>
+  <h1>{% translate "Request a return" %}</h1>
+  <p class="muted">{% blocktranslate with d=return_deadline|humandate %}You can request a return until {{ d }}.{% endblocktranslate %}</p>
+</div>
+<div class="container" style="max-width:720px">
+  <form method="post" enctype="multipart/form-data" class="card">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<ul class="errorlist nonfield" role="alert">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    {% include "includes/form_field.html" with field=form.item %}
+    {% include "includes/form_field.html" with field=form.quantity %}
+    {% include "includes/form_field.html" with field=form.reason %}
+    <div class="notice small" style="margin-bottom:var(--space-4)">
+      <p>{% translate "Defective part — we take it back and refund the full price." %}</p>
+      <p style="margin:0">{% blocktranslate with p=biz.return_commission_percent %}Ordered by mistake at your request — we take it back and refund the price minus a {{ p }}% commission.{% endblocktranslate %}</p>
+      <p style="margin:0" class="muted">{% translate "The final decision is made by the manager after checking the part." %}</p>
+    </div>
+    {% include "includes/form_field.html" with field=form.description %}
+    {% translate "A photo of the part or the defect helps to decide faster." as photo_help %}
+    {% include "includes/form_field.html" with field=form.photo help=photo_help %}
+    <button class="btn btn-primary btn-block" type="submit">{% translate "Send the return request" %}</button>
+  </form>
+</div>
+{% endblock %}
