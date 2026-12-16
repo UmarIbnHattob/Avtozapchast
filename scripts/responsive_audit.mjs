@@ -198,7 +198,8 @@ for (const [group, pages] of groups) {
     const d = DEVICES[devName];
     for (const lang of LANGS) {
       if (SPOT_LANGS.has(lang) && !SPOT_DEVICES.has(devName)) continue;
-      const ctxOpts = { ...d, locale: lang === 'ru' ? 'ru-RU' : 'uz-UZ' };
+      // serviceWorkers: 'block' — SW so'rovlari page.route() ni chetlab o'tadi (404 sahifa almashtirilmay qoladi)
+      const ctxOpts = { ...d, locale: lang === 'ru' ? 'ru-RU' : 'uz-UZ', serviceWorkers: 'block' };
       const ctx = await browser.newContext(ctxOpts);
       const host = new URL(BASE).hostname;
       const cookies = [{ name: 'django_language', value: lang, domain: host, path: '/' }];

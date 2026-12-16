@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.utils import timezone
+from django.utils import timezone, translation
 
 REPO_DIR = Path(__file__).resolve().parents[4]
 if str(REPO_DIR) not in sys.path:
@@ -815,16 +815,28 @@ def test_bad_photos_are_rejected_and_counted(region):
     assert "Photos not received from Telegram: 1" in inquiry.customer_comment
 
 
+def _in_any_language(msgid, text, **params):
+    """Matn istalgan interfeys tilida (en, uz, uz-cyrl, ru) chiqqanini tekshiradi."""
+    for lang in ("en", "uz", "uz-cyrl", "ru"):
+        with translation.override(lang):
+            translated = translation.gettext(msgid)
+        if (translated % params if params else translated) in text:
+            return True
+    return False
+
+
 def test_manager_needs_info_reports_real_channel(telegram, inquiry, manager_user, sent):
     telegram(callback=f"inq:{inquiry.pk}:needs_info", user_id=111)
     out = telegram("Dvigatel hajmini yozing", user_id=111)
     # Mijozda Telegram yo'q, SMS o'chiq — "yuborildi" deyilmaydi, telefon ko'rsatiladi
-    assert "NOT delivered" in _texts(out) and inquiry.customer.phone in _texts(out)
+    # Menejer tili qaysi bo'lishidan qat'i nazar: "yetkazilmadi" xabari (istalgan tilda) va telefon
+    not_delivered = "The customer has no Telegram and SMS is off — the message was NOT delivered. Please call: %(phone)s"
+    assert _in_any_language(not_delivered, _texts(out), phone=inquiry.customer.phone), _texts(out)
     inquiry.notify_chat_id = TG_ID
     inquiry.save()
     telegram(callback=f"inq:{inquiry.pk}:needs_info", user_id=111)
     out = telegram("Yana savol", user_id=111)
-    assert "in Telegram" in _texts(out)
+    assert _in_any_language("The message has been sent to the customer in Telegram.", _texts(out)), _texts(out)
     result = services.manager_action(111, inquiry.pk, "needs_info", "x" * (services.MAX_CLARIFICATION + 1))
     assert not result.ok
 

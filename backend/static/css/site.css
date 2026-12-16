@@ -383,7 +383,7 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .prose h2 { margin-top: var(--space-5); }
 .page-header { padding-top: var(--space-5); padding-bottom: var(--space-3); }
 .breadcrumbs { font-size: var(--font-size-sm); color: var(--color-text-muted); margin-bottom: var(--space-2); }
-.breadcrumbs a { color: inherit; display: inline-block; padding: 14px 0; margin: -14px 0; }
+.breadcrumbs a { color: inherit; display: inline-block; min-width: var(--touch); padding: 14px 0; margin: -14px 0; }
 
 /* --- Pastki qism (footer) --- */
 .site-footer { background: var(--color-footer-bg); color: var(--color-footer-text); padding: var(--space-6) 0 calc(var(--space-5) + env(safe-area-inset-bottom)); margin-top: var(--space-7); font-size: var(--font-size-sm); }
@@ -393,7 +393,7 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 @media (min-width: 720px) { .footer-grid { grid-template-columns: 1.3fr 1fr 1fr; } }
 .footer-grid h2 { font-size: 1rem; color: #fff; }
 .footer-grid ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
-.footer-grid li a, .site-footer .row a { display: inline-flex; min-height: var(--touch); align-items: center; }
+.footer-grid li a, .site-footer .row a { display: inline-flex; min-height: var(--touch); min-width: var(--touch); align-items: center; }
 .footer-bottom { border-top: 1px solid rgba(255, 255, 255, 0.12); margin-top: var(--space-5); padding-top: var(--space-4); color: #9ca3af; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center; justify-content: space-between; }
 .footer-install {
   display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--touch); padding: 0 var(--space-3);
