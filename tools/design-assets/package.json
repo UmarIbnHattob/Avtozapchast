@@ -1,0 +1,14 @@
+{
+  "name": "autozapchast-design-assets",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Dizayn tizimi uchun statik fayllar: Inter shrifti (WOFF2) va Lucide ikonkalar sprayti. Natija backend/static/ ga yoziladi.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/inter": "5.3.2",
+    "lucide-static": "1.93.0"
+  }
+}
