@@ -1,0 +1,152 @@
+import datetime as dt
+
+import pytest
+from django.urls import reverse
+from django.utils import timezone, translation
+
+from apps.core.models import BusinessSettings
+from apps.orders.models import Order, OrderStatusLog, Payment, ReturnRequest, Shipment
+from apps.orders.services import create_order_from_quotes
+from conftest import make_png
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture(autouse=True)
+def _default_language():
+    translation.activate("uz")
+    yield
+    translation.activate("uz")
+
+
+@pytest.fixture
+def order(quoted_inquiry, region):
+    items = list(quoted_inquiry.items.all())
+    quotes = [items[0].quotes.get(kind="original"), items[1].quotes.get()]
+    return create_order_from_quotes(quoted_inquiry, quotes, region=region, city="Yunusobod")
+
+
+@pytest.fixture
+def completed_order(order):
+    order.status = Order.Status.COMPLETED
+    order.handed_over_at = timezone.localdate()
+    order.save()
+    return order
+
+
+def test_order_page(client, order):
+    biz = BusinessSettings.get()
+    biz.payment_instructions = "Karta: 8600 0000 0000 0000"
+    biz.save()
+    response = client.get(order.get_public_url() + "?new=1")
+    html = response.content.decode()
+    assert response.status_code == 200
+    assert order.number in html
+    assert "8600 0000 0000 0000" in html
+    assert "noindex" in html
+    assert response.context["timeline"][0]["current"]
+    assert reverse("orders:return", kwargs={"token": order.token}) not in html
+
+
+def test_order_page_bad_token(client):
+    assert client.get(reverse("orders:public", kwargs={"token": "x"})).status_code == 404
+
+
+def test_order_page_shows_shipment_and_dates(client, order):
+    order.status = Order.Status.SHIPPED_TO_REGION
+    order.expected_from = dt.date(2027, 1, 5)
+    order.expected_to = dt.date(2027, 1, 20)
+    order.save()
+    Shipment.objects.create(order=order, carrier_name="Akmal", carrier_phone="+998901110000", vehicle_plate="01A123BC")
+    Payment.objects.create(order=order, kind=Payment.Kind.ADVANCE, amount=1_000_000)
+    html = client.get(order.get_public_url()).content.decode()
+    assert "Akmal" in html and "01A123BC" in html
+    assert "05.01.2027" in html and "20.01.2027" in html
+    assert "1\xa0000\xa0000" in html
+
+
+def test_cancelled_order_page(client, order):
+    from apps.orders.models import OrderCancellation
+
+    order.status = Order.Status.CANCELLED
+    order.save()
+    OrderCancellation.objects.create(order=order, reason="Mijoz voz kechdi", advance_paid=3_000_000, refund_amount=500_000)
+    html = client.get(order.get_public_url()).content.decode()
+    assert "Mijoz voz kechdi" in html
+    assert "500\xa0000" in html
+
+
+def test_lookup_match(client, order):
+    response = client.post(reverse("orders:lookup"), {"number": order.number.lower(), "phone": "90 123 45 67"})
+    assert response.status_code == 302
+    assert response["Location"] == order.get_public_url()
+
+
+def test_lookup_inquiry_number(client, inquiry):
+    response = client.post(reverse("orders:lookup"), {"number": inquiry.number, "phone": "+998901234567"})
+    assert response.status_code == 302
+    assert response["Location"] == inquiry.get_public_url()
+
+
+def test_lookup_mismatch(client, order):
+    response = client.post(reverse("orders:lookup"), {"number": order.number, "phone": "+998 99 999 99 99"})
+    assert response.status_code == 404
+    assert response.context["form"].non_field_errors()
+    response = client.post(reverse("orders:lookup"), {"number": "B-2000-000001", "phone": "+998901234567"})
+    assert response.status_code == 404
+
+
+def test_lookup_rate_limit(client, order):
+    from apps.orders import views
+
+    for _ in range(views.LOOKUP_RATE_LIMIT):
+        client.post(reverse("orders:lookup"), {"number": "X", "phone": "+998999999999"})
+    response = client.post(reverse("orders:lookup"), {"number": order.number, "phone": "+998901234567"})
+    assert response.status_code == 429
+
+
+def test_lookup_page_get(client):
+    assert client.get(reverse("orders:lookup")).status_code == 200
+
+
+def test_return_not_allowed_redirects(client, order):
+    response = client.get(reverse("orders:return", kwargs={"token": order.token}))
+    assert response.status_code == 302
+    assert response["Location"] == order.get_public_url()
+
+
+def test_return_request(client, completed_order):
+    page = client.get(completed_order.get_public_url()).content.decode()
+    url = reverse("orders:return", kwargs={"token": completed_order.token})
+    assert url in page
+    item = completed_order.items.first()
+    assert client.get(url).status_code == 200
+    response = client.post(
+        url,
+        {"item": item.pk, "quantity": 1, "reason": "customer_error", "description": "Boshqa model", "photo": make_png()},
+    )
+    assert response.status_code == 302
+    ret = ReturnRequest.objects.get()
+    assert ret.order_item == item
+    assert ret.commission_percent == BusinessSettings.get().return_commission_percent
+    assert ret.photo.name.startswith("returns/")
+    assert "Boshqa model" not in client.get(completed_order.get_public_url()).content.decode()  # tavsif ko'rsatilmaydi
+
+
+def test_return_quantity_limit(client, completed_order):
+    item = completed_order.items.first()
+    url = reverse("orders:return", kwargs={"token": completed_order.token})
+    response = client.post(url, {"item": item.pk, "quantity": item.quantity + 1, "reason": "defect", "description": "x"})
+    assert response.status_code == 400
+    assert not ReturnRequest.objects.exists()
+
+
+def test_return_period_over(client, completed_order):
+    completed_order.handed_over_at = timezone.localdate() - dt.timedelta(days=30)
+    completed_order.save()
+    response = client.get(reverse("orders:return", kwargs={"token": completed_order.token}))
+    assert response.status_code == 302
+
+
+def test_timeline_log(order):
+    assert OrderStatusLog.objects.filter(order=order).exists()

@@ -4,9 +4,8 @@ from aiogram import F, Router
 from aiogram.filters import StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.types import Message
-from django.utils.translation import gettext as _
-
 from apps.core.utils import is_standard_vin
+from django.utils.translation import gettext as _
 
 from .. import keyboards as kb
 from .. import services

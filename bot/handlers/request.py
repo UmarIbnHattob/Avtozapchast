@@ -21,7 +21,7 @@ from django.utils.translation import gettext as _
 from .. import keyboards as kb
 from .. import services
 from ..states import RequestForm
-from ..utils import TextIs, db, esc
+from ..utils import TextIs, db, drop_markup, esc
 
 logger = logging.getLogger("bot")
 router = Router(name="request")
@@ -261,10 +261,7 @@ async def region_chosen(callback: CallbackQuery, state: FSMContext, lang: str):
     await state.update_data(region_id=region_id)
     await state.set_state(RequestForm.confirm)
     await callback.answer()
-    try:
-        await callback.message.edit_reply_markup(reply_markup=None)
-    except Exception:  # noqa: BLE001
-        pass
+    await drop_markup(callback.message)
     await _show_summary(callback.message, state, lang)
 
 
@@ -318,20 +315,14 @@ async def confirm_waiting(message: Message, state: FSMContext, lang: str):
 async def request_cancel(callback: CallbackQuery, state: FSMContext):
     await state.clear()
     await callback.answer()
-    try:
-        await callback.message.edit_reply_markup(reply_markup=None)
-    except Exception:  # noqa: BLE001
-        pass
+    await drop_markup(callback.message)
     await callback.message.answer(_("Cancelled."), reply_markup=kb.main_menu())
 
 
 @router.callback_query(F.data == "req:restart")
 async def request_restart(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
-    try:
-        await callback.message.edit_reply_markup(reply_markup=None)
-    except Exception:  # noqa: BLE001
-        pass
+    await drop_markup(callback.message)
     await start_request(callback.message, state)
 
 
@@ -352,10 +343,7 @@ async def request_confirm(callback: CallbackQuery, state: FSMContext, bot: Bot, 
     # Ikki marta bosilishidan himoya: holatni darhol tozalaymiz
     await state.set_state(None)
     await callback.answer(_("Sending…"))
-    try:
-        await callback.message.edit_reply_markup(reply_markup=None)
-    except Exception:  # noqa: BLE001
-        pass
+    await drop_markup(callback.message)
     file_ids = [data.get("reg_photo")] + [i.get("photo") for i in data.get("items") or []]
     files = {}
     for file_id in filter(None, file_ids):

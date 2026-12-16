@@ -10,7 +10,7 @@ from django.utils.translation import gettext as _
 from .. import keyboards as kb
 from .. import services
 from ..states import LoginForm
-from ..utils import TextIs, db, esc
+from ..utils import TextIs, db, drop_markup, esc
 from .orders import record_text
 
 router = Router(name="common")
@@ -111,10 +111,7 @@ async def set_language(callback: CallbackQuery):
     code = await db(services.set_language, callback.from_user.id, code)
     with translation.override(code):
         await callback.answer(services.LANGUAGE_LABELS.get(code, code))
-        try:
-            await callback.message.delete()
-        except Exception:  # noqa: BLE001 — eski xabarni o'chirib bo'lmasa muhim emas
-            pass
+        await drop_markup(callback.message)
         await send_menu(callback.message, _welcome())
 
 

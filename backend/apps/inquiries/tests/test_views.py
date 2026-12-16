@@ -269,8 +269,8 @@ def test_public_page_statuses(client, inquiry):
     assert client.get(inquiry.get_public_url()).status_code == 200
 
 
-def choose_data(inquiry, quotes, region, **extra):
-    data = {"delivery_method": "taxi", "region": str(region.pk), "city": "Chilonzor", "address": "1-uy"}
+def choose_data(inquiry, quotes, region_obj, **extra):
+    data = {"delivery_method": "taxi", "region": str(region_obj.pk), "city": "Chilonzor", "address": "1-uy"}
     for item in inquiry.items.all():
         data[f"item_{item.pk}"] = "none"
     for quote in quotes:

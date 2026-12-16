@@ -2,8 +2,9 @@
 
 import html
 import logging
-from functools import lru_cache, partial
-from typing import Any, Awaitable, Callable
+from collections.abc import Awaitable, Callable
+from functools import cache, partial
+from typing import Any
 
 from aiogram import BaseMiddleware
 from aiogram.filters import Filter
@@ -17,6 +18,16 @@ from django.utils.translation import gettext as _
 from . import services
 
 logger = logging.getLogger("bot")
+
+
+async def drop_markup(message) -> None:
+    """Inline tugmalarni olib tashlash (ikki marta bosilmasligi uchun). Xato muhim emas."""
+    if message is None:
+        return
+    try:
+        await message.edit_reply_markup(reply_markup=None)
+    except Exception as exc:  # noqa: BLE001
+        logger.debug("Tugmalar olib tashlanmadi: %s", exc)
 
 
 def esc(value) -> str:
@@ -43,7 +54,7 @@ async def db(func, *args, **kwargs):
     return await sync_to_async(partial(_with_fresh_connection, func, *args, **kwargs), thread_sensitive=True)()
 
 
-@lru_cache(maxsize=None)
+@cache
 def translations_of(msgid: str) -> frozenset:
     """Bir matnning barcha tillardagi tarjimalari (tugma bosilganini aniqlash uchun)."""
     values = set()

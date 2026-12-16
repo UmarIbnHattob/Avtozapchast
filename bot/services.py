@@ -14,6 +14,18 @@ import re
 import uuid
 from dataclasses import dataclass, field
 
+from apps.core.models import BusinessSettings, Region
+from apps.core.utils import is_valid_vin, normalize_phone, normalize_vin
+from apps.customers.models import Customer, TelegramLoginToken
+from apps.inquiries.models import Channel, Inquiry, Quote
+from apps.inquiries.services import (
+    change_inquiry_status,
+    create_inquiry,
+    get_or_create_customer,
+    send_quotes,
+)
+from apps.orders.models import Order
+from apps.vehicles.models import Make
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
@@ -23,14 +35,6 @@ from django.db import transaction
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
-
-from apps.core.models import BusinessSettings, Region
-from apps.core.utils import is_valid_vin, normalize_phone, normalize_vin
-from apps.customers.models import Customer, TelegramLoginToken
-from apps.inquiries.models import Channel, Inquiry, Quote
-from apps.inquiries.services import change_inquiry_status, create_inquiry, get_or_create_customer, send_quotes
-from apps.orders.models import Order
-from apps.vehicles.models import Make
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +48,7 @@ PRIVACY_PAGE_SLUG = "privacy"
 MAX_ITEMS = 20
 MAX_TEXT = 255
 NUMBER_RE = re.compile(r"\b([ZBzb])\s*-?\s*(\d{4})\s*-?\s*(\d{1,6})\b")
-_QTY_RE = re.compile(r"^(?P<name>.+?)\s*(?:[x×х*]\s*(?P<q1>\d{1,3})|[-–—,]?\s*(?P<q2>\d{1,3})\s*(?:dona|шт|pcs|pc|дона)\.?)$", re.I)
+_QTY_RE = re.compile(r"^(?P<name>.+?)\s*(?:[x×х*]\s*(?P<q1>\d{1,3})|[-–—,]?\s*(?P<q2>\d{1,3})\s*(?:dona|шт|pcs|pc|дона)\.?)$", re.IGNORECASE)
 _YEAR_RE = re.compile(r"\b(19[5-9]\d|20[0-4]\d)\b")
 
 ORDER_FINAL_STATUSES = (Order.Status.COMPLETED, Order.Status.CANCELLED, Order.Status.RETURNED)

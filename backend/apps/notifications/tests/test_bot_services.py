@@ -15,11 +15,10 @@ REPO_DIR = Path(__file__).resolve().parents[4]
 if str(REPO_DIR) not in sys.path:
     sys.path.insert(0, str(REPO_DIR))
 
-from bot import services  # noqa: E402
-
 from apps.customers.models import Customer, TelegramLoginToken  # noqa: E402
 from apps.inquiries.models import Inquiry  # noqa: E402
 from apps.notifications import services as notify  # noqa: E402
+from bot import services  # noqa: E402
 
 pytestmark = pytest.mark.django_db
 
