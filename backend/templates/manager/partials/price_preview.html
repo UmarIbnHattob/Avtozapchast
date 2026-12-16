@@ -6,27 +6,48 @@
 {% elif error %}
   <div class="preview-error">{{ error }} <a href="{% url 'manager:rates' %}" target="_blank">{% translate "Enter rate" %} ›</a></div>
 {% else %}
+  {# --- Qism (olib kelishsiz) --- #}
+  <div class="preview-group-title">{% translate "Part" %}</div>
   <dl class="kv">
     <dt>{% translate "Rate" %}</dt><dd>1 {{ currency }} = {{ result.rate|floatformat:"-4" }} {% translate "so'm" %}{% if rate_date %} <span class="{% if rate_stale %}neg{% else %}muted{% endif %}">({{ rate_date|date:"d.m.Y" }})</span>{% endif %}</dd>
     <dt>{% translate "Cost in so'm" %}</dt><dd class="money">{{ calc.cost_uzs|som }}</dd>
-    <dt>{% translate "Delivery" %}</dt><dd class="money">{{ calc.delivery_uzs|som }}</dd>
-    <dt>{% translate "Landed cost" %}</dt><dd class="money">{{ calc.landed_uzs|som }}</dd>
     <dt>{% translate "Markup" %} {{ result.markup_percent|floatformat:"-2" }}%</dt><dd class="money">{{ calc.markup_uzs|som }}</dd>
     {% if result.discount_percent %}<dt>{% translate "Workshop discount" %} {{ result.discount_percent|floatformat:"-2" }}%</dt><dd class="money">−{{ calc.discount_uzs|som }}</dd>{% endif %}
     <dt>{% translate "Calculated price" %}</dt><dd class="money">{{ calc.sale_price|som }}</dd>
   </dl>
   <div class="preview-total">
-    <span>{% if overridden %}{% translate "Your price" %}{% else %}{% translate "Sale price" %}{% endif %} (1 {% translate "pc" %})</span>
+    <span>{% if overridden %}{% translate "Your price" %}{% else %}{% translate "Part price" %}{% endif %} (1 {% translate "pc" %})</span>
     <b>{{ sale_price|som }}</b>
   </div>
   <dl class="kv">
-    <dt>{% translate "Profit" %} (1 {% translate "pc" %})</dt><dd class="money {% if unit_profit < 0 %}neg{% else %}pos{% endif %}">{{ unit_profit|som }}</dd>
-    {% if item.quantity > 1 %}
-    <dt>{% translate "Total" %} × {{ item.quantity }}</dt><dd class="money">{{ line_total|som }}</dd>
-    <dt>{% translate "Profit total" %}</dt><dd class="money {% if profit_total < 0 %}neg{% else %}pos{% endif %}">{{ profit_total|som }}</dd>
+    {% if item.quantity > 1 %}<dt>{% translate "Goods" %} × {{ item.quantity }}</dt><dd class="money">{{ line_total|som }}</dd>{% endif %}
+    <dt>{% translate "Profit on the part" %}{% if item.quantity > 1 %} × {{ item.quantity }}{% endif %}</dt><dd class="money {% if goods_profit < 0 %}neg{% else %}pos{% endif %}">{{ goods_profit|som }}</dd>
+  </dl>
+
+  {# --- Chet eldan olib kelish --- #}
+  <div class="preview-group-title">{% translate "Shipping from abroad" %}{% if shipping_method_label %} · {{ shipping_method_label }}{% endif %}</div>
+  <dl class="kv">
+    {% if shipping.suggested_cost is not None %}
+    <dt>{% translate "By weight" %}</dt><dd class="money">{{ shipping.suggested_cost|som }}</dd>
+    {% elif shipping.logistics_error %}
+    <dt>{% translate "By weight" %}</dt><dd class="small muted">{{ shipping.logistics_error }}</dd>
     {% endif %}
+    <dt>{% translate "Shipping cost" %}{% if shipping.cost_auto %} <span class="muted">({% translate "auto" %})</span>{% endif %}</dt><dd class="money">{{ shipping.cost|som }}</dd>
+    <dt>{% translate "Shipping price for the customer" %}{% if shipping.price_auto %} <span class="muted">({% translate "auto" %})</span>{% endif %}</dt><dd class="money">{{ shipping.price|som }}</dd>
+    <dt>{% translate "Profit on shipping" %}</dt><dd class="money {% if shipping.profit < 0 %}neg{% else %}pos{% endif %}">{{ shipping.profit|som }}</dd>
+  </dl>
+
+  {# --- Mijoz uchun jami --- #}
+  <div class="preview-total">
+    <span>{% translate "Total for the customer" %}{% if item.quantity > 1 %} (× {{ item.quantity }}){% endif %}</span>
+    <b>{{ customer_total|som }}</b>
+  </div>
+  <dl class="kv">
+    <dt>{% translate "Profit total" %}</dt><dd class="money {% if profit_total < 0 %}neg{% else %}pos{% endif %}">{{ profit_total|som }}</dd>
   </dl>
   {% if not result.markup_percent and not overridden %}<div class="preview-error">{% translate "Markup is 0% — enter the markup or set a default in the business settings." %}</div>{% endif %}
   {% if unit_profit < 0 %}<div class="preview-error">{% translate "The price is below cost!" %}</div>{% endif %}
-  <div class="small muted">{% blocktranslate with total=goods_total|som percent=advance_percent amount=advance_amount|som %}Whole request with this option: {{ total }}, advance {{ percent }}% = {{ amount }}{% endblocktranslate %}</div>
+  {% if not shipping.price %}<div class="preview-error">{% translate "Shipping price is 0 — the customer will see free shipping." %}</div>
+  {% elif shipping.profit < 0 %}<div class="preview-error">{% translate "The shipping price is below the shipping cost!" %}</div>{% endif %}
+  <div class="small muted">{% blocktranslate with goods=goods_total|som shipping=shipping_total|som total=request_total|som percent=advance_percent amount=advance_amount|som %}Whole request with this option: goods {{ goods }} + shipping {{ shipping }} = {{ total }}; advance {{ percent }}% = {{ amount }}{% endblocktranslate %}</div>
 {% endif %}

@@ -24,7 +24,7 @@ class BusinessSettings(models.Model):
     advance_threshold = models.BigIntegerField(
         _("advance payment threshold, so'm"),
         default=50_000_000,
-        help_text=_("Goods total up to and including this amount uses the lower percent."),
+        help_text=_("Goods total (without shipping and delivery) up to and including this amount uses the lower percent."),
     )
     advance_percent_low = models.PositiveSmallIntegerField(
         _("advance percent up to threshold"), default=30, validators=PERCENT_VALIDATORS
@@ -32,10 +32,24 @@ class BusinessSettings(models.Model):
     advance_percent_high = models.PositiveSmallIntegerField(
         _("advance percent above threshold"), default=50, validators=PERCENT_VALIDATORS
     )
+    # Maydon nomi tarixiy: endi chet eldan olib kelish (shipping) va viloyatga yetkazish ikkalasini bildiradi
     threshold_includes_delivery = models.BooleanField(
-        _("delivery fee counts towards the goods total"),
+        _("include shipping and regional delivery in the threshold"),
         default=False,
-        help_text=_("Open question: does the threshold 'goods total' include the delivery fee?"),
+        help_text=_(
+            "Owner's decision: off — the threshold is checked against the goods total only. "
+            "On — shipping from abroad and delivery to the region are added to the goods total "
+            "when choosing the lower or the higher percent."
+        ),
+    )
+    advance_includes_shipping = models.BooleanField(
+        _("advance payment also covers shipping from abroad"),
+        default=False,
+        help_text=_(
+            "Off (owner's decision): the advance percent is taken from the goods total only; shipping from abroad "
+            "and delivery to the region are paid with the remaining balance. On — the advance percent is taken "
+            "from goods + shipping from abroad."
+        ),
     )
 
     # Bekor qilish va qaytarish
@@ -65,6 +79,14 @@ class BusinessSettings(models.Model):
         default=0,
         validators=PERCENT_VALIDATORS,
         help_text=_("Owner's decision: when the manager made a mistake the money is fully refunded (0%)."),
+    )
+    refund_shipping_on_defect = models.BooleanField(
+        _("refund shipping for a defective part or a manager mistake"),
+        default=True,
+        help_text=_(
+            "On: for a defective part or a manager mistake the customer gets back the part price and its share of "
+            "the shipping price. For a customer's mistake shipping is never refunded."
+        ),
     )
     return_period_days = models.PositiveSmallIntegerField(_("return period, days"), default=3)
     return_period_business_days = models.BooleanField(

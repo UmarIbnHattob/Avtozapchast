@@ -13,7 +13,7 @@ from apps.catalog.models import Part
 from apps.core.models import Counter, Region
 from apps.core.utils import PrivateUploadPath, private_storage, validate_image_size
 from apps.customers.models import Customer
-from apps.inquiries.models import Inquiry, Quote
+from apps.inquiries.models import Inquiry, Quote, ShippingMethod
 
 
 def new_token() -> str:
@@ -76,10 +76,15 @@ class Order(models.Model):
         _("status"), max_length=20, choices=Status.choices, default=Status.AWAITING_ADVANCE, db_index=True
     )
 
+    # Jami = tovar summasi + chet eldan olib kelish + viloyatga yetkazish (har biri alohida summa)
     goods_total = models.BigIntegerField(_("goods total, so'm"), default=0)
+    shipping_total = models.BigIntegerField(
+        _("shipping from abroad, so'm"), default=0,
+        help_text=_("Sum of the shipping prices of the chosen options."),
+    )
     delivery_fee = models.BigIntegerField(
         _("delivery to the region, so'm"), default=0,
-        help_text=_("Open question: whether delivery is included in the price or charged separately."),
+        help_text=_("Delivery inside Uzbekistan (taxi or courier). Charged separately; the manager enters it."),
     )
     total = models.BigIntegerField(_("total, so'm"), default=0)
     advance_percent = models.PositiveSmallIntegerField(_("advance payment, %"), default=0)
@@ -205,7 +210,14 @@ class OrderItem(models.Model):
     part_number = models.CharField(_("part number"), max_length=64, blank=True)
     quantity = models.PositiveSmallIntegerField(_("quantity"), default=1)
     price = models.BigIntegerField(_("price (1 pc), so'm"))
-    cost_uzs = models.BigIntegerField(_("cost incl. delivery (1 pc), so'm"), default=0)
+    # Qism tannarxi (1 dona). Eski (olib kelish narxi ajratilmagan) buyurtmalarda yetkazish xarajati ham shu yerda.
+    cost_uzs = models.BigIntegerField(_("cost (1 pc), so'm"), default=0)
+    shipping_method = models.CharField(
+        _("shipping method"), max_length=16, choices=ShippingMethod.choices, blank=True, default=""
+    )
+    shipping_note = models.CharField(_("shipping comment"), max_length=100, blank=True)
+    shipping_price = models.BigIntegerField(_("shipping price (all pcs), so'm"), default=0)
+    shipping_cost = models.BigIntegerField(_("shipping cost (all pcs), so'm"), default=0)
 
     class Meta:
         ordering = ["id"]
@@ -217,7 +229,23 @@ class OrderItem(models.Model):
 
     @property
     def line_total(self) -> int:
+        """Qism narxi × soni (olib kelish narxisiz)."""
         return self.price * self.quantity
+
+    @property
+    def customer_total(self) -> int:
+        """Qator bo'yicha mijoz summasi: tovar + chet eldan olib kelish."""
+        return self.line_total + (self.shipping_price or 0)
+
+    @property
+    def shipping_label(self) -> str:
+        label = str(self.get_shipping_method_display()) if self.shipping_method else ""
+        return " · ".join(x for x in (label, self.shipping_note) if x)
+
+    @property
+    def profit(self) -> int:
+        """Ichki hisob: qator foydasi (tovar + olib kelish)."""
+        return self.customer_total - self.cost_uzs * self.quantity - (self.shipping_cost or 0)
 
     @property
     def returned_quantity(self) -> int:
@@ -349,6 +377,8 @@ class ReturnRequest(models.Model):
     )
     status = models.CharField(_("status"), max_length=16, choices=Status.choices, default=Status.REQUESTED)
     base_amount = models.BigIntegerField(_("returned goods amount, so'm"), default=0)
+    # Nuqson / menejer xatosida (sozlama yoqilgan bo'lsa) qaytarilayotgan qismga to'g'ri keladigan olib kelish narxi
+    shipping_amount = models.BigIntegerField(_("shipping refunded, so'm"), default=0)
     commission_percent = models.PositiveSmallIntegerField(_("commission, %"), default=0)
     # Komissiya qaysi summadan olingani (sozlamaga qarab: buyurtma tovar summasi yoki qaytarilayotgan qism narxi)
     commission_base = models.BigIntegerField(_("commission is calculated from, so'm"), default=0)

@@ -261,28 +261,47 @@ class NoteForm(forms.Form):
 
 
 class QuoteForm(forms.ModelForm):
-    """Variant shakli. Sotuv narxi bo'sh qoldirilsa — avtomatik hisoblanadi."""
+    """Variant shakli: "Qism" va "Olib kelish" guruhlari. Qism narxi va olib kelish narxi bo'sh qoldirilsa —
+    avtomatik hisoblanadi (qism: tannarx × kurs + ustama; olib kelish narxi: xarajatga teng)."""
+
+    PART_FIELDS = ("kind", "brand_name", "part_number", "supplier", "cost", "currency", "markup_percent", "sale_price")
+    SHIPPING_FIELDS = (
+        "shipping_method", "shipping_note", "lead_time_min", "lead_time_max", "weight_kg", "shipping_cost",
+        "shipping_price",
+    )
 
     sale_price = MoneyField(
-        label=_("Sale price (1 pc), so'm"), required=False, min_value=0,
+        label=_("Part price (1 pc), so'm"), required=False, min_value=0,
         widget=forms.TextInput(attrs={**NUM, "placeholder": _("auto")}),
-        help_text=_("Leave empty to use the calculated price."),
+        help_text=_("Without shipping. Leave empty to use the calculated price."),
+    )
+    shipping_cost = MoneyField(
+        label=_("Shipping cost (all pcs), so'm"), required=False, min_value=0,
+        widget=forms.TextInput(attrs={**NUM, "placeholder": _("auto")}),
+        help_text=_("Internal: what the cargo company charges. Empty — calculated from the weight, if entered."),
+    )
+    shipping_price = MoneyField(
+        label=_("Shipping price for the customer (all pcs), so'm"), required=False, min_value=0,
+        widget=forms.TextInput(attrs={**NUM, "placeholder": _("auto")}),
+        help_text=_("Shown to the customer separately. Empty — equal to the shipping cost."),
     )
 
     class Meta:
         model = Quote
         fields = [
-            "kind", "brand_name", "part_number", "supplier", "cost", "currency", "delivery_cost",
-            "markup_percent", "sale_price", "lead_time_min", "lead_time_max", "valid_until", "note",
+            "kind", "brand_name", "part_number", "supplier", "cost", "currency",
+            "markup_percent", "sale_price", "shipping_method", "shipping_note", "weight_kg", "shipping_cost",
+            "shipping_price", "lead_time_min", "lead_time_max", "valid_until", "note",
         ]
-        field_classes = {"cost": DecimalInputField, "delivery_cost": MoneyField, "markup_percent": DecimalInputField}
+        field_classes = {"cost": DecimalInputField, "markup_percent": DecimalInputField, "weight_kg": DecimalInputField}
         widgets = {
             "kind": forms.RadioSelect,
+            "shipping_method": forms.RadioSelect,
             "brand_name": forms.TextInput(attrs={"autocomplete": "off", "list": "brand-list"}),
             "part_number": forms.TextInput(attrs={"autocomplete": "off", "autocapitalize": "characters"}),
             "cost": forms.TextInput(attrs=DEC),
-            "delivery_cost": forms.TextInput(attrs=NUM),
             "markup_percent": forms.TextInput(attrs=DEC),
+            "weight_kg": forms.TextInput(attrs=DEC),
             "lead_time_min": forms.TextInput(attrs=NUM),
             "lead_time_max": forms.TextInput(attrs=NUM),
             "valid_until": DateInput(),
@@ -294,11 +313,21 @@ class QuoteForm(forms.ModelForm):
         self.fields["supplier"].required = False
         self.fields["supplier"].empty_label = _("— not specified —")
         self.fields["cost"].min_value = 0
-        self.fields["delivery_cost"].required = False
         self.fields["markup_percent"].required = False
+        method = self.fields["shipping_method"]
+        method.required = True
+        method.choices = list(Quote.ShippingMethod.choices)
+        method.widget.choices = method.choices
+        method.error_messages["required"] = _("Choose the shipping method.")
         if self.instance.pk:
             # Saqlangan variantdagi ustama menejer tanlovi — yetkazib beruvchi almashsa ham JS uni almashtirmaydi
             self.fields["markup_percent"].widget.attrs["data-manual"] = "1"
+
+    def part_fields(self):
+        return [self[name] for name in self.PART_FIELDS]
+
+    def shipping_fields(self):
+        return [self[name] for name in self.SHIPPING_FIELDS]
 
     def clean_cost(self):
         cost = self.cleaned_data["cost"]
@@ -306,13 +335,16 @@ class QuoteForm(forms.ModelForm):
             raise forms.ValidationError(_("Enter the cost price."))
         return cost
 
-    def clean_delivery_cost(self):
-        return self.cleaned_data.get("delivery_cost") or 0
-
     def clean_markup_percent(self):
         value = self.cleaned_data.get("markup_percent")
         if value is not None and value < 0:
             raise forms.ValidationError(_("The markup cannot be negative."))
+        return value
+
+    def clean_weight_kg(self):
+        value = self.cleaned_data.get("weight_kg")
+        if value is not None and value <= 0:
+            raise forms.ValidationError(_("Enter a value greater than zero."))
         return value
 
     def clean_valid_until(self):
@@ -326,6 +358,8 @@ class QuoteForm(forms.ModelForm):
         lo, hi = data.get("lead_time_min"), data.get("lead_time_max")
         if lo is not None and hi is not None and lo > hi:
             self.add_error("lead_time_max", _("“To” must not be less than “from”."))
+        if data.get("shipping_method") == Quote.ShippingMethod.OTHER and not (data.get("shipping_note") or "").strip():
+            self.add_error("shipping_note", _("Describe the shipping method."))
         return data
 
 

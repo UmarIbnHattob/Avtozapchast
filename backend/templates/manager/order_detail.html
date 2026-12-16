@@ -35,6 +35,7 @@
   <h2 class="card-title">{% translate "Money" %}</h2>
   <dl class="kv">
     <dt>{% translate "Goods" %}</dt><dd class="money">{{ order.goods_total|som }}</dd>
+    <dt>{% translate "Shipping from abroad" %}</dt><dd class="money">{{ order.shipping_total|som }}</dd>
     <dt>{% translate "Delivery to the region" %}</dt><dd class="money">{{ order.delivery_fee|som }}</dd>
     <dt><b>{% translate "Total" %}</b></dt><dd class="money"><b>{{ order.total|som }}</b></dd>
     <dt>{% translate "Advance" %} {{ order.advance_percent }}%</dt><dd class="money">{{ order.advance_amount|som }}</dd>
@@ -95,9 +96,10 @@
   <h2 class="card-title">{% translate "Items" %}</h2>
   {% for item in items %}
   <div class="line">
-    <div class="row-between"><b>{{ item.name }}</b><b>{{ item.line_total|som }}</b></div>
-    <div class="small">{{ item.get_kind_display }} · {{ item.brand_name }} <code>{{ item.part_number }}</code> · {{ item.price|som }} × {{ item.quantity }}</div>
-    <div class="small muted">{% translate "Cost" %}: {{ item.cost_uzs|som }}{% if item.quote.supplier %} · {{ item.quote.supplier }}{% endif %} · {% translate "Profit" %}: <span class="{% if item.profit < 0 %}neg{% else %}pos{% endif %}">{{ item.profit|som }}</span></div>
+    <div class="row-between"><b>{{ item.name }}</b><b>{{ item.customer_total|som }}</b></div>
+    <div class="small">{{ item.get_kind_display }} · {{ item.brand_name }} <code>{{ item.part_number }}</code> · {{ item.price|som }} × {{ item.quantity }} = {{ item.line_total|som }}</div>
+    <div class="small ship-line"><span>✈ {{ item.shipping_label|default:"—" }}</span><span>· {% translate "shipping" %}: {{ item.shipping_price|som }}</span></div>
+    <div class="small muted">{% translate "Cost" %}: {{ item.cost_uzs|som }}{% if item.shipping_cost %} · {% translate "shipping cost" %}: {{ item.shipping_cost|som }}{% endif %}{% if item.quote.supplier %} · {{ item.quote.supplier }}{% endif %} · {% translate "Profit" %}: <span class="{% if item.profit < 0 %}neg{% else %}pos{% endif %}">{{ item.profit|som }}</span></div>
     {% if is_completed or order.status == 'returned' %}
       {% if item.part %}
         {% if is_admin %}<a class="btn btn-sm mt" href="{% url 'admin:catalog_part_change' item.part_id %}">📚 {% translate "In catalog" %}: {{ item.part.number }} ›</a>
@@ -205,6 +207,7 @@
     {% if ret.photo %}<a class="photo" href="{% url 'manager:private_file' 'return' ret.pk %}" target="_blank"><img src="{% url 'manager:private_file' 'return' ret.pk %}" alt="" loading="lazy"></a>{% endif %}
     <dl class="kv small">
       <dt>{% translate "Goods amount" %}</dt><dd class="money">{{ ret.base_amount|som }}</dd>
+      {% if ret.shipping_amount %}<dt>{% translate "Shipping refunded" %}</dt><dd class="money">{{ ret.shipping_amount|som }}</dd>{% endif %}
       {% if ret.commission_percent %}
       <dt>{% translate "Commission base" %}</dt><dd class="money">{{ ret.commission_base|som }}</dd>
       <dt>{% translate "Commission" %} {{ ret.commission_percent }}%</dt><dd class="money">{{ ret.commission_nominal|som }}</dd>
@@ -220,7 +223,7 @@
       <label class="label">{% translate "Reason (decides the commission)" %}</label>
       <div class="stack-tight">
         {% for value, label, calc in ret.reason_options %}
-        <label class="check"><input type="radio" name="reason" value="{{ value }}" {% if value == ret.reason %}checked{% endif %}><span>{{ label }} — <b>{{ calc.refund_amount|som }}</b>{% if calc.commission_amount %} <span class="muted">({% translate "commission" %} {{ calc.commission_amount|som }}{% if calc.commission_withheld_before %}, {% translate "already withheld" %} {{ calc.commission_withheld_before|som }}{% endif %})</span>{% endif %}{% if calc.no_refund %} ⚠️{% endif %}</span></label>
+        <label class="check"><input type="radio" name="reason" value="{{ value }}" {% if value == ret.reason %}checked{% endif %}><span>{{ label }} — <b>{{ calc.refund_amount|som }}</b>{% if calc.shipping_amount %} <span class="muted">({% translate "incl. shipping" %} {{ calc.shipping_amount|som }})</span>{% endif %}{% if calc.commission_amount %} <span class="muted">({% translate "commission" %} {{ calc.commission_amount|som }}{% if calc.commission_withheld_before %}, {% translate "already withheld" %} {{ calc.commission_withheld_before|som }}{% endif %})</span>{% endif %}{% if calc.no_refund %} ⚠️{% endif %}</span></label>
         {% endfor %}
       </div>
       <input type="text" name="note" maxlength="500" placeholder="{% translate 'Comment for the customer (optional)' %}">

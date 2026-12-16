@@ -5,28 +5,42 @@
   {% csrf_token %}
   <input type="hidden" name="_prefix" value="{{ prefix }}">
   {% if quote %}<input type="hidden" name="_quote" value="{{ quote.pk }}">{% endif %}
+  {% if copy_source %}<div class="note-box">{% blocktranslate with name=copy_source.brand_name|default:"—" number=copy_source.part_number method=copy_source.shipping_label|default:"—" %}Copy of option {{ name }} {{ number }} ({{ method }}). Enter the shipping price and lead time for the new method.{% endblocktranslate %}</div>{% endif %}
   {% if form.non_field_errors %}<div class="form-error">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div>{% endif %}
-  {% include "manager/partials/field.html" with field=form.kind %}
-  <div class="grid-2">
-    {% include "manager/partials/field.html" with field=form.brand_name %}
-    {% include "manager/partials/field.html" with field=form.part_number %}
-  </div>
-  {% include "manager/partials/field.html" with field=form.supplier %}
-  <div class="grid-2">
-    {% include "manager/partials/field.html" with field=form.cost %}
-    {% include "manager/partials/field.html" with field=form.currency %}
-  </div>
-  <div class="grid-2">
-    {% include "manager/partials/field.html" with field=form.delivery_cost %}
+
+  {# --- Qism: narx olib kelishsiz --- #}
+  <fieldset class="form-group">
+    <legend class="form-group-title">🔧 {% translate "Part" %}</legend>
+    {% include "manager/partials/field.html" with field=form.kind %}
+    <div class="grid-2">
+      {% include "manager/partials/field.html" with field=form.brand_name %}
+      {% include "manager/partials/field.html" with field=form.part_number %}
+    </div>
+    {% include "manager/partials/field.html" with field=form.supplier %}
+    <div class="grid-2">
+      {% include "manager/partials/field.html" with field=form.cost %}
+      {% include "manager/partials/field.html" with field=form.currency %}
+    </div>
     {% include "manager/partials/field.html" with field=form.markup_percent %}
-  </div>
+    {% include "manager/partials/field.html" with field=form.sale_price %}
+  </fieldset>
+
+  {# --- Chet eldan olib kelish: usul, muddat, xarajat va mijoz narxi --- #}
+  <fieldset class="form-group">
+    <legend class="form-group-title">✈ {% translate "Shipping from abroad" %}</legend>
+    {% include "manager/partials/field.html" with field=form.shipping_method %}
+    {% include "manager/partials/field.html" with field=form.shipping_note %}
+    <div class="grid-2">
+      {% include "manager/partials/field.html" with field=form.lead_time_min %}
+      {% include "manager/partials/field.html" with field=form.lead_time_max %}
+    </div>
+    {% include "manager/partials/field.html" with field=form.weight_kg %}
+    {% include "manager/partials/field.html" with field=form.shipping_cost %}
+    {% include "manager/partials/field.html" with field=form.shipping_price %}
+  </fieldset>
+
   <div class="preview" id="preview-{{ prefix }}" aria-live="polite">
     <div class="small muted">{% translate "Enter the cost price to see the sale price." %}</div>
-  </div>
-  {% include "manager/partials/field.html" with field=form.sale_price %}
-  <div class="grid-2">
-    {% include "manager/partials/field.html" with field=form.lead_time_min %}
-    {% include "manager/partials/field.html" with field=form.lead_time_max %}
   </div>
   {% include "manager/partials/field.html" with field=form.valid_until %}
   {% include "manager/partials/field.html" with field=form.note %}

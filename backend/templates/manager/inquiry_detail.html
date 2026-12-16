@@ -124,15 +124,17 @@
   <div class="quote{% if quote.is_expired %} quote-expired{% endif %}">
     <div class="row-between">
       <b>{{ quote.get_kind_display }} · {{ quote.brand_name|default:"—" }} {{ quote.part_number }}</b>
-      <b class="price">{{ quote.sale_price|som }}</b>
+      <b class="price">{{ quote.customer_total|som }}</b>
     </div>
+    <div class="small ship-line"><span>✈ <b>{{ quote.shipping_label|default:"—" }}</b></span><span>· {{ quote.lead_time_min }}–{{ quote.lead_time_max }} {% translate "bus. days" %}</span></div>
     <dl class="kv small">
+      <dt>{% translate "Part price" %}</dt><dd class="money">{{ quote.sale_price|som }}{% if item.quantity > 1 %} × {{ item.quantity }} = {{ quote.line_total|som }}{% endif %}</dd>
+      <dt>{% translate "Shipping price" %}</dt><dd class="money">{{ quote.shipping_price|som }}</dd>
       <dt>{% translate "Supplier" %}</dt><dd>{{ quote.supplier|default:"—" }}</dd>
       <dt>{% translate "Cost" %}</dt><dd>{{ quote.cost|floatformat:"-2" }} {{ quote.currency }} × {{ quote.rate|floatformat:"-2" }}</dd>
-      <dt>{% translate "Delivery" %}</dt><dd class="money">{{ quote.delivery_cost|som }}</dd>
+      <dt>{% translate "Shipping cost" %}</dt><dd class="money">{{ quote.shipping_cost|som }}{% if quote.weight_kg %} <span class="muted">({{ quote.weight_kg|floatformat:"-3" }} {% translate "kg" %})</span>{% endif %}</dd>
       <dt>{% translate "Markup" %}</dt><dd>{{ quote.markup_percent|floatformat:"-2" }}%</dd>
-      <dt>{% translate "Profit" %}</dt><dd class="money {% if quote.profit_total < 0 %}neg{% else %}pos{% endif %}">{{ quote.profit_total|som }}{% if item.quantity > 1 %}<span class="wrap"> ({% translate "total" %})</span>{% endif %}</dd>
-      <dt>{% translate "Lead time" %}</dt><dd>{{ quote.lead_time_min }}–{{ quote.lead_time_max }} {% translate "bus. days" %}</dd>
+      <dt>{% translate "Profit" %}</dt><dd class="money {% if quote.profit_total < 0 %}neg{% else %}pos{% endif %}">{{ quote.profit_total|som }}<span class="wrap muted"> ({% translate "part" %} {{ quote.goods_profit|som }} · {% translate "shipping" %} {{ quote.shipping_profit|som }})</span></dd>
       <dt>{% translate "Valid until" %}</dt><dd>{{ quote.valid_until|humandate }}{% if quote.is_expired %} · <span class="neg">{% translate "expired" %}</span>{% endif %}</dd>
     </dl>
     {% if quote.note %}<div class="small">💬 {{ quote.note }}</div>{% endif %}
@@ -142,6 +144,12 @@
       <form method="post" action="{% url 'manager:quote_delete' quote.pk %}" data-confirm="{% translate 'Delete this option?' %}">{% csrf_token %}
         <button class="btn btn-sm btn-ghost-danger">{% translate "Delete" %}</button></form>
     </div>
+    <details class="fold">
+      <summary class="btn btn-sm">⧉ {% translate "Copy with another shipping method" %}</summary>
+      <div class="chips chips-wrap mt">
+        {% for value, label in quote.shipping_alternatives %}<a class="chip chip-sm" href="?item={{ item.pk }}&amp;copy={{ quote.pk }}&amp;method={{ value }}#item-{{ item.pk }}">{{ label }}</a>{% endfor %}
+      </div>
+    </details>
     {% endif %}
   </div>
   {% empty %}
@@ -153,7 +161,7 @@
     <summary class="btn btn-block btn-outline">＋ {% translate "Add price option" %}</summary>
     {% url 'manager:quote_add' item.pk as action %}
     {% url 'manager:price_preview' item.pk as preview_url %}
-    {% include "manager/partials/quote_form.html" with form=item.quote_form action=action preview_url=preview_url prefix=item.quote_form.prefix load_preview=item.quote_form.is_bound submit_label=_("Save option") %}
+    {% include "manager/partials/quote_form.html" with form=item.quote_form action=action preview_url=preview_url prefix=item.quote_form.prefix load_preview=item.quote_form.is_bound|default:item.copy_source copy_source=item.copy_source submit_label=_("Save option") %}
   </details>
   {% endif %}
 </section>

@@ -37,7 +37,7 @@ def cancellation_example(biz: BusinessSettings) -> dict:
     """Bekor qilish hisob-kitobi namunasi (docs/03: tovar 10 000 000, yo'lkira 500 000) — foizlar sozlamadan."""
     goods = 10_000_000
     travel = 500_000
-    percent, advance = advance_terms(goods, 0, biz)
+    percent, advance = advance_terms(goods, settings=biz)
     commission = percent_of(goods, biz.cancellation_commission_percent)
     refund = max(0, advance - travel - commission)
     return {

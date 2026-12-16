@@ -27,7 +27,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.core.models import BusinessSettings, Holiday
-from apps.core.utils import clean_part_number, is_uzbek_phone, latin_to_cyrillic
+from apps.core.utils import clean_part_number, format_amount, is_uzbek_phone, latin_to_cyrillic
 from apps.customers.models import Customer
 from apps.customers.security import client_ip, hit, rate_limited
 from apps.inquiries import services as inquiry_services
@@ -37,6 +37,7 @@ from apps.orders.models import (
     Order, OrderCancellation, OrderItem, OrderStatusLog, Payment, ReturnRequest, Shipment,
 )
 from apps.suppliers.models import Currency, CurrencyRate, Supplier
+from apps.suppliers.pricing import default_shipping_price
 
 from . import forms
 from .permissions import is_panel_user, staff_required
@@ -362,8 +363,40 @@ def _supplier_options():
 def _quote_initial():
     initial = inquiry_services.quote_defaults()
     markup, _min = inquiry_services.default_markup("")
-    initial.update({"markup_percent": markup, "currency": Currency.USD, "delivery_cost": 0, "cost": None})
+    initial.update({
+        "markup_percent": markup, "currency": Currency.USD, "cost": None,
+        "shipping_method": Quote.ShippingMethod.AIR,
+    })
     return initial
+
+
+# Nusxa olishda ko'chiriladigan (qismga oid) maydonlar — olib kelish maydonlari va muddat yangidan kiritiladi
+QUOTE_COPY_FIELDS = (
+    "kind", "brand_name", "part_number", "supplier", "cost", "currency", "markup_percent", "weight_kg", "note",
+)
+
+
+def _quote_copy_initial(source: Quote, method: str) -> dict:
+    """Variantni boshqa olib kelish usuli bilan nusxalash: qism ma'lumotlari ko'chiriladi, olib kelish narxi,
+    xarajati va muddat bo'sh (standart) — menejer yangi usul bo'yicha kiritadi. Hech narsa saqlanmaydi."""
+    initial = _quote_initial()
+    for name in QUOTE_COPY_FIELDS:
+        value = getattr(source, name)
+        initial[name] = value.pk if name == "supplier" and value else value
+    # Qism narxi qo'lda o'zgartirilgan bo'lsa — nusxada ham saqlanadi
+    result, _error = inquiry_services.price_preview(
+        source.cost, source.currency, source.markup_percent, rate=source.rate,
+        customer=source.item.inquiry.customer,
+    )
+    if not result or result["calc"].sale_price != source.sale_price:
+        initial["sale_price"] = source.sale_price
+    initial["shipping_method"] = method
+    return initial
+
+
+def _shipping_alternatives(quote: Quote):
+    """Nusxalash tugmalari uchun: variantning hozirgi usulidan boshqa olib kelish usullari."""
+    return [(value, label) for value, label in Quote.ShippingMethod.choices if value != quote.shipping_method]
 
 
 @staff_required
@@ -378,14 +411,25 @@ def _render_inquiry(request, pk, bound_form=None, bound_item_pk=None, status=200
     public_url = _public_url(inquiry)
     share_text = _("Prices for request %(number)s") % {"number": inquiry.number}
     open_item = str(bound_item_pk) if bound_item_pk else request.GET.get("item")
+    # "Boshqa usul bilan nusxa": ?item=<qism>&copy=<variant>&method=<usul> — shakl oldindan to'ldiriladi
+    copy_pk, copy_method = request.GET.get("copy", ""), request.GET.get("method", "")
+    if copy_method not in Quote.ShippingMethod.values:
+        copy_pk = ""
     for item in items:
+        item.copy_source = None
         if bound_form is not None and item.pk == bound_item_pk:
             item.quote_form = bound_form
         else:
-            item.quote_form = forms.QuoteForm(initial=_quote_initial(), prefix=f"q{item.pk}")
+            initial = _quote_initial()
+            if copy_pk and str(item.pk) == open_item:
+                source = next((q for q in item.quotes.all() if str(q.pk) == copy_pk), None)
+                if source is not None:
+                    item.copy_source = source
+                    initial = _quote_copy_initial(source, copy_method)
+            item.quote_form = forms.QuoteForm(initial=initial, prefix=f"q{item.pk}")
         item.form_open = str(item.pk) == open_item or not item.quotes.all()
         for quote in item.quotes.all():
-            quote.profit_total = quote.line_total - quote.cost_uzs_total
+            quote.shipping_alternatives = _shipping_alternatives(quote)
     quotes_count = sum(len(item.quotes.all()) for item in items)
     return render(request, "manager/inquiry_detail.html", {
         "inquiry": inquiry,
@@ -519,27 +563,28 @@ def item_quantity(request, pk):
 # --- Variantlar (narx takliflari) ---------------------------------------------------------
 
 
-def _calc_quote(form, customer):
-    """Shakl ma'lumotlaridan narx hisobini qaytaradi: (natija, xato)."""
-    data = form.cleaned_data
-    markup = data.get("markup_percent")
+def _calc_quote(data, item):
+    """Shakl ma'lumotlaridan narx hisobini qaytaradi: (natija, xato). Saqlash va preview bir xil hisoblaydi."""
     return inquiry_services.price_preview(
-        data["cost"], data["currency"], data.get("delivery_cost") or 0,
-        markup_percent=markup, supplier=data.get("supplier"), customer=customer,
+        data["cost"], data["currency"],
+        markup_percent=data.get("markup_percent"), supplier=data.get("supplier"), customer=item.inquiry.customer,
+        shipping_cost=data.get("shipping_cost"), shipping_price=data.get("shipping_price"),
+        weight_kg=data.get("weight_kg"), quantity=item.quantity,
     )
 
 
 def _save_quote(request, form, item, quote=None):
     """Shakl to'g'ri bo'lsa variantni saqlaydi. Kurs yo'q bo'lsa — xato qaytaradi."""
-    result, error = _calc_quote(form, item.inquiry.customer)
+    result, error = _calc_quote(form.cleaned_data, item)
     if error:
         return None, error
     obj = form.save(commit=False)
     obj.item = item
     obj.rate = result["rate"]
     obj.markup_percent = result["markup_percent"]
-    obj.delivery_cost = form.cleaned_data.get("delivery_cost") or 0
     obj.sale_price = form.cleaned_data.get("sale_price") or result["calc"].sale_price
+    obj.shipping_cost = result["shipping"].cost
+    obj.shipping_price = result["shipping"].price
     if quote is None:
         obj.created_by = request.user
     obj.save()
@@ -574,7 +619,8 @@ def quote_add(request, item_pk):
     elif not inquiry.manager_id:
         inquiry.manager = request.user
         inquiry.save(update_fields=["manager", "updated_at"])
-    messages.success(request, _("Option added: %(price)s so'm.") % {"price": f"{quote.sale_price:,}".replace(",", " ")})
+    messages.success(request, _("Option added: part %(price)s so'm, shipping %(shipping)s so'm.") % {
+        "price": format_amount(quote.sale_price), "shipping": format_amount(quote.shipping_price)})
     return redirect(f"{url}#item-{item.pk}")
 
 
@@ -598,13 +644,22 @@ def quote_edit(request, pk):
         return redirect("manager:inquiry", pk=inquiry.pk)
     initial = {}
     if request.method != "POST":
-        # Narx qo'lda o'zgartirilmagan bo'lsa — maydon bo'sh: tannarx o'zgarsa narx qayta hisoblanadi
+        # Narx qo'lda o'zgartirilmagan bo'lsa — maydon bo'sh: tannarx o'zgarsa narx qayta hisoblanadi.
+        # Olib kelish xarajati og'irlik bo'yicha taklifga, narxi esa xarajatga teng bo'lsa — ular ham bo'sh.
         result, _error = inquiry_services.price_preview(
-            quote.cost, quote.currency, quote.delivery_cost, quote.markup_percent, rate=quote.rate,
-            customer=inquiry.customer,
+            quote.cost, quote.currency, quote.markup_percent, rate=quote.rate, customer=inquiry.customer,
+            supplier=quote.supplier, weight_kg=quote.weight_kg, quantity=item.quantity,
+            shipping_cost=None, shipping_price=None,
         )
         if result and result["calc"].sale_price == quote.sale_price:
             initial["sale_price"] = None
+        if result:
+            shipping = result["shipping"]
+            cost_is_auto = shipping.suggested_cost is not None and shipping.suggested_cost == quote.shipping_cost
+            if cost_is_auto:
+                initial["shipping_cost"] = None
+            if quote.shipping_price == default_shipping_price(quote.shipping_cost):
+                initial["shipping_price"] = None
     form = forms.QuoteForm(request.POST or None, instance=quote, prefix="q", initial=initial)
     if request.method == "POST" and form.is_valid():
         saved, error = _save_quote(request, form, item, quote=quote)
@@ -664,10 +719,7 @@ def price_preview(request, item_pk):
     if not cost or not currency:
         context["empty"] = True
         return render(request, "manager/partials/price_preview.html", context)
-    result, error = inquiry_services.price_preview(
-        cost, currency, data.get("delivery_cost") or 0, markup_percent=data.get("markup_percent"),
-        supplier=data.get("supplier"), customer=item.inquiry.customer,
-    )
+    result, error = _calc_quote(data, item)
     if error:
         context["error"] = error
         return render(request, "manager/partials/price_preview.html", context)
@@ -676,31 +728,47 @@ def price_preview(request, item_pk):
         context["rate_date"] = rate_obj.date
         context["rate_stale"] = rate_obj.date != timezone.localdate()
     calc = result["calc"]
+    shipping = result["shipping"]
     sale_price = data.get("sale_price") or calc.sale_price
-    unit_profit = sale_price - calc.landed_uzs
+    unit_profit = sale_price - calc.cost_uzs
+    line_total = sale_price * item.quantity
+    goods_profit = unit_profit * item.quantity
+    method = data.get("shipping_method") or ""
     context.update({
         "result": result,
         "calc": calc,
+        "shipping": shipping,
+        "shipping_method_label": Quote.ShippingMethod(method).label if method in Quote.ShippingMethod.values else "",
         "currency": currency,
         "sale_price": sale_price,
         "overridden": bool(data.get("sale_price")),
         "unit_profit": unit_profit,
-        "line_total": sale_price * item.quantity,
-        "profit_total": unit_profit * item.quantity,
+        "line_total": line_total,
+        "goods_profit": goods_profit,
+        "customer_total": line_total + shipping.price,
+        "profit_total": goods_profit + shipping.profit,
     })
-    # Butun so'rov bo'yicha oldindan to'lov: shu variant + boshqa qismlarning eng arzon varianti
+    # Butun so'rov bo'yicha oldindan to'lov: shu variant + boshqa qismlarning eng arzon (mijoz summasi bo'yicha)
+    # varianti. Oldindan to'lov qoidasi buyurtmadagi bilan bir xil (standart: faqat tovar summasidan).
     exclude_quote = request.POST.get("_quote")
-    goods_total = sale_price * item.quantity
+    goods_total, shipping_total = line_total, shipping.price
     for other in item.inquiry.items.exclude(pk=item.pk).prefetch_related("quotes"):
-        prices = [q.sale_price for q in other.quotes.all() if str(q.pk) != exclude_quote]
-        if prices:
-            goods_total += min(prices) * other.quantity
-    percent, advance = order_services.advance_terms(goods_total)
-    context.update({"goods_total": goods_total, "advance_percent": percent, "advance_amount": advance})
+        options = [q for q in other.quotes.all() if str(q.pk) != exclude_quote]
+        if options:
+            cheapest = min(options, key=lambda q: (q.sale_price * other.quantity + q.shipping_price, q.pk))
+            goods_total += cheapest.sale_price * other.quantity
+            shipping_total += cheapest.shipping_price
+    percent, advance = order_services.advance_terms(goods_total, shipping_total)
+    context.update({
+        "goods_total": goods_total, "shipping_total": shipping_total, "request_total": goods_total + shipping_total,
+        "advance_percent": percent, "advance_amount": advance,
+    })
     return render(request, "manager/partials/price_preview.html", context)
 
 
-PRICE_FIELDS = ("cost", "currency", "delivery_cost", "markup_percent", "sale_price", "supplier")
+PRICE_FIELDS = (
+    "cost", "currency", "markup_percent", "sale_price", "supplier", "weight_kg", "shipping_cost", "shipping_price",
+)
 
 
 # --- Shaxsiy fayllar (texpasport, qism rasmlari) ------------------------------------------
@@ -814,8 +882,7 @@ def order_detail(request, pk):
     items = list(order.items.all())
     profit = 0
     for item in items:
-        item.profit = (item.price - item.cost_uzs) * item.quantity
-        profit += item.profit
+        profit += item.profit  # tovar + olib kelish foydasi (ichki)
         item.available_return = item.quantity - sum(
             r.quantity for r in item.returns.all() if r.status != ReturnRequest.Status.REJECTED
         )

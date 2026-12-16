@@ -189,6 +189,14 @@ html:has(.sticky-actions), html.has-sticky-actions { scroll-padding-bottom: calc
 .chips-radio .chip input { position: absolute; opacity: 0; pointer-events: none; }
 .chips-radio .chip:has(input:checked) { background: var(--primary); color: #fff; border-color: var(--primary); }
 .chips-radio .chip:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* Uzun variant nomlari (masalan, olib kelish usuli) tor ekranda chip ichida qatorga o'raladi */
+.chips-radio .chip, .chips-wrap .chip { white-space: normal; max-width: 100%; overflow-wrap: anywhere; }
+
+/* --- Variant shakli guruhlari ("Qism", "Olib kelish") --- */
+.form-group { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px 12px; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.form-group-title { padding: 0 6px; font-weight: 700; font-size: 15px; }
+.preview-group-title { font-weight: 700; font-size: 14px; margin: 4px 0; color: var(--primary-dark); }
+.ship-line { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
 
 .search { display: flex; gap: 8px; }
 .search input { flex: 1; min-width: 0; }

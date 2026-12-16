@@ -180,13 +180,31 @@ class InquiryItem(models.Model):
         return f"{self.name} × {self.quantity}"
 
 
+class ShippingMethod(models.TextChoices):
+    """Chet eldan olib kelish usuli (kargo turi). Narx va muddat shu usulga bog'liq."""
+
+    AIR = "air", _("Air cargo")
+    ROAD = "road", _("Road cargo (truck)")
+    RAIL = "rail", _("Rail cargo")
+    SEA = "sea", _("Sea cargo")
+    EXPRESS = "express", _("Courier express (DHL, FedEx etc.)")
+    OTHER = "other", _("Other")
+
+
 class Quote(models.Model):
-    """Menejerning variant (taklifi). Yetkazib beruvchi va tannarx mijozga ko'rsatilmaydi."""
+    """Menejerning variant (taklifi). Yetkazib beruvchi va tannarx mijozga ko'rsatilmaydi.
+
+    Qism narxi (`sale_price`, 1 dona) va chet eldan olib kelish narxi (`shipping_price`, butun qator uchun)
+    alohida: mijoz uchun variant summasi = sale_price × soni + shipping_price. Bitta qism uchun turli olib
+    kelish usullari (avia / avtokargo ...) alohida variant sifatida qo'shiladi, mijoz bittasini tanlaydi.
+    """
 
     class Kind(models.TextChoices):
         ORIGINAL = "original", _("Original")
         ANALOG = "analog", _("Analog")
         USED = "used", _("Used (contract)")
+
+    ShippingMethod = ShippingMethod
 
     item = models.ForeignKey(InquiryItem, on_delete=models.CASCADE, related_name="quotes")
     part = models.ForeignKey(Part, verbose_name=_("catalog part"), on_delete=models.SET_NULL, null=True, blank=True)
@@ -200,9 +218,30 @@ class Quote(models.Model):
     cost = models.DecimalField(_("cost price (1 pc)"), max_digits=14, decimal_places=2, default=0)
     currency = models.CharField(_("currency"), max_length=3, choices=Currency.choices, default=Currency.USD)
     rate = models.DecimalField(_("rate"), max_digits=14, decimal_places=4, default=1)
-    delivery_cost = models.BigIntegerField(_("delivery cost (1 pc), so'm"), default=0)
     markup_percent = models.DecimalField(_("markup, %"), max_digits=6, decimal_places=2, default=0)
-    sale_price = models.BigIntegerField(_("sale price (1 pc), so'm"))
+    # Faqat qism narxi (olib kelish narxisiz)
+    sale_price = models.BigIntegerField(_("part price (1 pc), so'm"))
+
+    # Chet eldan olib kelish (mijozga alohida summa sifatida ko'rsatiladi)
+    shipping_method = models.CharField(
+        _("shipping method"), max_length=16, choices=ShippingMethod.choices, blank=True, default=""
+    )
+    shipping_note = models.CharField(
+        _("shipping comment"), max_length=100, blank=True,
+        help_text=_("For example, the cargo company or route. Shown to the customer."),
+    )
+    weight_kg = models.DecimalField(
+        _("weight (1 pc), kg"), max_digits=8, decimal_places=3, null=True, blank=True,
+        help_text=_("Optional. Used to suggest the shipping cost from the country logistics rate."),
+    )
+    shipping_cost = models.BigIntegerField(
+        _("shipping cost (all pcs), so'm"), default=0,
+        help_text=_("Internal: what the cargo company charges us. Not shown to the customer."),
+    )
+    shipping_price = models.BigIntegerField(
+        _("shipping price for the customer (all pcs), so'm"), default=0,
+        help_text=_("Shown to the customer separately from the part price."),
+    )
 
     lead_time_min = models.PositiveSmallIntegerField(_("lead time from, business days"))
     lead_time_max = models.PositiveSmallIntegerField(_("lead time to, business days"))
@@ -225,13 +264,42 @@ class Quote(models.Model):
         return self.valid_until < timezone.localdate()
 
     @property
+    def shipping_label(self) -> str:
+        """Mijozga ko'rsatiladigan olib kelish usuli: "Avia kargo · izoh"."""
+        label = str(self.get_shipping_method_display()) if self.shipping_method else ""
+        return " · ".join(x for x in (label, self.shipping_note) if x)
+
+    @property
     def line_total(self) -> int:
+        """Qism narxi × soni (olib kelish narxisiz) — tovar summasi."""
         return self.sale_price * self.item.quantity
 
     @property
-    def cost_uzs_total(self) -> int:
-        """Ichki hisob: tannarx + yetkazish (so'mda) × soni."""
+    def customer_total(self) -> int:
+        """Mijoz uchun shu variant summasi: tovar + chet eldan olib kelish."""
+        return self.line_total + (self.shipping_price or 0)
+
+    @property
+    def goods_cost_total(self) -> int:
+        """Ichki hisob: qism tannarxi so'mda × soni (olib kelish xarajatisiz)."""
         from decimal import ROUND_HALF_UP, Decimal
 
-        unit = (self.cost * self.rate).quantize(Decimal(1), rounding=ROUND_HALF_UP) + self.delivery_cost
+        unit = (self.cost * self.rate).quantize(Decimal(1), rounding=ROUND_HALF_UP)
         return int(unit) * self.item.quantity
+
+    @property
+    def cost_uzs_total(self) -> int:
+        """Ichki hisob: qism tannarxi × soni + olib kelish xarajati (so'mda)."""
+        return self.goods_cost_total + (self.shipping_cost or 0)
+
+    @property
+    def goods_profit(self) -> int:
+        return self.line_total - self.goods_cost_total
+
+    @property
+    def shipping_profit(self) -> int:
+        return (self.shipping_price or 0) - (self.shipping_cost or 0)
+
+    @property
+    def profit_total(self) -> int:
+        return self.customer_total - self.cost_uzs_total

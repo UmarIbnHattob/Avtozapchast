@@ -10,7 +10,7 @@ from django.utils.translation import gettext as _
 from apps.core.models import BusinessSettings
 from apps.customers.models import Customer
 from apps.suppliers.models import CurrencyRate, PriceRule
-from apps.suppliers.pricing import calculate_price
+from apps.suppliers.pricing import calculate_price, calculate_shipping
 
 from .models import Inquiry, InquiryItem, Quote
 
@@ -130,8 +130,12 @@ def quote_defaults() -> dict:
     }
 
 
-def price_preview(cost, currency, delivery_cost=0, markup_percent=None, supplier=None, customer=None, rate=None):
-    """Menejerning narx shakli uchun: kursni topadi va sotuv narxini hisoblaydi."""
+def price_preview(
+    cost, currency, markup_percent=None, supplier=None, customer=None, rate=None, *,
+    shipping_cost=None, shipping_price=None, weight_kg=None, quantity: int = 1,
+):
+    """Menejerning narx shakli uchun: kursni topadi, qism narxini (1 dona) va olib kelish narxini
+    (butun qator) alohida hisoblaydi. Saqlash ham aynan shu funksiyadan foydalanadi (preview = saqlangan narx)."""
     if rate is None:
         rate = CurrencyRate.latest(currency)
     if rate is None:
@@ -140,8 +144,15 @@ def price_preview(cost, currency, delivery_cost=0, markup_percent=None, supplier
     if markup_percent is None:
         markup_percent, min_profit = default_markup(supplier.country if supplier else "")
     discount = customer.discount_percent if customer and customer.discount_percent else 0
-    calc = calculate_price(cost, rate, delivery_cost, markup_percent, min_profit, discount)
-    return {"rate": rate, "markup_percent": markup_percent, "discount_percent": discount, "calc": calc}, None
+    calc = calculate_price(cost, rate, markup_percent, min_profit, discount)
+    shipping = calculate_shipping(
+        shipping_cost, shipping_price, weight_kg=weight_kg, country=supplier.country if supplier else "",
+        quantity=quantity,
+    )
+    return {
+        "rate": rate, "markup_percent": markup_percent, "discount_percent": discount, "calc": calc,
+        "shipping": shipping,
+    }, None
 
 
 @transaction.atomic

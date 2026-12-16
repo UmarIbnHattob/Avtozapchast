@@ -23,24 +23,60 @@ from .models import Order, OrderCancellation, OrderItem, OrderStatusLog, Payment
 # --- Oldindan to'lov ---------------------------------------------------------------
 
 
-def advance_terms(goods_total: int, delivery_fee: int = 0, settings: BusinessSettings | None = None):
-    """(foiz, summa): tovar summasi chegaragacha (chegara ham kiradi) — past foiz, oshsa — yuqori foiz.
+def advance_terms(
+    goods_total: int, shipping_total: int = 0, delivery_fee: int = 0, settings: BusinessSettings | None = None,
+):
+    """(foiz, summa) — oldindan to'lov.
 
-    Oldindan to'lov tovar summasidan hisoblanadi; sozlamada yoqilgan bo'lsa yetkazish ham qo'shiladi.
+    Biznes egasi qarori (2026-12-16): chegara (50 mln) va foiz (30% / 50%) **faqat tovar summasidan**;
+    chet eldan olib kelish va viloyatga yetkazish alohida, qolgan to'lov bilan to'lanadi. Sozlamalar:
+    - `threshold_includes_delivery` — chegarani tekshirishda olib kelish + viloyatga yetkazish ham qo'shiladi;
+    - `advance_includes_shipping` — foiz tovar + chet eldan olib kelish summasidan olinadi.
+    Chegara ham past foizga kiradi (summa ≤ chegara → past foiz).
     """
     settings = settings or BusinessSettings.get()
-    base = goods_total + (delivery_fee if settings.threshold_includes_delivery else 0)
-    percent = settings.advance_percent_low if base <= settings.advance_threshold else settings.advance_percent_high
+    shipping_total = int(shipping_total or 0)
+    delivery_fee = int(delivery_fee or 0)
+    threshold_base = goods_total + (shipping_total + delivery_fee if settings.threshold_includes_delivery else 0)
+    percent = (
+        settings.advance_percent_low if threshold_base <= settings.advance_threshold
+        else settings.advance_percent_high
+    )
+    base = goods_total + (shipping_total if settings.advance_includes_shipping else 0)
     return percent, percent_of(base, percent)
 
 
 def recalculate_totals(order: Order, save=True):
-    order.goods_total = sum(item.line_total for item in order.items.all())
-    order.total = order.goods_total + (order.delivery_fee or 0)
-    order.advance_percent, order.advance_amount = advance_terms(order.goods_total, order.delivery_fee)
+    """jami = tovar summasi + chet eldan olib kelish + viloyatga yetkazish; oldindan to'lov — `advance_terms`."""
+    items = list(order.items.all())
+    order.goods_total = sum(item.line_total for item in items)
+    order.shipping_total = sum(item.shipping_price or 0 for item in items)
+    order.total = order.goods_total + order.shipping_total + (order.delivery_fee or 0)
+    order.advance_percent, order.advance_amount = advance_terms(
+        order.goods_total, order.shipping_total, order.delivery_fee
+    )
     if save:
-        order.save(update_fields=["goods_total", "total", "advance_percent", "advance_amount", "updated_at"])
+        order.save(update_fields=[
+            "goods_total", "shipping_total", "total", "advance_percent", "advance_amount", "updated_at",
+        ])
     return order
+
+
+def selection_totals(quotes, settings: BusinessSettings | None = None) -> dict:
+    """Mijoz tanlagan variantlar bo'yicha summalar (variant tanlash sahifasi, menejer preview'i uchun).
+
+    Buyurtma yaratilganda `recalculate_totals` aynan shu qoidalar bilan hisoblaydi (viloyatga yetkazish
+    hali noma'lum — 0)."""
+    goods = sum(quote.line_total for quote in quotes)
+    shipping = sum(quote.shipping_price or 0 for quote in quotes)
+    percent, advance = advance_terms(goods, shipping, 0, settings)
+    return {
+        "goods": goods,
+        "shipping": shipping,
+        "total": goods + shipping,
+        "advance_percent": percent,
+        "advance": advance,
+    }
 
 
 # --- Buyurtma yaratish -------------------------------------------------------------
@@ -96,7 +132,11 @@ def create_order_from_quotes(
             part_number=quote.part_number,
             quantity=quote.item.quantity,
             price=quote.sale_price,
-            cost_uzs=quote.cost_uzs_total // max(quote.item.quantity, 1),
+            cost_uzs=quote.goods_cost_total // max(quote.item.quantity, 1),
+            shipping_method=quote.shipping_method,
+            shipping_note=quote.shipping_note,
+            shipping_price=quote.shipping_price or 0,
+            shipping_cost=quote.shipping_cost or 0,
         )
     recalculate_totals(order)
     OrderStatusLog.objects.create(order=order, status=order.status)
@@ -363,7 +403,7 @@ def return_commission_percent(reason: str, settings: BusinessSettings | None = N
 
 # Hisob-kitob natijasidagi ReturnRequest maydonlari (qolgan kalitlar faqat ko'rsatish uchun)
 RETURN_CALC_FIELDS = (
-    "base_amount", "commission_percent", "commission_base", "commission_withheld_before",
+    "base_amount", "shipping_amount", "commission_percent", "commission_base", "commission_withheld_before",
     "commission_amount", "refund_amount",
 )
 
@@ -391,6 +431,22 @@ def return_commission_split(amount: int, commission_base: int, percent, withheld
     return nominal, commission, amount - commission
 
 
+def return_shipping_share(order_item: OrderItem, quantity: int, reason: str,
+                          settings: BusinessSettings | None = None) -> int:
+    """Qaytarishda qaytariladigan olib kelish narxi: faqat nuqson yoki menejer xatosida va sozlama yoqilgan
+    bo'lsa — qatordagi olib kelish narxining qaytarilayotgan donalarga to'g'ri keladigan ulushi.
+    Mijoz xatosida olib kelish narxi qaytarilmaydi."""
+    settings = settings or BusinessSettings.get()
+    if reason == ReturnRequest.Reason.CUSTOMER_ERROR or not settings.refund_shipping_on_defect:
+        return 0
+    shipping = order_item.shipping_price or 0
+    if shipping <= 0 or order_item.quantity <= 0:
+        return 0
+    if quantity >= order_item.quantity:
+        return shipping
+    return shipping * quantity // order_item.quantity
+
+
 def calculate_return(order_item: OrderItem, quantity: int, reason: str, ret: ReturnRequest | None = None,
                      settings: BusinessSettings | None = None) -> dict:
     """Qaytarishda ushlab qolinadigan komissiya va qaytariladigan summa.
@@ -399,20 +455,25 @@ def calculate_return(order_item: OrderItem, quantity: int, reason: str, ret: Ret
     olinadi (yetkazishsiz). Komissiya buyurtma bo'yicha bir marta ushlanadi: bir nechta qaytarishda
     jami ushlangan komissiya `tovar summasi × foiz` dan oshmaydi. Qaytariladigan summa 0 dan kam bo'lmaydi.
     Sozlamada "qism narxidan" tanlansa — eski qoida: komissiya qaytarilayotgan qism narxidan.
+    Olib kelish narxi komissiya asosiga kirmaydi; nuqson / menejer xatosida (`refund_shipping_on_defect`)
+    qismning olib kelish ulushi ham qaytariladi (`shipping_amount`), mijoz xatosida — qaytarilmaydi.
     `ret` — qayta hisoblanayotgan mavjud qaytarish (uning o'zi "oldin ushlangan"ga qo'shilmaydi).
     """
     settings = settings or BusinessSettings.get()
-    amount = order_item.price * quantity
+    goods_amount = order_item.price * quantity
+    shipping_amount = return_shipping_share(order_item, quantity, reason, settings)
+    amount = goods_amount + shipping_amount
     percent = return_commission_percent(reason, settings)
     if settings.return_commission_base == BusinessSettings.ReturnCommissionBase.GOODS_TOTAL:
         commission_base = order_item.order.goods_total
         withheld_before = return_commission_withheld(order_item.order, before=ret)
     else:
-        commission_base = amount
+        commission_base = goods_amount  # olib kelish narxi komissiya asosiga kirmaydi
         withheld_before = 0
     nominal, commission, refund = return_commission_split(amount, commission_base, percent, withheld_before)
     return {
-        "base_amount": amount,
+        "base_amount": goods_amount,
+        "shipping_amount": shipping_amount,
         "commission_percent": percent,
         "commission_base": commission_base,
         "commission_withheld_before": withheld_before,
