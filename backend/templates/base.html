@@ -1,6 +1,6 @@
 {% load static i18n zap site_tags %}<!DOCTYPE html>
 {% get_current_language as LANG %}
-<html lang="{{ LANG|bcp47 }}" class="no-js">
+<html lang="{{ LANG|bcp47 }}" class="no-js{% if IN_APP %} in-app{% endif %}" data-sw="{% url 'service_worker' %}" data-i18n-take-photo="{% translate 'Take a photo' %}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -19,6 +19,7 @@
   <meta property="og:locale" content="{{ LANG|bcp47 }}">
   <meta name="theme-color" content="#111827">
   <meta name="csrf-token" content="{{ csrf_token }}">
+  {% include "mobile/_head.html" %}
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
   <script>document.documentElement.classList.remove("no-js");document.documentElement.classList.add("js");</script>
   <script src="{% static 'js/htmx.min.js' %}" defer></script>
@@ -125,9 +126,13 @@
         </ul>
       </div>
     </div>
-    <div class="footer-bottom">© {% now "Y" %} autozapchast.uz</div>
+    <div class="footer-bottom">
+      <span>© {% now "Y" %} autozapchast.uz</span>
+      {% if not IN_APP %}<button type="button" class="footer-install" data-install-app hidden><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> {% translate "Install the app" %}</button>{% endif %}
+    </div>
   </div>
 </footer>
+{% include "mobile/_ui.html" with banner=True %}
 {% customer_garage as garage_data %}{{ garage_data|json_script:"server-garage" }}
 {% block scripts %}{% endblock %}
 </body>

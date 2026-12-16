@@ -1,5 +1,6 @@
 {% extends "manager/base.html" %}
 {% load i18n zap %}
+{% block body_class %}page-narrow{% endblock %}
 {% block title %}{% translate "Currency rates" %}{% endblock %}
 {% block heading %}{% translate "Currency rates" %}{% endblock %}
 {% block back %}<a class="back" href="{% url 'manager:more' %}" aria-label="{% translate 'Back' %}">‹</a>{% endblock %}

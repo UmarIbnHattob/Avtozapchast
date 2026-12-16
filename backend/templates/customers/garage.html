@@ -3,7 +3,7 @@
 {% block title %}{% translate "My garage" %}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
 {% block content %}
-{% translate "My garage" as title %}{% include "pages/_page_header.html" %}
+{% translate "My garage" as title %}{% include "pages/_page_header.html" with narrow=820 %}
 <div class="container" style="max-width:820px">
   <p class="muted">{% translate "The garage is optional. When a vehicle is selected, the catalogue shows only parts that fit it. Press “All parts” to turn the filter off." %}</p>
 

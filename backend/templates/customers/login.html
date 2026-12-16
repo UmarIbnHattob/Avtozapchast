@@ -3,7 +3,7 @@
 {% block title %}{% translate "Log in" %}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
 {% block content %}
-{% translate "Log in" as title %}{% include "pages/_page_header.html" %}
+{% translate "Log in" as title %}{% include "pages/_page_header.html" with narrow=560 %}
 <div class="container" style="max-width:560px">
   <p class="muted">{% translate "Logging in is optional. It lets you see all your requests and orders and keep your garage on all devices." %}</p>
 

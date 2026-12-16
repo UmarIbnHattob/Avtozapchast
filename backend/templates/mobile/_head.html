@@ -1,0 +1,19 @@
+{% load static %}{# PWA / ilova meta teglari. Parametr: app="manager" — menejer paneli uchun #}
+{% if app == "manager" %}
+  <link rel="manifest" href="{% url 'mobile:manager_manifest' %}">
+  <link rel="apple-touch-icon" href="{% static 'img/icons/manager-apple-touch-icon.png' %}">
+  <meta name="apple-mobile-web-app-title" content="AZ Menejer">
+  <meta name="application-name" content="AZ Menejer">
+{% else %}
+  <link rel="manifest" href="{% url 'mobile:manifest' %}">
+  <link rel="apple-touch-icon" href="{% static 'img/icons/apple-touch-icon.png' %}">
+  <meta name="apple-mobile-web-app-title" content="Autozapchast">
+  <meta name="application-name" content="Autozapchast">
+{% endif %}
+  <link rel="icon" href="{% static 'img/icons/favicon.ico' %}" sizes="48x48">
+  <link rel="icon" href="{% static 'img/icons/favicon.svg' %}" type="image/svg+xml">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+  <script src="{% static 'js/pwa.js' %}" defer></script>

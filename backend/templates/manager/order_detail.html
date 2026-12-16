@@ -4,6 +4,9 @@
 {% block heading %}{{ order.number }}{% endblock %}
 {% block back %}<a class="back" href="{% url 'manager:order_list' %}" aria-label="{% translate 'Back' %}">‹</a>{% endblock %}
 {% block content %}
+{# Telefonda o'ramalar ko'rinmaydi (display: contents); planshetda 2 ustun #}
+<div class="detail-grid">
+<div class="detail-side">
 {# --- Holat va mijoz --- #}
 <section class="card">
   <div class="row-between">
@@ -85,6 +88,8 @@
 </section>
 {% endif %}
 
+</div>
+<div class="detail-main">
 {# --- Qismlar --- #}
 <section class="card" id="items">
   <h2 class="card-title">{% translate "Items" %}</h2>
@@ -285,6 +290,8 @@
   {% else %}<div class="small muted">{% translate "This order cannot be cancelled." %}</div>{% endif %}
 </section>
 
+</div>
+<div class="detail-side detail-side-b">
 {# --- Tarix --- #}
 <section class="card">
   <h2 class="card-title">{% translate "History" %}</h2>
@@ -303,5 +310,7 @@
     <button class="btn btn-block">{% translate "Save note" %}</button>
   </form>
 </section>
+</div>
+</div>
 {% if brand_suggestions %}<datalist id="brand-list">{% for name in brand_suggestions %}<option value="{{ name }}">{% endfor %}</datalist>{% endif %}
 {% endblock %}

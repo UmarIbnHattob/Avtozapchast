@@ -1,5 +1,6 @@
 {% extends "manager/base.html" %}
 {% load i18n %}
+{% block body_class %}page-narrow{% endblock %}
 {% block title %}{% translate "More" %}{% endblock %}
 {% block heading %}{% translate "More" %}{% endblock %}
 {% block content %}
@@ -8,6 +9,7 @@
   <a href="{% url 'manager:holidays' %}">📅 {% translate "Holidays" %}<span>›</span></a>
   <a href="{% url 'manager:inquiry_list' %}?status=mine">🙋 {% translate "My open requests" %}<span>›</span></a>
   <a href="{% url 'manager:order_list' %}?status=all&amp;returns=1">↩ {% translate "Returns and refunds" %}<span>›</span></a>
+  {% if not IN_APP %}<a href="#" data-install-app hidden>📲 {% translate "Install the app" %}<span>›</span></a>{% endif %}
 </div>
 {% if request.user.is_admin_role %}
 <h2 class="section-title">{% translate "Administration" %}</h2>

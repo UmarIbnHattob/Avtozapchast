@@ -1,0 +1,29 @@
+{
+  "name": "autozapchast-mobile",
+  "private": true,
+  "version": "1.0.0",
+  "description": "autozapchast.uz — Android va iOS ilovalari (Capacitor): mijoz va menejer",
+  "workspaces": [
+    "customer",
+    "manager"
+  ],
+  "scripts": {
+    "www": "node scripts/build-www.mjs",
+    "native": "node scripts/configure-native.mjs",
+    "assets": "npm run assets:customer && npm run assets:manager",
+    "assets:customer": "cd customer && capacitor-assets generate --android --ios --assetPath assets --iconBackgroundColor '#111827' --iconBackgroundColorDark '#111827' --splashBackgroundColor '#111827' --splashBackgroundColorDark '#111827'",
+    "assets:manager": "cd manager && capacitor-assets generate --android --ios --assetPath assets --iconBackgroundColor '#0f2a4a' --iconBackgroundColorDark '#0f2a4a' --splashBackgroundColor '#0f2a4a' --splashBackgroundColorDark '#0f2a4a'",
+    "sync": "npm run www && npm run sync:customer && npm run sync:manager && npm run native",
+    "sync:customer": "cd customer && cap sync",
+    "sync:manager": "cd manager && cap sync",
+    "sync:android": "npm run www && cd customer && cap sync android && cd ../manager && cap sync android && cd .. && node scripts/configure-native.mjs android",
+    "sync:ios": "npm run www && cd customer && cap sync ios && cd ../manager && cap sync ios && cd .. && node scripts/configure-native.mjs ios",
+    "check": "node scripts/check-config.mjs"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0"
+  }
+}

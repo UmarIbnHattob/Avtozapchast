@@ -1,5 +1,6 @@
 {% extends "manager/base.html" %}
 {% load i18n %}
+{% block body_class %}page-narrow{% endblock %}
 {% block title %}{% translate "Quick add" %}{% endblock %}
 {% block heading %}{% translate "New request" %}{% endblock %}
 {% block back %}<a class="back" href="{% url 'manager:inquiry_list' %}" aria-label="{% translate 'Back' %}">‹</a>{% endblock %}

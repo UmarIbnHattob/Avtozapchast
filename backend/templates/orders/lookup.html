@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block title %}{% translate "Order status" %}{% endblock %}
 {% block content %}
-{% translate "Order status" as title %}{% include "pages/_page_header.html" %}
+{% translate "Order status" as title %}{% include "pages/_page_header.html" with narrow=560 %}
 <div class="container" style="max-width:560px">
   <form method="post" class="card" novalidate>
     {% csrf_token %}

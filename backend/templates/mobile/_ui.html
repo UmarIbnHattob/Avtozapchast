@@ -1,0 +1,30 @@
+{% load static i18n %}{# PWA interfeysi: yangilanish xabari, o'rnatish banneri, iOS qo'llanmasi. Parametr: banner=True #}
+<div class="pwa-toast" id="pwa-update" role="status" aria-live="polite" hidden>
+  <span>{% translate "A new version of the site is available." %}</span>
+  <button type="button" class="pwa-toast-btn" data-pwa-reload>{% translate "Update" %}</button>
+</div>
+{% if not IN_APP %}
+{% if banner %}
+<div class="pwa-banner" id="pwa-install-banner" role="region" aria-label="{% translate 'Install the app' %}" hidden>
+  <img src="{% static 'img/icons/icon-96.png' %}" width="44" height="44" alt="">
+  <div class="pwa-banner-text">
+    <strong>{% translate "Install the Autozapchast app" %}</strong>
+    <span>{% translate "Opens from your home screen in one tap." %}</span>
+  </div>
+  <button type="button" class="pwa-banner-install" data-install-app hidden>{% translate "Install" %}</button>
+  <button type="button" class="pwa-banner-close" data-install-dismiss aria-label="{% translate 'Close' %}">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
+</div>
+{% endif %}
+<dialog class="pwa-dialog" id="pwa-ios-help" aria-labelledby="pwa-ios-title">
+  <h2 id="pwa-ios-title">{% translate "Install on iPhone or iPad" %}</h2>
+  <ol>
+    <li>{% translate "Open this site in Safari and tap the Share button" %}
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 11v9h14v-9"/></svg></li>
+    <li>{% translate "Choose “Add to Home Screen”." %}</li>
+    <li>{% translate "Tap “Add” — the app icon appears on your home screen." %}</li>
+  </ol>
+  <button type="button" class="pwa-dialog-ok" data-dialog-close>{% translate "OK" %}</button>
+</dialog>
+{% endif %}

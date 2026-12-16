@@ -5567,3 +5567,67 @@ msgstr "Matn juda uzun: ko‘pi bilan %(n)s ta belgi."
 #, python-format
 msgid "%(number)s: %(status)s"
 msgstr "%(number)s: %(status)s"
+
+#: templates/mobile (PWA / native ilova)
+msgid "No internet connection"
+msgstr "Internet aloqasi yo‘q"
+
+#: templates/mobile (PWA / native ilova)
+msgid "Check your mobile data or Wi-Fi and try again."
+msgstr "Mobil internet yoki Wi-Fi ni tekshirib, qayta urinib ko‘ring."
+
+#: templates/mobile (PWA / native ilova)
+msgid "Try again"
+msgstr "Qayta urinish"
+
+#: templates/mobile (PWA / native ilova)
+msgid "A new version of the site is available."
+msgstr "Saytning yangi versiyasi chiqdi."
+
+#: templates/mobile (PWA / native ilova)
+msgid "Update"
+msgstr "Yangilash"
+
+#: templates/mobile (PWA / native ilova)
+msgid "Install the app"
+msgstr "Ilovani o‘rnatish"
+
+#: templates/mobile (PWA / native ilova)
+msgid "Install the Autozapchast app"
+msgstr "Autozapchast ilovasini o‘rnating"
+
+#: templates/mobile (PWA / native ilova)
+msgid "Opens from your home screen in one tap."
+msgstr "Bosh ekrandan bir bosishda ochiladi."
+
+#: templates/mobile (PWA / native ilova)
+msgid "Install"
+msgstr "O‘rnatish"
+
+#: templates/mobile (PWA / native ilova)
+msgid "Close"
+msgstr "Yopish"
+
+#: templates/mobile (PWA / native ilova)
+msgid "Install on iPhone or iPad"
+msgstr "iPhone yoki iPad’ga o‘rnatish"
+
+#: templates/mobile (PWA / native ilova)
+msgid "Open this site in Safari and tap the Share button"
+msgstr "Saytni Safari’da oching va «Ulashish» tugmasini bosing"
+
+#: templates/mobile (PWA / native ilova)
+msgid "Choose “Add to Home Screen”."
+msgstr "«Bosh ekranga qo‘shish» (Add to Home Screen) ni tanlang."
+
+#: templates/mobile (PWA / native ilova)
+msgid "Tap “Add” — the app icon appears on your home screen."
+msgstr "«Qo‘shish» ni bosing — ilova belgisi bosh ekranda paydo bo‘ladi."
+
+#: templates/mobile (PWA / native ilova)
+msgid "OK"
+msgstr "Tushunarli"
+
+#: templates/mobile (PWA / native ilova)
+msgid "Take a photo"
+msgstr "Rasmga olish"

@@ -1,0 +1,7 @@
+node_modules/
+*.keystore
+*.jks
+keystore.properties
+# @capacitor/assets yaratadigan PWA nusxalari (bizda PWA ikonkalari backend/static/img/icons da)
+*/icons/
+*/www/manifest.json

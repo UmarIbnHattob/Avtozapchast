@@ -1,0 +1,168 @@
+# Android ilovalar (mijoz + menejer) — Capacitor. Batafsil: mobile/README.md
+#
+# debug:   har push/PR da (mobile/** o'zgarsa) ikkala ilovaning DEBUG APK fayli — Actions → run → Artifacts.
+# release: faqat qo'lda (Actions → "Mobile Android" → Run workflow → release=true) va imzo kaliti
+#          sirlari (secrets) qo'shilgan bo'lsa: Google Play uchun imzolangan AAB + APK.
+#          Kerakli secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
+name: Mobile Android
+
+on:
+  push:
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile-android.yml"
+  pull_request:
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile-android.yml"
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Imzolangan release (AAB) ham yig'ilsinmi?"
+        type: boolean
+        default: false
+
+concurrency:
+  group: mobile-android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "24"
+  JAVA_VERSION: "21"
+  ANDROID_PLATFORM: "platforms;android-37.0"
+  ANDROID_BUILD_TOOLS: "build-tools;37.0.0"
+
+jobs:
+  debug:
+    name: Debug APK (${{ matrix.flavor }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        flavor: [customer, manager]
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - uses: android-actions/setup-android@v4
+
+      - name: Android SDK paketlari
+        run: sdkmanager --install "platform-tools" "${ANDROID_PLATFORM}" "${ANDROID_BUILD_TOOLS}"
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: npm ci
+        run: npm ci
+
+      - name: Capacitor sync (${{ matrix.flavor }})
+        run: |
+          npm run www
+          (cd ${{ matrix.flavor }} && npx cap sync android)
+          node scripts/configure-native.mjs android
+          git -C .. diff --stat -- mobile/${{ matrix.flavor }}/android || true
+
+      - name: Gradle assembleDebug
+        working-directory: mobile/${{ matrix.flavor }}/android
+        env:
+          APP_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: autozapchast-${{ matrix.flavor }}-debug-apk
+          path: mobile/${{ matrix.flavor }}/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Release AAB (${{ matrix.flavor }})
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.release }}
+    needs: debug
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        flavor: [customer, manager]
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - name: Imzo kaliti borligini tekshirish
+        if: ${{ env.HAS_KEYSTORE != 'true' }}
+        working-directory: .
+        run: |
+          echo "::error::ANDROID_KEYSTORE_BASE64 va boshqa imzo sirlari qo'shilmagan (Settings → Secrets → Actions). mobile/README.md ga qarang."
+          exit 1
+
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - uses: android-actions/setup-android@v4
+
+      - name: Android SDK paketlari
+        run: sdkmanager --install "platform-tools" "${ANDROID_PLATFORM}" "${ANDROID_BUILD_TOOLS}"
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: npm ci va sync
+        run: |
+          npm ci
+          npm run www
+          (cd ${{ matrix.flavor }} && npx cap sync android)
+          node scripts/configure-native.mjs android
+
+      - name: Imzo kalitini tiklash
+        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+
+      - name: Gradle bundleRelease + assembleRelease
+        working-directory: mobile/${{ matrix.flavor }}/android
+        env:
+          APP_VERSION_CODE: ${{ github.run_number }}
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/upload.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease assembleRelease --no-daemon --stacktrace
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: autozapchast-${{ matrix.flavor }}-release
+          path: |
+            mobile/${{ matrix.flavor }}/android/app/build/outputs/bundle/release/*.aab
+            mobile/${{ matrix.flavor }}/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 90

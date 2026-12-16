@@ -4,6 +4,9 @@
 {% block heading %}{{ inquiry.number }}{% endblock %}
 {% block back %}<a class="back" href="{% url 'manager:inquiry_list' %}" aria-label="{% translate 'Back' %}">‹</a>{% endblock %}
 {% block content %}
+{# Telefonda o'ramalar ko'rinmaydi (display: contents); planshetda 2 ustun: chapda ma'lumot, o'ngda qismlar #}
+<div class="detail-grid">
+<div class="detail-side">
 {# --- Holat --- #}
 <section class="card">
   <div class="row-between">
@@ -95,6 +98,8 @@
 </section>
 {% endif %}
 
+</div>
+<div class="detail-main">
 {# --- Qismlar va variantlar --- #}
 {% for item in items %}
 <section class="card item-card" id="item-{{ item.pk }}">
@@ -178,6 +183,8 @@
   {% endif %}
 </section>
 
+</div>
+<div class="detail-side detail-side-b">
 {% if orders %}
 <section class="card">
   <h2 class="card-title">{% translate "Orders" %}</h2>
@@ -194,6 +201,9 @@
     <button class="btn btn-block">{% translate "Save note" %}</button>
   </form>
 </section>
+
+</div>
+</div>
 
 <datalist id="brand-list">{% for name in brand_suggestions %}<option value="{{ name }}">{% endfor %}</datalist>
 {{ supplier_options|json_script:"supplier-options" }}

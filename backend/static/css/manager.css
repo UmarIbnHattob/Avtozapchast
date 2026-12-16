@@ -15,6 +15,7 @@
   --nav-h: 64px;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--bg); color: var(--text);
@@ -33,7 +34,7 @@ h1, h2 { margin: 0; }
 }
 .topbar-title { flex: 1; font-size: 18px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .back, .topbar-btn {
-  display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px;
+  display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none;
   color: #fff; font-size: 30px; line-height: 1; border-radius: 10px;
 }
 .back:active, .topbar-btn:active { background: rgba(255,255,255,.15); }
@@ -221,10 +222,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 .fold[open] > summary { background: #f1f4f8; }
 
 .copy-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
-.copy-row code, .copy-row .link-input { flex: 1; min-width: 0; }
+.copy-row code, .copy-row .link-input, .copy-row input { flex: 1; min-width: 0; }
+.copy-row .btn { flex: none; }
 .link-input { min-height: 44px !important; font-size: 16px !important; color: var(--muted) !important; }
 .vin { font-size: 17px; letter-spacing: .04em; padding: 6px 8px; }
-.photo { display: block; }
+.photo { display: block; min-height: 44px; }
 .photo img { display: block; max-width: 100%; max-height: 260px; border-radius: 10px; border: 1px solid var(--line); }
 
 .timeline { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
@@ -259,3 +261,91 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 /* Matn ichidagi havolalar ham barmoq bilan bosishga qulay bo'lsin (kamida 44px) */
 .tap { display: inline-flex; align-items: center; min-height: 44px; }
 .row-end { display: inline-flex; align-items: center; gap: 8px; }
+
+/* --- PWA: yangilanish xabari va iOS o'rnatish qo'llanmasi --- */
+.pwa-toast {
+  position: fixed; z-index: 60; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right));
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 10px); max-width: 520px; margin: 0 auto;
+  display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; border-radius: 14px;
+  background: var(--primary-dark); color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.25);
+}
+.login-page .pwa-toast { bottom: calc(12px + env(safe-area-inset-bottom)); }
+.pwa-toast span { flex: 1; min-width: 0; }
+.pwa-toast-btn, .pwa-dialog-ok {
+  min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer;
+  background: #f59e0b; color: #1a1f29; flex: none;
+}
+.pwa-dialog { border: 0; border-radius: 16px; padding: 20px; max-width: min(440px, calc(100vw - 32px)); box-shadow: 0 10px 30px rgba(0,0,0,.2); }
+.pwa-dialog::backdrop { background: rgba(15, 42, 74, .55); }
+.pwa-dialog h2 { font-size: 18px; margin-bottom: 10px; }
+.pwa-dialog ol { padding-left: 20px; display: grid; gap: 8px; }
+.pwa-dialog svg { vertical-align: -0.25em; color: var(--primary); }
+.pwa-dialog-ok { width: 100%; background: var(--primary); color: #fff; }
+.in-app [data-install-app] { display: none !important; }
+
+/* --- Tor ekranlar (Galaxy Fold 280px, 320px) --- */
+.btn { overflow-wrap: break-word; }
+.grid-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+/* Amallar tugmalari (forma ichidagi tugma) bir xil balandlikda */
+.grid-2 > form { display: flex; align-self: stretch; }
+.grid-2 > form > .btn { flex: 1; }
+.rate-tile span { overflow-wrap: anywhere; }
+@media (max-width: 359px) { .rates-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 319px) { .grid-2 { grid-template-columns: minmax(0, 1fr); } }
+
+/* --- Yon "chuqurcha" (telefon yotiq holatda, viewport-fit=cover) --- */
+.page, .messages {
+  padding-left: max(12px, env(safe-area-inset-left));
+  padding-right: max(12px, env(safe-area-inset-right));
+}
+.topbar { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+.bottomnav { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+
+/* --- Telefon yotiq holatda (past ekran): pastki menyu ixchamroq --- */
+@media (max-height: 480px) and (orientation: landscape) {
+  :root { --nav-h: 52px; }
+  .bottomnav a { flex-direction: row; gap: 6px; font-size: 12px; }
+  .bottomnav a.nav-add .ico { width: 44px; height: 44px; margin-top: 0; font-size: 26px; }
+  .topbar { min-height: 48px; }
+}
+
+/* --- Planshet: kengroq sahifa, ro'yxatlar va formalar 2 ustunda --- */
+@media (min-width: 700px) {
+  .page { max-width: 760px; padding-top: 16px; }
+  .messages { max-width: 760px; }
+  /* Pastki menyu planshetda markazda, tugmalar bir-biridan uzoqlashib ketmaydi */
+  .bottomnav { padding-left: max(env(safe-area-inset-left), calc((100% - 640px) / 2)); padding-right: max(env(safe-area-inset-right), calc((100% - 640px) / 2)); }
+  .bottomnav a { font-size: 12px; }
+  .quick-links { grid-template-columns: repeat(4, 1fr); }
+  .rates-grid { grid-template-columns: repeat(5, 1fr); }
+  .login-box { padding-top: 12vh; }
+}
+@media (min-width: 900px) {
+  .page { max-width: 1180px; padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
+  .messages { max-width: 1180px; padding-left: 24px; padding-right: 24px; }
+  .topbar { padding-left: max(24px, calc((100% - 1180px) / 2 + 24px)); padding-right: max(24px, calc((100% - 1180px) / 2 + 24px)); }
+  /* So'rov/buyurtma kartochkalari ro'yxati — 2 ustun */
+  .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
+  .list > .empty { grid-column: 1 / -1; }
+  /* Oddiy formalar (tez qo'shish, variantni tahrirlash, bayramlar, kurslar) juda cho'zilib ketmasin */
+  .page-narrow .page, .login-page .page { max-width: 760px; }
+  .page-narrow .topbar { padding-left: max(24px, calc((100% - 760px) / 2 + 12px)); padding-right: max(24px, calc((100% - 760px) / 2 + 12px)); }
+  /* Tafsilot sahifalari: chapda ma'lumot va amallar, o'ngda qismlar/variantlar */
+  .detail-grid {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); grid-template-rows: auto 1fr;
+    gap: 12px 16px; align-items: start;
+  }
+  .detail-side, .detail-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .detail-side { grid-column: 1; grid-row: 1; }
+  .detail-side-b { grid-row: 2; }
+  .detail-main { grid-column: 2; grid-row: 1 / span 2; }
+}
+@media (min-width: 1300px) {
+  .list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* Telefonda o'ramalar ko'rinmaydi — kartochkalar odatdagidek bitta ustunda, oraliq .page gap'idan */
+.detail-grid, .detail-side, .detail-main { display: contents; }
+@media (min-width: 900px) {
+  .detail-grid { display: grid; }
+  .detail-side, .detail-main { display: flex; }
+}

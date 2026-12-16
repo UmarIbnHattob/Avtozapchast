@@ -6,9 +6,11 @@ from django.urls import include, path
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("", include("apps.pages.seo_urls")),  # sitemap.xml, robots.txt (tilsiz)
+    path("", include("apps.mobile.urls")),  # sw.js, favicon.ico, .well-known (tilsiz)
 ]
 
 urlpatterns += i18n_patterns(
+    path("", include("apps.mobile.i18n_urls")),  # manifest, offline sahifa (joriy tilda)
     path("manager/", include("apps.manager.urls")),
     path("sorov/", include("apps.inquiries.urls")),
     path("buyurtma/", include("apps.orders.urls")),

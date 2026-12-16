@@ -1,5 +1,6 @@
 {% extends "manager/base.html" %}
 {% load i18n %}
+{% block body_class %}page-narrow{% endblock %}
 {% block title %}{% translate "Edit option" %}{% endblock %}
 {% block heading %}{% translate "Edit option" %}{% endblock %}
 {% block back %}<a class="back" href="{% url 'manager:inquiry' inquiry.pk %}#item-{{ item.pk }}" aria-label="{% translate 'Back' %}">‹</a>{% endblock %}

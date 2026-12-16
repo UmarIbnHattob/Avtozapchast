@@ -72,6 +72,7 @@ INSTALLED_APPS = [
     "apps.notifications",
     "apps.pages",
     "apps.manager",
+    "apps.mobile",
 ]
 
 MIDDLEWARE = [
@@ -101,6 +102,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "django.template.context_processors.i18n",
                 "apps.core.context_processors.site",
+                "apps.mobile.context_processors.mobile",
             ],
         },
     },
@@ -187,6 +189,21 @@ STORAGES = {
         )
     },
 }
+
+# --- Mobil ilova (PWA + Capacitor native ilovalar) ------------------------------------
+# Native ilova WebView'i User-Agent oxiriga shu belgini qo'shadi (mobile/capacitor.config.ts → appendUserAgent)
+MOBILE_APP_UA_TOKEN = "AutozapchastApp/"
+# Service worker keshini majburan yangilash uchun (sw.js shablonini o'zgartirganda oshiring)
+MOBILE_SW_REVISION = 1
+# Android App Links (/.well-known/assetlinks.json) — imzo kaliti SHA-256 barmoq izlari (vergul bilan):
+# Google Play Console → Setup → App integrity → "App signing key certificate" + yuklash kaliti.
+MOBILE_ANDROID_PACKAGE = env("MOBILE_ANDROID_PACKAGE", default="uz.autozapchast.app")
+MOBILE_ANDROID_MANAGER_PACKAGE = env("MOBILE_ANDROID_MANAGER_PACKAGE", default="uz.autozapchast.manager")
+MOBILE_ANDROID_SHA256_FINGERPRINTS = env.list("MOBILE_ANDROID_SHA256_FINGERPRINTS", default=[])
+# iOS Universal Links (/.well-known/apple-app-site-association) — Apple Developer Team ID (10 belgi)
+MOBILE_APPLE_TEAM_ID = env("MOBILE_APPLE_TEAM_ID", default="")
+MOBILE_IOS_BUNDLE_ID = env("MOBILE_IOS_BUNDLE_ID", default="uz.autozapchast.app")
+MOBILE_IOS_MANAGER_BUNDLE_ID = env("MOBILE_IOS_MANAGER_BUNDLE_ID", default="uz.autozapchast.manager")
 
 # Yuklanadigan rasm cheklovlari
 UPLOAD_MAX_IMAGE_MB = env.int("UPLOAD_MAX_IMAGE_MB", default=10)

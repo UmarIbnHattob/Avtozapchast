@@ -1,16 +1,16 @@
-{% load static i18n %}<!DOCTYPE html>
+{% load static i18n site_tags %}<!DOCTYPE html>
 {% get_current_language as LANGUAGE_CODE %}
-<html lang="{{ LANGUAGE_CODE }}">
+<html lang="{{ LANGUAGE_CODE|bcp47 }}" class="{% if IN_APP %}in-app{% endif %}" data-sw="{% url 'service_worker' %}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f2a4a">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="format-detection" content="telephone=no">
   <title>{% block title %}{% translate "Manager panel" %}{% endblock %} · {{ SITE_DOMAIN }}</title>
   <link rel="stylesheet" href="{% static 'css/manager.css' %}">
   <script src="{% static 'js/htmx.min.js' %}" defer></script>
   <script src="{% static 'js/manager.js' %}" defer></script>
+  {% include "mobile/_head.html" with app="manager" %}
 </head>
 <body class="{% block body_class %}{% endblock %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
   {% block topbar %}
@@ -47,5 +47,6 @@
       <span class="ico" aria-hidden="true">☰</span><span>{% translate "More" %}</span></a>
   </nav>
   {% endblock %}
+  {% include "mobile/_ui.html" %}
 </body>
 </html>

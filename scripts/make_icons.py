@@ -195,8 +195,9 @@ def main() -> None:
         out = MOBILE / flavor / "assets"
         out.mkdir(parents=True, exist_ok=True)
         render(1024, bg, 0.7).convert("RGB").save(out / "icon-only.png", optimize=True)
-        # Android adaptive ikonka: oldingi qatlam shaffof, belgi markaziy 66% zonada
-        render(1024, None, 0.56).save(out / "icon-foreground.png", optimize=True)
+        # Android adaptive ikonka: @capacitor/assets oldingi qatlamni 16.7% ichkariga suradi (xavfsiz zona),
+        # shuning uchun belgi rasmning ~80% ini egallaydi
+        render(1024, None, 0.8).save(out / "icon-foreground.png", optimize=True)
         Image.new("RGB", (1024, 1024), _hex(bg)[:3]).save(out / "icon-background.png", optimize=True)
         splash = Image.new("RGB", (2732, 2732), _hex(bg)[:3])
         logo = render(700, None, 1.0)

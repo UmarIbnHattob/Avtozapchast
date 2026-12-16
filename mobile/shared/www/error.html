@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>Autozapchast</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+      background: #f5f6f8; color: #1a1f29; display: flex; flex-direction: column; overflow-wrap: anywhere;
+      -webkit-user-select: none; user-select: none; }
+    header { background: __COLOR__; color: #f9fafb;
+      padding: calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 14px calc(16px + env(safe-area-inset-left)); }
+    .wordmark { font-weight: 800; font-size: 1.15rem; }
+    .wordmark span { color: #f59e0b; }
+    main { flex: 1; display: flex; align-items: center; justify-content: center;
+      padding: 24px calc(16px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
+    .card { background: #fff; border: 1px solid #d9dee6; border-radius: 16px; padding: 28px 22px; width: 100%; max-width: 440px;
+      text-align: center; box-shadow: 0 10px 30px rgba(16, 24, 40, 0.08); }
+    svg { width: 56px; height: 56px; color: #5b6474; }
+    h1 { font-size: 1.35rem; margin: 12px 0 8px; line-height: 1.3; }
+    p { margin: 0 0 20px; color: #5b6474; }
+    button { font: inherit; font-weight: 600; min-height: 48px; padding: 10px 24px; border-radius: 10px; border: 0;
+      background: #1d4ed8; color: #fff; width: 100%; max-width: 280px; cursor: pointer; }
+    button:active { background: #1e40af; }
+    button[disabled] { opacity: .6; }
+    .langs { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+    .langs button { width: auto; min-height: 44px; min-width: 44px; padding: 6px 12px; background: #eef1f5; color: #1a1f29; font-weight: 500; }
+    .langs button[aria-pressed="true"] { background: #e0e8fd; color: #1d4ed8; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <header><span class="wordmark">autozapchast<span>.uz</span></span></header>
+  <main>
+    <div class="card" role="alert">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 8.8a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><path d="M12 20h.01"/><path d="M3 3l18 18"/>
+      </svg>
+      <h1 id="t-title"></h1>
+      <p id="t-text"></p>
+      <button type="button" id="retry"></button>
+      <div class="langs" role="group" aria-label="Til / Язык / Language">
+        <button type="button" data-lang="uz">O‘z</button>
+        <button type="button" data-lang="uz-cyrl">Ўз</button>
+        <button type="button" data-lang="ru">Ру</button>
+        <button type="button" data-lang="en">En</button>
+      </div>
+    </div>
+  </main>
+  <script>
+    (function () {
+      "use strict";
+      var START_URL = "__START_URL__";
+      var T = {
+        "uz": ["Internet aloqasi yo‘q", "Sayt ochilmadi. Mobil internet yoki Wi-Fi ni tekshirib, qayta urinib ko‘ring.", "Qayta urinish"],
+        "uz-cyrl": ["Интернет алоқаси йўқ", "Сайт очилмади. Мобил интернет ёки Wi-Fi ни текшириб, қайта уриниб кўринг.", "Қайта уриниш"],
+        "ru": ["Нет подключения к интернету", "Сайт не открылся. Проверьте мобильный интернет или Wi-Fi и попробуйте ещё раз.", "Повторить"],
+        "en": ["No internet connection", "The site could not be opened. Check your mobile data or Wi-Fi and try again.", "Try again"]
+      };
+      function pick() {
+        try { var saved = localStorage.getItem("zap.app.lang"); if (T[saved]) return saved; } catch (e) {}
+        var nav = (navigator.language || "uz").toLowerCase();
+        if (nav.indexOf("ru") === 0) return "ru";
+        if (nav.indexOf("en") === 0) return "en";
+        if (nav.indexOf("uz-cyrl") === 0) return "uz-cyrl";
+        return "uz";
+      }
+      function apply(lang) {
+        var t = T[lang];
+        document.documentElement.lang = lang === "uz-cyrl" ? "uz-Cyrl" : lang;
+        document.getElementById("t-title").textContent = t[0];
+        document.getElementById("t-text").textContent = t[1];
+        document.getElementById("retry").textContent = t[2];
+        var btns = document.querySelectorAll("[data-lang]");
+        for (var i = 0; i < btns.length; i++) btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-lang") === lang ? "true" : "false");
+      }
+      function retry() {
+        var b = document.getElementById("retry");
+        b.disabled = true;
+        window.location.replace(START_URL);
+        setTimeout(function () { b.disabled = false; }, 3000);
+      }
+      apply(pick());
+      document.getElementById("retry").addEventListener("click", retry);
+      document.querySelector(".langs").addEventListener("click", function (e) {
+        var l = e.target.getAttribute && e.target.getAttribute("data-lang");
+        if (!l) return;
+        try { localStorage.setItem("zap.app.lang", l); } catch (err) {}
+        apply(l);
+      });
+      window.addEventListener("online", retry);
+    })();
+  </script>
+</body>
+</html>
