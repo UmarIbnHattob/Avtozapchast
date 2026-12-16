@@ -59,6 +59,9 @@ const ICONS = [
   'circle-x', 'circle-help', 'message-circle', 'external-link', 'inbox', 'refresh-cw', 'key-round', 'lock', 'ban',
   'percent', 'store', 'smartphone', 'history', 'list', 'sliders-horizontal', 'eye', 'wrench', 'hash', 'monitor',
   'user-plus', 'undo-2', 'loader-circle',
+  // katalog kategoriyalari (apps/catalog/models.CategoryIcon)
+  'circle-dot', 'cog', 'zap', 'fuel', 'filter', 'droplet', 'thermometer', 'wind', 'move-vertical', 'life-buoy', 'disc',
+  'battery', 'lightbulb', 'armchair', 'fan', 'cloud-rain', 'gauge', 'layers',
 ];
 const iconDir = join(modules, 'lucide-static', 'icons');
 const lucideVersion = JSON.parse(readFileSync(join(modules, 'lucide-static', 'package.json'), 'utf8')).version;
