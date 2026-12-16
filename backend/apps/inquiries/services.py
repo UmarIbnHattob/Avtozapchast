@@ -1,0 +1,170 @@
+"""So'rov yaratish (sayt, bot, menejer), variant qo'shish va mijozga yuborish."""
+
+import datetime as dt
+
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.utils import timezone
+from django.utils.translation import gettext as _
+
+from apps.core.models import BusinessSettings
+from apps.customers.models import Customer
+from apps.suppliers.models import CurrencyRate, PriceRule
+from apps.suppliers.pricing import calculate_price
+
+from .models import Inquiry, InquiryItem, Quote
+
+
+def get_or_create_customer(
+    phone: str = "",
+    name: str = "",
+    region=None,
+    customer_type: str = "",
+    workshop_name: str = "",
+    language: str = "",
+    telegram_id: int | None = None,
+    telegram_username: str = "",
+    instagram_username: str = "",
+    consent: bool = False,
+) -> Customer:
+    """Telefon (yoki Telegram ID, Instagram) bo'yicha mijozni topadi yoki yaratadi.
+    Mavjud mijozning bo'sh maydonlari to'ldiriladi, mavjud ma'lumot ustidan yozilmaydi."""
+    customer = None
+    if phone:
+        customer = Customer.objects.filter(phone=phone).first()
+    if customer is None and telegram_id:
+        customer = Customer.objects.filter(telegram_id=telegram_id).first()
+    if customer is None and instagram_username and not phone:
+        customer = Customer.objects.filter(instagram_username__iexact=instagram_username).first()
+    created = customer is None
+    if created:
+        customer = Customer(phone=phone or None)
+
+    def fill(field, value):
+        if value and not getattr(customer, field):
+            setattr(customer, field, value)
+
+    fill("phone", phone)
+    fill("name", name)
+    fill("region", region)
+    fill("workshop_name", workshop_name)
+    fill("telegram_username", telegram_username)
+    fill("instagram_username", instagram_username)
+    if telegram_id and not customer.telegram_id:
+        # Bu Telegram akkaunt boshqa mijozga bog'langan bo'lsa, qayta bog'lamaymiz
+        if not Customer.objects.filter(telegram_id=telegram_id).exclude(pk=customer.pk).exists():
+            customer.telegram_id = telegram_id
+    if customer_type and (created or customer_type == Customer.Type.WORKSHOP):
+        customer.customer_type = customer_type
+    if language:
+        customer.language = language
+    if consent and not customer.consent_at:
+        customer.consent_at = timezone.now()
+    customer.save()
+    return customer
+
+
+@transaction.atomic
+def create_inquiry(customer: Customer, items: list[dict], channel: str, notify: bool = True, **fields) -> Inquiry:
+    """`items` — [{"name", "part_number", "quantity", "note", "photo"}]. Kamida bitta qism nomi shart."""
+    items = [i for i in items if (i.get("name") or "").strip()]
+    if not items:
+        raise ValidationError(_("Add at least one part."))
+    inquiry = Inquiry(customer=customer, channel=channel, **fields)
+    if not inquiry.region_id and customer.region_id:
+        inquiry.region_id = customer.region_id
+    inquiry.save()
+    for data in items:
+        InquiryItem.objects.create(
+            inquiry=inquiry,
+            name=data["name"].strip()[:255],
+            part_number=(data.get("part_number") or "").strip()[:64],
+            quantity=max(1, int(data.get("quantity") or 1)),
+            note=(data.get("note") or "").strip()[:500],
+            photo=data.get("photo") or "",
+        )
+    if notify:
+        from apps.notifications import services as notify_service
+
+        notify_service.inquiry_created(inquiry)
+    return inquiry
+
+
+# --- Variantlar --------------------------------------------------------------------
+
+
+def default_markup(country: str = "", category_id=None):
+    """(ustama foizi, minimal foyda) — narx qoidasidan yoki sozlamadan."""
+    rule = PriceRule.match(country, category_id)
+    if rule:
+        return rule.markup_percent, rule.min_profit
+    return BusinessSettings.get().default_markup_percent, 0
+
+
+def quote_defaults() -> dict:
+    settings = BusinessSettings.get()
+    return {
+        "lead_time_min": settings.lead_time_min_days,
+        "lead_time_max": settings.lead_time_max_days,
+        "valid_until": timezone.localdate() + dt.timedelta(days=settings.quote_valid_days),
+    }
+
+
+def price_preview(cost, currency, delivery_cost=0, markup_percent=None, supplier=None, customer=None, rate=None):
+    """Menejerning narx shakli uchun: kursni topadi va sotuv narxini hisoblaydi."""
+    if rate is None:
+        rate = CurrencyRate.latest(currency)
+    if rate is None:
+        return None, _("No rate entered for %(currency)s. Add today's rate first.") % {"currency": currency}
+    min_profit = 0
+    if markup_percent is None:
+        markup_percent, min_profit = default_markup(supplier.country if supplier else "")
+    discount = customer.discount_percent if customer and customer.discount_percent else 0
+    calc = calculate_price(cost, rate, delivery_cost, markup_percent, min_profit, discount)
+    return {"rate": rate, "markup_percent": markup_percent, "discount_percent": discount, "calc": calc}, None
+
+
+@transaction.atomic
+def send_quotes(inquiry: Inquiry, user=None) -> Inquiry:
+    """Variantlarni mijozga yuboradi: holat "narx yuborildi" va xabar."""
+    if not Quote.objects.filter(item__inquiry=inquiry).exists():
+        raise ValidationError(_("Add at least one price option first."))
+    if inquiry.status in (Inquiry.Status.ACCEPTED,):
+        raise ValidationError(_("The customer has already accepted the offer."))
+    if user and not inquiry.manager_id:
+        inquiry.manager = user
+        inquiry.save(update_fields=["manager", "updated_at"])
+    inquiry.set_status(Inquiry.Status.QUOTED)
+    from apps.notifications import services as notify
+
+    notify.inquiry_status_changed(inquiry)
+    return inquiry
+
+
+def change_inquiry_status(inquiry: Inquiry, status: str, user=None, message: str = "", reason: str = "") -> Inquiry:
+    """Menejer holatni o'zgartiradi. Mijozga xabar: aniqlik kerak, topilmadi."""
+    allowed = {
+        Inquiry.Status.NEW,
+        Inquiry.Status.IN_REVIEW,
+        Inquiry.Status.NEEDS_INFO,
+        Inquiry.Status.NOT_FOUND,
+        Inquiry.Status.REJECTED,
+    }
+    if status not in allowed:
+        raise ValidationError(_("This status cannot be set manually."))
+    if inquiry.status == Inquiry.Status.ACCEPTED:
+        raise ValidationError(_("The request has already become an order."))
+    if status == Inquiry.Status.NEEDS_INFO:
+        inquiry.clarification_message = message
+    if status == Inquiry.Status.REJECTED:
+        inquiry.reject_reason = reason or Inquiry.RejectReason.OTHER
+        inquiry.reject_note = message[:255]
+    if user and not inquiry.manager_id:
+        inquiry.manager = user
+    inquiry.save()
+    inquiry.set_status(status)
+    if status in (Inquiry.Status.NEEDS_INFO, Inquiry.Status.NOT_FOUND):
+        from apps.notifications import services as notify
+
+        notify.inquiry_status_changed(inquiry)
+    return inquiry

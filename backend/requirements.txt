@@ -1,0 +1,10 @@
+Django==5.2.20
+django-modeltranslation==0.20.6
+psycopg[binary]==3.3.10
+celery==5.7.0
+redis==8.2.1
+aiogram==3.34.0
+Pillow==13.0.0
+django-environ==0.14.0
+gunicorn==27.0.1
+whitenoise==6.12.0

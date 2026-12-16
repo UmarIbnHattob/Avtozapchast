@@ -1,0 +1,405 @@
+"""Buyurtma biznes qoidalari: oldindan to'lov, holatlar, bekor qilish, qaytarish, katalogni boyitish.
+
+Barcha foiz va chegaralar `BusinessSettings` dan olinadi (kodda qattiq yozilmaydi).
+"""
+
+from dataclasses import dataclass
+
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.utils import timezone
+from django.utils.translation import gettext as _
+
+from apps.catalog.models import Brand, Part, PartFitment
+from apps.catalog.services import link_analogs
+from apps.core.models import BusinessSettings
+from apps.core.services import lead_time_range, return_deadline
+from apps.core.utils import clean_part_number, format_amount, percent_of
+from apps.inquiries.models import Inquiry, Quote
+
+from .models import Order, OrderCancellation, OrderItem, OrderStatusLog, Payment, ReturnRequest
+
+# --- Oldindan to'lov ---------------------------------------------------------------
+
+
+def advance_terms(goods_total: int, delivery_fee: int = 0, settings: BusinessSettings | None = None):
+    """(foiz, summa): tovar summasi chegaragacha (chegara ham kiradi) — past foiz, oshsa — yuqori foiz.
+
+    Oldindan to'lov tovar summasidan hisoblanadi; sozlamada yoqilgan bo'lsa yetkazish ham qo'shiladi.
+    """
+    settings = settings or BusinessSettings.get()
+    base = goods_total + (delivery_fee if settings.threshold_includes_delivery else 0)
+    percent = settings.advance_percent_low if base <= settings.advance_threshold else settings.advance_percent_high
+    return percent, percent_of(base, percent)
+
+
+def recalculate_totals(order: Order, save=True):
+    order.goods_total = sum(item.line_total for item in order.items.all())
+    order.total = order.goods_total + (order.delivery_fee or 0)
+    order.advance_percent, order.advance_amount = advance_terms(order.goods_total, order.delivery_fee)
+    if save:
+        order.save(update_fields=["goods_total", "total", "advance_percent", "advance_amount", "updated_at"])
+    return order
+
+
+# --- Buyurtma yaratish -------------------------------------------------------------
+
+
+@transaction.atomic
+def create_order_from_quotes(
+    inquiry: Inquiry,
+    quotes: list[Quote],
+    delivery_method: str = Order.DeliveryMethod.TAXI,
+    region=None,
+    city: str = "",
+    address: str = "",
+    comment: str = "",
+) -> Order:
+    """Mijoz variantlarni tanlaganda buyurtma yaratadi. Har bir so'ralgan qism uchun ko'pi bilan bitta variant."""
+    inquiry = Inquiry.objects.select_for_update().get(pk=inquiry.pk)
+    if inquiry.status != Inquiry.Status.QUOTED:
+        raise ValidationError(_("This request can no longer be accepted."))
+    if not quotes:
+        raise ValidationError(_("Choose at least one option."))
+    seen_items = set()
+    for quote in quotes:
+        if quote.item.inquiry_id != inquiry.pk:
+            raise ValidationError(_("Invalid option."))
+        if quote.item_id in seen_items:
+            raise ValidationError(_("Only one option can be chosen for each part."))
+        if quote.is_expired:
+            raise ValidationError(
+                _("The price for “%(name)s” has expired. Please contact the manager.") % {"name": quote.item.name}
+            )
+        seen_items.add(quote.item_id)
+
+    order = Order.objects.create(
+        customer=inquiry.customer,
+        inquiry=inquiry,
+        delivery_method=delivery_method,
+        region=region or inquiry.region or inquiry.customer.region,
+        city=city or inquiry.customer.city,
+        address=address or inquiry.customer.address,
+        customer_comment=comment,
+    )
+    for quote in quotes:
+        OrderItem.objects.create(
+            order=order,
+            quote=quote,
+            part=quote.part,
+            name=quote.item.name,
+            kind=quote.kind,
+            brand_name=quote.brand_name,
+            part_number=quote.part_number,
+            quantity=quote.item.quantity,
+            price=quote.sale_price,
+            cost_uzs=quote.cost_uzs_total // max(quote.item.quantity, 1),
+        )
+    recalculate_totals(order)
+    OrderStatusLog.objects.create(order=order, status=order.status)
+    inquiry.set_status(Inquiry.Status.ACCEPTED)
+
+    from apps.notifications import services as notify
+
+    notify.order_created(order)
+    return order
+
+
+# --- Holatlar ----------------------------------------------------------------------
+
+
+@transaction.atomic
+def change_status(order: Order, new_status: str, user=None, note: str = "", notify_customer: bool = True) -> Order:
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    if new_status not in order.TRANSITIONS.get(order.status, []):
+        raise ValidationError(
+            _("Status cannot be changed from “%(old)s” to “%(new)s”.")
+            % {"old": order.get_status_display(), "new": Order.Status(new_status).label}
+        )
+    if new_status == Order.Status.ADVANCE_RECEIVED:
+        raise ValidationError(_("Use “Confirm advance payment” to set this status."))
+    if new_status == Order.Status.COMPLETED and order.balance_due > 0:
+        raise ValidationError(
+            _("The order is not fully paid. Remaining: %(amount)s so'm.")
+            % {"amount": format_amount(order.balance_due)}
+        )
+    _apply_status(order, new_status, user, note, notify_customer)
+    return order
+
+
+def _apply_status(order: Order, new_status: str, user, note: str, notify_customer: bool):
+    order.status = new_status
+    fields = ["status", "updated_at"]
+    if new_status == Order.Status.COMPLETED:
+        order.handed_over_at = order.handed_over_at or timezone.localdate()
+        order.closed_at = timezone.now()
+        fields += ["handed_over_at", "closed_at"]
+    if new_status in (Order.Status.CANCELLED, Order.Status.RETURNED):
+        order.closed_at = timezone.now()
+        fields.append("closed_at")
+    order.save(update_fields=fields)
+    OrderStatusLog.objects.create(order=order, status=new_status, changed_by=user, note=note)
+    if notify_customer and new_status not in Order.SILENT_STATUSES:
+        from apps.notifications import services as notify
+
+        notify.order_status_changed(order)
+
+
+@transaction.atomic
+def record_payment(order: Order, kind: str, amount: int, method: str, user=None, paid_at=None, **extra) -> Payment:
+    if amount <= 0:
+        raise ValidationError(_("The amount must be greater than zero."))
+    return Payment.objects.create(
+        order=order,
+        kind=kind,
+        amount=amount,
+        method=method,
+        paid_at=paid_at or timezone.localdate(),
+        created_by=user,
+        **extra,
+    )
+
+
+@transaction.atomic
+def confirm_advance(order: Order, user=None, paid_on=None, allow_partial: bool = False) -> Order:
+    """Oldindan to'lov qabul qilinganini tasdiqlaydi va kutilayotgan sana oralig'ini hisoblaydi
+    (5–21 ish kuni oldindan to'lov kunidan, bayramlarsiz)."""
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    if order.status != Order.Status.AWAITING_ADVANCE:
+        raise ValidationError(_("The advance payment has already been confirmed."))
+    if order.advance_paid < order.advance_amount and not allow_partial:
+        raise ValidationError(
+            _("Advance payments received: %(paid)s so'm, required: %(need)s so'm.")
+            % {"paid": format_amount(order.advance_paid), "need": format_amount(order.advance_amount)}
+        )
+    last_payment = order.payments.filter(kind=Payment.Kind.ADVANCE, status=Payment.Status.CONFIRMED).order_by(
+        "-paid_at"
+    ).first()
+    order.advance_paid_at = paid_on or (last_payment.paid_at if last_payment else timezone.localdate())
+    order.expected_from, order.expected_to = lead_time_range(order.advance_paid_at)
+    order.save(update_fields=["advance_paid_at", "expected_from", "expected_to", "updated_at"])
+    _apply_status(order, Order.Status.ADVANCE_RECEIVED, user, "", True)
+    return order
+
+
+# --- Bekor qilish ------------------------------------------------------------------
+
+
+@dataclass
+class CancellationCalc:
+    advance_paid: int
+    travel_costs: int
+    commission_percent: int
+    commission_amount: int
+    refund_amount: int
+    shortfall: int  # ushlab qolinadigan summa to'langandan oshgan qismi (undirilmaydi — taxminiy qoida)
+
+
+def calculate_cancellation(order: Order, travel_costs: int, customer_initiated: bool = True) -> CancellationCalc:
+    """qaytariladigan summa = oldindan to'lov − yo'lkira − umumiy tovar summasi × 20%, 0 dan kam emas.
+
+    Oldindan to'lov hali olinmagan bo'lsa yoki bekor qilish mijoz tashabbusi bo'lmasa — komissiya yo'q.
+    """
+    settings = BusinessSettings.get()
+    paid = order.amount_paid - order.amount_refunded
+    travel_costs = max(0, int(travel_costs or 0))
+    if customer_initiated and paid > 0:
+        percent = settings.cancellation_commission_percent
+        commission = percent_of(order.goods_total, percent)
+    else:
+        percent, commission = 0, 0
+        if not customer_initiated:
+            travel_costs = 0
+    withheld = travel_costs + commission
+    refund = max(0, paid - withheld)
+    return CancellationCalc(
+        advance_paid=paid,
+        travel_costs=travel_costs,
+        commission_percent=percent,
+        commission_amount=commission,
+        refund_amount=refund,
+        shortfall=max(0, withheld - paid),
+    )
+
+
+@transaction.atomic
+def cancel_order(order: Order, reason: str, travel_costs: int, user=None, customer_initiated: bool = True):
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    if not order.is_cancellable:
+        raise ValidationError(_("This order cannot be cancelled."))
+    calc = calculate_cancellation(order, travel_costs, customer_initiated)
+    cancellation = OrderCancellation.objects.create(
+        order=order,
+        reason=reason,
+        initiated_by_customer=customer_initiated,
+        advance_paid=calc.advance_paid,
+        travel_costs=calc.travel_costs,
+        commission_percent=calc.commission_percent,
+        commission_amount=calc.commission_amount,
+        refund_amount=calc.refund_amount,
+        created_by=user,
+    )
+    _apply_status(order, Order.Status.CANCELLED, user, reason, True)
+    return cancellation
+
+
+@transaction.atomic
+def mark_cancellation_refunded(cancellation: OrderCancellation, method: str, user=None) -> OrderCancellation:
+    if cancellation.refunded_at:
+        raise ValidationError(_("The refund has already been recorded."))
+    if cancellation.refund_amount > 0:
+        record_payment(cancellation.order, Payment.Kind.REFUND, cancellation.refund_amount, method, user)
+    cancellation.refunded_at = timezone.now()
+    cancellation.save(update_fields=["refunded_at"])
+    return cancellation
+
+
+# --- Qaytarish ---------------------------------------------------------------------
+
+
+def return_deadline_for(order: Order):
+    if not order.handed_over_at:
+        return None
+    return return_deadline(order.handed_over_at)
+
+
+def can_request_return(order: Order) -> bool:
+    deadline = return_deadline_for(order)
+    return order.status == Order.Status.COMPLETED and deadline is not None and timezone.localdate() <= deadline
+
+
+def return_commission_percent(reason: str, settings: BusinessSettings | None = None) -> int:
+    settings = settings or BusinessSettings.get()
+    if reason == ReturnRequest.Reason.CUSTOMER_ERROR:
+        return settings.return_commission_percent
+    if reason == ReturnRequest.Reason.MANAGER_ERROR:
+        return settings.manager_error_return_commission_percent
+    return 0  # nuqsonli qism — to'liq qaytariladi
+
+
+def calculate_return(order_item: OrderItem, quantity: int, reason: str) -> dict:
+    """Qaytarishdagi komissiya qaytarilayotgan qism narxidan hisoblanadi
+    (⚠️ ochiq savol: qism narxidanmi yoki to'langan umumiy summadan — docs/08, 3-band)."""
+    base = order_item.price * quantity
+    percent = return_commission_percent(reason)
+    commission = percent_of(base, percent)
+    return {
+        "base_amount": base,
+        "commission_percent": percent,
+        "commission_amount": commission,
+        "refund_amount": max(0, base - commission),
+    }
+
+
+@transaction.atomic
+def create_return_request(order_item: OrderItem, quantity: int, reason: str, description: str = "", photo=None,
+                          by_manager: bool = False) -> ReturnRequest:
+    order = order_item.order
+    if not by_manager and not can_request_return(order):
+        raise ValidationError(_("The return period for this order has ended."))
+    if order.status != Order.Status.COMPLETED:
+        raise ValidationError(_("Only completed orders can be returned."))
+    available = order_item.quantity - order_item.returned_quantity
+    if quantity < 1 or quantity > available:
+        raise ValidationError(_("You can return at most %(n)s pcs.") % {"n": available})
+    ret = ReturnRequest(order_item=order_item, quantity=quantity, reason=reason, description=description)
+    if photo:
+        ret.photo = photo
+    for key, value in calculate_return(order_item, quantity, reason).items():
+        setattr(ret, key, value)
+    ret.save()
+    from apps.notifications import services as notify
+
+    notify.return_requested(ret)
+    return ret
+
+
+@transaction.atomic
+def decide_return(ret: ReturnRequest, approve: bool, reason: str | None = None, user=None, note: str = ""):
+    if ret.status != ReturnRequest.Status.REQUESTED:
+        raise ValidationError(_("A decision has already been made on this return."))
+    if reason:
+        ret.reason = reason
+        for key, value in calculate_return(ret.order_item, ret.quantity, reason).items():
+            setattr(ret, key, value)
+    ret.status = ReturnRequest.Status.APPROVED if approve else ReturnRequest.Status.REJECTED
+    ret.decided_by = user
+    ret.decided_at = timezone.now()
+    ret.manager_note = note
+    ret.save()
+    from apps.notifications import services as notify
+
+    notify.return_decided(ret)
+    return ret
+
+
+@transaction.atomic
+def mark_return_refunded(ret: ReturnRequest, method: str, user=None):
+    if ret.status != ReturnRequest.Status.APPROVED:
+        raise ValidationError(_("Only an approved return can be refunded."))
+    order = ret.order_item.order
+    if ret.refund_amount > 0:
+        record_payment(order, Payment.Kind.REFUND, ret.refund_amount, method, user)
+    ret.status = ReturnRequest.Status.REFUNDED
+    ret.refunded_at = timezone.now()
+    ret.save(update_fields=["status", "refunded_at"])
+    # Barcha qismlar to'liq qaytarilgan bo'lsa — buyurtma "qaytarildi"
+    def refunded_quantity(item):
+        return sum(item.returns.filter(status=ReturnRequest.Status.REFUNDED).values_list("quantity", flat=True))
+
+    all_returned = all(refunded_quantity(item) >= item.quantity for item in order.items.all())
+    if all_returned and order.status == Order.Status.COMPLETED:
+        _apply_status(order, Order.Status.RETURNED, user, "", True)
+    return ret
+
+
+# --- Katalogni boyitish ------------------------------------------------------------
+
+
+@transaction.atomic
+def add_item_to_catalog(order_item: OrderItem, show_in_catalog: bool = True, category=None) -> Part:
+    """Yakunlangan buyurtmadagi qismni katalogga qo'shadi (brend + raqam bo'yicha), moslik va analog bilan."""
+    if not order_item.part_number or not order_item.brand_name:
+        raise ValidationError(_("Brand and part number are required to add a part to the catalog."))
+    brand, _created = Brand.objects.get_or_create(
+        name__iexact=order_item.brand_name.strip(),
+        defaults={"name": order_item.brand_name.strip(), "is_original": order_item.kind == Quote.Kind.ORIGINAL},
+    )
+    clean = clean_part_number(order_item.part_number)
+    part = Part.objects.filter(brand=brand, number_clean=clean).first()
+    if part is None:
+        part = Part(brand=brand, number=order_item.part_number, name=order_item.name, category=category)
+        part.show_in_catalog = show_in_catalog
+        part.save()
+    elif show_in_catalog and not part.show_in_catalog:
+        part.show_in_catalog = True
+        part.save(update_fields=["show_in_catalog", "updated_at"])
+
+    inquiry = order_item.order.inquiry
+    if inquiry and inquiry.make_id:
+        fitment_exists = PartFitment.objects.filter(
+            part=part, make_id=inquiry.make_id, model_id=inquiry.model_id, vin=inquiry.vin or ""
+        ).exists()
+        if not fitment_exists:
+            PartFitment.objects.create(
+                part=part,
+                make_id=inquiry.make_id,
+                model_id=inquiry.model_id,
+                modification_id=inquiry.modification_id,
+                year_from=inquiry.year,
+                year_to=inquiry.year,
+                vin=inquiry.vin or "",
+                note=order_item.order.number,
+            )
+    # So'ralgan original raqam va olib kelingan analog bog'lanadi
+    requested_number = order_item.quote.item.part_number if order_item.quote_id else ""
+    if requested_number and clean_part_number(requested_number) != clean:
+        for original in Part.objects.filter(number_clean=clean_part_number(requested_number)):
+            link_analogs(original, part, source="order")
+
+    if order_item.part_id != part.pk:
+        order_item.part = part
+        order_item.save(update_fields=["part"])
+    if order_item.quote_id and order_item.quote.part_id != part.pk:
+        Quote.objects.filter(pk=order_item.quote_id).update(part=part)
+    return part

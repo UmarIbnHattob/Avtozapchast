@@ -1,0 +1,313 @@
+"""Hodisalar bo'yicha xabarlar: menejerlarga (Telegram) va mijozga (Telegram, bo'lmasa SMS).
+
+Xabarlar tranzaksiya yakunlangandan keyin (on_commit) Celery orqali yuboriladi.
+Xabar yuborishdagi xato hech qachon asosiy amalni (so'rov, buyurtma) buzmaydi.
+"""
+
+import html
+import logging
+
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.db import transaction
+from django.utils import translation
+from django.utils.translation import gettext as _
+
+from apps.core.models import BusinessSettings
+from apps.core.utils import format_amount, is_uzbek_phone
+
+logger = logging.getLogger(__name__)
+
+
+def _url(path: str) -> str:
+    return settings.SITE_URL + path
+
+
+def _esc(value) -> str:
+    return html.escape(str(value or ""))
+
+
+def _som(amount) -> str:
+    return _("%(amount)s so'm") % {"amount": format_amount(amount)}
+
+
+def _defer(func, *args):
+    def run():
+        try:
+            func(*args)
+        except Exception:  # noqa: BLE001 — xabar xatosi asosiy amalni to'xtatmasligi kerak
+            logger.exception("Xabar yuborilmadi: %s", func.__name__)
+
+    transaction.on_commit(run)
+
+
+def _enqueue_telegram(chat_id, text, buttons=None):
+    from .tasks import send_telegram
+
+    send_telegram.delay(chat_id, text, buttons)
+
+
+def _enqueue_sms(phone, text):
+    from .tasks import send_sms
+
+    send_sms.delay(phone, text)
+
+
+# --- Kimga ----------------------------------------------------------------------------
+
+
+def manager_chat_ids() -> list[int]:
+    User = get_user_model()
+    return list(
+        User.objects.filter(is_active=True, receives_notifications=True, telegram_id__isnull=False).values_list(
+            "telegram_id", flat=True
+        )
+    )
+
+
+def notify_managers(text: str, buttons=None):
+    for chat_id in manager_chat_ids():
+        _enqueue_telegram(chat_id, text, buttons)
+
+
+def notify_customer(customer, text_builder, buttons_builder=None, sms_text_builder=None):
+    """Mijozga uning tilida xabar. Telegram ulangan bo'lsa — Telegram, aks holda (yoqilgan bo'lsa) SMS."""
+    language = customer.language or settings.LANGUAGE_CODE
+    with translation.override(language):
+        if customer.telegram_id:
+            buttons = buttons_builder() if buttons_builder else None
+            _enqueue_telegram(customer.telegram_id, text_builder(), buttons)
+            return "telegram"
+        if (
+            sms_text_builder
+            and customer.phone
+            and is_uzbek_phone(customer.phone)
+            and BusinessSettings.get().sms_notifications_enabled
+        ):
+            _enqueue_sms(customer.phone, sms_text_builder())
+            return "sms"
+    return None
+
+
+def _open_button(label, path):
+    return [[{"text": label, "url": _url(path)}]]
+
+
+# --- So'rovlar ----------------------------------------------------------------------
+
+
+def _inquiry_manager_text(inquiry, title):
+    lines = [f"<b>{_esc(title)}: {_esc(inquiry.number)}</b>"]
+    lines.append(_("Channel: %(channel)s") % {"channel": _esc(inquiry.get_channel_display())})
+    if inquiry.vehicle_label:
+        lines.append(_("Vehicle: %(vehicle)s") % {"vehicle": _esc(inquiry.vehicle_label)})
+    if inquiry.vin:
+        lines.append(f"VIN: <code>{_esc(inquiry.vin)}</code>")
+    if inquiry.registration_photo:
+        lines.append(_("Registration photo attached"))
+    lines.append(_("Parts:"))
+    for index, item in enumerate(inquiry.items.all(), 1):
+        line = f"{index}. {_esc(item.name)} × {item.quantity}"
+        if item.part_number:
+            line += f" — <code>{_esc(item.part_number)}</code>"
+        lines.append(line)
+    customer = inquiry.customer
+    contact = ", ".join(_esc(x) for x in (customer.name, customer.phone, customer.instagram_username) if x)
+    lines.append(_("Customer: %(customer)s") % {"customer": contact})
+    if customer.is_workshop:
+        lines.append(_("Workshop: %(name)s") % {"name": _esc(customer.workshop_name)})
+    if inquiry.region:
+        lines.append(_("Region: %(region)s") % {"region": _esc(inquiry.region.name)})
+    lines.append(_("Preferred contact: %(method)s") % {"method": _esc(inquiry.get_contact_method_display())})
+    if inquiry.customer_comment:
+        lines.append(_("Comment: %(text)s") % {"text": _esc(inquiry.customer_comment)})
+    return "\n".join(lines)
+
+
+def inquiry_manager_buttons(inquiry):
+    return [
+        [
+            {"text": _("🔎 Reviewing"), "callback_data": f"inq:{inquiry.pk}:in_review"},
+            {"text": _("❓ Need info"), "callback_data": f"inq:{inquiry.pk}:needs_info"},
+        ],
+        [
+            {"text": _("✅ Prices sent"), "callback_data": f"inq:{inquiry.pk}:quoted"},
+            {"text": _("🚫 Not found"), "callback_data": f"inq:{inquiry.pk}:not_found"},
+        ],
+        [{"text": _("Open in panel"), "url": _url(inquiry.get_manager_url())}],
+    ]
+
+
+def _send_inquiry_created(inquiry_id):
+    from apps.inquiries.models import Inquiry
+
+    inquiry = Inquiry.objects.select_related("customer", "region", "make", "model").get(pk=inquiry_id)
+    with translation.override(settings.LANGUAGE_CODE):
+        notify_managers(_inquiry_manager_text(inquiry, _("🆕 New request")), inquiry_manager_buttons(inquiry))
+    if inquiry.channel in ("site", "telegram"):
+        notify_customer(
+            inquiry.customer,
+            lambda: _("Your request %(number)s has been received. The manager will find the part and send prices.")
+            % {"number": inquiry.number},
+            lambda: _open_button(_("Request status"), inquiry.get_public_url()),
+        )
+
+
+def inquiry_created(inquiry):
+    _defer(_send_inquiry_created, inquiry.pk)
+
+
+def _send_inquiry_status(inquiry_id):
+    from apps.inquiries.models import Inquiry
+
+    inquiry = Inquiry.objects.select_related("customer").get(pk=inquiry_id)
+    status = inquiry.status
+    link = inquiry.get_public_url()
+    if status == Inquiry.Status.QUOTED:
+        notify_customer(
+            inquiry.customer,
+            lambda: _("Prices for request %(number)s are ready. Open the link, choose an option and confirm the order.")
+            % {"number": inquiry.number},
+            lambda: _open_button(_("View prices"), link),
+            lambda: _("autozapchast.uz: prices for %(number)s are ready: %(url)s")
+            % {"number": inquiry.number, "url": _url(link)},
+        )
+    elif status == Inquiry.Status.NEEDS_INFO:
+        notify_customer(
+            inquiry.customer,
+            lambda: _("Request %(number)s: the manager needs more information.") % {"number": inquiry.number}
+            + ("\n\n" + _esc(inquiry.clarification_message) if inquiry.clarification_message else "")
+            + "\n\n" + _("Reply to this message or call us."),
+            lambda: _open_button(_("Request status"), link),
+            lambda: _("autozapchast.uz: more information is needed for %(number)s: %(url)s")
+            % {"number": inquiry.number, "url": _url(link)},
+        )
+    elif status == Inquiry.Status.NOT_FOUND:
+        notify_customer(
+            inquiry.customer,
+            lambda: _("Unfortunately, we could not find the part for request %(number)s.") % {"number": inquiry.number},
+            None,
+            lambda: _("autozapchast.uz: unfortunately, the part for %(number)s was not found.")
+            % {"number": inquiry.number},
+        )
+
+
+def inquiry_status_changed(inquiry):
+    _defer(_send_inquiry_status, inquiry.pk)
+
+
+# --- Buyurtmalar -------------------------------------------------------------------
+
+
+def _send_order_created(order_id):
+    from apps.orders.models import Order
+
+    order = Order.objects.select_related("customer").get(pk=order_id)
+    with translation.override(settings.LANGUAGE_CODE):
+        text = "\n".join(
+            [
+                f"<b>{_esc(_('🧾 New order'))}: {_esc(order.number)}</b>",
+                _("Request: %(number)s") % {"number": _esc(order.inquiry.number if order.inquiry else "—")},
+                _("Customer: %(customer)s") % {"customer": _esc(order.customer)},
+                _("Goods total: %(amount)s") % {"amount": _som(order.goods_total)},
+                _("Advance payment: %(percent)s%% — %(amount)s")
+                % {"percent": order.advance_percent, "amount": _som(order.advance_amount)},
+            ]
+        )
+        notify_managers(text, _open_button(_("Open in panel"), order.get_manager_url()))
+    notify_customer(
+        order.customer,
+        lambda: _("Order %(number)s has been created. Advance payment: %(amount)s. "
+                  "The part is ordered after the advance payment is received.")
+        % {"number": order.number, "amount": _som(order.advance_amount)},
+        lambda: _open_button(_("Order status"), order.get_public_url()),
+        lambda: _("autozapchast.uz: order %(number)s created, advance payment %(amount)s: %(url)s")
+        % {"number": order.number, "amount": _som(order.advance_amount), "url": _url(order.get_public_url())},
+    )
+
+
+def order_created(order):
+    _defer(_send_order_created, order.pk)
+
+
+def _order_status_text(order):
+    from apps.core.templatetags.zap import humandate
+    from apps.orders.models import Order
+
+    lines = [_("Order %(number)s: %(status)s") % {"number": order.number, "status": order.get_status_display()}]
+    if order.status == Order.Status.ADVANCE_RECEIVED and order.expected_from:
+        lines.append(
+            _("Expected arrival: %(from)s – %(to)s.")
+            % {"from": humandate(order.expected_from), "to": humandate(order.expected_to)}
+        )
+    if order.status == Order.Status.SHIPPED_TO_REGION:
+        shipment = order.shipments.first()
+        if shipment:
+            details = ", ".join(
+                x for x in (shipment.carrier_name, shipment.carrier_phone, shipment.vehicle_plate) if x
+            )
+            if details:
+                lines.append(_("Sent via: %(details)s") % {"details": details})
+    if order.status in (Order.Status.SHIPPED_TO_REGION, Order.Status.READY_FOR_PICKUP) and order.balance_due:
+        lines.append(_("Remaining payment: %(amount)s") % {"amount": _som(order.balance_due)})
+    if order.status == Order.Status.CANCELLED and hasattr(order, "cancellation"):
+        lines.append(_("Amount to be refunded: %(amount)s") % {"amount": _som(order.cancellation.refund_amount)})
+    return "\n".join(lines)
+
+
+def _send_order_status(order_id):
+    from apps.orders.models import Order
+
+    order = Order.objects.select_related("customer").get(pk=order_id)
+    notify_customer(
+        order.customer,
+        lambda: _esc(_order_status_text(order)),
+        lambda: _open_button(_("Order status"), order.get_public_url()),
+        lambda: _("autozapchast.uz: order %(number)s — %(status)s. %(url)s")
+        % {"number": order.number, "status": order.get_status_display(), "url": _url(order.get_public_url())},
+    )
+
+
+def order_status_changed(order):
+    _defer(_send_order_status, order.pk)
+
+
+# --- Qaytarish -----------------------------------------------------------------------
+
+
+def _send_return_requested(return_id):
+    from apps.orders.models import ReturnRequest
+
+    ret = ReturnRequest.objects.select_related("order_item__order").get(pk=return_id)
+    order = ret.order_item.order
+    with translation.override(settings.LANGUAGE_CODE):
+        text = "\n".join(
+            [
+                f"<b>{_esc(_('↩️ Return request'))}: {_esc(order.number)}</b>",
+                f"{_esc(ret.order_item.name)} × {ret.quantity}",
+                _esc(ret.description),
+            ]
+        )
+        notify_managers(text, _open_button(_("Open in panel"), order.get_manager_url()))
+
+
+def return_requested(ret):
+    _defer(_send_return_requested, ret.pk)
+
+
+def _send_return_decided(return_id):
+    from apps.orders.models import ReturnRequest
+
+    ret = ReturnRequest.objects.select_related("order_item__order__customer").get(pk=return_id)
+    order = ret.order_item.order
+    if ret.status == ReturnRequest.Status.APPROVED:
+        builder = lambda: _("Your return for order %(number)s is approved. Amount to be refunded: %(amount)s.") % {  # noqa: E731
+            "number": order.number, "amount": _som(ret.refund_amount)}
+    else:
+        builder = lambda: _("Your return for order %(number)s was rejected.") % {"number": order.number} + (  # noqa: E731
+            "\n" + _esc(ret.manager_note) if ret.manager_note else "")
+    notify_customer(order.customer, builder, lambda: _open_button(_("Order status"), order.get_public_url()))
+
+
+def return_decided(ret):
+    _defer(_send_return_decided, ret.pk)

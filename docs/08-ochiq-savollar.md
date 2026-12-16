@@ -1,0 +1,47 @@
+# 8. Savollar va javoblar (biznes egasi bilan)
+
+Yangilangan: 2026-12-16.
+
+## 8.1. Javob olingan savollar
+
+| № | Savol | Javob (2026-12-16) |
+|---|---|---|
+| 1 | Yuridik shaxsmi yoki yakka tartibdagi tadbirkormi? | Hozircha **noma'lum**. Dastlabki ma'lumot — yuridik shaxs, lekin tasdiqlanmagan |
+| 2 | Ombor bormi? | **Yo'q**. Faqat buyurtma asosida, qism chet eldan olib kelib beriladi |
+| 3 | Qaysi davlatlardan olib kelinadi? | Qism bor barcha davlatlardan; asosan **BAA (Dubay), Xitoy, Rossiya** |
+| 4 | O'zbekistondagi yetkazib beruvchilar | **Deyarli yo'q** — barchasi chetdan keladi |
+| 5 | Oldindan to'lov | **30–50%** |
+| 6 | Qaytarish qoidasi | Nuqsonli qism qaytarib olinadi; mijoz talabi bilan xato xarid qilingan qism **20% komissiya** ushlab qolinib qaytarib olinadi |
+| 7 | Yetkazish hududi | Barcha **12 ta viloyat** |
+| 8 | Asosiy mijozlar | **Haydovchilar va ustaxonalar** |
+| 9 | Murojaat kanallari va soni | Telefon, Telegram, Instagram — oyiga taxminan **500 ta** |
+| 10 | Eng ko'p so'raladigan qismlar va modellar | Ish jarayonida aniqlanadi (sayt hisobotlari orqali) |
+| 11 | Menejerlar soni | Hozircha **1 ta**, telefondan javob beradi |
+| 12 | Saytga qismlarni kim kiritadi | **Menejer va adminlar** |
+| 13 | Nom va domen | Domen: **autozapchast.uz** (2026-12-16 da sotib olingan). Brend nomi hali yakunlanmagan ([09-nom-va-domen.md](09-nom-va-domen.md)) |
+| 14 | Logotip | Sayt tuzilgandan keyin birga qilinadi |
+| 15 | Har bir davlatdan olib kelish muddati | Alohida ko'rsatilmaydi. Barcha davlatlar uchun bir xil: **5–21 ish kuni** |
+| 16 | Oldindan to'lov qachon 30%, qachon 50% | Tovar summasi **50 000 000 so'mgacha — 30%**, undan oshsa — **50%** |
+| 17 | Mijoz voz kechsa, oldindan to'lov qaytariladimi | Qaytariladi, lekin **yo'lkira xarajatlari va 20% komissiya** ushlab qolinadi |
+| 18 | Voz kechishdagi 20% nimadan | **Umumiy tovar summasidan** |
+| 19 | Chet eldagi yetkazib beruvchilar narxni qanday beradi | **Xabar ko'rinishida** |
+| 20 | Muddat qaysi kundan, bayramlar | **Oldindan to'lov qabul qilingan kundan**; bayram kunlari **chiqarib tashlanadi** |
+| 21 | Qaytarish muddati | **3 kun ichida** |
+| 22 | Yetkazish usuli | **Tanish taksistlar yoki kuryerlar** orqali |
+| 23 | Ustaxonalarga alohida narx | Yo'lga qo'yilsa, **kelishuv asosida** |
+| 24 | Katalog API byudjeti | Hali o'ylanmagan → MVP **API'siz** boshlanadi ([05-texnik-arxitektura.md](05-texnik-arxitektura.md) da oddiy tushuntirish bor) |
+| 25 | Server | **Chet elda**. Shaxsiy ma'lumot minimal yig'iladi ([06-huquqiy-va-moliyaviy.md](06-huquqiy-va-moliyaviy.md)) |
+| 26 | Garaj | **Ixtiyoriy filtr**: avtomobil tanlansa faqat mos qismlar, tanlanmasa barcha qismlar |
+| — | Qo'shimcha | Qismlar asosan **chet el avtomobillari** uchun, Chevrolet uchun kam. Asosiy yo'nalish — O'zbekistonda **kam uchraydigan** qismlar |
+
+## 8.2. Javob berilmagan kichik savollar
+
+Ular ish boshlashga to'sqinlik qilmaydi: tizimda sozlama sifatida qoldiriladi va keyin to'ldiriladi.
+
+1. 50 000 000 so'm chegarasidagi "tovar summasi"ga yetkazish narxi kiradimi?
+2. Bekor qilishda ushlab qolinadigan summa oldindan to'lovdan oshib ketsa (30% oldindan to'lovda bo'lishi mumkin), mijozdan qo'shimcha undiriladimi? Hozircha: qaytariladigan summa 0, qo'shimcha undirilmaydi (taxminiy qoida).
+3. Qaytarish: menejer xatosi bo'lsa pul to'liq qaytariladimi; qaytarishdagi 20% qaysi summadan; qaytarish yetkazmasini kim to'laydi; 3 kun kalendar kunimi yoki ish kunimi?
+4. Toshkent shahri va Qoraqalpog'iston Respublikasi yetkazish hududiga kiradimi?
+5. Viloyatga yetkazish narxi qism narxiga qo'shiladimi yoki alohida olinadimi?
+6. Shanba ish kuni hisoblanadimi (muddat hisobi uchun)?
+7. Yuridik shakl (oferta uchun).

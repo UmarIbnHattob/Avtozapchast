@@ -1,0 +1,196 @@
+"""Umumiy modellar: biznes sozlamalari, bayram kunlari, viloyatlar, raqamlash hisoblagichi."""
+
+from django.core.cache import cache
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import IntegrityError, models, transaction
+from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+
+PERCENT_VALIDATORS = [MinValueValidator(0), MaxValueValidator(100)]
+
+
+class BusinessSettings(models.Model):
+    """Biznes qoidalari — yagona yozuv (pk=1).
+
+    CLAUDE.md talabi: oldindan to'lov chegarasi va foizlari, komissiyalar, muddatlar,
+    ustama kodda qattiq yozilmaydi — barchasi shu yerda va admin panelda o'zgartiriladi.
+    Ochiq savollar (docs/08-ochiq-savollar.md) ham shu yerda sozlama sifatida qoldirilgan.
+    """
+
+    CACHE_KEY = "core:business_settings"
+
+    # Oldindan to'lov
+    advance_threshold = models.BigIntegerField(
+        _("advance payment threshold, so'm"),
+        default=50_000_000,
+        help_text=_("Goods total up to and including this amount uses the lower percent."),
+    )
+    advance_percent_low = models.PositiveSmallIntegerField(
+        _("advance percent up to threshold"), default=30, validators=PERCENT_VALIDATORS
+    )
+    advance_percent_high = models.PositiveSmallIntegerField(
+        _("advance percent above threshold"), default=50, validators=PERCENT_VALIDATORS
+    )
+    threshold_includes_delivery = models.BooleanField(
+        _("delivery fee counts towards the goods total"),
+        default=False,
+        help_text=_("Open question: does the threshold 'goods total' include the delivery fee?"),
+    )
+
+    # Bekor qilish va qaytarish
+    cancellation_commission_percent = models.PositiveSmallIntegerField(
+        _("cancellation commission, % of goods total"), default=20, validators=PERCENT_VALIDATORS
+    )
+    return_commission_percent = models.PositiveSmallIntegerField(
+        _("return commission for a customer mistake, %"), default=20, validators=PERCENT_VALIDATORS
+    )
+    manager_error_return_commission_percent = models.PositiveSmallIntegerField(
+        _("return commission for a manager mistake, %"),
+        default=0,
+        validators=PERCENT_VALIDATORS,
+        help_text=_("Open question: is the money fully refunded when the manager made a mistake?"),
+    )
+    return_period_days = models.PositiveSmallIntegerField(_("return period, days"), default=3)
+    return_period_business_days = models.BooleanField(
+        _("return period is counted in business days"),
+        default=False,
+        help_text=_("Open question: calendar days or business days. Off = calendar days."),
+    )
+
+    # Muddat
+    lead_time_min_days = models.PositiveSmallIntegerField(_("lead time from, business days"), default=5)
+    lead_time_max_days = models.PositiveSmallIntegerField(_("lead time to, business days"), default=21)
+    saturday_is_workday = models.BooleanField(
+        _("Saturday is a business day"),
+        default=False,
+        help_text=_("Open question. Off = only Monday–Friday are business days."),
+    )
+
+    # Narx
+    default_markup_percent = models.DecimalField(
+        _("default markup, %"),
+        max_digits=6,
+        decimal_places=2,
+        default=0,
+        help_text=_("Used when no price rule matches. 0 means the markup is not configured yet."),
+    )
+    price_rounding = models.PositiveIntegerField(
+        _("round sale prices up to, so'm"), default=1000
+    )
+    quote_valid_days = models.PositiveSmallIntegerField(_("price offer is valid, days"), default=7)
+
+    # Shaxsiy ma'lumotlar
+    photo_retention_days = models.PositiveSmallIntegerField(
+        _("customer photos are deleted after, days"),
+        default=30,
+        help_text=_("Counted from the day the request or order was closed."),
+    )
+
+    # Aloqa
+    contact_phone = models.CharField(_("contact phone"), max_length=32, blank=True)
+    telegram_username = models.CharField(
+        _("Telegram username for customers"), max_length=64, blank=True,
+        help_text=_("Without @. Used for the 'Write in Telegram' button."),
+    )
+    instagram_username = models.CharField(_("Instagram username"), max_length=64, blank=True)
+    working_hours = models.CharField(_("working hours"), max_length=200, blank=True)
+    payment_instructions = models.TextField(
+        _("advance payment instructions"),
+        blank=True,
+        help_text=_("Shown to the customer after an order is created: card number, recipient, cash option."),
+    )
+
+    # Xabarlar va tashqi xizmatlar
+    sms_notifications_enabled = models.BooleanField(
+        _("send status SMS to customers without Telegram"), default=False
+    )
+    auto_currency_rates = models.BooleanField(
+        _("update currency rates from the Central Bank automatically"),
+        default=False,
+        help_text=_("Open question: the rate source is not agreed yet. Off = the manager enters rates."),
+    )
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = _("business settings")
+        verbose_name_plural = _("business settings")
+
+    def __str__(self):
+        return str(_("Business settings"))
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+        cache.delete(self.CACHE_KEY)
+
+    def delete(self, *args, **kwargs):  # yagona yozuv o'chirilmaydi
+        return (0, {})
+
+    @classmethod
+    def get(cls) -> "BusinessSettings":
+        obj = cache.get(cls.CACHE_KEY)
+        if obj is None:
+            obj, _created = cls.objects.get_or_create(pk=1)
+            cache.set(cls.CACHE_KEY, obj, 300)
+        return obj
+
+
+class Holiday(models.Model):
+    """Bayram (dam olish) kunlari — olib kelish muddati hisobidan chiqariladi."""
+
+    date = models.DateField(_("date"), unique=True)
+    name = models.CharField(_("name"), max_length=200)
+
+    class Meta:
+        ordering = ["date"]
+        verbose_name = _("holiday")
+        verbose_name_plural = _("holidays")
+
+    def __str__(self):
+        return f"{self.date.isoformat()} — {self.name}"
+
+
+class Region(models.Model):
+    """Viloyatlar (yetkazish hududi)."""
+
+    name = models.CharField(_("name"), max_length=100)
+    sort_order = models.PositiveSmallIntegerField(_("order"), default=0)
+    is_active = models.BooleanField(_("delivery available"), default=True)
+
+    class Meta:
+        ordering = ["sort_order", "name"]
+        verbose_name = _("region")
+        verbose_name_plural = _("regions")
+
+    def __str__(self):
+        return self.name
+
+
+class Counter(models.Model):
+    """Yil bo'yicha ketma-ket raqamlar (Z-2026-000123)."""
+
+    prefix = models.CharField(max_length=8)
+    year = models.PositiveSmallIntegerField()
+    value = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["prefix", "year"], name="uniq_counter_prefix_year")]
+
+    @classmethod
+    def next_number(cls, prefix: str) -> str:
+        year = timezone.localdate().year
+        # Yangi yilning birinchi raqamida parallel so'rovlar to'qnashsa — qayta urinamiz
+        for attempt in range(3):
+            try:
+                with transaction.atomic():
+                    counter, _created = cls.objects.select_for_update().get_or_create(
+                        prefix=prefix, year=year
+                    )
+                    counter.value += 1
+                    counter.save(update_fields=["value"])
+                return f"{prefix}-{year}-{counter.value:06d}"
+            except IntegrityError:
+                if attempt == 2:
+                    raise
+        raise RuntimeError("unreachable")

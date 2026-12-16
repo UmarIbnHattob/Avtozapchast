@@ -1,0 +1,234 @@
+"""So'rovlar (murojaatlar) — biznes markazi: so'rov → qismlar → variantlar (takliflar)."""
+
+import secrets
+
+from django.conf import settings
+from django.db import models
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+
+from apps.catalog.models import Part
+from apps.core.models import Counter, Region
+from apps.core.utils import PrivateUploadPath, private_storage, validate_image_size
+from apps.customers.models import Customer
+from apps.suppliers.models import Currency, Supplier
+from apps.vehicles.models import Make, Modification, VehicleModel, VehicleType
+
+
+def new_token() -> str:
+    return secrets.token_urlsafe(18)
+
+
+class Channel(models.TextChoices):
+    SITE = "site", _("Website")
+    TELEGRAM = "telegram", _("Telegram")
+    PHONE = "phone", _("Phone")
+    INSTAGRAM = "instagram", _("Instagram")
+
+
+class Inquiry(models.Model):
+    class Status(models.TextChoices):
+        NEW = "new", _("New")
+        IN_REVIEW = "in_review", _("Being reviewed")
+        NEEDS_INFO = "needs_info", _("Clarification needed")
+        QUOTED = "quoted", _("Prices sent")
+        ACCEPTED = "accepted", _("Accepted — order created")
+        NOT_FOUND = "not_found", _("Not found")
+        REJECTED = "rejected", _("Declined by customer")
+
+    class RejectReason(models.TextChoices):
+        PRICE = "price", _("Price")
+        LEAD_TIME = "lead_time", _("Lead time")
+        OTHER = "other", _("Other")
+
+    class ContactMethod(models.TextChoices):
+        CALL = "call", _("Phone call")
+        TELEGRAM = "telegram", _("Telegram")
+
+    OPEN_STATUSES = (Status.NEW, Status.IN_REVIEW, Status.NEEDS_INFO, Status.QUOTED)
+    CLOSED_STATUSES = (Status.ACCEPTED, Status.NOT_FOUND, Status.REJECTED)
+
+    number = models.CharField(_("number"), max_length=20, unique=True, editable=False)
+    token = models.CharField(max_length=32, unique=True, default=new_token, editable=False)
+    customer = models.ForeignKey(
+        Customer, verbose_name=_("customer"), on_delete=models.PROTECT, related_name="inquiries"
+    )
+    channel = models.CharField(_("channel"), max_length=16, choices=Channel.choices, default=Channel.SITE)
+    status = models.CharField(_("status"), max_length=16, choices=Status.choices, default=Status.NEW, db_index=True)
+    language = models.CharField(_("language"), max_length=8, default="uz")
+
+    # Avtomobil
+    vin = models.CharField(_("VIN or frame number"), max_length=20, blank=True, db_index=True)
+    vehicle_type = models.ForeignKey(
+        VehicleType, verbose_name=_("vehicle type"), on_delete=models.SET_NULL, null=True, blank=True
+    )
+    make = models.ForeignKey(Make, verbose_name=_("make"), on_delete=models.SET_NULL, null=True, blank=True)
+    model = models.ForeignKey(VehicleModel, verbose_name=_("model"), on_delete=models.SET_NULL, null=True, blank=True)
+    modification = models.ForeignKey(
+        Modification, verbose_name=_("modification"), on_delete=models.SET_NULL, null=True, blank=True
+    )
+    vehicle_text = models.CharField(
+        _("vehicle (text)"), max_length=200, blank=True,
+        help_text=_("Make and model as written by the customer, if not in the list."),
+    )
+    year = models.PositiveSmallIntegerField(_("year"), null=True, blank=True)
+    engine = models.CharField(_("engine"), max_length=100, blank=True)
+    registration_photo = models.ImageField(
+        _("vehicle registration photo"), storage=private_storage, upload_to=PrivateUploadPath("registration"),
+        blank=True, validators=[validate_image_size],
+    )
+
+    # Aloqa
+    region = models.ForeignKey(Region, verbose_name=_("region"), on_delete=models.SET_NULL, null=True, blank=True)
+    contact_method = models.CharField(
+        _("preferred contact"), max_length=16, choices=ContactMethod.choices, default=ContactMethod.CALL
+    )
+    customer_comment = models.TextField(_("customer comment"), blank=True)
+
+    # Menejer
+    manager = models.ForeignKey(
+        settings.AUTH_USER_MODEL, verbose_name=_("manager"), on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="inquiries",
+    )
+    manager_note = models.TextField(_("internal note"), blank=True)
+    clarification_message = models.TextField(_("what to clarify"), blank=True)
+    reject_reason = models.CharField(_("decline reason"), max_length=16, choices=RejectReason.choices, blank=True)
+    reject_note = models.CharField(_("decline comment"), max_length=255, blank=True)
+
+    created_at = models.DateTimeField(_("created"), default=timezone.now, db_index=True)
+    updated_at = models.DateTimeField(_("updated"), auto_now=True)
+    quoted_at = models.DateTimeField(_("prices sent"), null=True, blank=True)
+    closed_at = models.DateTimeField(_("closed"), null=True, blank=True)
+    photos_purged_at = models.DateTimeField(_("photos deleted"), null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = _("request")
+        verbose_name_plural = _("requests")
+
+    def __str__(self):
+        return self.number
+
+    def save(self, *args, **kwargs):
+        if not self.number:
+            self.number = Counter.next_number("Z")
+        super().save(*args, **kwargs)
+
+    def get_public_url(self):
+        return reverse("inquiries:public", kwargs={"token": self.token})
+
+    def get_manager_url(self):
+        return reverse("manager:inquiry", kwargs={"pk": self.pk})
+
+    @property
+    def vehicle_label(self) -> str:
+        parts = []
+        if self.make:
+            parts.append(self.make.name)
+        if self.model:
+            parts.append(self.model.name)
+        if not parts and self.vehicle_text:
+            parts.append(self.vehicle_text)
+        if self.year:
+            parts.append(str(self.year))
+        if self.engine:
+            parts.append(self.engine)
+        return " ".join(parts)
+
+    @property
+    def is_open(self) -> bool:
+        return self.status in self.OPEN_STATUSES
+
+    @property
+    def can_customer_choose(self) -> bool:
+        return self.status == self.Status.QUOTED
+
+    def set_status(self, status, save=True):
+        self.status = status
+        now = timezone.now()
+        if status == self.Status.QUOTED:
+            self.quoted_at = now
+        if status in self.CLOSED_STATUSES:
+            self.closed_at = self.closed_at or now
+        else:
+            self.closed_at = None
+        if save:
+            self.save(update_fields=["status", "quoted_at", "closed_at", "updated_at"])
+
+
+class InquiryItem(models.Model):
+    inquiry = models.ForeignKey(Inquiry, on_delete=models.CASCADE, related_name="items")
+    name = models.CharField(_("part name"), max_length=255)
+    part_number = models.CharField(_("part number (if known)"), max_length=64, blank=True)
+    quantity = models.PositiveSmallIntegerField(_("quantity"), default=1)
+    note = models.CharField(_("comment"), max_length=500, blank=True)
+    photo = models.ImageField(
+        _("photo of the old part"), storage=private_storage, upload_to=PrivateUploadPath("items"),
+        blank=True, validators=[validate_image_size],
+    )
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name = _("requested part")
+        verbose_name_plural = _("requested parts")
+
+    def __str__(self):
+        return f"{self.name} × {self.quantity}"
+
+
+class Quote(models.Model):
+    """Menejerning variant (taklifi). Yetkazib beruvchi va tannarx mijozga ko'rsatilmaydi."""
+
+    class Kind(models.TextChoices):
+        ORIGINAL = "original", _("Original")
+        ANALOG = "analog", _("Analog")
+        USED = "used", _("Used (contract)")
+
+    item = models.ForeignKey(InquiryItem, on_delete=models.CASCADE, related_name="quotes")
+    part = models.ForeignKey(Part, verbose_name=_("catalog part"), on_delete=models.SET_NULL, null=True, blank=True)
+    kind = models.CharField(_("type"), max_length=16, choices=Kind.choices, default=Kind.ORIGINAL)
+    brand_name = models.CharField(_("brand"), max_length=100, blank=True)
+    part_number = models.CharField(_("part number"), max_length=64, blank=True)
+
+    supplier = models.ForeignKey(
+        Supplier, verbose_name=_("supplier"), on_delete=models.SET_NULL, null=True, blank=True
+    )
+    cost = models.DecimalField(_("cost price (1 pc)"), max_digits=14, decimal_places=2, default=0)
+    currency = models.CharField(_("currency"), max_length=3, choices=Currency.choices, default=Currency.USD)
+    rate = models.DecimalField(_("rate"), max_digits=14, decimal_places=4, default=1)
+    delivery_cost = models.BigIntegerField(_("delivery cost (1 pc), so'm"), default=0)
+    markup_percent = models.DecimalField(_("markup, %"), max_digits=6, decimal_places=2, default=0)
+    sale_price = models.BigIntegerField(_("sale price (1 pc), so'm"))
+
+    lead_time_min = models.PositiveSmallIntegerField(_("lead time from, business days"))
+    lead_time_max = models.PositiveSmallIntegerField(_("lead time to, business days"))
+    valid_until = models.DateField(_("price valid until"))
+    note = models.CharField(_("note for the customer"), max_length=255, blank=True)
+
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["item", "sale_price"]
+        verbose_name = _("price offer")
+        verbose_name_plural = _("price offers")
+
+    def __str__(self):
+        return f"{self.get_kind_display()} {self.brand_name} {self.part_number} — {self.sale_price}"
+
+    @property
+    def is_expired(self) -> bool:
+        return self.valid_until < timezone.localdate()
+
+    @property
+    def line_total(self) -> int:
+        return self.sale_price * self.item.quantity
+
+    @property
+    def cost_uzs_total(self) -> int:
+        """Ichki hisob: tannarx + yetkazish (so'mda) × soni."""
+        from decimal import ROUND_HALF_UP, Decimal
+
+        unit = (self.cost * self.rate).quantize(Decimal(1), rounding=ROUND_HALF_UP) + self.delivery_cost
+        return int(unit) * self.item.quantity

@@ -1,0 +1,53 @@
+from django.contrib import admin
+from django.utils.translation import gettext_lazy as _
+from modeltranslation.admin import TranslationAdmin
+
+from .models import BusinessSettings, Counter, Holiday, Region
+
+
+@admin.register(BusinessSettings)
+class BusinessSettingsAdmin(TranslationAdmin):
+    fieldsets = (
+        (_("Advance payment"), {"fields": (
+            "advance_threshold", "advance_percent_low", "advance_percent_high", "threshold_includes_delivery",
+        )}),
+        (_("Cancellation and returns"), {"fields": (
+            "cancellation_commission_percent", "return_commission_percent",
+            "manager_error_return_commission_percent", "return_period_days", "return_period_business_days",
+        )}),
+        (_("Lead time"), {"fields": ("lead_time_min_days", "lead_time_max_days", "saturday_is_workday")}),
+        (_("Prices"), {"fields": ("default_markup_percent", "price_rounding", "quote_valid_days")}),
+        (_("Personal data"), {"fields": ("photo_retention_days",)}),
+        (_("Contacts"), {"fields": (
+            "contact_phone", "telegram_username", "instagram_username", "working_hours", "payment_instructions",
+        )}),
+        (_("Notifications and services"), {"fields": ("sms_notifications_enabled", "auto_currency_rates")}),
+    )
+
+    def has_add_permission(self, request):
+        return not BusinessSettings.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Holiday)
+class HolidayAdmin(TranslationAdmin):
+    list_display = ("date", "name")
+    date_hierarchy = "date"
+    search_fields = ("name",)
+
+
+@admin.register(Region)
+class RegionAdmin(TranslationAdmin):
+    list_display = ("name", "sort_order", "is_active")
+    list_editable = ("sort_order", "is_active")
+
+
+@admin.register(Counter)
+class CounterAdmin(admin.ModelAdmin):
+    list_display = ("prefix", "year", "value")
+    readonly_fields = ("prefix", "year", "value")
+
+    def has_add_permission(self, request):
+        return False
