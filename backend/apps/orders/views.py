@@ -11,7 +11,7 @@ from apps.inquiries.models import Inquiry
 
 from .forms import OrderLookupForm, ReturnRequestForm
 from .models import Order, ReturnRequest
-from .services import can_request_return, create_return_request, return_deadline_for
+from .services import can_request_return, create_return_request, return_deadline_for, return_preview
 
 LOOKUP_RATE_LIMIT = 10
 LOOKUP_WINDOW = 60 * 60
@@ -96,15 +96,20 @@ def return_request(request, token):
     if not items:
         messages.info(request, _("All parts of this order have already been returned."))
         return redirect(order.get_public_url())
+    show_accept = False
     if request.method == "POST":
         form = ReturnRequestForm(request.POST, request.FILES, items=items)
         if form.is_valid():
             cd = form.cleaned_data
             try:
                 create_return_request(
-                    cd["order_item"], cd["quantity"], cd["reason"], description=cd["description"], photo=cd.get("photo")
+                    cd["order_item"], cd["quantity"], cd["reason"], description=cd["description"],
+                    photo=cd.get("photo"), confirm_zero_refund=cd.get("accept_no_refund", False),
                 )
             except ValidationError as exc:
+                if any(e.code == "zero_refund" for e in exc.error_list):
+                    # Mijoz ogohlantiriladi va tasdiqlash belgisi ko'rsatiladi
+                    show_accept = True
                 for msg in exc.messages:
                     form.add_error(None, msg)
             else:
@@ -117,6 +122,12 @@ def return_request(request, token):
     return render(
         request,
         "orders/return.html",
-        {"order": order, "form": form, "return_deadline": return_deadline_for(order)},
+        {
+            "order": order,
+            "form": form,
+            "return_deadline": return_deadline_for(order),
+            "preview": return_preview(order),
+            "show_accept": show_accept or bool(form.is_bound and form.data.get("accept_no_refund")),
+        },
         status=400 if form.is_bound and form.errors else 200,
     )

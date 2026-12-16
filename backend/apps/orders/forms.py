@@ -63,6 +63,10 @@ class ReturnRequestForm(forms.Form):
         label=_("Describe the problem"), max_length=2000, widget=forms.Textarea(attrs={"rows": 4})
     )
     photo = image_field(_("Photo"))
+    # Qaytariladigan summa 0 bo'lsa (komissiya qism narxidan kam emas) mijoz buni alohida tasdiqlaydi
+    accept_no_refund = forms.BooleanField(
+        label=_("I understand that nothing will be refunded for this return"), required=False
+    )
 
     def __init__(self, *args, items=(), **kwargs):
         super().__init__(*args, **kwargs)

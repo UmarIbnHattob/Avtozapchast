@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Sum
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -360,26 +361,109 @@ def return_commission_percent(reason: str, settings: BusinessSettings | None = N
     return 0  # nuqsonli qism — to'liq qaytariladi
 
 
-def calculate_return(order_item: OrderItem, quantity: int, reason: str) -> dict:
-    """Qaytarishdagi komissiya qaytarilayotgan qism narxidan hisoblanadi
-    (⚠️ ochiq savol: qism narxidanmi yoki to'langan umumiy summadan — docs/08, 3-band)."""
-    base = order_item.price * quantity
-    percent = return_commission_percent(reason)
-    commission = percent_of(base, percent)
+# Hisob-kitob natijasidagi ReturnRequest maydonlari (qolgan kalitlar faqat ko'rsatish uchun)
+RETURN_CALC_FIELDS = (
+    "base_amount", "commission_percent", "commission_base", "commission_withheld_before",
+    "commission_amount", "refund_amount",
+)
+
+
+def return_commission_withheld(order: Order, before: ReturnRequest | None = None) -> int:
+    """Buyurtmaning rad etilmagan qaytarishlarida ushlab qolingan komissiya yig'indisi.
+
+    `before` berilsa — faqat undan oldin yaratilgan qaytarishlar (pk bo'yicha) hisobga olinadi,
+    shu qaytarishning o'zi kirmaydi.
+    """
+    qs = ReturnRequest.objects.filter(order_item__order_id=order.pk).exclude(status=ReturnRequest.Status.REJECTED)
+    if before is not None and before.pk:
+        qs = qs.filter(pk__lt=before.pk)
+    return qs.aggregate(s=Sum("commission_amount"))["s"] or 0
+
+
+def calculate_return(order_item: OrderItem, quantity: int, reason: str, ret: ReturnRequest | None = None,
+                     settings: BusinessSettings | None = None) -> dict:
+    """Qaytarishda ushlab qolinadigan komissiya va qaytariladigan summa.
+
+    Biznes egasi qarori (2026-12-16): mijoz xatosida komissiya **buyurtmaning umumiy tovar summasidan**
+    olinadi (yetkazishsiz). Komissiya buyurtma bo'yicha bir marta ushlanadi: bir nechta qaytarishda
+    jami ushlangan komissiya `tovar summasi × foiz` dan oshmaydi. Qaytariladigan summa 0 dan kam bo'lmaydi.
+    Sozlamada "qism narxidan" tanlansa — eski qoida: komissiya qaytarilayotgan qism narxidan.
+    `ret` — qayta hisoblanayotgan mavjud qaytarish (uning o'zi "oldin ushlangan"ga qo'shilmaydi).
+    """
+    settings = settings or BusinessSettings.get()
+    amount = order_item.price * quantity
+    percent = return_commission_percent(reason, settings)
+    if settings.return_commission_base == BusinessSettings.ReturnCommissionBase.GOODS_TOTAL:
+        commission_base = order_item.order.goods_total
+        withheld_before = return_commission_withheld(order_item.order, before=ret)
+    else:
+        commission_base = amount
+        withheld_before = 0
+    nominal = percent_of(commission_base, percent)
+    commission = min(amount, max(0, nominal - withheld_before))
+    refund = amount - commission
     return {
-        "base_amount": base,
+        "base_amount": amount,
         "commission_percent": percent,
+        "commission_base": commission_base,
+        "commission_withheld_before": withheld_before,
         "commission_amount": commission,
-        "refund_amount": max(0, base - commission),
+        "refund_amount": refund,
+        # Ko'rsatish uchun
+        "commission_nominal": nominal,
+        "commission_by_goods_total": settings.return_commission_base
+        == BusinessSettings.ReturnCommissionBase.GOODS_TOTAL,
+        "no_refund": refund == 0 and commission > 0,
     }
+
+
+def _apply_return_calc(ret: ReturnRequest, calc: dict):
+    for key in RETURN_CALC_FIELDS:
+        setattr(ret, key, calc[key])
+
+
+def return_preview(order: Order, settings: BusinessSettings | None = None) -> dict:
+    """Mijozning qaytarish sahifasi uchun: "o'z xatom" sababida har bir qism bo'yicha qaytariladigan summa."""
+    settings = settings or BusinessSettings.get()
+    reason = ReturnRequest.Reason.CUSTOMER_ERROR
+    percent = return_commission_percent(reason, settings)
+    by_goods_total = settings.return_commission_base == BusinessSettings.ReturnCommissionBase.GOODS_TOTAL
+    withheld = return_commission_withheld(order) if by_goods_total else 0
+    rows = []
+    for item in order.items.all():
+        available = item.quantity - item.returned_quantity
+        if available > 0:
+            rows.append({"item": item, "quantity": available,
+                         "calc": calculate_return(item, available, reason, settings=settings)})
+    return {
+        "percent": percent,
+        "by_goods_total": by_goods_total,
+        "goods_total": order.goods_total,
+        "nominal": percent_of(order.goods_total, percent) if by_goods_total else None,
+        "withheld": withheld,
+        "remaining": max(0, percent_of(order.goods_total, percent) - withheld) if by_goods_total else None,
+        "rows": rows,
+    }
+
+
+def _zero_refund_error(calc: dict) -> ValidationError:
+    return ValidationError(
+        _("The commission (%(commission)s so'm) is not less than the amount of the returned part "
+          "(%(amount)s so'm), so nothing will be refunded for this return. "
+          "If you still want to return the part, tick the confirmation box and send the request again.")
+        % {"commission": format_amount(calc["commission_amount"]), "amount": format_amount(calc["base_amount"])},
+        code="zero_refund",
+    )
 
 
 @transaction.atomic
 def create_return_request(order_item: OrderItem, quantity: int, reason: str, description: str = "", photo=None,
-                          by_manager: bool = False) -> ReturnRequest:
-    # Buyurtma va qism qatori qulflanadi: qaytarilishi mumkin bo'lgan son parallel so'rovlarda oshib ketmasin
+                          by_manager: bool = False, confirm_zero_refund: bool = True) -> ReturnRequest:
+    """`confirm_zero_refund=False` — qaytariladigan summa 0 bo'lsa so'rov yaratilmaydi (mijoz avval ogohlantiriladi)."""
+    # Buyurtma va qism qatori qulflanadi: qaytarilishi mumkin bo'lgan son va ushlangan komissiya
+    # parallel so'rovlarda buzilmasin
     order = Order.objects.select_for_update().get(pk=order_item.order_id)
-    order_item = OrderItem.objects.select_for_update().get(pk=order_item.pk)
+    order_item = OrderItem.objects.select_for_update().select_related("order").get(pk=order_item.pk)
     if not by_manager and not can_request_return(order):
         raise ValidationError(_("The return period for this order has ended."))
     if order.status != Order.Status.COMPLETED:
@@ -387,11 +471,13 @@ def create_return_request(order_item: OrderItem, quantity: int, reason: str, des
     available = order_item.quantity - order_item.returned_quantity
     if quantity < 1 or quantity > available:
         raise ValidationError(_("You can return at most %(n)s pcs.") % {"n": available})
+    calc = calculate_return(order_item, quantity, reason)
+    if calc["no_refund"] and not confirm_zero_refund:
+        raise _zero_refund_error(calc)
     ret = ReturnRequest(order_item=order_item, quantity=quantity, reason=reason, description=description)
     if photo:
         ret.photo = photo
-    for key, value in calculate_return(order_item, quantity, reason).items():
-        setattr(ret, key, value)
+    _apply_return_calc(ret, calc)
     ret.save()
     from apps.notifications import services as notify
 
@@ -399,21 +485,36 @@ def create_return_request(order_item: OrderItem, quantity: int, reason: str, des
     return ret
 
 
+def _recalculate_pending_returns(order: Order, after: ReturnRequest):
+    """Keyingi (hali qaror qilinmagan) qaytarishlarni qayta hisoblash: oldingi qaytarishdagi komissiya
+    o'zgarsa yoki u rad etilsa, keyingilarida ushlanadigan komissiya ham o'zgaradi."""
+    pending = (
+        ReturnRequest.objects.select_for_update()
+        .filter(order_item__order_id=order.pk, status=ReturnRequest.Status.REQUESTED, pk__gt=after.pk)
+        .select_related("order_item", "order_item__order")
+        .order_by("pk")
+    )
+    for other in pending:
+        _apply_return_calc(other, calculate_return(other.order_item, other.quantity, other.reason, ret=other))
+        other.save(update_fields=list(RETURN_CALC_FIELDS))
+
+
 @transaction.atomic
 def decide_return(ret: ReturnRequest, approve: bool, reason: str | None = None, user=None, note: str = ""):
-    Order.objects.select_for_update().get(pk=ret.order_item.order_id)
+    order = Order.objects.select_for_update().get(pk=ret.order_item.order_id)
     ret = ReturnRequest.objects.select_for_update().select_related("order_item", "order_item__order").get(pk=ret.pk)
     if ret.status != ReturnRequest.Status.REQUESTED:
         raise ValidationError(_("A decision has already been made on this return."))
     if reason:
         ret.reason = reason
-        for key, value in calculate_return(ret.order_item, ret.quantity, reason).items():
-            setattr(ret, key, value)
+    # Har doim qayta hisoblanadi: oldingi qaytarishlar holati o'zgargan bo'lishi mumkin
+    _apply_return_calc(ret, calculate_return(ret.order_item, ret.quantity, ret.reason, ret=ret))
     ret.status = ReturnRequest.Status.APPROVED if approve else ReturnRequest.Status.REJECTED
     ret.decided_by = user
     ret.decided_at = timezone.now()
     ret.manager_note = note
     ret.save()
+    _recalculate_pending_returns(order, ret)
     from apps.notifications import services as notify
 
     notify.return_decided(ret)
