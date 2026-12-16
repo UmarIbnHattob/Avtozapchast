@@ -28,7 +28,11 @@ def test_list_shows_only_catalog_parts(client, catalog_part, other_part):
     assert hidden.pk not in ids(response)
     html = response.content.decode()
     assert f"?part={catalog_part.pk}" in html
-    assert "Price on request" in html or "so'm" in html
+    from django.utils import translation
+
+    with translation.override("uz"):
+        som_label = translation.gettext("%(amount)s so'm") % {"amount": ""}
+        assert translation.gettext("Price on request") in html or som_label.strip() in html
 
 
 def test_list_filter_by_vehicle_params(client, catalog_part, other_part, make_model):

@@ -501,7 +501,11 @@ def test_send_quotes(staff_client, inquiry, manager_user):
     response = staff_client.post(url, follow=True)
     inquiry.refresh_from_db()
     assert inquiry.status == Inquiry.Status.NEW  # variant yo'q
-    assert any("option" in str(m) for m in response.context["messages"])
+    from django.utils import translation
+
+    with translation.override("uz"):
+        expected = translation.gettext("Add at least one price option first.")
+    assert any(expected in str(m) for m in response.context["messages"])
     add_quote(inquiry.items.first(), 1_000_000)
     staff_client.post(url)
     inquiry.refresh_from_db()
