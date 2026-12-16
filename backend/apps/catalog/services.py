@@ -2,6 +2,7 @@
 
 import re
 from difflib import SequenceMatcher
+from functools import lru_cache
 
 from django.core.cache import cache
 from django.db.models import Q, QuerySet
@@ -115,6 +116,10 @@ def _stem(token: str) -> str:
     return token
 
 
+FUZZY_RATIO = 0.84
+
+
+@lru_cache(maxsize=100_000)
 def _token_quality(query_token: str, term_token: str) -> int:
     """2 — aniq (yoki o'zagi bir xil), 1 — taxminiy (boshlanishi, xato yozilish), 0 — mos emas."""
     if query_token == term_token:
@@ -127,8 +132,11 @@ def _token_quality(query_token: str, term_token: str) -> int:
         return 1
     if len(query_token) >= 4 and term_token.startswith(query_token):
         return 1  # yozish davomida: "amort" → "amortizator"
-    if min(len(qs), len(ts)) >= 5 and SequenceMatcher(None, qs, ts).ratio() >= 0.84:
-        return 1
+    if len(short) >= 5 and 2 * len(short) / (len(short) + len(long)) >= FUZZY_RATIO:
+        matcher = SequenceMatcher(None, qs, ts)
+        if matcher.real_quick_ratio() >= FUZZY_RATIO and matcher.quick_ratio() >= FUZZY_RATIO \
+                and matcher.ratio() >= FUZZY_RATIO:
+            return 1
     return 0
 
 

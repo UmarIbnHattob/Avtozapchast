@@ -226,8 +226,12 @@ o'zgartirilsa, `Caddyfile` dagi `max_size` ni ham moslang. Undan katta so'rovga 
 ### 6. Boshlang'ich ma'lumotlar va hisoblar
 
 ```bash
-# Ma'lumotnomalar: markalar va modellar, qism kategoriyalari, bayramlar (qayta ishga tushirish xavfsiz)
+# Ma'lumotnomalar: markalar va modellar, qism kategoriyalari daraxti, bayramlar (qayta ishga tushirish xavfsiz)
 docker compose exec web python manage.py seed_reference
+# Kategoriyalar daraxtini alohida yangilash (nomlar va kalit so'zlar slug bo'yicha; --keep-edits — admin tahrirlari qoladi)
+docker compose exec web python manage.py seed_categories
+# Eski (ishlov berilmagan) qism rasmlarini bir xil o'lchamlarga keltirish
+docker compose exec web python manage.py rebuild_part_images --missing
 # Sahifalar (oferta, maxfiylik siyosati va h.k.)
 docker compose exec web python manage.py seed_pages
 # Sayt egasi hisobi (parol so'raladi). 123456789 o'rniga o'zingizning Telegram ID raqamingiz

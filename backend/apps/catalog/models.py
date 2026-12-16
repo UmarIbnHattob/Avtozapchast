@@ -69,7 +69,6 @@ class CategoryIcon(models.TextChoices):
 
 DEFAULT_CATEGORY_ICON = CategoryIcon.PACKAGE.value
 CATEGORY_MAX_DEPTH = 3  # Guruh → Kategoriya → Subkategoriya
-_TREE_SEGMENT = 14  # tree_path bo'lagi: 5 xonali tartib + 9 xonali id (faqat raqam — har qanday collation'da to'g'ri)
 
 
 class CategoryQuerySet(models.QuerySet):

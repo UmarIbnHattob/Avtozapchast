@@ -125,7 +125,7 @@ def part_detail(request, pk, slug):
     return render(
         request,
         "catalog/part.html",
-        {"part": part, "images": list(part.images.all()), "fitments": fitments, "analogs": analogs},
+        {"part": part, "images": part.gallery(), "fitments": fitments, "analogs": analogs},
     )
 
 

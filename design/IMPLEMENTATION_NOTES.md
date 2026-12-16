@@ -1,0 +1,173 @@
+# Dizayn tizimini joriy qilish — qaydlar
+
+Manba: `design/design-system.md` (v1.0). Bu fayl — spetsifikatsiyadan chetlanishlar, tuzatishlar va keyingi
+bosqichlar uchun qo'llanma. **1-bosqich (asos)** bajarildi: tokenlar, shrift, ikonkalar, umumiy komponentlar,
+animatsiya, mijoz va menejer qobig'i (sarlavha, pastki menyu, footer, toast, varaqlar), mustaqil sahifalar.
+**2-bosqich** (mijoz sahifalari) va **3-bosqich** (menejer sahifalari) faqat sahifa shablonlarini qayta yozadi.
+
+## Fayllar
+
+| Fayl | Nima |
+|---|---|
+| `backend/static/css/tokens.css` | §1 tokenlari o'zgarishsiz + qo'shimcha tokenlar (pastda). Ikkala bazada birinchi yuklanadi |
+| `backend/static/fonts/inter/` | Inter 5.3.2 WOFF2 (400/500/600/700 × latin, latin-ext, cyrillic, cyrillic-ext) + `inter.css` (`font-display: swap`, `unicode-range`) |
+| `backend/static/img/icons.svg` | Lucide 1.93 sprayti (77 ta `<symbol id="nom">`) |
+| `tools/design-assets/` | Shrift va spraytni qayta yaratish: `npm ci && npm run build` (ikonka qo'shish — `build.mjs` dagi `ICONS`) |
+| `backend/static/css/components.css` | Umumiy komponentlar + animatsiya (§3, §4) — mijoz va menejer uchun bitta fayl |
+| `backend/static/css/site.css`, `manager.css` | Faqat qobiq va sahifaga xos (eski) uslublar, tokenlarga ko'chirilgan |
+| `backend/static/js/ui.js` | Mavzu, varaq (bottom sheet), toast, segment indikatori, count-up, narx "tiq"i, stagger, OTP, miqdor, rasm ko'rish, oflayn banner, tugma "yuklanmoqda" |
+| `backend/apps/core/templatetags/ui.py` | `{% icon %}`, `status_badge` filtri, `{% theme_script %}` |
+| `templates/includes/site_header.html`, `bottom_nav.html`, `site_footer.html`, `sheets.html`, `messages.html`, `garage_chip.html`, `inner_header.html`, `font_preload.html` | Mijoz qobig'i |
+| `templates/mobile/_standalone_style.html` | Oflayn va 500 sahifalari uchun ichki uslub (asosiy CSS'siz) |
+
+## Spetsifikatsiyadan chetlanishlar va tuzatishlar
+
+1. **Kontrast (§1.1, §6) avtomatik tekshirildi** (WCAG formulasi bilan skript): spetsifikatsiya juftliklari o'tadi
+   (masalan, to'q sariq tugma + `#0B1426` 6.48:1, yorug' narx `#C2410C` oqda 5.18:1, qorong'i `muted` `surface-2` da 5.84:1).
+   Yagona istisno — **bosilgan** holat (`#D9480F` + `#0B1426` = 4.28:1); bu bir zumlik holat, matn qoldirildi.
+2. **`.btn-sm` balandligi 44px** (spetsifikatsiyada 40 + 44 bosish maydoni). Responsive audit va WCAG 2.5.8 bosish maydonini
+   elementning o'zidan o'lchaydi; farq faqat padding/shriftda.
+3. **Maydon fokus "halo"si darhol chiqadi** (§4 da `opacity` bilan psevdo-element). `<input>` psevdo-element ololmaydi;
+   `box-shadow` animatsiyasi esa "faqat transform/opacity" qoidasini buzadi. Natija — reduced-motion varianti bilan bir xil.
+4. **Toast**: muvaffaqiyat/ma'lumot 4 soniyada yopiladi (sichqoncha/fokusda pauza); **xato va ogohlantirish o'z-o'zidan
+   yopilmaydi** (WCAG 2.2.1 — o'qishga vaqt), × tugmasi bor. Django `messages` hammasi toast; JS o'chiq bo'lsa oddiy oqimda.
+5. **`theme-color` ikkala mavzuda `#14213D`** — §1 bo'yicha sarlavha ikkala mavzuda to'q ko'k, brauzer paneli sarlavha bilan
+   bir xil bo'lishi kerak. `ui.js` mavzu almashganda `--color-header-bg` dan qayta yozadi (token o'zgarsa ham to'g'ri).
+6. **Mavzu saqlash**: `localStorage["zap.theme"]` = `dark` | `light`; yozuv yo'q = "Tizim" (prefers-color-scheme, o'zgarsa
+   kuzatiladi). Kabinetdagi 3-segmentli boshqaruv uchun `[data-theme-set="dark|light|system"]` tayyor (2-bosqich).
+7. **Telegram Mini App**: mavzuni Telegram belgilaydi (`colorScheme` → `data-theme`), sayt tugmasi yashirin; Telegram
+   ranglari tokenlarga moslanadi (fon, sirtlar, matn, chiziq, havola, ko'k tanlov rangi), **to'q sariq CTA, narx va sarlavha
+   o'zgarmaydi**. Bo'yashdan oldingi skript Telegram fonidan mavzuni oldindan aniqlaydi (miltillash yo'q). Pastki menyu
+   Mini App'da ham bor (Telegram'ning o'z navigatsiyasi yo'q), xavfsiz hududlar hisobga olinadi.
+8. **Sarlavha**: telefonda logo + qidiruv + til + mavzu (spetsifikatsiyada qidiruv yo'q — loyiha egasi talabi bilan qidiruv
+   ikonkasi qo'shildi, u varaq ochadi; JS'siz — `/katalog/qidiruv/`). "Kirish"/"Kabinet" telefonda pastki menyuda.
+   Desktopda (≥1024) matnli menyu 5 ta havola (Katalog, Qism so'rash, Buyurtma holati, Yetkazish, Aloqa) — "To'lov" va
+   "Qaytarish" footerda (7 ta havola 4 tilda sig'maydi). 1024–1279px da menyu ikkinchi qatorga o'tadi.
+   Telegram tugmasi desktopda ikonka (sozlamada `telegram_username` bo'lsa); telefonda — footer va (2-bosqich) bosh sahifa kartasi.
+9. **Garaj chipi** sarlavhadan qidiruv varag'iga ko'chdi (§3.8 bo'yicha sarlavhada yo'q); `includes/garage_chip.html` —
+   2-bosqichda katalog va ustaning 2-qadamiga qo'shiladi. `site.js` endi barcha `[data-garage-chip]` larni yangilaydi.
+10. **Til tugmasi**: telefonda pastki varaq, desktopda tugma ostidagi menyu (bitta `<dialog>`, `data-menu-desktop`);
+    JS'siz — footerdagi til ro'yxatiga (`#footer-langs`) havola. Footerga 4 til havolasi qo'shildi.
+11. **Pastki menyu (mijoz)**: "Buyurtmalar" kirgan mijozda kabinetdagi `#orders` bo'limiga, aks holda buyurtma qidirishga;
+    "Kabinet" — kirish yoki kabinet. FAB'da ko'rinadigan yorliq yo'q (`aria-label`). ≥1024 da yashirin (desktop menyusi bor).
+    So'rov ustasida (`{% block bottom_nav %}{% endblock %}`) va `.sticky-bar`/`.totals-bar` bor sahifalarda (CSS `:has` +
+    `pwa.js` dagi `html.has-totals-bar`) yashiriladi.
+12. **Menejer**: yuqori panelda mavzu tugmasi va bildirishnoma (yangi so'rovlar + tasdiqlanmagan to'lovlar soni, ko'k nuqta;
+    yangi so'rov bo'lsa — "Yangi" ro'yxati, faqat to'lov bo'lsa — to'lovlar sahifasi). Sana qatori `{% block topbar_sub %}`
+    (hozircha bosh sahifada). ≥1024 da 76px chap panel: "+" tepada, sozlamalar pastda (faqat `is_admin_role`).
+13. **Status badge'lar**: spetsifikatsiya jadvalidagi barcha holatlar `Inquiry.Status`/`Order.Status` kodlariga moslandi.
+    Jadvalda yo'q holatlar shu mantiq bilan: qaytarish (`requested` soft-warning, `approved` soft-info, `rejected` soft-danger,
+    `refunded` outline-success), to'lov xabari (`pending` soft-info, `confirmed` soft-success, `rejected` soft-danger),
+    to'lov (`pending` soft-warning, `confirmed` soft-success, `cancelled` outline-neutral). Kanal — doim neytral.
+14. **Oflayn sahifa**: "keshlangan buyurtmalar ro'yxati" (§5.1) qilinmadi — SW sahifalarni ataylab keshlamaydi (shaxsiy
+    ma'lumot qurilmada qolmasin). Banner + ikonka + sarlavha + "Qayta urinish".
+15. **404**: §5.1 bo'yicha raqam, sarlavha, jumla, asosiy "Qism so'rash" + ikkilamchi "Bosh sahifa"; "Buyurtmani topish"
+    matnli havola bo'lib qoldi. **500** — mustaqil sahifa, yangi ranglar.
+16. **Shrift preload**: lotin 400/600 har doim; kirill 400/600 faqat `ru` va `uz-cyrl` sahifalarida (lotin sahifada ~16 KB
+    tejaladi). O'zbek harflari (o‘ g‘ ʼ ў қ ғ ҳ) Inter'da 4 qalinlikda tekshirildi (Playwright skrinshoti).
+17. **Kritik CSS ichiga joylanmadi** (§6 "critical CSS inline"): 4 ta kichik CSS fayl, SW oldindan keshlaydi, WhiteNoise
+    siqadi. Kerak bo'lsa keyin qilinadi.
+18. **HTMX animatsiyasi ixtiyoriy**: global `.htmx-added { opacity: 0 }` select/option almashtirishlarini ham yashirib
+    yuborardi — faqat `.hx-fade` nishonida ishlaydi (pastda).
+19. **Glass**: `.card` da blur yo'q (orqasida kontent yo'q); `.glass` klassi faqat kontent ustidagi elementlar uchun,
+    yorug' mavzuda va qo'llanmasa — blur'siz. Blur li element hech qachon harakatlanmaydi.
+20. **Ikonkalar**: tashqi sprayt fayli (`<use href="/static/img/icons.svg#nom">`, keshlanadi, SW oldindan yuklaydi) —
+    har sahifaga 15 KB inline SVG qo'shilmaydi. AI uchun `cpu` (uchqun/emoji yo'q). Telegram — `send`.
+21. **Logotip ranglari** spetsifikatsiya palitrasiga o'tkazildi: `#132C4A → #14213D`, `#F5631A → #FF6B35` (design/logo/*.svg,
+    favicon, `logo_mark.html`). PWA/favicon/Capacitor manba ikonkalari `scripts/make_icons.py` bilan qayta yaratildi
+    (mijoz foni `#14213D`, menejer foni `#FF6B35`). Manifest: `theme_color #14213D`, `background_color #0B1426`;
+    Capacitor `color` ikkala ilovada `#14213D`; `mobile/*/www` `npm run www` bilan yangilandi.
+    **Qilinmadi**: `cd mobile && npm run assets && npm run native` — `mobile/package.json` Node ≥24 talab qiladi, muhitda
+    Node 22. Node 24 bor kompyuterda: `cd mobile && npm ci && npm run assets && npm run sync` (Android/iOS ikonka va splash,
+    `ic_launcher_background`, `android/.../assets/public`).
+
+## Qo'shimcha tokenlar (tokens.css, "Qo'shimcha" bo'limi)
+
+`--font-mono`, `--font-size-body` / `--line-height-body` (15/1.45 → desktopda 16/1.5), `--radius-xs` (8),
+`--safe-left/right`, `--gutter` (16 → 24 planshetdan), `--header-h` (60 → 72), `--topbar-h`, `--bottom-nav-h` (64),
+`--rail-w` (76), `--sheet-max-w` (480), `--halo`, z-index shkalasi (`--z-raised/sticky/header/nav/banner/sheet/toast/skip`),
+ranglar: `--color-input-bg`, `--color-neutral-text`, `--color-outline-neutral`, `--color-outline-success`,
+`--color-secondary-border(-hover)`, `--color-selected-fill`, `--color-radio-ring`, `--color-header-hover/border`,
+`--color-scrim`, `--color-image-tile`, `--color-skeleton-shine`.
+
+## 2–3-bosqich uchun: mavjud komponentlar
+
+Shablonda: `{% load ui %}` → `{% icon "nom" %}` (`size=16|20|24`, `label="..."` — ma'noli ikonka, `class="..."`).
+Holat: `<span class="{{ order|status_badge }}">{{ order.get_status_display }}</span>`
+(`{{ quote|status_badge:"quote" }}`, `{{ code|status_badge:"inquiry" }}`, `{{ x|status_badge:"channel" }}`).
+
+| Komponent | Klasslar / belgilash |
+|---|---|
+| Tugma | `.btn` (ikkilamchi) + `.btn-primary` / `.btn-secondary` / `.btn-ghost` / `.btn-danger` / `.btn-telegram` / `.btn-add`; `.btn-sm` / `.btn-lg` / `.btn-block` / `.btn-icon`; yuklanish `.is-loading` yoki `aria-busy="true"` (POST forma yuborilganda avtomatik; o'chirish: `form[data-no-loading]`) |
+| Ikonka tugmasi | `.icon-btn` (44×44, chegarali) |
+| Maydon | `.field` > `label.field-label` + input/select/textarea (52px) + `.help` + `.errorlist`; xato — `.field.has-error` yoki `aria-invalid="true"` |
+| Rozilik | `label.check > input[type=checkbox] + span` |
+| Segment | `.segmented` > `label > input[type=radio]` yoki `button[aria-pressed]` (5 ta bo'lsa `.is-5`); indikator JS bilan |
+| Chip | `.chips` (`.chips-scroll` — gorizontal) > `.chip` (`aria-pressed` / `.is-selected` / ichida radio) |
+| Garaj chipi | `{% include "includes/garage_chip.html" %}` |
+| Miqdor | `.qty-stepper` > `button[data-step="-1"]` + `input[type=number]` + `button[data-step="1"]` |
+| OTP | `<div class="otp" data-otp="id_code">` 6 × `<input inputmode="numeric" autocomplete="one-time-code">` + yashirin asl maydon; taymer `.otp-timer` |
+| Rasm yuklash | `.upload[data-upload][data-i18n-remove="..."]` > `label.upload-add` (ichida `input[type=file]`, kamera ikonkasi, yorliq) |
+| Kartochka | `.card` (`.card-compact`), bosiladigan — `a.card` / `.card-link`; daraja `.surface-1`, `.surface-3`, `.glass` |
+| Variant kartasi | `.option-card` (`button[aria-pressed]` yoki ichida radio) > `.option-card-head` (badge + `.option-brand` + `.radio-dot`), `.option-card-number`, `.amount-row`lar, `.option-card-total` |
+| Plitka | `.tile` (ikonka 24 + yorliq), keng "Qism so'rash" — `.tile.tile-primary` > `.tile-icon` |
+| KPI | `.kpi-grid` > `a.kpi` (`.is-attention`) > `.kpi-label`, `.kpi-value[data-count-up]`, `.kpi-sub` |
+| Belgi | `.badge` + `badge-info` / `badge-neutral` / `badge-soft-{info,success,warning,danger}` / `badge-outline-{neutral,success}` / `badge-original|analog|used`; `.badge-lg` |
+| Bosqichlar | `ol.stepper` (`style="--steps:4"`) > `li.is-done|.is-current` > `.stepper-dot` + `.stepper-label`; `.stepper-count` ("2 / 4"); vertikal — `.stepper-vertical` |
+| Vaqt chizig'i | `ol.timeline[data-animate]` > `li.is-done|.is-current|.is-cancelled|.is-returned` > `.timeline-title` + `.timeline-meta` |
+| Summalar | `.amounts` > `.amount-row` (`.is-total`, `.is-highlight`) > `span` + `span`; narx matni `.price` |
+| Ro'yxat qatori | `.list-rows` > `a.list-row` > ikonka + `.list-row-label` + `.list-row-value` + `chevron-right` (`.list-row-chevron`) |
+| Jadval | `.table-wrap > table` (`.table-sticky-first`), `td.num` |
+| Yopishqoq panel | `.sticky-bar` (> `.amounts` + `.sticky-bar-actions`); narx "tiq"i — `[data-tick]` (matn o'zgarsa avtomatik) |
+| Varaq | `<dialog class="sheet" id="x">` > `.sheet-grabber` + `.sheet-head` (`h2.sheet-title` + `.icon-btn.sheet-close[data-sheet-close]`) + `.sheet-body`; ochish — `[data-sheet-open="x"]` yoki `zapSheet.open("x")`; desktopda menyu — `data-menu-desktop` |
+| Toast | Django `messages` avtomatik; JS: `zapToast("matn", "success|info|warning|error")` |
+| Banner | `.banner` + `.banner-{success,warning,danger,info}` (ikonka + matn) |
+| Bo'sh holat | `.empty-state` (`.is-entering`) > `.empty-state-icon` + `h2.empty-state-title` + `p.empty-state-text` + bitta `.btn-primary` |
+| Skelet | `.skeleton` (+ `.skeleton-img`, `.skeleton-line`) |
+| Diagrammalar | `ul.chart-bars[role=img][aria-label]` > `li[style="--v:.42"]` > `span` + `b`; `ol.chart-columns` > `li[style="--v:.6"]` (`.is-off`) > `b` + `span` |
+| Animatsiya | ro'yxat navbati `.stagger-in`; HTMX — nishonga `.hx-fade` + `hx-swap="innerHTML swap:120ms settle:200ms"`; sahifa o'tishi avtomatik (View Transitions) |
+| Qobiq bloklari | mijoz: `{% block site_header %}` (ichki sahifa — `includes/inner_header.html`), `{% block bottom_nav %}`, `{% block site_footer %}`, `{% block body_class %}`; menejer: `back`, `heading`, `topbar_sub`, `topbar_action`, `bottomnav`, `topbar` |
+
+Eski nomlar hali ishlaydi (2–3-bosqichda olib tashlanadi): `.btn-accent` (= primary), `.btn-outline` (= secondary),
+`.btn-link`, `.btn-ghost-danger` (= danger), `.btn-xl`, `.alert*` (= banner), `.notice`, `.form-field`, `.chip.on`,
+`.timeline li.done/.current`, `.totals-bar`, `.counter`, `.msg`, `.banner-warn/.banner-pay`, `.kv`, `.quote*`.
+
+### 2-bosqich (mijoz) — sahifalar bo'yicha
+- **Bosh sahifa**: hero (eyebrow badge, H1, tezkor forma kartasi), qism raqami qidiruvi, `.tile` lar (keng `tile-primary`
+  + 2×2), "qanday ishlaydi" (desktopda 01–04 ustunlar), ishonch bloklari, katalog kartalari, Telegram kartasi.
+  `.hero`, `.steps`, `.trust`, `.truck-banner` — eski uslublar.
+- **So'rov ustasi**: pastki menyu allaqachon yashirin. `wizard-progress` → `.stepper`; navigatsiya → `.sticky-bar`
+  (Orqaga 112px + asosiy); 2-qadam — `garage_chip`, `.qty-stepper`, `.upload`, `.btn-add`; 3-qadam — `.segmented`.
+  Sarlavha: `inner_header.html` (`meta="2 / 4"`). `site.js` dagi `data-progress`, `data-prev/next` mantiqi saqlansin.
+- **Narx variantlari**: `.quote` → `.option-card`; `.totals-bar` → `.sticky-bar` + `.amounts` (`[data-tick]` qo'shing);
+  planshetda 300px o'ng ustun. `site.js` `initQuoteForm` `data-goods/shipping/total/advance` atributlariga tayanadi.
+- **Buyurtma kuzatish**: `ol.timeline` (`done/current` → `is-done/is-current`, `data-animate`), muddat kartasi, `.amounts`,
+  to'lov kartasi (`_pay_card.html`, `pay-*` uslublari tokenlashgan), qaytarish — `.btn-danger`.
+- **Katalog / qism**: `part_card.html` (telefonda 96×96 ro'yxat), `.chips-scroll` filtrlar, `.skeleton`, `.empty-state`
+  ("So'rov yuborish" bilan), garaj segmenti.
+- **Kirish / kabinet / garaj**: `.otp`, `.btn-telegram`; kabinetda til — 4 segment, mavzu — `[data-theme-set]` 3 segment
+  (To'q / Yorug' / Tizim — yangi matnlar kerak bo'ladi), `.list-rows`.
+- **Ma'lumot sahifalari**: sahifa chiplari, `.prose` (H1 26, matn 15/1.45), desktopda chap ro'yxat.
+- **Emoji qoldiqlari** (sahifa matnida): `orders/public.html` ("✈"), `orders/return.html` ("⚠"), `pages/page.html` ("⚠️"),
+  `catalog/part.html` va `part_card.html` dagi "≈" (bu belgi, emoji emas — qolishi mumkin), `cabinet.html` / `home.html` "→".
+
+### 3-bosqich (menejer)
+- **Bosh sahifa**: `.counter` → `.kpi-grid` / `.kpi` (`data-count-up`), 3 tezkor amal, `chart-bars` (kanallar),
+  `chart-columns` (hafta), so'nggi so'rovlar. `topbar_sub` sanasi bor.
+- **Ro'yxatlar**: status chiplari `.chips-scroll`, kanal `.segmented`; kartochkada `status_badge` allaqachon ishlatilgan.
+- **So'rov / buyurtma tafsiloti**: tugmalardagi emoji ikonka bilan almashtirildi; qolgan emoji (ma'lumot qatorlari):
+  `inquiry_detail.html` (✈ 💬), `order_detail.html` (✈ 📚 ⚠️ 💬 −), `staff_list.html` (✈ 🔔 🔕 ⛔), `more.html`
+  (menyu — `.list-rows` + ikonkalar), `dashboard.html` (💳 banner), `partials/assistant_*` (✦ ⌕ 🔒 🚗), `quote_form.html` (🔧 ✈ legend).
+- **Formalar**: `manager/partials/field.html` (`.field` + `.label`) yangi maydon uslubini oladi; `.form-group` → kartochka;
+  jonli hisob `.preview` → ko'k chegarali karta. Saqlash — `.sticky-actions` → `.sticky-bar`.
+- **Xodimlar, sozlamalar, bayramlar, kurslar**: `.list-rows`, `.segmented` (yil), `.table-wrap` (planshetda jadval).
+
+## Yangi tarjima matnlari (msgid)
+- `Dark theme` — mavzu tugmasining `aria-label` i (mijoz va menejer sarlavhasi; `aria-pressed` bilan).
+- `Share my phone number` — Mini App kirish sahifasidagi tugma (emoji'siz; eski `📱 Share my phone number` bot klaviaturasida
+  ishlatilishda davom etadi).
+
+Mavjud matnlar qayta ishlatildi: pastki menyuda `Account` (uz "Hisob", ru "Учётная запись" — ruschasi pastki menyuda 2 qatorga
+o'tadi; "Кабинет" qisqaroq bo'lardi — tarjimani yangilash tavsiya etiladi), `Home`, `Catalogue`, `Orders`, `Requests`, `More`,
+`Quick add`, `Notifications`, `Business settings`, `Language`, `Search`, `Close`, `No internet connection`, `Try again`,
+`Write in Telegram`, `Back`, `Request a part`, `Find my order`, `Server error`.

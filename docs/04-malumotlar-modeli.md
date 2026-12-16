@@ -34,7 +34,36 @@ So'rov ── qismlar ro'yxati ── variantlar (yetkazib beruvchi, tannarx, qi
 |---|---|---|
 | `brand` | id, nomi, original_mi | |
 | `part` | id, brand_id, raqam, raqam_toza, nomi (4 tilda), kategoriya_id, rasmlar, katalogda_korsatilsin | `brand_id + raqam_toza` — noyob kalit |
-| `category` | id, ota_kategoriya_id, nomi (4 tilda) | |
+| `category` | id, ota_kategoriya_id, nomi (4 tilda), slug, ikonka (Lucide nomi), kalit so'zlar (4 tilda), tavsif (4 tilda), faol, tartib, daraja, tree_path | 3 darajali daraxt: Guruh → Kategoriya → Subkategoriya |
+| `part_image` | id, part_id, rasm (master), alt (4 tilda), asosiy_mi, tartib, eni, bo'yi, mazmun_xeshi, o'lchamlar (JSON) | Har bir qismda bitta asosiy rasm |
+
+#### Kategoriyalar daraxti
+
+- Ma'lumot: `backend/apps/catalog/category_tree.py` — 20 ta guruh, ~250 ta kategoriya (yengil va yuk mashinalari,
+  avtobuslar), 4 tilda, oddiy so'zlar bilan. Har bir qism daraxtda **bitta** joyda turadi; boshqa nomlar bilan
+  qidirilsa — kalit so'zlar orqali topiladi.
+- **Kalit so'zlar** (`keywords`, vergul bilan): sinonimlar, so'zlashuvdagi nomlar va xato yozilishlar ("balon,
+  pokrishka, rezina", "kolodka", "glushitel", "podushka dvigatelya"). Faqat qidiruvda ishlatiladi, sarlavha bo'lmaydi.
+  Qidiruv barcha tillardagi nom va kalit so'zlarni solishtiradi (kirill yozuv lotinga o'giriladi), kategoriya mos
+  kelsa — uning va ichki kategoriyalarining qismlari ham chiqadi.
+- **Ikonka** faqat yuqori guruhlarda; ichki kategoriyalar guruh ikonkasini oladi (`icon_name`).
+- `tree_path` — faqat raqamlardan iborat yo'l (har daraja: 5 xonali tartib + 9 xonali id), daraxt tartibi va
+  "ichki kategoriyalar" so'rovi uchun; saqlashda avtomatik yangilanadi.
+- To'ldirish: `python manage.py seed_categories` (slug bo'yicha yaratadi/yangilaydi, hech narsa o'chirmaydi;
+  `--keep-edits` — admin tahrirlariga tegmaydi; `--prune` — daraxtda yo'q va qismi yo'q kategoriyalarni
+  faolsizlantiradi). `seed_reference` shuni `--keep-edits` rejimida chaqiradi.
+- Eski 15 ta kategoriya: slug lar saqlangan, faqat `wheels` → `tyres-wheels` (`LEGACY_SLUGS`); qismlar va narx
+  qoidalari o'z joyida qoladi.
+
+#### Qism rasmlari
+
+- Yuklashda: Pillow bilan tekshirish (JPEG/PNG/WebP, `UPLOAD_MAX_IMAGE_MB`, uzun tomoni kamida 400 px —
+  `PART_IMAGE_MIN_SIDE`), EXIF bo'yicha aylantirish, EXIF/GPS va boshqa metama'lumotni olib tashlash, sRGB.
+- Master (asl nusxa, ≤2400 px) va o'lchamlar: `thumb` 192×192, `card` 640×480, `large` 1600×1200 — WebP + JPEG.
+  Bir xil rangli och chetlar kesiladi, och fon plitka rangiga (#EAF0FA) almashtiriladi, qism markazda, to'liq
+  ko'rinadi (hech qachon kesilmaydi), atrofida ~6% bo'sh joy. Fayllar: `media/parts/<part_id>/<id>-<xesh>…` —
+  rasm almashtirilsa yoki o'chirilsa eski fayllar o'chiriladi.
+- Eski rasmlar uchun: `python manage.py rebuild_part_images --missing`.
 | `part_cross` | part_id, analog_part_id, manba, ishonch darajasi | Analoglar |
 | `part_fitment` | part_id, modification_id yoki VIN, izoh | Moslik: qaysi avtomobilga to'g'ri kelgani tasdiqlangan |
 
