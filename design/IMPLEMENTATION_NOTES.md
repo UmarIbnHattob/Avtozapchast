@@ -11,7 +11,7 @@ animatsiya, mijoz va menejer qobig'i (sarlavha, pastki menyu, footer, toast, var
 |---|---|
 | `backend/static/css/tokens.css` | §1 tokenlari o'zgarishsiz + qo'shimcha tokenlar (pastda). Ikkala bazada birinchi yuklanadi |
 | `backend/static/fonts/inter/` | Inter 5.3.2 WOFF2 (400/500/600/700 × latin, latin-ext, cyrillic, cyrillic-ext) + `inter.css` (`font-display: swap`, `unicode-range`) |
-| `backend/static/img/icons.svg` | Lucide 1.93 sprayti (77 ta `<symbol id="nom">`) |
+| `backend/static/img/icons.svg` | Lucide 1.93 sprayti (95 ta `<symbol id="nom">`, shu jumladan katalog kategoriyalari ikonkalari) |
 | `tools/design-assets/` | Shrift va spraytni qayta yaratish: `npm ci && npm run build` (ikonka qo'shish — `build.mjs` dagi `ICONS`) |
 | `backend/static/css/components.css` | Umumiy komponentlar + animatsiya (§3, §4) — mijoz va menejer uchun bitta fayl |
 | `backend/static/css/site.css`, `manager.css` | Faqat qobiq va sahifaga xos (eski) uslublar, tokenlarga ko'chirilgan |
@@ -73,6 +73,8 @@ animatsiya, mijoz va menejer qobig'i (sarlavha, pastki menyu, footer, toast, var
     yorug' mavzuda va qo'llanmasa — blur'siz. Blur li element hech qachon harakatlanmaydi.
 20. **Ikonkalar**: tashqi sprayt fayli (`<use href="/static/img/icons.svg#nom">`, keshlanadi, SW oldindan yuklaydi) —
     har sahifaga 15 KB inline SVG qo'shilmaydi. AI uchun `cpu` (uchqun/emoji yo'q). Telegram — `send`.
+    Noma'lum nom (masalan, ma'lumotdan kelgan kategoriya ikonkasi) sahifani buzmaydi: `package` chiqadi va jurnalga
+    ogohlantirish yoziladi; shablonlardagi nomlar va `CategoryIcon` qiymatlari testda tekshiriladi.
 21. **Logotip ranglari** spetsifikatsiya palitrasiga o'tkazildi: `#132C4A → #14213D`, `#F5631A → #FF6B35` (design/logo/*.svg,
     favicon, `logo_mark.html`). PWA/favicon/Capacitor manba ikonkalari `scripts/make_icons.py` bilan qayta yaratildi
     (mijoz foni `#14213D`, menejer foni `#FF6B35`). Manifest: `theme_color #14213D`, `background_color #0B1426`;
@@ -125,6 +127,7 @@ Holat: `<span class="{{ order|status_badge }}">{{ order.get_status_display }}</s
 | Bo'sh holat | `.empty-state` (`.is-entering`) > `.empty-state-icon` + `h2.empty-state-title` + `p.empty-state-text` + bitta `.btn-primary` |
 | Skelet | `.skeleton` (+ `.skeleton-img`, `.skeleton-line`) |
 | Diagrammalar | `ul.chart-bars[role=img][aria-label]` > `li[style="--v:.42"]` > `span` + `b`; `ol.chart-columns` > `li[style="--v:.6"]` (`.is-off`) > `b` + `span` |
+| Qism rasmi | `{% load catalog_tags %}{% part_picture obj "thumb|card|large" %}` → `.part-picture` (`--thumb` 96px 1:1, `--card`/`--large` 4:3, `--empty` — ikonkali plitka); fon `#EAF0FA` ikkala mavzuda. Kategoriyalar: `{% category_tree depth=1 as groups %}` (`name`, `icon_name`, `part_count`, `subcategories`, `get_absolute_url`) |
 | Animatsiya | ro'yxat navbati `.stagger-in`; HTMX — nishonga `.hx-fade` + `hx-swap="innerHTML swap:120ms settle:200ms"`; sahifa o'tishi avtomatik (View Transitions) |
 | Qobiq bloklari | mijoz: `{% block site_header %}` (ichki sahifa — `includes/inner_header.html`), `{% block bottom_nav %}`, `{% block site_footer %}`, `{% block body_class %}`; menejer: `back`, `heading`, `topbar_sub`, `topbar_action`, `bottomnav`, `topbar` |
 

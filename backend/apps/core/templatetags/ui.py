@@ -1,7 +1,7 @@
 """Dizayn tizimi shablon yordamchilari (design/design-system.md).
 
 - ``{% icon "search" %}`` — Lucide ikonkasi (static/img/icons.svg spraytidan), standart holda ``aria-hidden``.
-  Parametrlar: ``size=16|20|24``, ``label="..."`` (ma'noli ikonka — ``role="img"`` va ``aria-label``),
+  Noma'lum nom — "package" (ogohlantirish jurnalga). Parametrlar: ``size=16|20|24``, ``label="..."`` (ma'noli ikonka — ``role="img"`` va ``aria-label``),
   ``class="..."`` (qo'shimcha klass).
 - ``{{ order|status_badge }}`` / ``{{ code|status_badge:"inquiry" }}`` — holat belgisi klasslari (§3.6):
   ``<span class="{{ order|status_badge }}">{{ order.get_status_display }}</span>``.
@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from functools import lru_cache
 
@@ -19,9 +20,11 @@ from django.templatetags.static import static
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
+logger = logging.getLogger(__name__)
 register = template.Library()
 
 SPRITE = "img/icons.svg"
+FALLBACK_ICON = "package"
 ICON_SIZES = (16, 20, 24)
 
 
@@ -36,7 +39,10 @@ def icon_names() -> frozenset[str]:
 def icon(name, size=20, label="", **attrs):
     """Inline SVG ikonka. Noma'lum nom — xato (sahifa testlarida darhol ko'rinadi)."""
     if name not in icon_names():
-        raise ValueError(f"Noma'lum ikonka: {name!r} (tools/design-assets/build.mjs dagi ICONS ro'yxatiga qo'shing)")
+        # Ma'lumotdan kelgan nom (masalan, kategoriya ikonkasi) sahifani buzmasin — "package" bilan almashtiriladi.
+        # Shablonlardagi nomlar testda tekshiriladi (test_templates_use_known_icons_only).
+        logger.warning("Noma'lum ikonka: %r (tools/design-assets/build.mjs dagi ICONS ro'yxatiga qo'shing)", name)
+        name = FALLBACK_ICON
     size = int(size)
     classes = "icon" + (f" icon-{size}" if size in ICON_SIZES and size != 20 else "")
     if attrs.get("class"):

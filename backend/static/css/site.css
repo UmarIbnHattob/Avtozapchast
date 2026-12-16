@@ -24,7 +24,7 @@ main:focus { outline: none; }
 .app-header .icon-btn:hover { background: var(--color-header-hover); }
 .icon-btn-plain { border-color: transparent !important; }
 .brand {
-  display: inline-flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; margin-right: auto;
+  display: inline-flex; align-items: center; gap: 8px; min-width: 44px; min-height: 44px; margin-right: auto;
   color: var(--color-header-text); font-size: 17px; font-weight: 700; letter-spacing: -0.015em; text-decoration: none; white-space: nowrap;
 }
 .brand:hover { color: var(--color-header-text); text-decoration: none; }

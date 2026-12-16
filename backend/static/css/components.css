@@ -436,6 +436,23 @@ a.kpi:active { transform: scale(0.98); }
 .media-tile { background: var(--color-image-tile); border-radius: var(--radius-sm); overflow: hidden; display: flex; align-items: center; justify-content: center; color: #55627A; }
 .media-tile img { width: 100%; height: 100%; object-fit: contain; }
 
+/* Qism rasmi ({% part_picture obj "thumb|card|large" %}, apps/catalog/templatetags/catalog_tags.py):
+   har doim bir xil o'lcham va nisbat — thumb 1:1 (192), card va large 4:3; ikkala mavzuda och plitka (#EAF0FA, §2.4).
+   Ishlov berilgan rasmlar plitkaga tayyor kesilgan (width/height atributlari bor — sakrash yo'q); ishlov berilmagan
+   zaxira rasm object-fit: contain bilan plitka ichiga sig'adi. */
+.part-picture {
+  position: relative; display: block; width: 100%; overflow: hidden; border-radius: var(--radius-sm);
+  background: var(--color-image-tile); color: #55627A;
+}
+.part-picture img { display: block; width: 100%; height: auto; }
+.part-picture--thumb { aspect-ratio: 1 / 1; }
+.part-picture--card, .part-picture--large { aspect-ratio: 4 / 3; }
+.part-picture--thumb img, .part-picture--card img, .part-picture--large img { height: 100%; object-fit: contain; }
+.part-picture--thumb { width: 96px; flex: none; }
+.part-picture--empty { display: flex; align-items: center; justify-content: center; }
+.part-picture--empty .icon { width: 28%; height: 28%; min-width: 24px; min-height: 24px; max-width: 64px; max-height: 64px; stroke-width: 1.4; opacity: 0.75; }
+.part-picture--thumb.part-picture--empty .icon { width: 32px; height: 32px; }
+
 /* ============================== 4. Holat belgilari (§3.6) ============================== */
 .badge {
   display: inline-flex; align-items: center; gap: 4px; flex: none; max-width: 100%;

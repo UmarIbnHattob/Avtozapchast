@@ -56,9 +56,16 @@ def test_icon_with_label_size_and_class():
     assert 'class="icon icon-24 extra"' in html and 'width="24"' in html
 
 
-def test_unknown_icon_fails_loudly():
-    with pytest.raises(ValueError):
-        render('{% icon "rocket-emoji" %}')
+def test_unknown_icon_falls_back_to_package(caplog):
+    with caplog.at_level("WARNING"):
+        html = render('{% icon "rocket-emoji" %}')
+    assert "#package" in html and "rocket-emoji" in caplog.text
+
+
+def test_category_icons_exist_in_sprite():
+    from apps.catalog.models import CategoryIcon
+
+    assert set(CategoryIcon.values) <= icon_names(), set(CategoryIcon.values) - icon_names()
 
 
 def test_templates_use_known_icons_only():
