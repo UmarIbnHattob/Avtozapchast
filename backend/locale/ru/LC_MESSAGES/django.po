@@ -6,17 +6,17 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+"Project-Id-Version: autozapchast.uz\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 17:42+0500\n"
+"POT-Creation-Date: 2026-12-16 17:47+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
-"Language: \n"
+"Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || (n%100>=11 && n%100<=14)? 2 : 3);\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
 #: backend/apps/accounts/admin.py:13 backend/apps/accounts/admin.py:16
 msgid "Work"
@@ -109,10 +109,10 @@ msgid "slug"
 msgstr "slug"
 
 #: backend/apps/catalog/models.py:39 backend/apps/catalog/models.py:116
-#: backend/apps/core/models.py:158 backend/apps/orders/models.py:108
-#: backend/apps/vehicles/models.py:12
-msgid "order"
-msgstr "порядок"
+#: backend/apps/core/models.py:158 backend/apps/vehicles/models.py:12
+#| msgid "Confirm the order"
+msgid "sort order"
+msgstr "порядок сортировки"
 
 #: backend/apps/catalog/models.py:43 backend/apps/catalog/models.py:57
 #: backend/apps/suppliers/models.py:109
@@ -363,9 +363,9 @@ msgstr ""
 "Открытый вопрос: входит ли стоимость доставки в «сумму товаров» для порога?"
 
 #: backend/apps/core/models.py:42
-#, python-format
-msgid "cancellation commission, % of goods total"
-msgstr "комиссия за отмену, % от суммы товаров"
+#| msgid "cancellation commission, % of goods total"
+msgid "cancellation commission (percent of goods total)"
+msgstr "комиссия за отмену (процент от суммы товаров)"
 
 #: backend/apps/core/models.py:45
 msgid "return commission for a customer mistake, %"
@@ -1947,6 +1947,10 @@ msgstr "способ доставки"
 msgid "handed over to the customer on"
 msgstr "выдан клиенту"
 
+#: backend/apps/orders/models.py:108
+msgid "order"
+msgstr "порядок"
+
 #: backend/apps/orders/models.py:109
 msgid "orders"
 msgstr "заказы"
@@ -2733,6 +2737,7 @@ msgid "%(n)s part"
 msgid_plural "%(n)s parts"
 msgstr[0] "%(n)s запчасть"
 msgstr[1] "%(n)s запчасти"
+msgstr[2] "%(n)s запчастей"
 
 #: backend/templates/catalog/list.html:77
 msgid "Nothing found in the catalogue"
@@ -2913,6 +2918,7 @@ msgid "%(n)s vehicle"
 msgid_plural "%(n)s vehicles"
 msgstr[0] "%(n)s автомобиль"
 msgstr[1] "%(n)s автомобиля"
+msgstr[2] "%(n)s автомобилей"
 
 #: backend/templates/customers/cabinet.html:47
 msgid "Profile"
@@ -3612,6 +3618,7 @@ msgid "%(counter)s request"
 msgid_plural "%(counter)s requests"
 msgstr[0] "%(counter)s заявка"
 msgstr[1] "%(counter)s заявки"
+msgstr[2] "%(counter)s заявок"
 
 #: backend/templates/manager/inquiry_list.html:29
 #: backend/templates/manager/order_list.html:30
@@ -3910,6 +3917,7 @@ msgid "%(counter)s order"
 msgid_plural "%(counter)s orders"
 msgstr[0] "%(counter)s заказ"
 msgstr[1] "%(counter)s заказа"
+msgstr[2] "%(counter)s заказов"
 
 #: backend/templates/manager/order_list.html:26
 msgid "Due"
@@ -4326,6 +4334,7 @@ msgid "Delivery to %(n)s region by taxi or courier"
 msgid_plural "Delivery to %(n)s regions by taxi or courier"
 msgstr[0] "Доставка в %(n)s регион на такси или курьером"
 msgstr[1] "Доставка в %(n)s региона на такси или курьером"
+msgstr[2] "Доставка в %(n)s регионов на такси или курьером"
 
 #: backend/templates/pages/home.html:12
 msgid "Original, analog or contract (used) — you choose"
@@ -4437,6 +4446,9 @@ msgstr[0] ""
 "Бракованную запчасть можно вернуть в течение %(days)s дня с момента "
 "получения."
 msgstr[1] ""
+"Бракованную запчасть можно вернуть в течение %(days)s дней с момента "
+"получения."
+msgstr[2] ""
 "Бракованную запчасть можно вернуть в течение %(days)s дней с момента "
 "получения."
 
@@ -4599,6 +4611,9 @@ msgstr[0] ""
 msgstr[1] ""
 "Вы можете оформить возврат в течение %(days)s рабочих дней со дня получения "
 "запчасти."
+msgstr[2] ""
+"Вы можете оформить возврат в течение %(days)s рабочих дней со дня получения "
+"запчасти."
 
 #: backend/templates/pages/returns.html:8
 #, python-format
@@ -4611,6 +4626,9 @@ msgid_plural ""
 msgstr[0] ""
 "Вы можете оформить возврат в течение %(days)s дня со дня получения запчасти."
 msgstr[1] ""
+"Вы можете оформить возврат в течение %(days)s дней со дня получения "
+"запчасти."
+msgstr[2] ""
 "Вы можете оформить возврат в течение %(days)s дней со дня получения "
 "запчасти."
 
