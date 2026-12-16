@@ -1,0 +1,26 @@
+# Shaxsiy kompyuterda (domen va HTTPS'siz) ishga tushirish:
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
+# Sayt: http://localhost:8000  ·  Menejer paneli: http://localhost:8000/manager/
+# Caddy (HTTPS) va zaxira nusxa xizmati bu rejimda ishga tushmaydi.
+x-local-env: &local-env
+  DJANGO_DEBUG: "1"
+  DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1"
+  DJANGO_CSRF_TRUSTED_ORIGINS: "http://localhost:8000,http://127.0.0.1:8000"
+  DJANGO_SECURE_SSL_REDIRECT: "0"
+  SITE_URL: "http://localhost:8000"
+
+services:
+  web:
+    ports:
+      - "8000:8000"
+    environment: *local-env
+  worker:
+    environment: *local-env
+  beat:
+    environment: *local-env
+  bot:
+    environment: *local-env
+  caddy:
+    profiles: ["production"]
+  backup:
+    profiles: ["production"]

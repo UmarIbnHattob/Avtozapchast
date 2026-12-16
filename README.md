@@ -243,6 +243,36 @@ docker compose run --rm --no-deps -v "$PWD/backups:/backups:ro" --entrypoint sh 
   -c "tar -xzf /backups/media-2026-12-16_0300.tar.gz -C /app/data/media"
 ```
 
+### Shaxsiy kompyuterda ishga tushirish (domensiz)
+
+Domen yoki server tayyor bo'lmasa ham saytni o'z kompyuteringizda to'liq ko'rish mumkin (sayt, menejer paneli,
+Celery va Telegram bot). Bot `polling` rejimida ishlaydi — domen kerak emas.
+
+1. [Docker Desktop](https://www.docker.com/products/docker-desktop/) ni o'rnating (Windows, macOS yoki Linux).
+2. Repozitoriyni yuklab oling va `.env.example` dan nusxa olib `.env` yarating. To'ldirish shart bo'lganlar:
+   `POSTGRES_PASSWORD` (istalgan parol), `DJANGO_SECRET_KEY` (kamida 50 belgili tasodifiy qator),
+   `TELEGRAM_BOT_TOKEN` va `TELEGRAM_BOT_USERNAME` (bot ishlashi uchun).
+3. Ishga tushiring:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
+```
+
+4. Boshlang'ich ma'lumotlar va egasi hisobi:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.local.yml exec web python manage.py seed_reference
+```
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.local.yml exec web python manage.py seed_pages
+```
+
+5. Sayt: http://localhost:8000 · Menejer paneli: http://localhost:8000/manager/ · Admin: http://localhost:8000/admin/
+
+Bu rejimda HTTPS (Caddy) va zaxira nusxa xizmati ishlamaydi. Telegram xabarlaridagi havolalar `localhost` ga
+olib boradi — ular faqat shu kompyuterda ochiladi.
+
 ### Ishlab chiqish (lokal)
 
 Lokal ishlab chiqishda `.env` dagi manzillarni `localhost` ga o'zgartiring (`.env.example` dagi `db`/`redis` — Docker

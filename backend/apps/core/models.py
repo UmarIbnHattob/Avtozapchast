@@ -45,17 +45,32 @@ class BusinessSettings(models.Model):
     return_commission_percent = models.PositiveSmallIntegerField(
         _("return commission for a customer mistake, %"), default=20, validators=PERCENT_VALIDATORS
     )
+    class ReturnCommissionBase(models.TextChoices):
+        GOODS_TOTAL = "goods_total", _("total goods amount of the order")
+        ITEM = "item", _("price of the returned part")
+
+    return_commission_base = models.CharField(
+        _("return commission is calculated from"),
+        max_length=16,
+        choices=ReturnCommissionBase.choices,
+        default=ReturnCommissionBase.GOODS_TOTAL,
+        help_text=_(
+            "Total goods amount: the commission percent is taken from the order's goods total (without delivery) "
+            "and is withheld only once per order, even if parts are returned in several requests. "
+            "Price of the returned part: the percent is taken from the returned part's price."
+        ),
+    )
     manager_error_return_commission_percent = models.PositiveSmallIntegerField(
         _("return commission for a manager mistake, %"),
         default=0,
         validators=PERCENT_VALIDATORS,
-        help_text=_("Open question: is the money fully refunded when the manager made a mistake?"),
+        help_text=_("Owner's decision: when the manager made a mistake the money is fully refunded (0%)."),
     )
     return_period_days = models.PositiveSmallIntegerField(_("return period, days"), default=3)
     return_period_business_days = models.BooleanField(
         _("return period is counted in business days"),
         default=False,
-        help_text=_("Open question: calendar days or business days. Off = calendar days."),
+        help_text=_("Owner's decision: calendar days. Off = calendar days."),
     )
 
     # Muddat
@@ -64,7 +79,7 @@ class BusinessSettings(models.Model):
     saturday_is_workday = models.BooleanField(
         _("Saturday is a business day"),
         default=False,
-        help_text=_("Open question. Off = only Monday–Friday are business days."),
+        help_text=_("Owner's decision: Saturday is not a business day. Off = only Monday–Friday are business days."),
     )
 
     # Narx

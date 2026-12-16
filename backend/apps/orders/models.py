@@ -350,6 +350,12 @@ class ReturnRequest(models.Model):
     status = models.CharField(_("status"), max_length=16, choices=Status.choices, default=Status.REQUESTED)
     base_amount = models.BigIntegerField(_("returned goods amount, so'm"), default=0)
     commission_percent = models.PositiveSmallIntegerField(_("commission, %"), default=0)
+    # Komissiya qaysi summadan olingani (sozlamaga qarab: buyurtma tovar summasi yoki qaytarilayotgan qism narxi)
+    commission_base = models.BigIntegerField(_("commission is calculated from, so'm"), default=0)
+    # Shu buyurtmaning oldingi qaytarishlarida ushlab qolingan komissiya (ikki marta ushlanmasligi uchun)
+    commission_withheld_before = models.BigIntegerField(
+        _("commission already withheld by earlier returns, so'm"), default=0
+    )
     commission_amount = models.BigIntegerField(_("commission, so'm"), default=0)
     refund_amount = models.BigIntegerField(_("amount to refund, so'm"), default=0)
     manager_note = models.CharField(_("manager comment"), max_length=500, blank=True)
@@ -366,3 +372,20 @@ class ReturnRequest(models.Model):
 
     def __str__(self):
         return f"{self.order_item.order.number}: {self.order_item.name}"
+
+    @property
+    def commission_nominal(self) -> int:
+        """Ushlab qolinishi kerak bo'lgan to'liq komissiya (asos × foiz), qaytarish summasiga cheklanmagan."""
+        from apps.core.utils import percent_of
+
+        return percent_of(self.commission_base, self.commission_percent)
+
+    @property
+    def reason_options(self):
+        """Menejer sahifasi uchun: har bir sabab bo'yicha hisob-kitob (shu qaytarishning o'zi hisobga olinmaydi)."""
+        from .services import calculate_return
+
+        return [
+            (value, label, calculate_return(self.order_item, self.quantity, value, ret=self))
+            for value, label in self.Reason.choices
+        ]
