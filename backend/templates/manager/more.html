@@ -14,12 +14,12 @@
 {% if request.user.is_admin_role %}
 <h2 class="section-title">{% translate "Administration" %}</h2>
 <div class="card menu">
-  <a href="{% url 'admin:core_businesssettings_changelist' %}">⚙ {% translate "Business settings" %}<span>›</span></a>
+  <a href="{% url 'manager:settings' %}">⚙ {% translate "Business settings" %}<span>›</span></a>
+  {% if request.user.is_owner %}<a href="{% url 'manager:staff' %}">🔑 {% translate "Staff" %}<span>›</span></a>{% endif %}
   <a href="{% url 'admin:catalog_part_changelist' %}">📚 {% translate "Catalog" %}<span>›</span></a>
   <a href="{% url 'admin:suppliers_supplier_changelist' %}">🚚 {% translate "Suppliers" %}<span>›</span></a>
   <a href="{% url 'admin:suppliers_pricerule_changelist' %}">％ {% translate "Price rules" %}<span>›</span></a>
   <a href="{% url 'admin:customers_customer_changelist' %}">👥 {% translate "Customers" %}<span>›</span></a>
-  <a href="{% url 'admin:accounts_user_changelist' %}">🔑 {% translate "Staff" %}<span>›</span></a>
   <a href="{% url 'admin:index' %}">🛠 {% translate "Full admin panel" %}<span>›</span></a>
 </div>
 {% endif %}

@@ -1,0 +1,4 @@
+{% load i18n %}{% comment %}
+Qaytarish komissiyasi qoidasi (mijoz uchun matn). Parametr: p — komissiya foizi.
+Hisoblash asosi sozlamadan: biz.return_commission_base (goods_total — buyurtma tovar summasidan, item — qism narxidan).
+{% endcomment %}{% if not p %}{% translate "We take it back and refund the full price." %}{% elif biz.return_commission_base == "item" %}{% blocktranslate %}We take it back and refund the price minus a {{ p }}% commission.{% endblocktranslate %}{% else %}{% blocktranslate %}We take it back and refund the price of the part minus a {{ p }}% commission calculated from the total goods amount of the order (delivery not included). The commission is withheld only once per order, even if parts are returned in several requests. If the commission is not less than the price of the returned part, nothing is refunded.{% endblocktranslate %}{% endif %}

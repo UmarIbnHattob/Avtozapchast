@@ -1,0 +1,19 @@
+{% extends "manager/base.html" %}
+{% load i18n %}
+{% block body_class %}page-narrow{% endblock %}
+{% block title %}{% translate "Business settings" %}{% endblock %}
+{% block heading %}{% translate "Business settings" %}{% endblock %}
+{% block back %}<a class="back" href="{% url 'manager:more' %}" aria-label="{% translate 'Back' %}">‹</a>{% endblock %}
+{% block content %}
+<p class="small muted">{% translate "These values are used in price and payment calculations. Only the owner and administrators can change them." %}</p>
+<form method="post" class="stack" novalidate>{% csrf_token %}
+  {% for title, fields in form.groups %}
+  <section class="card stack">
+    <h2 class="card-title">{{ title }}</h2>
+    {% for field in fields %}{% include "manager/partials/field.html" with field=field %}{% endfor %}
+  </section>
+  {% endfor %}
+  <div class="sticky-actions"><button class="btn btn-primary btn-block btn-lg">{% translate "Save settings" %}</button></div>
+</form>
+{% if request.user.is_admin_role %}<p class="small muted mt"><a href="{% url 'admin:core_businesssettings_changelist' %}">{% translate "All settings in the full admin panel" %} ›</a></p>{% endif %}
+{% endblock %}

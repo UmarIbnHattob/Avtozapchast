@@ -94,6 +94,11 @@ class UserAdmin(OwnerOnlyMixin, BaseUserAdmin):
             form.base_fields["role"].initial = User.Role.MANAGER
         return form
 
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.is_staff = True  # barcha xodimlar menejer paneliga kiradi
+        super().save_model(request, obj, form, change)
+
     def delete_queryset(self, request, queryset):
         # Ommaviy o'chirishda ham ega o'chirilmaydi
         super().delete_queryset(request, queryset.exclude(role=User.Role.OWNER))

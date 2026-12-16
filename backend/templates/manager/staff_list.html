@@ -1,0 +1,26 @@
+{% extends "manager/base.html" %}
+{% load i18n %}
+{% block body_class %}page-narrow{% endblock %}
+{% block title %}{% translate "Staff" %}{% endblock %}
+{% block heading %}{% translate "Staff" %}{% endblock %}
+{% block back %}<a class="back" href="{% url 'manager:more' %}" aria-label="{% translate 'Back' %}">‹</a>{% endblock %}
+{% block content %}
+<a class="btn btn-primary btn-block" href="{% url 'manager:staff_add' %}">＋ {% translate "Add staff member" %}</a>
+<p class="small muted">{% translate "Only the owner can add staff, change roles and block access. Administrators manage settings, the catalog and suppliers; managers work with requests and orders." %}</p>
+<div class="list">
+  {% for member in staff %}
+  <a class="card card-link staff-card{% if not member.is_active %} staff-off{% endif %}" href="{% url 'manager:staff_edit' member.pk %}">
+    <div class="row-between">
+      <b class="clamp">{{ member }}</b>
+      <span class="badge role-{{ member.role }}">{{ member.get_role_display }}</span>
+    </div>
+    <div class="small muted">@{{ member.username }}{% if member.phone %} · {{ member.phone }}{% endif %}</div>
+    <div class="small row-wrap">
+      {% if member.telegram_id %}<span>✈ {{ member.telegram_id }}</span>{% else %}<span class="neg">✈ {% translate "no Telegram ID" %}</span>{% endif %}
+      {% if member.telegram_id and member.receives_notifications %}<span>🔔 {% translate "notifications on" %}</span>{% elif member.telegram_id %}<span class="muted">🔕 {% translate "notifications off" %}</span>{% endif %}
+      {% if not member.is_active %}<span class="neg">⛔ {% translate "access blocked" %}</span>{% endif %}
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -133,6 +133,42 @@ def test_return_request(client, completed_order):
     assert "Boshqa model" not in client.get(completed_order.get_public_url()).content.decode()  # tavsif ko'rsatilmaydi
 
 
+def test_return_page_shows_commission_preview(client, completed_order):
+    from apps.core.utils import format_amount
+
+    url = reverse("orders:return", kwargs={"token": completed_order.token})
+    html = client.get(url).content.decode()
+    assert completed_order.goods_total == 10_200_000
+    assert format_amount(2_040_000) in html  # 20% × umumiy tovar summasi
+    assert format_amount(7_960_000) in html  # 2 dona × 5 000 000 − 2 040 000
+    assert 'name="accept_no_refund"' not in html
+
+
+def test_return_zero_refund_warning_then_confirm(client, completed_order):
+    cheap = completed_order.items.get(price=200_000)
+    url = reverse("orders:return", kwargs={"token": completed_order.token})
+    data = {"item": cheap.pk, "quantity": 1, "reason": "customer_error", "description": "Boshqa model"}
+    response = client.post(url, data)
+    assert response.status_code == 400
+    assert not ReturnRequest.objects.exists()
+    assert 'name="accept_no_refund"' in response.content.decode()  # ogohlantirish va tasdiqlash belgisi
+    response = client.post(url, {**data, "accept_no_refund": "on"})
+    assert response.status_code == 302
+    ret = ReturnRequest.objects.get()
+    assert (ret.commission_amount, ret.refund_amount) == (200_000, 0)
+
+
+def test_return_page_item_base_setting(client, completed_order):
+    from apps.core.utils import format_amount
+
+    biz = BusinessSettings.get()
+    biz.return_commission_base = BusinessSettings.ReturnCommissionBase.ITEM
+    biz.save()
+    html = client.get(reverse("orders:return", kwargs={"token": completed_order.token})).content.decode()
+    assert format_amount(8_000_000) in html  # 10 000 000 − 20%
+    assert format_amount(2_040_000) not in html
+
+
 def test_return_quantity_limit(client, completed_order):
     item = completed_order.items.first()
     url = reverse("orders:return", kwargs={"token": completed_order.token})

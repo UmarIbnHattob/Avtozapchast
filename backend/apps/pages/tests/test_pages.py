@@ -137,3 +137,21 @@ def test_500_template_renders_without_context():
 
     html = render_to_string("500.html")
     assert "autozapchast.uz" in html
+
+
+def test_returns_page_example_follows_commission_base(client):
+    from apps.core.models import BusinessSettings
+    from apps.core.utils import format_amount
+
+    html = client.get(reverse("pages:returns")).content.decode()
+    # 20% × 10 000 000 = 2 000 000: 2 000 000 lik qism → 0, 5 000 000 lik qism → 3 000 000
+    assert format_amount(3_000_000) in html
+    assert format_amount(10_000_000) in html
+
+    biz = BusinessSettings.get()
+    biz.return_commission_base = BusinessSettings.ReturnCommissionBase.ITEM
+    biz.save()
+    html = client.get(reverse("pages:returns")).content.decode()
+    # qism narxidan: 2 000 000 → 1 600 000, 5 000 000 → 4 000 000
+    assert format_amount(1_600_000) in html and format_amount(4_000_000) in html
+    assert format_amount(3_000_000) not in html

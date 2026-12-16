@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import staff_views, views
 
 app_name = "manager"
 urlpatterns = [
@@ -44,4 +44,12 @@ urlpatterns = [
     path("bayramlar/<int:pk>/ochirish/", views.holiday_delete, name="holiday_delete"),
     path("kurslar/", views.rates, name="rates"),
     path("kurslar/<int:pk>/ochirish/", views.rate_delete, name="rate_delete"),
+    path("sozlamalar/", staff_views.business_settings, name="settings"),
+    # Xodimlar (faqat ega)
+    path("xodimlar/", staff_views.staff_list, name="staff"),
+    path("xodimlar/yangi/", staff_views.staff_add, name="staff_add"),
+    path("xodimlar/<int:pk>/", staff_views.staff_edit, name="staff_edit"),
+    path("xodimlar/<int:pk>/faollik/", staff_views.staff_toggle_active, name="staff_toggle_active"),
+    path("xodimlar/<int:pk>/parol/", staff_views.staff_password, name="staff_password"),
+    path("xodimlar/<int:pk>/yangi-parol/", staff_views.staff_password_shown, name="staff_password_shown"),
 ]

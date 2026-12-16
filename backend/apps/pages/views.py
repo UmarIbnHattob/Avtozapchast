@@ -9,7 +9,7 @@ from apps.catalog.models import Part
 from apps.core.models import BusinessSettings, Region
 from apps.core.services import lead_time_range
 from apps.core.utils import percent_of
-from apps.orders.services import advance_terms
+from apps.orders.services import advance_terms, return_commission_split
 
 from .models import Page
 
@@ -52,13 +52,31 @@ def cancellation_example(biz: BusinessSettings) -> dict:
     }
 
 
+def return_example(biz: BusinessSettings) -> dict:
+    """Mijoz xatosida qaytarish namunasi — foiz va hisoblash asosi sozlamadan (orders.services bilan bir xil formula)."""
+    goods = 10_000_000
+    percent = biz.return_commission_percent
+    by_goods_total = biz.return_commission_base == BusinessSettings.ReturnCommissionBase.GOODS_TOTAL
+    rows = []
+    for part in (2_000_000, 5_000_000):
+        nominal, commission, refund = return_commission_split(part, goods if by_goods_total else part, percent)
+        rows.append({"part": part, "nominal": nominal, "commission": commission, "refund": refund})
+    return {
+        "goods": goods,
+        "percent": percent,
+        "by_goods_total": by_goods_total,
+        "nominal": percent_of(goods, percent),
+        "rows": rows,
+    }
+
+
 def payment(request):
     biz = BusinessSettings.get()
     return render(request, "pages/payment.html", {"example": cancellation_example(biz)})
 
 
 def returns(request):
-    return render(request, "pages/returns.html")
+    return render(request, "pages/returns.html", {"example": return_example(BusinessSettings.get())})
 
 
 def contacts(request):

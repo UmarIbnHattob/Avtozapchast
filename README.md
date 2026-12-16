@@ -186,12 +186,32 @@ o'zgartirilsa, `Caddyfile` dagi `max_size` ni ham moslang. Undan katta so'rovga 
 docker compose exec web python manage.py seed_reference
 # Sahifalar (oferta, maxfiylik siyosati va h.k.)
 docker compose exec web python manage.py seed_pages
-# Admin va menejer (parol so'raladi). Telegram ID ni @userinfobot dan bilib oling
-docker compose exec web python manage.py create_manager admin --admin
-docker compose exec web python manage.py create_manager menejer --telegram-id 123456789
+# Sayt egasi hisobi (parol so'raladi). 123456789 o'rniga o'zingizning Telegram ID raqamingiz
+docker compose exec web python manage.py create_manager <login> --owner --telegram-id 123456789
 ```
 
-Keyin admin panelda (`/admin/`) **Biznes sozlamalari** (telefon, Telegram, to'lov ko'rsatmasi, ustama) ni to'ldiring.
+**Xodimlar va rollar.** Sayt egasi (owner) — bitta, bu siz. Adminlar va menejerlarni **faqat ega** qo'shadi:
+menejer panelida (`/manager/`) → **Menyu → Xodimlar → ＋ Xodim qo'shish** (ism, login, rol, Telegram ID; vaqtinchalik
+parol avtomatik yaratiladi va **bir marta** ko'rsatiladi — nusxa olib xodimga bering). Shu sahifada ega rolni
+o'zgartiradi, parolni yangilaydi va kirishni bloklaydi/qaytaradi (hisob va tarix o'chirilmaydi).
+
+| Rol | Nima qila oladi |
+|---|---|
+| Ega (owner) | Hammasi + xodimlarni qo'shish, rolini o'zgartirish, bloklash. Yagona superuser |
+| Administrator | Biznes sozlamalari, katalog, yetkazib beruvchilar, narx qoidalari, sahifalar (`/admin/`, "Admins" guruhi huquqlari), menejer paneli. Xodim qo'sha olmaydi |
+| Menejer | Faqat menejer paneli: so'rovlar, narxlar, buyurtmalar, kurslar, bayramlar. `/admin/` ga kirmaydi |
+
+**Telegram ID nima?** Har bir Telegram akkauntining doimiy raqami (masalan, `123456789`; @username emas, telefon
+raqami ham emas). Bilish uchun: Telegram'da **@userinfobot** ni oching va `/start` bosing — bot "Id: 123456789"
+deb javob beradi. Telegram ID yangi so'rovlar haqida xabar olish va botdagi tezkor tugmalar (so'rov holatini
+o'zgartirish) uchun kerak. Xodim bot bilan bir marta `/start` qilgan bo'lishi kerak — aks holda bot unga yoza olmaydi.
+
+Egalikni boshqa hisobga o'tkazish (eski ega admin bo'ladi):
+`docker compose exec web python manage.py create_manager <yangi-login> --owner --transfer-owner`.
+Parolni unutgan ega: `docker compose exec web python manage.py create_manager <login> --owner` (yangi parol so'raladi).
+
+Keyin menejer panelida **Menyu → Biznes sozlamalari** (standart ustama, oldindan to'lov, komissiyalar, muddatlar,
+telefon, Telegram, to'lov ko'rsatmasi) ni to'ldiring. Qolgan sozlamalar — `/admin/` da.
 Muhim: `seed_reference` faqat sanasi o'zgarmas bayramlarni (joriy va keyingi yil) qo'shadi. Keyingi yillar uchun
 Celery beat har yili **1-dekabrda** keyingi yil bayramlarini o'zi qo'shadi (`seed_next_year_holidays`; qo'lda:
 `seed_reference --only holidays --year 2028`). **Ramazon va Qurbon hayit** sanalari va hukumat qarori bilan
@@ -267,6 +287,12 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml exec web python
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.local.yml exec web python manage.py seed_pages
 ```
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.local.yml exec web python manage.py create_manager <login> --owner --telegram-id 123456789
+```
+
+Adminlar va menejerlarni keyin panelda qo'shasiz (yuqoridagi "Xodimlar va rollar" bo'limiga qarang).
 
 5. Sayt: http://localhost:8000 · Menejer paneli: http://localhost:8000/manager/ · Admin: http://localhost:8000/admin/
 

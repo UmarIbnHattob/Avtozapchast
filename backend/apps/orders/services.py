@@ -380,6 +380,17 @@ def return_commission_withheld(order: Order, before: ReturnRequest | None = None
     return qs.aggregate(s=Sum("commission_amount"))["s"] or 0
 
 
+def return_commission_split(amount: int, commission_base: int, percent, withheld_before: int = 0):
+    """(to'liq komissiya, hozir ushlanadigan komissiya, qaytariladigan summa).
+
+    Ushlanadigan komissiya = asos × foiz − oldin ushlangan; u qaytarilayotgan summadan oshmaydi,
+    shuning uchun qaytariladigan summa hech qachon manfiy bo'lmaydi.
+    """
+    nominal = percent_of(commission_base, percent)
+    commission = min(amount, max(0, nominal - withheld_before))
+    return nominal, commission, amount - commission
+
+
 def calculate_return(order_item: OrderItem, quantity: int, reason: str, ret: ReturnRequest | None = None,
                      settings: BusinessSettings | None = None) -> dict:
     """Qaytarishda ushlab qolinadigan komissiya va qaytariladigan summa.
@@ -399,9 +410,7 @@ def calculate_return(order_item: OrderItem, quantity: int, reason: str, ret: Ret
     else:
         commission_base = amount
         withheld_before = 0
-    nominal = percent_of(commission_base, percent)
-    commission = min(amount, max(0, nominal - withheld_before))
-    refund = amount - commission
+    nominal, commission, refund = return_commission_split(amount, commission_base, percent, withheld_before)
     return {
         "base_amount": amount,
         "commission_percent": percent,
@@ -411,8 +420,6 @@ def calculate_return(order_item: OrderItem, quantity: int, reason: str, ret: Ret
         "refund_amount": refund,
         # Ko'rsatish uchun
         "commission_nominal": nominal,
-        "commission_by_goods_total": settings.return_commission_base
-        == BusinessSettings.ReturnCommissionBase.GOODS_TOTAL,
         "no_refund": refund == 0 and commission > 0,
     }
 

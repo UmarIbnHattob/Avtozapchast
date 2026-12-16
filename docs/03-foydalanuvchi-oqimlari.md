@@ -91,22 +91,45 @@ aniqlansin. Hozircha tizimda qaytariladigan summa 0 dan kam bo'lmaydi, qo'shimch
 
 ## 3.5. Qaytarish oqimi
 
-Biznes egasi tasdiqlagan qoida. Qaytarish muddati: qism topshirilgan kundan **3 kun ichida**.
+Biznes egasi tasdiqlagan qoida (2026-12-16). Qaytarish muddati: qism topshirilgan kundan **3 kalendar kuni ichida**
+(ish kuni emas). Shanba ish kuni hisoblanmaydi (bu faqat olib kelish muddati hisobiga ta'sir qiladi).
 
 | Holat | Qaror |
 |---|---|
-| Qism nuqsonli | Qaytarib olinadi |
-| Mijoz talabi bilan xato xarid qilingan qism | 20% komissiya ushlab qolinib, qaytarib olinadi |
+| Qism nuqsonli | Qaytarib olinadi, pul **to'liq** qaytariladi |
+| Menejer xatosi (noto'g'ri qism tanlangan) | Qaytarib olinadi, pul **to'liq** qaytariladi (komissiya 0%) |
+| Mijoz talabi bilan xato xarid qilingan qism | **20% komissiya** ushlab qolinib, qaytarib olinadi |
+
+**20% komissiya buyurtmaning umumiy tovar summasidan** hisoblanadi (qaytarilayotgan qism narxidan emas;
+yetkazish narxi kirmaydi). Qaytariladigan summa = qaytarilayotgan qism summasi − komissiya, lekin 0 dan kam emas.
+Komissiya buyurtma bo'yicha **bir marta** ushlanadi: mijoz bir buyurtmadan bir necha qismni alohida-alohida
+qaytarsa ham, jami ushlangan komissiya `tovar summasi × 20%` dan oshmaydi (oldingi qaytarishlarda ushlangani
+ayirib tashlanadi; rad etilgan qaytarishlar hisobga olinmaydi).
+
+Misol (buyurtma tovar summasi 10 000 000 so'm, komissiya 20% × 10 000 000 = 2 000 000 so'm):
+
+| Qaytarilayotgan qism | Ushlanadigan komissiya | Qaytariladi |
+|---|---|---|
+| 2 000 000 so'm | 2 000 000 so'm | **0 so'm** |
+| 5 000 000 so'm | 2 000 000 so'm | **3 000 000 so'm** |
+| Avval 1 000 000 so'mlik qism (komissiya 1 000 000 ushlangan), keyin 5 000 000 so'mlik qism | 1 000 000 so'm (qolgan qismi) | **4 000 000 so'm** |
+
+Qaytariladigan summa 0 bo'lsa (komissiya qism narxidan kam emas), mijoz so'rov yuborishdan oldin ogohlantiriladi
+va buni alohida belgi bilan tasdiqlaydi. Qaytarish sahifasida har bir qism bo'yicha qaytariladigan summa oldindan
+ko'rsatiladi.
 
 ```
-Mijoz qaytarish so'rovini yuboradi (rasm bilan) → menejer sababni belgilaydi (nuqson / mijoz xatosi)
-   → tizim qaytariladigan summani hisoblaydi (mijoz xatosida: 20% ushlab qolinadi; ⚠️ 20% qism narxidan yoki to'langan umumiy summadan hisoblanishi aniqlansin)
-   → qism qabul qilinadi → pul qaytariladi → buyurtma `qaytarildi`
+Mijoz qaytarish so'rovini yuboradi (rasm bilan) → menejer sababni belgilaydi (nuqson / mijoz xatosi / menejer xatosi)
+   → tizim qaytariladigan summani hisoblaydi (mijoz xatosida: 20% umumiy tovar summasidan, oldin ushlangani ayiriladi)
+   → qism qabul qilinadi → pul qaytariladi → barcha qismlar qaytarilsa buyurtma `qaytarildi`
 ```
 
-⚠️ Javob berilmagan: menejer xatosi holati, qaytarishdagi 20% qaysi summadan olinishi, qaytarish yetkazmasi
-xarajatini kim to'lashi, 20% qoidasining iste'molchilar huquqlarini himoya qilish qonunchiligiga mosligi.
-⚠️ Aniqlansin: 3 kun kalendar kunimi yoki ish kunimi.
+Sozlamalar (admin → Biznes sozlamalari): komissiya foizlari (mijoz xatosi 20%, menejer xatosi 0%),
+"Qaytarish komissiyasi nimadan hisoblanadi" (standart — buyurtmaning umumiy tovar summasidan; zarur bo'lsa
+"qaytarilayotgan qism narxidan" ga o'tkazish mumkin), qaytarish muddati (3 kun) va "ish kunlarida" belgisi (o'chiq).
+
+⚠️ Javob berilmagan: qaytarish yetkazmasi xarajatini kim to'lashi, 20% qoidasining iste'molchilar huquqlarini
+himoya qilish qonunchiligiga mosligi.
 
 ## 3.6. Yetkazish
 

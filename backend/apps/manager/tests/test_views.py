@@ -681,18 +681,23 @@ def test_return_create_decide_refund(staff_client, quoted_inquiry, manager_user)
     assert ret.refund_amount == 5_000_000
     page = staff_client.get(reverse("manager:order", kwargs={"pk": order.pk}))
     assert page.status_code == 200
+    from apps.core.utils import format_amount
+
+    html = page.content.decode()
+    # sabab tanlashda: mijoz xatosi — 5 000 000 − 2 040 000 (20% × 10 200 000)
+    assert format_amount(2_960_000) in html and format_amount(2_040_000) in html
 
     staff_client.post(reverse("manager:return_decide", kwargs={"pk": ret.pk}),
                       {"decision": "approve", "reason": "customer_error", "note": "Mos kelmadi"})
     ret.refresh_from_db()
     assert ret.status == ReturnRequest.Status.APPROVED
-    assert ret.commission_amount == 1_000_000
-    assert ret.refund_amount == 4_000_000
+    assert ret.commission_amount == 2_040_000  # 20% buyurtma tovar summasidan (10 200 000)
+    assert ret.refund_amount == 2_960_000
 
     staff_client.post(reverse("manager:return_refunded", kwargs={"pk": ret.pk}), {"method": "cash"})
     ret.refresh_from_db()
     assert ret.status == ReturnRequest.Status.REFUNDED
-    assert order.amount_refunded == 4_000_000
+    assert order.amount_refunded == 2_960_000
 
 
 def test_return_reject(staff_client, quoted_inquiry, manager_user):

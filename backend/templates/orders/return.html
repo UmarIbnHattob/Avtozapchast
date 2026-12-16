@@ -18,12 +18,36 @@
     {% include "includes/form_field.html" with field=form.reason %}
     <div class="notice small" style="margin-bottom:var(--space-4)">
       <p>{% translate "Defective part — we take it back and refund the full price." %}</p>
-      <p style="margin:0">{% blocktranslate with p=biz.return_commission_percent %}Ordered by mistake at your request — we take it back and refund the price minus a {{ p }}% commission.{% endblocktranslate %}</p>
+      <p><strong>{% translate "Ordered by mistake at your request" %}:</strong> {% include "includes/return_commission_rule.html" with p=biz.return_commission_percent %}</p>
+      {% if preview.percent %}
+      {% if preview.by_goods_total %}
+      <p>{% blocktranslate with goods=preview.goods_total|som p=preview.percent commission=preview.nominal|som %}Total goods amount of your order: {{ goods }}. Commission {{ p }}%: {{ commission }}.{% endblocktranslate %}
+        {% if preview.withheld %}{% blocktranslate with withheld=preview.withheld|som remaining=preview.remaining|som %}Already withheld for earlier returns of this order: {{ withheld }}. Remaining commission: {{ remaining }}.{% endblocktranslate %}{% endif %}</p>
+      {% endif %}
+      <div class="table-wrap">
+        <table class="small">
+          <caption class="muted" style="text-align:start">{% translate "If you return a part by mistake (your mistake), you will receive:" %}</caption>
+          <thead><tr><th>{% translate "Part" %}</th><th>{% translate "Amount" %}</th><th>{% translate "Commission" %}</th><th>{% translate "Refund" %}</th></tr></thead>
+          <tbody>
+            {% for row in preview.rows %}
+            <tr><td>{{ row.item.name }} × {{ row.quantity }}</td><td>{{ row.calc.base_amount|som }}</td><td>{{ row.calc.commission_amount|som }}</td><td><strong>{{ row.calc.refund_amount|som }}</strong>{% if row.calc.no_refund %} ⚠️{% endif %}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if preview.by_goods_total %}<p class="small muted">{% translate "Returning fewer pieces lowers the amount, but the commission stays the same." %}</p>{% endif %}
+      {% endif %}
       <p style="margin:0" class="muted">{% translate "The final decision is made by the manager after checking the part." %}</p>
     </div>
     {% include "includes/form_field.html" with field=form.description %}
     {% translate "A photo of the part or the defect helps to decide faster." as photo_help %}
     {% include "includes/form_field.html" with field=form.photo help=photo_help %}
+    {% if show_accept %}
+    <div class="notice" role="alert" style="margin-bottom:var(--space-4)">
+      {% include "includes/form_field.html" with field=form.accept_no_refund %}
+      <p class="small muted" style="margin:0">{% translate "If you attached a photo, please attach it again." %}</p>
+    </div>
+    {% endif %}
     <button class="btn btn-primary btn-block" type="submit">{% translate "Send the return request" %}</button>
   </form>
 </div>

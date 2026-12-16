@@ -6,16 +6,21 @@ Mavjud admin rolidagi xodimlar guruhga qo'shiladi. Superuser holati o'zgartirilm
 """
 
 from django.contrib.auth.management import create_permissions
-from django.db import migrations
+from django.db import DEFAULT_DB_ALIAS, migrations
 
 from apps.accounts.roles import ADMIN_GROUP_NAME, sync_admin_group
 
 
 def forwards(apps, schema_editor):
+    using = schema_editor.connection.alias if schema_editor is not None else DEFAULT_DB_ALIAS
     for app_config in apps.get_app_configs():
-        app_config.models_module = True
-        create_permissions(app_config, apps=apps, verbosity=0, using=schema_editor.connection.alias)
-        app_config.models_module = None
+        # Tarixiy ilova konfiguratsiyasida models_module yo'q — create_permissions uni talab qiladi
+        original = app_config.models_module
+        app_config.models_module = original or True
+        try:
+            create_permissions(app_config, apps=apps, verbosity=0, using=using)
+        finally:
+            app_config.models_module = original
     sync_admin_group(apps.get_model("auth", "Group"), apps.get_model("auth", "Permission"),
                      apps.get_model("accounts", "User"))
 

@@ -710,7 +710,9 @@ def test_create_manager_command(django_user_model):
 
     call_command("create_manager", "boss", "Kuchli-Parol-2026", "--admin", stdout=io.StringIO())
     boss = django_user_model.objects.get(username="boss")
-    assert boss.is_superuser and boss.role == "admin"
+    # Admin superuser emas — huquqlari "Admins" guruhidan
+    assert not boss.is_superuser and boss.is_staff and boss.role == "admin"
+    assert boss.groups.filter(name="Admins").exists()
 
     with pytest.raises(CommandError):
         call_command("create_manager", "boss", "Kuchli-Parol-2026", "--telegram-id", "123", stdout=io.StringIO())

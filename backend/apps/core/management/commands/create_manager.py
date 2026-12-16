@@ -1,9 +1,11 @@
-"""Menejer yoki admin hisobini yaratish / yangilash.
+"""Sayt egasi, admin yoki menejer hisobini yaratish / yangilash.
 
-    python manage.py create_manager ali                       # parol so'raladi
-    python manage.py create_manager ali 'Parol-123' --telegram-id 123456789
-    python manage.py create_manager boss 'Parol-123' --admin
+    python manage.py create_manager boss --owner --telegram-id 123456789   # sayt egasi (bitta), parol so'raladi
+    python manage.py create_manager ali 'Parol-123' --telegram-id 987654321 # menejer
+    python manage.py create_manager vali 'Parol-123' --admin               # administrator (superuser emas)
+    python manage.py create_manager yangi --owner --transfer-owner         # egalikni boshqa hisobga o'tkazish
 
+Odatda faqat egasi buyruq bilan yaratiladi — adminlar va menejerlarni ega menejer panelida (Menyu → Xodimlar) qo'shadi.
 Foydalanuvchi mavjud bo'lsa — berilgan qiymatlar (parol, Telegram ID, rol) yangilanadi.
 Telegram ID ni bilish uchun: Telegram'da @userinfobot ga yozing.
 """
@@ -18,13 +20,20 @@ from django.db import transaction
 
 
 class Command(BaseCommand):
-    help = "Menejer (yoki --admin bilan administrator) hisobini yaratadi yoki yangilaydi."
+    help = "Sayt egasi (--owner), administrator (--admin) yoki menejer hisobini yaratadi yoki yangilaydi."
 
     def add_arguments(self, parser):
         parser.add_argument("username")
         parser.add_argument("password", nargs="?", help="berilmasa, xavfsiz so'raladi")
         parser.add_argument("--telegram-id", type=int, help="bot tugmalari va xabarlar uchun Telegram ID")
-        parser.add_argument("--admin", action="store_true", help="administrator (barcha sozlamalar)")
+        role = parser.add_mutually_exclusive_group()
+        role.add_argument("--owner", action="store_true", help="sayt egasi (yagona; xodimlarni faqat u qo'shadi)")
+        role.add_argument("--admin", action="store_true", help="administrator (sozlamalar, katalog; superuser emas)")
+        role.add_argument("--manager", action="store_true", help="menejer roliga o'tkazish (mavjud hisob uchun)")
+        parser.add_argument(
+            "--transfer-owner", action="store_true",
+            help="--owner bilan: boshqa ega mavjud bo'lsa, egalikni shu hisobga o'tkazish (eskisi admin bo'ladi)",
+        )
         parser.add_argument("--name", default="", help="ism (xabarlarda ko'rinadi)")
         parser.add_argument("--no-input", action="store_true", help="parol so'ralmaydi (mavjud hisob uchun)")
 
@@ -64,13 +73,35 @@ class Command(BaseCommand):
         if options["name"]:
             user.first_name = options["name"][:150]
 
-        if options["admin"]:
+        previous_owner = None
+        if options["transfer_owner"] and not options["owner"]:
+            raise CommandError("--transfer-owner faqat --owner bilan ishlatiladi.")
+        if options["owner"]:
+            previous_owner = User.objects.filter(role=User.Role.OWNER).exclude(pk=user.pk).first()
+            if previous_owner and not options["transfer_owner"]:
+                raise CommandError(
+                    f"Sayt egasi allaqachon bor: '{previous_owner.username}'. Ega faqat bitta bo'ladi. "
+                    "Egalikni o'tkazish uchun --transfer-owner qo'shing."
+                )
+            user.role = User.Role.OWNER
+        elif options["admin"]:
+            if user.role == User.Role.OWNER:
+                raise CommandError("Egani boshqa rolga o'tkazib bo'lmaydi — avval egalikni boshqa hisobga o'tkazing.")
             user.role = User.Role.ADMIN
-            user.is_superuser = True
+        elif options["manager"]:
+            if user.role == User.Role.OWNER:
+                raise CommandError("Egani boshqa rolga o'tkazib bo'lmaydi — avval egalikni boshqa hisobga o'tkazing.")
+            user.role = User.Role.MANAGER
         elif created:
             user.role = User.Role.MANAGER
+        # superuser — faqat ega (User.save roldan kelib chiqib belgilaydi)
         user.is_staff = True
         user.is_active = True
+
+        if previous_owner is not None:
+            # Eski ega admin bo'ladi (bir vaqtda ikki ega bo'lmasligi uchun avval u saqlanadi)
+            previous_owner.role = User.Role.ADMIN
+            previous_owner.save()
 
         if password:
             try:
@@ -84,9 +115,21 @@ class Command(BaseCommand):
             raise CommandError(" ".join(exc.messages)) from exc
         user.save()
 
-        role = "admin" if user.is_admin_role else "menejer"
+        if user.is_owner:
+            # Ega yagona superuser: avval yaratilgan boshqa superuserlar oddiy admin bo'ladi
+            for other in User.objects.filter(is_superuser=True).exclude(pk=user.pk):
+                if other.role == User.Role.MANAGER:
+                    other.save()  # User.save superuser belgisini olib tashlaydi
+                else:
+                    other.role = User.Role.ADMIN
+                    other.save()
+                self.stdout.write(f"'{other.username}' endi superuser emas (rol: {other.get_role_display()}).")
+
+        role = {User.Role.OWNER: "sayt egasi", User.Role.ADMIN: "admin"}.get(user.role, "menejer")
         action = "yaratildi" if created else "yangilandi"
         self.stdout.write(self.style.SUCCESS(f"{role} '{user.username}' {action}."))
+        if previous_owner is not None:
+            self.stdout.write(f"Egalik o'tkazildi: '{previous_owner.username}' endi admin.")
         if not user.telegram_id:
             self.stdout.write(
                 "Telegram ID berilmagan — yangi so'rov xabarlari kelmaydi. Keyin qo'shing: "

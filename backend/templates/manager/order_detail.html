@@ -205,16 +205,22 @@
     {% if ret.photo %}<a class="photo" href="{% url 'manager:private_file' 'return' ret.pk %}" target="_blank"><img src="{% url 'manager:private_file' 'return' ret.pk %}" alt="" loading="lazy"></a>{% endif %}
     <dl class="kv small">
       <dt>{% translate "Goods amount" %}</dt><dd class="money">{{ ret.base_amount|som }}</dd>
-      <dt>{% translate "Commission" %} {{ ret.commission_percent }}%</dt><dd class="money">{{ ret.commission_amount|som }}</dd>
+      {% if ret.commission_percent %}
+      <dt>{% translate "Commission base" %}</dt><dd class="money">{{ ret.commission_base|som }}</dd>
+      <dt>{% translate "Commission" %} {{ ret.commission_percent }}%</dt><dd class="money">{{ ret.commission_nominal|som }}</dd>
+      {% if ret.commission_withheld_before %}<dt>{% translate "Already withheld by earlier returns" %}</dt><dd class="money">−{{ ret.commission_withheld_before|som }}</dd>{% endif %}
+      <dt>{% translate "Withheld now" %}</dt><dd class="money">{{ ret.commission_amount|som }}</dd>
+      {% endif %}
       <dt><b>{% translate "To refund" %}</b></dt><dd class="money"><b>{{ ret.refund_amount|som }}</b></dd>
     </dl>
+    {% if ret.commission_amount and not ret.refund_amount %}<div class="small">⚠️ {% translate "The commission is not less than the returned amount — nothing will be refunded." %}</div>{% endif %}
     {% if ret.manager_note %}<div class="small muted">💬 {{ ret.manager_note }}</div>{% endif %}
     {% if ret.status == 'requested' %}
     <form method="post" action="{% url 'manager:return_decide' ret.pk %}" class="stack mt">{% csrf_token %}
       <label class="label">{% translate "Reason (decides the commission)" %}</label>
       <div class="stack-tight">
-        {% for value, label, refund in ret.options %}
-        <label class="check"><input type="radio" name="reason" value="{{ value }}" {% if value == ret.reason %}checked{% endif %}><span>{{ label }} — <b>{{ refund|som }}</b></span></label>
+        {% for value, label, calc in ret.reason_options %}
+        <label class="check"><input type="radio" name="reason" value="{{ value }}" {% if value == ret.reason %}checked{% endif %}><span>{{ label }} — <b>{{ calc.refund_amount|som }}</b>{% if calc.commission_amount %} <span class="muted">({% translate "commission" %} {{ calc.commission_amount|som }}{% if calc.commission_withheld_before %}, {% translate "already withheld" %} {{ calc.commission_withheld_before|som }}{% endif %})</span>{% endif %}{% if calc.no_refund %} ⚠️{% endif %}</span></label>
         {% endfor %}
       </div>
       <input type="text" name="note" maxlength="500" placeholder="{% translate 'Comment for the customer (optional)' %}">

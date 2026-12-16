@@ -12,10 +12,30 @@
       <thead><tr><th>{% translate "Case" %}</th><th>{% translate "Decision" %}</th></tr></thead>
       <tbody>
         <tr><td>{% translate "The part is defective" %}</td><td>{% translate "We take it back and refund the full price." %}</td></tr>
-        <tr><td>{% translate "The part was ordered by mistake at the customer's request" %}</td><td>{% blocktranslate with p=biz.return_commission_percent %}We take it back and refund the price minus a {{ p }}% commission.{% endblocktranslate %}</td></tr>
+        <tr><td>{% translate "The part was ordered by mistake at the customer's request" %}</td><td>{% include "includes/return_commission_rule.html" with p=biz.return_commission_percent %}</td></tr>
+        <tr><td>{% translate "The part does not fit because of the manager's mistake" %}</td><td>{% include "includes/return_commission_rule.html" with p=biz.manager_error_return_commission_percent %}</td></tr>
       </tbody>
     </table>
   </div>
+  {% if example.percent %}
+  <h3>{% translate "Example: return of a part ordered by mistake" %}</h3>
+  {% if example.by_goods_total %}
+  <p>{% blocktranslate with goods=example.goods|som p=example.percent commission=example.nominal|som %}Total goods amount of the order: {{ goods }}. Commission {{ p }}% of this amount: {{ commission }}.{% endblocktranslate %}</p>
+  {% else %}
+  <p>{% blocktranslate with p=example.percent %}The commission is {{ p }}% of the price of the returned part.{% endblocktranslate %}</p>
+  {% endif %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>{% translate "Returned part" %}</th><th>{% translate "Commission" %}</th><th>{% translate "Refund" %}</th></tr></thead>
+      <tbody>
+        {% for row in example.rows %}
+        <tr><td>{{ row.part|som }}</td><td>{{ row.commission|som }}</td><td><strong>{{ row.refund|som }}</strong></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if example.by_goods_total %}<p class="muted">{% translate "If several parts of one order are returned, the commission is withheld only once in total." %}</p>{% endif %}
+  {% endif %}
   <h2>{% translate "How to return a part" %}</h2>
   <ol>
     <li>{% translate "Open your order page (the link from the message, or find the order by number and phone)." %}</li>

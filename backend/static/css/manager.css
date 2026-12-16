@@ -380,3 +380,10 @@ html:has(.sticky-actions), html.has-sticky-actions { scroll-padding-bottom: calc
   .detail-grid { display: grid; }
   .detail-side, .detail-main { display: flex; }
 }
+
+/* --- Xodimlar --- */
+.staff-card { display: block; }
+.staff-card .row-wrap { gap: 6px 12px; margin-top: 4px; }
+.staff-off { opacity: .6; }
+.role-owner { background: #0f2a4a; color: #fff; }
+.role-admin { background: #e3ecf8; color: #0f2a4a; }
