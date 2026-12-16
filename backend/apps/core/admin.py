@@ -23,6 +23,7 @@ class BusinessSettingsAdmin(TranslationAdmin):
         (_("Contacts"), {"fields": (
             "contact_phone", "telegram_username", "instagram_username", "working_hours", "payment_instructions",
         )}),
+        (_("Payment by QR"), {"fields": ("payment_receipt_required",)}),
         (_("Notifications and services"), {"fields": ("sms_notifications_enabled", "auto_currency_rates")}),
     )
 

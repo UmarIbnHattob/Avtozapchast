@@ -183,6 +183,7 @@ SETTINGS_GROUPS = (
         "payment_instructions_uz", "payment_instructions_uz_cyrl", "payment_instructions_ru",
         "payment_instructions_en",
     )),
+    (_("Payment by QR"), ("payment_receipt_required",)),
     (_("Notifications"), ("sms_notifications_enabled",)),
 )
 SETTINGS_FIELDS = tuple(name for _title, names in SETTINGS_GROUPS for name in names)

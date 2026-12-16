@@ -139,6 +139,15 @@ class BusinessSettings(models.Model):
         blank=True,
         help_text=_("Shown to the customer after an order is created: card number, recipient, cash option."),
     )
+    # Statik QR orqali to'lov: mijoz chek (skrinshot) yuklashi shartmi
+    payment_receipt_required = models.BooleanField(
+        _("require a receipt screenshot for QR payments"),
+        default=True,
+        help_text=_(
+            "On: the customer must attach a screenshot of the payment receipt when reporting a QR payment. "
+            "The manager confirms the payment after checking the receipt."
+        ),
+    )
 
     # Xabarlar va tashqi xizmatlar
     sms_notifications_enabled = models.BooleanField(
