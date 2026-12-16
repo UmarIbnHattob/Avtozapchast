@@ -31,6 +31,9 @@ Yangilangan: 2026-12-16.
 | 21b | Menejer xatosi bo'lsa | Pul **to'liq** qaytariladi |
 | 21c | Shanba ish kunimi | **Yo'q** (faqat dushanba–juma) |
 | 22 | Yetkazish usuli | **Tanish taksistlar yoki kuryerlar** orqali |
+| 22a | Viloyatga yetkazish narxi | **Alohida** olinadi (qism narxiga qo'shilmaydi). Menejer buyurtmada kiritadi |
+| 22b | Chet eldan olib kelish narxi | **Alohida summa** (boshqa xalqaro saytlardagidek): tovar narxi alohida, olib kelish narxi tanlangan kargo / usulga qarab alohida; jami summa shulardan chiqadi |
+| 22c | 50 mln chegaradagi "tovar summasi"ga yetkazish kiradimi | **Kirmaydi**: chegara va 30% / 50% foiz faqat tovar summasidan |
 | 23 | Ustaxonalarga alohida narx | Yo'lga qo'yilsa, **kelishuv asosida** |
 | 24 | Katalog API byudjeti | Hali o'ylanmagan → MVP **API'siz** boshlanadi ([05-texnik-arxitektura.md](05-texnik-arxitektura.md) da oddiy tushuntirish bor) |
 | 25 | Server | **Chet elda**. Shaxsiy ma'lumot minimal yig'iladi ([06-huquqiy-va-moliyaviy.md](06-huquqiy-va-moliyaviy.md)) |
@@ -41,11 +44,11 @@ Yangilangan: 2026-12-16.
 
 Ular ish boshlashga to'sqinlik qilmaydi: tizimda sozlama sifatida qoldiriladi va keyin to'ldiriladi.
 
-1. 50 000 000 so'm chegarasidagi "tovar summasi"ga yetkazish narxi kiradimi?
+1. ~~50 000 000 so'm chegarasidagi "tovar summasi"ga yetkazish narxi kiradimi?~~ Javob olingan: **kirmaydi** (faqat tovar summasi).
 2. Bekor qilishda ushlab qolinadigan summa oldindan to'lovdan oshib ketsa (30% oldindan to'lovda bo'lishi mumkin), mijozdan qo'shimcha undiriladimi? Hozircha: qaytariladigan summa 0, qo'shimcha undirilmaydi (taxminiy qoida).
 3. Qaytarish: qaytarish yetkazmasini kim to'laydi? (Javob olingan: menejer xatosida pul to'liq qaytariladi; 20% umumiy tovar summasidan; 3 kun — kalendar kuni.)
 4. Toshkent shahri va Qoraqalpog'iston Respublikasi yetkazish hududiga kiradimi?
-5. Viloyatga yetkazish narxi qism narxiga qo'shiladimi yoki alohida olinadimi?
+5. ~~Viloyatga yetkazish narxi qism narxiga qo'shiladimi yoki alohida olinadimi?~~ Javob olingan: **alohida**.
 6. ~~Shanba ish kuni hisoblanadimi?~~ Javob olingan: **yo'q**.
 7. Yuridik shakl (oferta uchun).
 
@@ -55,13 +58,16 @@ Barchasi admin paneldagi **Biznes sozlamalari** (`/admin/core/businesssettings/`
 
 | № | Savol | Hozirgi qiymat (taxminiy) | Qayerda o'zgartiriladi |
 |---|---|---|---|
-| 1 | Chegaradagi "tovar summasi"ga yetkazish kiradimi | Kirmaydi | "Yetkazish narxi tovar summasiga qo'shiladi" belgisi |
+| 1 | Chegaradagi "tovar summasi"ga yetkazish kiradimi | **Kirmaydi — biznes egasi tasdiqladi** | "Chegarada olib kelish va viloyatga yetkazish ham hisoblanadi" belgisi (`threshold_includes_delivery`, o'chiq) |
+| 1a | Oldindan to'lov olib kelishni ham qamraydimi | **Yo'q** — foiz faqat tovar summasidan; olib kelish va viloyatga yetkazish qolgan to'lov bilan (egasi xohlasa o'zgartiradi) | "Oldindan to'lov chet eldan olib kelishni ham qamraydi" belgisi (`advance_includes_shipping`, o'chiq) |
+| 1b | Qaytarishda olib kelish narxi | Nuqson / menejer xatosida qismning olib kelish ulushi ham qaytariladi; mijoz xatosida — qaytarilmaydi | "Nuqson yoki menejer xatosida olib kelish narxi ham qaytariladi" belgisi (`refund_shipping_on_defect`, yoqiq) |
+| 1c | Olib kelish narxi bo'sh qoldirilsa | Olib kelish xarajatiga teng (narx yaxlitlash qadamiga yuqoriga yaxlitlanadi); alohida "olib kelish ustamasi" sozlamasi yo'q | Variant shaklida menejer qo'lda yozadi |
 | 2 | Ushlab qolinadigan summa oldindan to'lovdan oshsa | Qaytarish 0, qo'shimcha undirilmaydi; menejerga ogohlantirish chiqadi | Kod (biznes qarori kerak) |
 | 3a | Menejer xatosida komissiya | **0% (to'liq qaytariladi) — biznes egasi tasdiqladi** | "Menejer xatosida qaytarish komissiyasi" |
 | 3b | Qaytarishdagi 20% qaysi summadan | **Buyurtmaning umumiy tovar summasidan — biznes egasi tasdiqladi.** Buyurtma bo'yicha bir marta ushlanadi; qaytariladigan summa 0 dan kam emas | "Qaytarish komissiyasi nimadan hisoblanadi" (standart: umumiy tovar summasidan) |
 | 3c | 3 kun kalendar yoki ish kuni | **Kalendar kuni — biznes egasi tasdiqladi** | "Qaytarish muddati ish kunlarida" belgisi (o'chiq) |
 | 4 | Toshkent shahri va Qoraqalpog'iston | Ikkalasi ham ro'yxatda, faol | Admin → Viloyatlar |
-| 5 | Viloyatga yetkazish narxi | Alohida maydon, menejer kiritadi (standart 0) | Buyurtma sahifasi (menejer paneli) |
+| 5 | Viloyatga yetkazish narxi | **Alohida — biznes egasi tasdiqladi.** Menejer kiritadi (standart 0), jami qayta hisoblanadi | Buyurtma sahifasi (menejer paneli) |
 | 6 | Shanba ish kunimi | **Yo'q (faqat dushanba–juma) — biznes egasi tasdiqladi** | "Shanba ish kuni" belgisi |
 | 7 | Yuridik shakl | Oferta qoralama holatida | Admin → Sahifalar |
 | — | Standart ustama (narx qoidasi bo'lmasa) | 0% — menejerga ogohlantirish chiqadi | "Standart ustama" yoki Admin → Narx qoidalari |

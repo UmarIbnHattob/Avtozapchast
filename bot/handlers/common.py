@@ -1,4 +1,6 @@
-"""/start (deep-link), til, kontaktlar, bekor qilish, saytga Telegram orqali kirish."""
+"""/start (deep-link), til, kontaktlar, bekor qilish, saytga Telegram orqali kirish, Mini App tugmasi."""
+
+import logging
 
 from aiogram import F, Router
 from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
@@ -10,11 +12,12 @@ from django.utils.translation import gettext as _
 
 from .. import keyboards as kb
 from .. import services
-from ..states import LoginForm
+from ..states import LoginForm, RequestForm
 from ..utils import TextIs, db, drop_markup, esc
 from .orders import record_text
 
 router = Router(name="common")
+logger = logging.getLogger("bot")
 
 
 async def send_menu(message: Message, text: str | None = None) -> None:
@@ -22,6 +25,28 @@ async def send_menu(message: Message, text: str | None = None) -> None:
         text or _("Choose an action from the menu below. You can also type the request or order number."),
         reply_markup=kb.main_menu(),
     )
+
+
+async def set_chat_menu_button(bot, chat_id: int) -> None:
+    """Shu chat uchun menyu tugmasi Mini App'ni ochadi (foydalanuvchi tilida). Sozlanmagan bo'lsa — hech narsa."""
+    button = kb.menu_button()
+    if button is None or bot is None:
+        return
+    try:
+        await bot.set_chat_menu_button(chat_id=chat_id, menu_button=button)
+    except Exception as exc:  # noqa: BLE001 — menyu tugmasi muhim emas, bot ishlashda davom etadi
+        logger.warning("Menyu tugmasi o'rnatilmadi: %s", exc)
+
+
+async def send_welcome(message: Message, text: str) -> None:
+    """Xush kelibsiz matni: Mini App sozlangan bo'lsa "🛒 Ilovani ochish" (web_app) tugmasi bilan, keyin menyu."""
+    app_kb = kb.web_app_kb()
+    if app_kb is None:
+        await send_menu(message, text)
+        return
+    await message.answer(text, reply_markup=app_kb)
+    await send_menu(message)
+    await set_chat_menu_button(message.bot, message.chat.id)
 
 
 def _welcome() -> str:
@@ -109,7 +134,7 @@ async def _start_plain(message: Message, lang_known: bool) -> None:
     text = _welcome()
     if await db(services.get_manager, message.from_user.id):
         text += "\n\n" + _("Manager commands: /new — open requests, /panel — manager panel.")
-    await send_menu(message, text)
+    await send_welcome(message, text)
 
 
 # --- Til -------------------------------------------------------------------------------------
@@ -128,7 +153,7 @@ async def set_language(callback: CallbackQuery):
     with translation.override(code):
         await callback.answer(services.LANGUAGE_LABELS.get(code, code))
         await drop_markup(callback.message)
-        await send_menu(callback.message, _welcome())
+        await send_welcome(callback.message, _welcome())
 
 
 # --- Bekor qilish va kontaktlar ------------------------------------------------------------------
@@ -158,6 +183,16 @@ async def contacts(message: Message):
     lines.append("")
     lines.append(_("The fastest way is to send a request right here: press \"📝 Request a part\"."))
     await message.answer("\n".join(lines), reply_markup=kb.main_menu())
+
+
+@router.message(Command("app"))
+async def open_app(message: Message):
+    """Mini App'ni ochish tugmasi (bot menyusidagi tugma bilan bir xil)."""
+    app_kb = kb.web_app_kb()
+    if app_kb is None:
+        await send_menu(message, _("Website: %(url)s") % {"url": esc(settings.SITE_URL)})
+        return
+    await message.answer(_("Open the autozapchast.uz app right here in Telegram:"), reply_markup=app_kb)
 
 
 @router.message(Command("help"))
@@ -219,15 +254,26 @@ async def login_waiting(message: Message):
     )
 
 
-@router.message(StateFilter(None), F.contact)
-async def contact_outside_flow(message: Message, lang: str):
+@router.message(~StateFilter(RequestForm.contact), F.contact)
+async def contact_outside_flow(message: Message, state: FSMContext, lang: str):
+    """O'z kontakti kirish tokenisiz keldi (masalan, Mini App'dagi "Raqamni ulashish" — requestContact):
+    Telegram tasdiqlagan kontakt mijozga bog'lanadi, Mini App esa /tg/status/ orqali mijozni o'zi kiritadi.
+    So'rov shaklidagi telefon qadamidan tashqari istalgan holatda ishlaydi (holat o'zgarmaydi)."""
     contact = message.contact
     user = message.from_user
     customer = await db(
         services.save_verified_contact, user.id, contact.user_id, contact.phone_number,
         " ".join(x for x in (contact.first_name, contact.last_name) if x), user.username or "", lang,
     )
+    in_flow = await state.get_state() is not None
     if customer is None:
-        await send_menu(message, _("Please share your own phone number."))
+        text = _("Please share your own phone number.")
     else:
-        await send_menu(message, _("✅ Your phone number is saved."))
+        text = _("✅ Your phone number is saved.")
+        if kb.mini_app_url():
+            text += "\n\n" + _("If you opened our app, return to it — you will be logged in automatically.")
+    if in_flow:
+        # Boshqa jarayon (masalan, so'rov) davom etadi — uning klaviaturasini almashtirmaymiz
+        await message.answer(text)
+    else:
+        await send_menu(message, text)

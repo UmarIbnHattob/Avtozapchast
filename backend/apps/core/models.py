@@ -24,7 +24,9 @@ class BusinessSettings(models.Model):
     advance_threshold = models.BigIntegerField(
         _("advance payment threshold, so'm"),
         default=50_000_000,
-        help_text=_("Goods total (without shipping and delivery) up to and including this amount uses the lower percent."),
+        help_text=_(
+            "Goods total (without shipping and delivery) up to and including this amount uses the lower percent."
+        ),
     )
     advance_percent_low = models.PositiveSmallIntegerField(
         _("advance percent up to threshold"), default=30, validators=PERCENT_VALIDATORS

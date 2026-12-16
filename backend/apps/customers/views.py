@@ -18,6 +18,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.notifications import sms
+from apps.telegram_app.utils import is_mini_app, mini_app_login_url
 from apps.vehicles.models import Make, VehicleModel
 
 from .forms import CodeForm, GarageVehicleForm, PhoneForm, ProfileForm
@@ -85,6 +86,9 @@ def _render_login(request, phone_form=None, code_form=None, status=200, tg_code_
 def login(request):
     if request.customer:
         return redirect(safe_next_url(request, reverse("customers:cabinet")))
+    if is_mini_app(request):
+        # Telegram Mini App ichida: oddiy kirish sahifasi o'rniga "Raqamni ulashish" qadami (kodsiz)
+        return redirect(mini_app_login_url(safe_next_url(request, "")))
     if "next" in request.GET:
         request.session[SESSION_NEXT] = safe_next_url(request, reverse("customers:cabinet"))
     return _render_login(request)

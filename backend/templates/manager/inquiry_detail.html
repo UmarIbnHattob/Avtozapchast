@@ -128,11 +128,11 @@
     </div>
     <div class="small ship-line"><span>✈ <b>{{ quote.shipping_label|default:"—" }}</b></span><span>· {{ quote.lead_time_min }}–{{ quote.lead_time_max }} {% translate "bus. days" %}</span></div>
     <dl class="kv small">
-      <dt>{% translate "Part price" %}</dt><dd class="money">{{ quote.sale_price|som }}{% if item.quantity > 1 %} × {{ item.quantity }} = {{ quote.line_total|som }}{% endif %}</dd>
+      <dt>{% translate "Part price" %}</dt><dd class="money">{{ quote.line_total|som }}{% if item.quantity > 1 %}<span class="wrap muted"> ({{ quote.sale_price|som }} × {{ item.quantity }})</span>{% endif %}</dd>
       <dt>{% translate "Shipping price" %}</dt><dd class="money">{{ quote.shipping_price|som }}</dd>
       <dt>{% translate "Supplier" %}</dt><dd>{{ quote.supplier|default:"—" }}</dd>
       <dt>{% translate "Cost" %}</dt><dd>{{ quote.cost|floatformat:"-2" }} {{ quote.currency }} × {{ quote.rate|floatformat:"-2" }}</dd>
-      <dt>{% translate "Shipping cost" %}</dt><dd class="money">{{ quote.shipping_cost|som }}{% if quote.weight_kg %} <span class="muted">({{ quote.weight_kg|floatformat:"-3" }} {% translate "kg" %})</span>{% endif %}</dd>
+      <dt>{% translate "Shipping cost" %}</dt><dd class="money">{{ quote.shipping_cost|som }}{% if quote.weight_kg %}<span class="wrap muted"> ({{ quote.weight_kg|floatformat:"-3" }} {% translate "kg" %})</span>{% endif %}</dd>
       <dt>{% translate "Markup" %}</dt><dd>{{ quote.markup_percent|floatformat:"-2" }}%</dd>
       <dt>{% translate "Profit" %}</dt><dd class="money {% if quote.profit_total < 0 %}neg{% else %}pos{% endif %}">{{ quote.profit_total|som }}<span class="wrap muted"> ({% translate "part" %} {{ quote.goods_profit|som }} · {% translate "shipping" %} {{ quote.shipping_profit|som }})</span></dd>
       <dt>{% translate "Valid until" %}</dt><dd>{{ quote.valid_until|humandate }}{% if quote.is_expired %} · <span class="neg">{% translate "expired" %}</span>{% endif %}</dd>

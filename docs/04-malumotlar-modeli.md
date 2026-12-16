@@ -8,7 +8,7 @@ qismlar xotirasi bo'lib xizmat qiladi: bir marta topilgan qism keyingi so'rovda 
 Murojaat (sayt / bot / telefon / Instagram)
      │
      ▼
-So'rov ── qismlar ro'yxati ── variantlar (yetkazib beruvchi, tannarx, muddat, sotuv narxi)
+So'rov ── qismlar ro'yxati ── variantlar (yetkazib beruvchi, tannarx, qism narxi, olib kelish usuli/narxi, muddat)
                                    │ mijoz tanlaydi
                                    ▼
                                Buyurtma ── to'lovlar (oldindan / qolgan) ── holatlar tarixi ── qaytarish
@@ -43,7 +43,7 @@ So'rov ── qismlar ro'yxati ── variantlar (yetkazib beruvchi, tannarx, mu
 | Jadval | Asosiy maydonlar | Izoh |
 |---|---|---|
 | `supplier` | id, nomi, davlat (BAA, Xitoy, Rossiya...), valyuta, o'rtacha muddat (min–max kun), aloqa, izoh, faol | Mijozga ko'rsatilmaydi |
-| `country_logistics` | davlat, 1 kg uchun yetkazish xarajati, izoh | Ichki hisob uchun. Mijozga muddat davlat bo'yicha emas, umumiy ko'rsatiladi (5–21 ish kuni) |
+| `country_logistics` | davlat, 1 kg uchun yetkazish xarajati, valyuta, izoh | Ichki hisob uchun. Menejer variantda og'irlik kiritsa, olib kelish xarajati taklif qilinadi: og'irlik × soni × 1 kg narxi × kurs (menejer o'zgartira oladi) |
 | `currency_rate` | sana, valyuta, so'mdagi kurs | ⚠️ Kurs manbasi kelishilsin |
 | `price_rule` | id, davlat yoki kategoriya, ustama %, minimal foyda, yaxlitlash | Sotuv narxi formulasi |
 
@@ -55,33 +55,44 @@ So'rov ── qismlar ro'yxati ── variantlar (yetkazib beruvchi, tannarx, mu
 | `garage_vehicle` | id, customer_id, VIN (ixtiyoriy), modification_id, nomi, asosiy (tanlangan). Ro'yxatdan o'tmagan mijozda bu jadval ishlatilmaydi — garaj brauzerda saqlanadi |
 | `request` | id, raqam, customer_id, kanal (sayt / telegram / telefon / instagram), VIN, marka/model (matn), texpasport_rasmi, holat, menejer_id, rad_sababi, yaratilgan_vaqt |
 | `request_item` | id, request_id, qism nomi, qism raqami (ma'lum bo'lsa), soni, izoh, rasm |
-| `quote` | id, request_item_id, part_id (bo'lsa), turi (original / analog), supplier_id, tannarx, valyuta, yetkazish xarajati, sotuv narxi (so'm), muddat min–max, amal qilish muddati |
+| `quote` | id, request_item_id, part_id (bo'lsa), turi (original / analog / ishlatilgan), supplier_id, tannarx (1 dona), valyuta, kurs, ustama %, **qism narxi** `sale_price` (1 dona, so'm, olib kelishsiz), **olib kelish usuli** `shipping_method` (avia / avtokargo / temir yo'l / dengiz / kuryer-ekspress / boshqa) va izohi `shipping_note`, og'irlik `weight_kg` (1 dona, ixtiyoriy), **olib kelish xarajati** `shipping_cost` (ichki, butun qator, so'm), **olib kelish narxi** `shipping_price` (mijozga, butun qator, so'm), muddat min–max (ish kuni, usulga bog'liq), amal qilish muddati. Bitta qism uchun turli usullar — alohida variantlar |
 
 ### Buyurtmalar, to'lovlar, qaytarish
 
 | Jadval | Asosiy maydonlar |
 |---|---|
-| `order` | id, raqam, customer_id, request_id, holat, tovar summasi, jami summa, oldindan_tolov_foizi (30 yoki 50), oldindan_tolov_summasi, kutilayotgan sana (eng erta / eng kech), yetkazish usuli, viloyat, manzil |
+| `order` | id, raqam, customer_id, request_id, holat, tovar summasi `goods_total`, chet eldan olib kelish `shipping_total` (qatorlar olib kelish narxlari yig'indisi), viloyatga yetkazish `delivery_fee` (menejer kiritadi), jami `total` = tovar + olib kelish + viloyatga yetkazish, oldindan_tolov_foizi (30 yoki 50), oldindan_tolov_summasi (standart: faqat tovar summasidan), kutilayotgan sana (eng erta / eng kech), yetkazish usuli, viloyat, manzil |
 | `shipment` | id, order_id, usul (taksi / kuryer / olib ketish), haydovchi yoki kuryer ismi va telefoni (ixtiyoriy), jo'natilgan vaqt |
 | `holiday` | sana, nomi | Bayram kunlari — muddat hisobidan chiqariladi |
 | `order_cancellation` | id, order_id, sabab, yolkira_xarajati, komissiya_foizi (20), komissiya_summasi, qaytariladigan_summa, kim, vaqt |
-| `order_item` | id, order_id, quote_id, soni, narx |
+| `order_item` | id, order_id, quote_id, soni, narx (1 dona, olib kelishsiz), tannarx (1 dona; eski buyurtmalarda yetkazish ham ichida), olib kelish usuli va izohi, olib kelish narxi (butun qator), olib kelish xarajati (ichki, butun qator) |
 | `order_status_log` | id, order_id, holat, kim, vaqt, izoh |
 | `payment` | id, order_id, turi (oldindan / qolgan / qaytarish), usul (naqd / karta o'tkazmasi / payme / click / uzum), summa, holat, tranzaksiya_id, fiskal chek ma'lumoti |
-| `return_request` | id, order_item_id, sabab (nuqson / mijoz_xatosi / menejer_xatosi), rasmlar, komissiya_foizi (nuqson: 0, mijoz xatosi: 20), qaytariladigan summa, holat |
+| `return_request` | id, order_item_id, sabab (nuqson / mijoz_xatosi / menejer_xatosi), rasmlar, qaytarilayotgan tovar summasi, qaytariladigan olib kelish ulushi `shipping_amount` (nuqson / menejer xatosida, sozlama yoqiq bo'lsa), komissiya_foizi (nuqson: 0, mijoz xatosi: 20), komissiya asosi, qaytariladigan summa, holat |
 
 ## 4.2. Muhim qoidalar
 
 1. **Raqamni tozalash**: qidiruvdan oldin bo'shliq, chiziqcha, nuqta olib tashlanadi va katta harfga o'tkaziladi.
 2. **Kalit doim `brend + raqam`**: bir raqam turli ishlab chiqaruvchida turli qism bo'lishi mumkin.
 3. **Har bir yakunlangan buyurtma katalogni boyitadi**: qism, raqam, mos VIN/avtomobil saqlanadi.
-4. **Sotuv narxi formulasi**: `(tannarx × kurs) + yetkazish xarajati + ustama`, so'mga yaxlitlanadi. Formula sozlamada, kodda emas.
+4. **Narx formulasi** (2026-12-16 dan, `apps/suppliers/pricing.py`):
+   - qism narxi (1 dona) = `(tannarx × kurs) + ustama − ustaxona chegirmasi`, narx yaxlitlash qadamiga yuqoriga
+     yaxlitlanadi; ustama foizi va minimal foyda — narx qoidasi yoki sozlamadan. **Olib kelish narxi qism narxiga kirmaydi.**
+   - olib kelish narxi (butun qator) — menejer kiritadi; bo'sh qoldirilsa xarajatga teng (yaxlitlangan);
+     xarajat bo'sh bo'lsa va og'irlik kiritilgan bo'lsa — `og'irlik × soni × 1 kg narxi × kurs`.
+   - mijoz uchun variant summasi = `qism narxi × soni + olib kelish narxi`; buyurtma jami = tovar + olib kelish + viloyatga yetkazish.
+   - Migratsiya (inquiries 0003): eski `delivery_cost` (1 dona) o'chirildi; mavjud variantlarda
+     `shipping_cost = delivery_cost × soni`, `shipping_price = 0` (eski `sale_price` ichida yetkazish allaqachon
+     bor — mijozdan ikki marta olinmasin), `sale_price` o'zgarmaydi.
 5. **Pul**: summalar so'mda, butun son. Payme API summani tiyinda qabul qiladi (1 so'm = 100 tiyin), Click esa so'mda [35].
 6. **Sozlamalar** (keyin o'zgarishi mumkin, kodda qattiq yozilmaydi):
-   - oldindan to'lov chegarasi: 50 000 000 so'm; chegaragacha 30%, chegaradan oshsa 50%;
+   - oldindan to'lov chegarasi: 50 000 000 so'm; chegaragacha 30%, chegaradan oshsa 50% — chegara va foiz faqat
+     tovar summasidan (sozlamalar: `threshold_includes_delivery`, `advance_includes_shipping` — ikkalasi o'chiq);
    - bekor qilish va qaytarish komissiyasi: 20%;
    - olib kelish muddati: 5–21 ish kuni, oldindan to'lov kunidan; bayram kunlari (`holiday`) hisobga olinmaydi;
    - bekor qilishda: qaytariladigan summa = oldindan to'lov − yo'lkira − umumiy tovar summasi × 20% (0 dan kam emas — taxminiy qoida);
-   - qaytarish muddati: 3 kun.
+   - qaytarish muddati: 3 kun;
+   - nuqson / menejer xatosida qismning olib kelish ulushi ham qaytariladi (`refund_shipping_on_defect`, yoqiq);
+     mijoz xatosida olib kelish qaytarilmaydi; komissiya asosiga olib kelish kirmaydi.
 7. **Ko'p tillilik**: `django-modeltranslation` orqali (`nomi_uz`, `nomi_uz_cyrl`, `nomi_ru`, `nomi_en`).
 8. **Sana**: bazada ISO (`YYYY-MM-DD`).

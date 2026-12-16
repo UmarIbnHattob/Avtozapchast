@@ -1,6 +1,6 @@
 {% load static i18n zap site_tags %}<!DOCTYPE html>
 {% get_current_language as LANG %}
-<html lang="{{ LANG|bcp47 }}" class="no-js{% if IN_APP %} in-app{% endif %}" data-sw="{% url 'service_worker' %}" data-i18n-take-photo="{% translate 'Take a photo' %}">
+<html lang="{{ LANG|bcp47 }}" class="no-js{% if IN_APP %} in-app{% endif %}"{% if TG_MINI_APP %} data-tg{% endif %} data-sw="{% url 'service_worker' %}" data-i18n-take-photo="{% translate 'Take a photo' %}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -24,6 +24,7 @@
   <script>document.documentElement.classList.remove("no-js");document.documentElement.classList.add("js");</script>
   <script src="{% static 'js/htmx.min.js' %}" defer></script>
   <script src="{% static 'js/site.js' %}" defer></script>
+  {% include "includes/tg_head.html" %}
   {% block extra_head %}{% endblock %}
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'

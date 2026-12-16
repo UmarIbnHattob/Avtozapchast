@@ -7,8 +7,11 @@
       (telefon va Instagram murojaatlarini menejer qo'lda kiritadi)
 2. So'rov yaratiladi (raqam: Z-2026-000123) → menejerga Telegram xabari
 3. Menejer qismni aniqlaydi: VIN bo'yicha original raqam → chet eldagi yetkazib beruvchilar (BAA, Xitoy, Rossiya va boshqalar)
-4. Menejer javob tayyorlaydi: 1–3 variant (original / analog), narx, muddat (5–21 ish kuni), oldindan to'lov (50 mln so'mgacha 30%, undan oshsa 50%)
-5. Mijoz havolani oladi (SMS / Telegram) → variantni tanlaydi → buyurtma yaratiladi
+4. Menejer javob tayyorlaydi: 1–3 variant (original / analog); har bir variantda qism narxi va chet eldan olib
+   kelish (usul, muddat, narx) ALOHIDA. Bitta qism uchun bir nechta olib kelish usuli (masalan, avia 7–10 kun /
+   avtokargo 15–21 kun) alohida variant sifatida beriladi. Oldindan to'lov: tovar summasi 50 mln so'mgacha 30%, undan oshsa 50%
+5. Mijoz havolani oladi (SMS / Telegram) → har bir qism uchun bitta variantni (olib kelish usuli bilan) tanlaydi
+   → buyurtma yaratiladi
 6. Mijoz oldindan to'lov qiladi → menejer tasdiqlaydi
 7. Menejer yetkazib beruvchiga buyurtma beradi → holatlar bo'yicha xabarlar
 8. Qism O'zbekistonga keladi → qolgan to'lov → viloyatga jo'natiladi yoki olib ketiladi
@@ -57,18 +60,43 @@ kafolatlamasligini ochiq yozadi [11] — menejer har doim qism raqamini qo'shimc
 | `bekor_qilindi` | menejer / mijoz | ha |
 | `qaytarildi` | menejer | ha |
 
+### Narx tarkibi: tovar + chet eldan olib kelish + viloyatga yetkazish
+
+Biznes egasi qarori (2026-12-16): boshqa xalqaro saytlardagidek, **qism narxi va chet eldan olib kelish narxi
+alohida summalar**. Olib kelish narxi tanlangan kargo / usulga bog'liq (avia, avtokargo, temir yo'l, dengiz,
+kuryer-ekspress, boshqa). Viloyatga yetkazish (taksi / kuryer) ham **alohida** olinadi — narxini menejer
+buyurtmada kiritadi.
+
+```
+variant summasi   = qism narxi × soni + olib kelish narxi (butun qator uchun)
+buyurtma jami     = tovar summasi + chet eldan olib kelish + viloyatga yetkazish
+```
+
+- Menejer variantda: qism tannarxi, valyuta, ustama → qism narxi (olib kelishsiz); olib kelish usuli, muddati,
+  ichki xarajati (kargo nima oladi; og'irlik kiritilsa — davlatning 1 kg narxi bo'yicha taklif) va mijozga
+  olib kelish narxi (bo'sh qoldirilsa — xarajatga teng). Preview'da qism va olib kelish foydasi alohida ko'rinadi.
+- Mijoz variant kartasida: turi, brend, raqam, qism narxi, olib kelish usuli + muddat + narxi, variant jami.
+  Pastki panel: tovar / olib kelish / jami / oldindan to'lov.
+
 ### Oldindan to'lov qoidasi
+
+Chegara va foiz **faqat tovar summasidan** (olib kelish va viloyatga yetkazishsiz) — biznes egasi qarori.
 
 | Tovar summasi | Oldindan to'lov |
 |---|---|
-| 50 000 000 so'mgacha (50 000 000 ham shu yerga kiradi) | 30% |
-| 50 000 000 so'mdan oshsa | 50% |
+| 50 000 000 so'mgacha (50 000 000 ham shu yerga kiradi) | tovar summasining 30% |
+| 50 000 000 so'mdan oshsa | tovar summasining 50% |
 
-⚠️ Aniqlansin: "tovar summasi"ga yetkazish narxi kiradimi yoki faqat qismlar narximi.
+Chet eldan olib kelish va viloyatga yetkazish qolgan to'lov bilan to'lanadi. Sozlamalar (admin va menejer
+panelidagi "Biznes sozlamalari"da egasi o'zgartiradi):
+- "Chegarani tekshirishda olib kelish va viloyatga yetkazish ham qo'shiladi" (`threshold_includes_delivery`) — standart **o'chiq**;
+- "Oldindan to'lov chet eldan olib kelishni ham qamraydi" (`advance_includes_shipping`) — standart **o'chiq**
+  (yoqilsa foiz tovar + olib kelish summasidan olinadi; viloyatga yetkazish baribir kirmaydi).
 
 ### Muddat
 
-Barcha davlatlar uchun bir xil: **5–21 ish kuni**, **oldindan to'lov qabul qilingan kundan** hisoblanadi.
+Umumiy oraliq: **5–21 ish kuni**, **oldindan to'lov qabul qilingan kundan** hisoblanadi. Aniq muddat har bir
+variantda (tanlangan olib kelish usuliga qarab) yoziladi; buyurtmada tanlangan variantlarning eng katta muddati olinadi.
 Dam olish va **bayram kunlari ish kunlariga kirmaydi**. Sayt shu asosda taxminiy sana oralig'ini hisoblaydi.
 Bayram kunlari ro'yxatini admin boshqaruv panelida yuritadi.
 
@@ -85,6 +113,9 @@ qaytariladigan summa = oldindan to'lov − yo'lkira xarajatlari − (umumiy tova
 Misol (hisob-kitob namunasi): tovar summasi 10 000 000 so'm, oldindan to'lov 30% = 3 000 000 so'm,
 yo'lkira 500 000 so'm → qaytariladi: 3 000 000 − 500 000 − 2 000 000 = **500 000 so'm**.
 
+Komissiya **tovar summasidan** (olib kelish narxisiz). Mijoz olib kelish uchun ham oldindan to'lagan bo'lsa,
+u "to'langan" summaga kiradi va formula o'zgarmaydi.
+
 ⚠️ Diqqat: 30% oldindan to'lovda komissiya (20%) va yo'lkira yig'indisi oldindan to'lovdan oshib ketishi mumkin.
 Bunday holatda nima qilinishi (qaytarish 0 bo'ladimi yoki mijozdan qo'shimcha undiriladimi) biznes egasi bilan
 aniqlansin. Hozircha tizimda qaytariladigan summa 0 dan kam bo'lmaydi, qo'shimcha undirish yo'q — bu **taxminiy qoida**.
@@ -96,9 +127,13 @@ Biznes egasi tasdiqlagan qoida (2026-12-16). Qaytarish muddati: qism topshirilga
 
 | Holat | Qaror |
 |---|---|
-| Qism nuqsonli | Qaytarib olinadi, pul **to'liq** qaytariladi |
-| Menejer xatosi (noto'g'ri qism tanlangan) | Qaytarib olinadi, pul **to'liq** qaytariladi (komissiya 0%) |
+| Qism nuqsonli | Qaytarib olinadi, pul **to'liq** qaytariladi (qism narxi + shu qismning olib kelish ulushi*) |
+| Menejer xatosi (noto'g'ri qism tanlangan) | Qaytarib olinadi, pul **to'liq** qaytariladi (komissiya 0%; qism narxi + olib kelish ulushi*) |
 | Mijoz talabi bilan xato xarid qilingan qism | **20% komissiya** ushlab qolinib, qaytarib olinadi |
+
+\* Sozlama "Nuqson yoki menejer xatosida olib kelish narxi ham qaytariladi" (`refund_shipping_on_defect`,
+standart **yoqiq**). Olib kelish ulushi = qatordagi olib kelish narxi × qaytarilayotgan dona / qatordagi dona.
+Mijoz xatosida olib kelish narxi **qaytarilmaydi**.
 
 **20% komissiya buyurtmaning umumiy tovar summasidan** hisoblanadi (qaytarilayotgan qism narxidan emas;
 yetkazish narxi kirmaydi). Qaytariladigan summa = qaytarilayotgan qism summasi − komissiya, lekin 0 dan kam emas.
@@ -135,7 +170,8 @@ himoya qilish qonunchiligiga mosligi.
 
 12 ta viloyatga **tanish taksistlar yoki kuryerlar** orqali. Buyurtmada menejer kim orqali jo'natilganini
 (haydovchi ismi, telefoni, avtomobil raqami — ixtiyoriy) va jo'natilgan vaqtni yozadi; mijozga xabar boradi.
-⚠️ Javob berilmagan: yetkazish narxi qism narxiga qo'shiladimi yoki alohida olinadimi.
+Viloyatga yetkazish narxi **alohida** olinadi (biznes egasi javobi, 2026-12-16): menejer buyurtma sahifasida
+kiritadi, buyurtma jami qayta hisoblanadi; oldindan to'lov o'zgarmaydi (u faqat tovar summasidan).
 
 ## 3.7. Garaj va katalog filtri
 

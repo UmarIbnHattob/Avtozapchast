@@ -81,7 +81,8 @@ Katalog yordamchi vazifani bajaradi: ilgari olib kelingan va tez-tez so'raladiga
 │   │   ├── notifications/   # Telegram/SMS xabarlari, Celery vazifalari
 │   │   ├── pages/           # bosh sahifa, ma'lumot va huquqiy sahifalar, SEO
 │   │   ├── manager/         # telefon uchun menejer paneli (/manager/)
-│   │   └── mobile/          # PWA: manifest, service worker, oflayn sahifa, .well-known
+│   │   ├── mobile/          # PWA: manifest, service worker, oflayn sahifa, .well-known
+│   │   └── telegram_app/    # Telegram Mini App (/tg/): initData tekshiruvi, Telegram ichida avtomatik kirish
 │   ├── templates/, static/, locale/ (uz, uz_Cyrl, ru, en)
 ├── bot/                     # Telegram bot (aiogram 3)
 ├── mobile/                  # Android/iOS ilovalari (Capacitor): customer/, manager/ — mobile/README.md
@@ -100,6 +101,7 @@ Katalog yordamchi vazifani bajaradi: ilgari olib kelingan va tez-tez so'raladiga
 | `/buyurtma/`, `/buyurtma/<maxfiy-kod>/` | Buyurtmani topish va holati |
 | `/katalog/` | Yordamchi katalog va qidiruv |
 | `/kirish/`, `/kabinet/`, `/garaj/` | Kirish (Telegram yoki SMS kod), kabinet, garaj |
+| `/tg/` | Telegram Mini App kirish nuqtasi (bot menyusi / "🛒 Ilovani ochish" tugmasi ochadi) |
 | `/manager/` | Menejer paneli (telefon uchun) |
 | `/admin/` | Django admin (sozlamalar, katalog, xodimlar) |
 
@@ -162,6 +164,47 @@ Xavfsizlik qoidalari:
 - Saytga Telegram orqali kirish: kontakt ulashilgach bot bir martalik 6 xonali kod beradi, u sayt sahifasida kiritiladi
   (begona odam yuborgan kirish havolasini bosgan mijozning hisobiga hujumchi kira olmaydi). Bot xabarida domen va
   "o'zingiz ochmagan bo'lsangiz ulashmang" ogohlantirishi bor.
+
+### 4a. Telegram Mini App (sayt Telegram ichida)
+
+**Nima bu.** Mijoz botdagi **"🛒 Ilovani ochish"** tugmasini yoki chat yonidagi menyu tugmasini bosadi — butun sayt
+(katalog, so'rov yuborish, buyurtma holati, kabinet, garaj) Telegram ichida ochiladi. Ranglar Telegram mavzusiga
+(yorug'/qorong'i) moslashadi, brend to'q sariq tugmalari saqlanadi; Telegram'ning "Orqaga" tugmasi, tebranish,
+t.me havolalari Telegram ichida, tashqi havolalar brauzerda ochiladi. Til birinchi ochilishda mijoz/bot tilidan yoki
+Telegram tilidan (uz/ru/en) tanlanadi, sarlavhadagi til almashtirgich ishlaydi.
+
+**Kirish.** Telegram har ochilishda imzolangan `initData` beradi; server uni bot tokeni bilan tekshiradi
+(`TELEGRAM_INITDATA_MAX_AGE`, standart 24 soat). Telegram akkaunti mijozga **tasdiqlangan kontakt** orqali bog'langan
+bo'lsa — mijoz avtomatik kiradi (kod kerak emas). Bog'lanmagan bo'lsa sayt kirmasdan ishlayveradi; kabinet kabi
+sahifalarda "Raqamni ulashish" qadami chiqadi: maxfiylik siyosatiga rozilik → Telegram'ning raqam ulashish oynasi →
+raqam botga tasdiqlangan kontakt sifatida keladi → bot mijozni bog'laydi → Mini App o'zi kiritadi. Qo'lda yozilgan
+telefon hech qachon Telegram'ni bog'lamaydi (avvalgi xavfsizlik qoidasi o'zgarmaydi).
+
+**Sozlash (BotFather).** Mini App faqat **HTTPS domen** bilan ishlaydi (localhost yoki IP emas).
+
+1. `.env` da `SITE_URL=https://autozapchast.uz` bo'lsa, `MINI_APP_URL` avtomatik `https://autozapchast.uz/tg/` bo'ladi
+   (boshqa manzil kerak bo'lsa `MINI_APP_URL=...` yozing). Bot va `web` ni qayta ishga tushiring:
+   `docker compose up -d --build`. Bot ishga tushganda menyu tugmasini o'zi o'rnatadi (`setChatMenuButton`), `/start`
+   va `/app` xabarlarida "🛒 Ilovani ochish" tugmasi chiqadi. Tekshirish: `docker compose exec bot python -m bot.main --check`
+   ("Mini App: https://..." deb yozadi).
+2. @BotFather → `/mybots` → bot → **Bot Settings → Configure Mini App → Enable Mini App** va manzilni kiriting:
+   `https://autozapchast.uz/tg/` (bot profilida "Open App" tugmasi va `https://t.me/<bot>?startapp` havolasi uchun).
+   Ixtiyoriy: `/newapp` — alohida nomli Mini App (`https://t.me/<bot>/<nom>` havolasi), manzil yana `.../tg/`.
+3. Menyu tugmasini qo'lda o'rnatish ham mumkin (bot buni o'zi qiladi): BotFather → bot → **Bot Settings → Menu Button**.
+
+**Lokal sinov.** Telegram `http://localhost` ni ochmaydi. Sinash uchun vaqtinchalik HTTPS tunnel ishlating, masalan
+[Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/):
+`cloudflared tunnel --url http://localhost:8000` (yoki `ngrok http 8000`). Berilgan `https://....trycloudflare.com`
+manzilini `.env` ga yozing: `SITE_URL=https://....trycloudflare.com`, `DJANGO_ALLOWED_HOSTS=...trycloudflare.com,localhost`,
+`DJANGO_CSRF_TRUSTED_ORIGINS=https://....trycloudflare.com`, so'ng sayt va botni qayta ishga tushiring. Telegram Web
+(web.telegram.org) uchun sessiya cookie'lari `SameSite=None; Secure` bo'lishi kerak — bu faqat `DJANGO_DEBUG=0` (HTTPS)
+rejimida yoqiladi; telefon ilovalarida DEBUG rejimida ham ishlaydi.
+
+**Cheklovlar.** Telegram Web (brauzerdagi web.telegram.org) Mini App'ni iframe ichida ochadi: uchinchi tomon
+cookie'larini bloklaydigan brauzerlarda (Safari, Brave, "uchinchi tomon cookie'larini bloklash" yoqilgan Chrome)
+kirish saqlanmasligi mumkin — sayt ko'rish va so'rov yuborish ishlaydi. Telefon va kompyuter Telegram ilovalarida
+bunday cheklov yo'q. Mijoz sahifalari faqat Telegram domenlari ichida iframe'ga olinadi (CSP `frame-ancestors`),
+`/manager/` va `/admin/` hech qachon iframe'da ochilmaydi.
 
 ### 5. Ishga tushirish
 

@@ -118,6 +118,8 @@ async def _set_commands(bot) -> None:
     from django.utils.translation import gettext as _
     from django.utils.translation import gettext_noop
 
+    from .keyboards import MENU_OPEN_APP, mini_app_url
+
     commands = [
         ("start", gettext_noop("Main menu")),
         ("request", gettext_noop("Request a part")),
@@ -125,6 +127,8 @@ async def _set_commands(bot) -> None:
         ("lang", gettext_noop("Change language")),
         ("cancel", gettext_noop("Cancel")),
     ]
+    if mini_app_url():
+        commands.insert(1, ("app", MENU_OPEN_APP))
     # Telegram til kodlari: uz, ru, en (+ standart ro'yxat o'zbekcha)
     for tg_lang, lang in ((None, "uz"), ("uz", "uz"), ("ru", "ru"), ("en", "en")):
         with translation.override(lang):
@@ -133,6 +137,26 @@ async def _set_commands(bot) -> None:
             await bot.set_my_commands(items, language_code=tg_lang)
         except Exception as exc:  # noqa: BLE001
             logger.warning("Buyruqlar ro'yxati o'rnatilmadi (%s): %s", tg_lang, exc)
+
+
+async def _set_menu_button(bot) -> None:
+    """Bot menyusi tugmasi (chat yonida) Mini App'ni ochadi — `MINI_APP_URL` HTTPS bo'lsa.
+    Barcha foydalanuvchilar uchun standart tugma (asosiy tilda); har bir chat uchun /start da foydalanuvchi tilida."""
+    from aiogram.types import MenuButtonDefault
+    from django.conf import settings
+    from django.utils import translation
+
+    from .keyboards import menu_button
+
+    with translation.override(settings.LANGUAGE_CODE):
+        button = menu_button()
+    try:
+        # Sozlanmagan bo'lsa — oddiy buyruqlar menyusi (avval o'rnatilgan Mini App tugmasi olib tashlanadi)
+        await bot.set_chat_menu_button(menu_button=button or MenuButtonDefault())
+        if button is not None:
+            logger.info("Mini App menyu tugmasi: %s", button.web_app.url)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Menyu tugmasi o'rnatilmadi: %s", exc)
 
 
 async def run_polling(token: str) -> None:
@@ -147,6 +171,7 @@ async def run_polling(token: str) -> None:
         me = await bot.get_me()
         logger.info("Bot ishga tushdi: @%s (FSM: %s)", me.username, type(storage).__name__)
         await _set_commands(bot)
+        await _set_menu_button(bot)
         heartbeat = asyncio.create_task(_heartbeat())
         # SIGINT/SIGTERM kelganda polling ohista to'xtaydi (aiogram handle_signals)
         try:
@@ -169,6 +194,12 @@ def check() -> int:
     with connection.cursor() as cursor:
         cursor.execute("SELECT 1")
     print("OK: Django sozlandi, baza ulandi, handlerlar yuklandi.")
+    from .keyboards import mini_app_url
+
+    if mini_app_url():
+        print(f"Mini App: {mini_app_url()}")
+    else:
+        print(f"Mini App o'chiq: MINI_APP_URL HTTPS domen emas ({settings.MINI_APP_URL!r}).")
     if not settings.TELEGRAM_BOT_TOKEN:
         print("DIQQAT: TELEGRAM_BOT_TOKEN bo'sh — bot ishga tushmaydi.")
         return 1

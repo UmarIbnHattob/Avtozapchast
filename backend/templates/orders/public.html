@@ -74,15 +74,15 @@
       <h2 class="card-title">{% translate "Parts" %}</h2>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>{% translate "Part" %}</th><th class="num">{% translate "Qty" %}</th><th class="num">{% translate "Price" %}</th><th class="num">{% translate "Goods" %}</th><th class="num">{% translate "Shipping" %}</th></tr></thead>
+          <thead><tr><th>{% translate "Part" %}</th><th class="num">{% translate "Amount" %}</th></tr></thead>
           <tbody>
           {% for item in items %}
           <tr>
-            <td><strong>{{ item.name }}</strong><br><span class="small muted">{{ item.brand_name }} <span class="mono">{{ item.part_number }}</span> · {{ item.get_kind_display }}</span>{% if item.shipping_label %}<br><span class="small muted">✈ {{ item.shipping_label }}</span>{% endif %}</td>
-            <td class="num">{{ item.quantity }}</td>
-            <td class="num">{{ item.price|som }}</td>
-            <td class="num">{{ item.line_total|som }}</td>
-            <td class="num">{{ item.shipping_price|som }}</td>
+            <td><strong>{{ item.name }}</strong><br><span class="small muted">{{ item.brand_name }} <span class="mono">{{ item.part_number }}</span> · {{ item.get_kind_display }}</span>
+              <br><span class="small muted">{{ item.price|som }} × {{ item.quantity }}</span>
+              {% if item.shipping_label %}<br><span class="small muted">✈ {{ item.shipping_label }}</span>{% endif %}</td>
+            <td class="num"><span style="white-space:nowrap">{{ item.line_total|som }}</span>
+              {% if item.shipping_price %}<br><span class="small muted" style="white-space:nowrap">+ {{ item.shipping_price|som }}</span><br><span class="small muted">{% translate "shipping" %}</span>{% endif %}</td>
           </tr>
           {% endfor %}
           </tbody>

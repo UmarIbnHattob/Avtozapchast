@@ -263,7 +263,7 @@ ESKIZ_EMAIL = env("ESKIZ_EMAIL", default="")
 ESKIZ_PASSWORD = env("ESKIZ_PASSWORD", default="")
 ESKIZ_FROM = env("ESKIZ_FROM", default="4546")
 # Telegram Mini App: bot menyusi va "🛒 Ilovani ochish" tugmasi ochadigan manzil (faqat HTTPS domen; localhost emas)
-MINI_APP_URL = env("MINI_APP_URL", default=SITE_URL + "/tg/")
+MINI_APP_URL = env("MINI_APP_URL", default="") or SITE_URL + "/tg/"
 # initData necha soniyagacha qabul qilinadi (auth_date dan; standart 24 soat)
 TELEGRAM_INITDATA_MAX_AGE = env.int("TELEGRAM_INITDATA_MAX_AGE", default=60 * 60 * 24)
 

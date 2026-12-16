@@ -4,8 +4,11 @@ from aiogram.types import (
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     KeyboardButton,
+    MenuButtonWebApp,
     ReplyKeyboardMarkup,
+    WebAppInfo,
 )
+from django.conf import settings
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_noop
 
@@ -20,6 +23,9 @@ BTN_CANCEL = gettext_noop("❌ Cancel")
 BTN_NO_VIN = gettext_noop("🤷 I don't know the VIN")
 BTN_DONE = gettext_noop("✅ Done")
 BTN_SHARE_CONTACT = gettext_noop("📱 Share my phone number")
+BTN_OPEN_APP = gettext_noop("🛒 Open app")
+# Bot menyusi tugmasi (chat yonidagi) — qisqa, emojisiz
+MENU_OPEN_APP = gettext_noop("Open app")
 
 
 def _reply(rows, placeholder: str | None = None) -> ReplyKeyboardMarkup:
@@ -114,3 +120,32 @@ def manager_list_kb(lines: list[tuple[int, str]]) -> InlineKeyboardMarkup | None
         for inquiry_id, label in lines
     ]
     return InlineKeyboardMarkup(inline_keyboard=rows) if rows else None
+
+
+# --- Telegram Mini App ------------------------------------------------------------------------------
+
+
+def mini_app_url() -> str:
+    """Mini App manzili (`MINI_APP_URL`). Telegram faqat HTTPS domenni qabul qiladi — aks holda bo'sh."""
+    from apps.telegram_app.utils import is_https_url
+
+    url = getattr(settings, "MINI_APP_URL", "") or ""
+    return url if is_https_url(url) else ""
+
+
+def web_app_kb() -> InlineKeyboardMarkup | None:
+    """"🛒 Ilovani ochish" (web_app) tugmasi. MINI_APP_URL sozlanmagan bo'lsa — None."""
+    url = mini_app_url()
+    if not url:
+        return None
+    return InlineKeyboardMarkup(
+        inline_keyboard=[[InlineKeyboardButton(text=_(BTN_OPEN_APP), web_app=WebAppInfo(url=url))]]
+    )
+
+
+def menu_button() -> MenuButtonWebApp | None:
+    """Chat yonidagi menyu tugmasi Mini App'ni ochadi (faol tilda). MINI_APP_URL sozlanmagan bo'lsa — None."""
+    url = mini_app_url()
+    if not url:
+        return None
+    return MenuButtonWebApp(text=_(MENU_OPEN_APP), web_app=WebAppInfo(url=url))

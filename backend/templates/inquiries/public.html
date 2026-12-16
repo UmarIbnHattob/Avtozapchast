@@ -81,8 +81,8 @@
                 <strong>{{ quote.brand_name }}</strong> <span class="mono small">{{ quote.part_number }}</span>
               </span>
               <span class="quote-lines">
-                <span class="quote-line"><span>{% translate "Part" %}</span><span>{{ quote.sale_price|som }}{% if item.quantity > 1 %} × {{ item.quantity }} = {{ quote.line_total|som }}{% endif %}</span></span>
-                <span class="quote-line"><span>{% translate "Shipping from abroad" %}{% if quote.shipping_label %}: <strong>{{ quote.shipping_label }}</strong>{% endif %}</span><span>{% if quote.shipping_price %}{{ quote.shipping_price|som }}{% elif quote.shipping_method %}{% translate "free" %}{% else %}—{% endif %}</span></span>
+                <span class="quote-line"><span>{% translate "Part" %}{% if item.quantity > 1 %}<span class="quote-unit">{{ quote.sale_price|som }} × {{ item.quantity }}</span>{% endif %}</span><span>{{ quote.line_total|som }}</span></span>
+                <span class="quote-line"><span>{% translate "Shipping from abroad" %}{% if quote.shipping_label %}: <strong>{{ quote.shipping_label }}</strong>{% endif %}</span><span>{% if quote.shipping_price %}{{ quote.shipping_price|som }}{% elif quote.shipping_method %}{% translate "free" context "shipping price" %}{% else %}—{% endif %}</span></span>
                 <span class="quote-line quote-line-total"><span>{% translate "Total for this option" %}</span><span class="quote-price">{{ quote.customer_total|som }}</span></span>
               </span>
               <span class="quote-meta" style="display:block">

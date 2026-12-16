@@ -338,16 +338,17 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .quote-body { display: block; min-width: 0; }
 .quote-lines { display: grid; gap: 2px; margin: var(--space-2) 0; font-size: var(--font-size-sm); }
 .quote-line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--space-2); }
-.quote-line > :last-child { margin-left: auto; text-align: right; }
+.quote-line > :last-child { margin-left: auto; text-align: right; white-space: nowrap; }
+.quote-line .quote-unit { display: block; color: var(--color-text-muted); }
 .quote-line-total { border-top: 1px dashed var(--color-border); padding-top: var(--space-1); font-weight: 600; }
 /* Pastki panel: tovar / olib kelish / jami / oldindan to'lov — telefonda 2×2, kengroq ekranda bir qatorda */
-.totals-bar .totals-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1) var(--space-3); flex: 1 1 100%; }
+.totals-bar .totals.totals-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1) var(--space-3); flex: 1 1 100%; }
 .totals-grid .t-cell { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .totals-grid .t-label { color: var(--color-text-muted); }
 .totals-bar .totals-grid strong { font-size: var(--font-size-base); }
 @media (max-width: 639px) { .totals-bar .row-between > .btn { width: 100%; } }
 @media (min-width: 640px) {
-  .totals-bar .totals-grid { grid-template-columns: repeat(4, auto); flex: 1 1 auto; justify-content: start; }
+  .totals-bar .totals.totals-grid { grid-template-columns: repeat(4, auto); flex: 1 1 auto; justify-content: start; }
   .totals-bar .totals-grid [data-total], .totals-bar .totals-grid [data-advance] { font-size: var(--font-size-lg); }
 }
 /* Fokusdagi maydon pastki yopishqoq narx paneli ostida qolmasin (Tab / klaviaturadagi "Keyingi");
@@ -490,3 +491,43 @@ html:has(.totals-bar), html.has-totals-bar { scroll-padding-bottom: calc(var(--s
   .site-header, .site-footer, .totals-bar, .btn { display: none !important; }
   body { background: #fff; }
 }
+
+/* --- Telegram Mini App (html[data-tg]; tgapp.js) ---------------------------------------------------
+   Fon, matn va havola ranglari Telegram mavzusidan olinadi (tgapp.js o'zgaruvchilarni almashtiradi);
+   brend to'q sariq asosiy tugma (.btn-accent) va sarlavha rangi o'zgarmaydi. */
+html.no-js .tg-entry [data-tg-state="loading"] { display: none; }
+html.no-js .tg-entry [data-tg-state="outside"] { display: block !important; }
+.tg-entry { max-width: 560px; padding-top: var(--space-5); padding-bottom: var(--space-5); }
+.tg-entry .card-title { font-size: var(--font-size-h3); }
+.tg-card > :last-child { margin-bottom: 0; }
+.tg-card .btn-block { margin-top: var(--space-3); }
+.tg-loading { display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 6rem; margin: 0; color: var(--color-text-muted); }
+.tg-secondary { margin-top: var(--space-3); font-size: var(--font-size-sm); }
+[data-tg] body { min-height: var(--tgapp-stable-h, 100vh); }
+/* Xavfsiz hududlar: qurilma (chuqurcha, pastki chiziq) + Telegram tugmalari (to'liq ekran rejimi) */
+[data-tg] .site-header { padding-top: max(env(safe-area-inset-top), var(--tgapp-inset-top, 0px)); }
+[data-tg] .container {
+  padding-left: max(var(--space-4), env(safe-area-inset-left), var(--tgapp-inset-left, 0px));
+  padding-right: max(var(--space-4), env(safe-area-inset-right), var(--tgapp-inset-right, 0px));
+}
+[data-tg] .totals-bar { padding-bottom: calc(var(--space-3) + max(env(safe-area-inset-bottom), var(--tgapp-inset-bottom, 0px))); }
+/* Ilova ichida ortiqcha narsalar yo'q: "ilovani o'rnatish", katta footer */
+[data-tg] [data-install-app], [data-tg] .pwa-banner, [data-tg] .footer-grid { display: none !important; }
+[data-tg] .site-footer { margin-top: var(--space-5); padding: var(--space-3) 0 calc(var(--space-3) + max(env(safe-area-inset-bottom), var(--tgapp-inset-bottom, 0px))); }
+[data-tg] .footer-bottom { border-top: 0; margin-top: 0; padding-top: 0; justify-content: center; }
+/* Telegram'ning qorong'i mavzusi: yumshoq fonlar, ogohlantirishlar va maydonlar */
+[data-tg-scheme="dark"] {
+  color-scheme: dark;
+  --color-primary-soft: rgba(96, 165, 250, 0.18);
+  --color-success: #4ade80;
+  --color-success-soft: rgba(34, 197, 94, 0.16);
+  --color-warning: #fbbf24;
+  --color-warning-soft: rgba(245, 158, 11, 0.16);
+  --color-danger-soft: rgba(239, 68, 68, 0.16);
+  --color-info: #93c5fd;
+  --color-info-soft: rgba(96, 165, 250, 0.16);
+  --shadow: none;
+  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+[data-tg-scheme="dark"] .alert { border-color: transparent; }
+[data-tg-scheme="dark"] .search-form input { background: var(--color-surface); }

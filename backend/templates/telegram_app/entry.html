@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Log in" %}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block seo_links %}{% endblock %}
+{% block body_attrs %}data-no-install-banner{% endblock %}
+{% block content %}
+{# Telegram Mini App kirish nuqtasi. Holatlarni tgapp.js almashtiradi (data-tg-state); JS o'chiq bo'lsa CSS "outside" ni ko'rsatadi #}
+<div class="container tg-entry" data-tg-entry
+     data-auth-url="{% url 'tgapp:auth' %}"
+     data-consent-url="{% url 'tgapp:consent' %}"
+     data-status-url="{% url 'tgapp:status' %}"
+     data-next="{{ next_url }}"
+     data-login="{% if want_login %}1{% endif %}"
+     data-i18n-declined="{% translate 'You did not share your phone number. You can try again or continue without logging in.' %}"
+     data-i18n-timeout="{% translate 'We have not received the confirmation from Telegram yet. Please try again.' %}"
+     data-i18n-error="{% translate 'Something went wrong. Please try again.' %}"
+     data-i18n-consent="{% translate 'Please confirm that you agree to the privacy policy.' %}">
+
+  <section class="card tg-card" data-tg-state="loading" aria-live="polite">
+    <p class="tg-loading"><span class="spinner" aria-hidden="true"></span> {% translate "Opening the app…" %}</p>
+  </section>
+
+  <section class="card tg-card" data-tg-state="outside" hidden>
+    <h1 class="card-title">autozapchast.uz</h1>
+    <p>{% translate "This page opens inside Telegram: use the “Open app” button in our bot." %}</p>
+    {% if bot_url %}<a class="btn btn-telegram btn-lg btn-block" href="{{ bot_url }}" rel="noopener"><svg class="icon"><use href="#i-telegram"/></svg>{% translate "Open Telegram" %}</a>{% endif %}
+    <p class="text-center tg-secondary"><a href="{{ continue_url }}">{% translate "Continue on the website" %}</a></p>
+  </section>
+
+  <section class="card tg-card" data-tg-state="login" hidden>
+    <h1 class="card-title">{% translate "Log in with Telegram" %}</h1>
+    <p>{% translate "Share your phone number to see your requests and orders. Telegram confirms the number itself — no code is needed." %}</p>
+    <div class="form-field">
+      <label class="check" for="tg-consent"><input type="checkbox" id="tg-consent" data-tg-consent>
+        <span>{% url 'pages:page' 'privacy' as privacy_url %}{% blocktranslate %}I agree to the processing of my personal data according to the <a href="{{ privacy_url }}" target="_blank">privacy policy</a>{% endblocktranslate %}</span></label>
+    </div>
+    <p class="tg-message alert alert-warning" data-tg-message role="alert" hidden></p>
+    <button type="button" class="btn btn-accent btn-lg btn-block" data-tg-share>{% translate "📱 Share my phone number" %}</button>
+    <p class="text-center tg-secondary"><a href="{{ continue_url }}" data-tg-skip>{% translate "Continue without logging in" %}</a></p>
+  </section>
+
+  <section class="card tg-card" data-tg-state="waiting" hidden aria-live="polite">
+    <p class="tg-loading"><span class="spinner" aria-hidden="true"></span> {% translate "Waiting for confirmation in Telegram…" %}</p>
+    <p class="text-center tg-secondary"><a href="{{ continue_url }}">{% translate "Continue without logging in" %}</a></p>
+  </section>
+
+  <section class="card tg-card" data-tg-state="unsupported" hidden>
+    <p>{% translate "Your Telegram version cannot share the phone number with the app. Update Telegram or log in on the website." %}</p>
+    <p class="text-center tg-secondary"><a href="{{ continue_url }}">{% translate "Continue without logging in" %}</a></p>
+  </section>
+
+  <section class="card tg-card" data-tg-state="error" hidden>
+    <p class="alert alert-error" data-tg-error role="alert"></p>
+    <button type="button" class="btn btn-primary btn-block" data-tg-retry>{% translate "Try again" %}</button>
+    <p class="text-center tg-secondary"><a href="{{ continue_url }}">{% translate "Continue on the website" %}</a></p>
+  </section>
+</div>
+{% endblock %}

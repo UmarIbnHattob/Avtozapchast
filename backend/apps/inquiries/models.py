@@ -284,7 +284,8 @@ class Quote(models.Model):
         """Ichki hisob: qism tannarxi so'mda × soni (olib kelish xarajatisiz)."""
         from decimal import ROUND_HALF_UP, Decimal
 
-        unit = (Decimal(str(self.cost or 0)) * Decimal(str(self.rate or 0))).quantize(Decimal(1), rounding=ROUND_HALF_UP)
+        unit = Decimal(str(self.cost or 0)) * Decimal(str(self.rate or 0))
+        unit = unit.quantize(Decimal(1), rounding=ROUND_HALF_UP)
         return int(unit) * self.item.quantity
 
     @property
