@@ -42,6 +42,7 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         flavor: [customer, manager]
     defaults:
@@ -84,7 +85,13 @@ jobs:
           APP_VERSION_CODE: ${{ github.run_number }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          # Maven Central ba'zan 429 (Too Many Requests) qaytaradi — 3 marta qayta urinamiz
+          for attempt in 1 2 3; do
+            ./gradlew assembleDebug --no-daemon --stacktrace && exit 0
+            echo "Gradle urinish $attempt muvaffaqiyatsiz, kutib qayta urinamiz..."
+            sleep $((attempt * 60))
+          done
+          exit 1
 
       - uses: actions/upload-artifact@v6
         with:
@@ -101,6 +108,7 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         flavor: [customer, manager]
     defaults:
@@ -156,7 +164,13 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew bundleRelease assembleRelease --no-daemon --stacktrace
+          # Maven Central ba'zan 429 (Too Many Requests) qaytaradi — 3 marta qayta urinamiz
+          for attempt in 1 2 3; do
+            ./gradlew bundleRelease assembleRelease --no-daemon --stacktrace && exit 0
+            echo "Gradle urinish $attempt muvaffaqiyatsiz, kutib qayta urinamiz..."
+            sleep $((attempt * 60))
+          done
+          exit 1
 
       - uses: actions/upload-artifact@v6
         with:
