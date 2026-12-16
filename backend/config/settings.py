@@ -100,6 +100,8 @@ DATABASES = {
     )
 }
 DATABASES["default"]["CONN_MAX_AGE"] = env.int("DB_CONN_MAX_AGE", default=60)
+# Bir nechta test jarayoni parallel ishlashi uchun test bazasi nomini o'zgartirish mumkin
+DATABASES["default"]["TEST"] = {"NAME": env("TEST_DB_NAME", default="test_zapchast")}
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_USER_MODEL = "accounts.User"
