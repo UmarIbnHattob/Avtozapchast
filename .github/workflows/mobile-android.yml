@@ -79,6 +79,9 @@ jobs:
           node scripts/configure-native.mjs android
           git -C .. diff --stat -- mobile/${{ matrix.flavor }}/android || true
 
+      - name: Sozlamalar izchilligi (npm run check)
+        run: npm run check
+
       - name: Gradle assembleDebug
         working-directory: mobile/${{ matrix.flavor }}/android
         env:

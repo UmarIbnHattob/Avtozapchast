@@ -160,6 +160,19 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 .check { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 8px 0; font-size: 15px; }
 .check input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--primary); }
 .sticky-actions { position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 8px); z-index: 5; }
+
+/* Fokusdagi maydon (Tab / klaviaturadagi "Keyingi") yuqori panel, pastki menyu va yopishqoq tugma ostida qolmasin */
+html {
+  scroll-padding-top: calc(54px + env(safe-area-inset-top) + 12px);
+  scroll-padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px);
+}
+html:has(.sticky-actions), html.has-sticky-actions { scroll-padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 84px); }
+/* Ekran klaviaturasi ochiq (past ko'rinadigan balandlik): pastki menyu yashiriladi, yopishqoq tugma joyida qoladi */
+@media (max-height: 600px) {
+  .kb-open .bottomnav { display: none; }
+  .kb-open .sticky-actions { position: static; }
+  html.kb-open { scroll-padding-bottom: 16px; }
+}
 .sticky-actions .btn { box-shadow: 0 4px 14px rgba(21,87,192,.35); }
 
 /* --- Chiplar (filtr va radio) --- */
@@ -202,9 +215,13 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 .ch-instagram { background: #fbe4f0; color: #a0216a; }
 
 /* --- Kalit-qiymat ro'yxati --- */
-.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 8px 0; }
-.kv dt { color: var(--muted); }
-.kv dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+/* Yorliq ustuni o'z kengligigacha o'sadi, lekin pul summalari (dd.money) hech qachon raqam o'rtasidan bo'linmaydi:
+   tor ekranda (280–360px) yorliq qatorlarga bo'linadi, summa bir qatorda qoladi */
+.kv { display: grid; grid-template-columns: minmax(min-content, max-content) minmax(min-content, 1fr); gap: 4px 12px; margin: 8px 0; }
+.kv dt { color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+.kv dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; min-width: 0; }
+.kv dd.money { white-space: nowrap; overflow-wrap: normal; }
+.kv dd.money .wrap { white-space: normal; }
 
 /* --- Variantlar --- */
 .quote { margin-top: 10px; padding: 12px; border-radius: 12px; background: #f7f9fc; border: 1px solid var(--line); }
@@ -263,14 +280,21 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 .row-end { display: inline-flex; align-items: center; gap: 8px; }
 
 /* --- PWA: yangilanish xabari va iOS o'rnatish qo'llanmasi --- */
+/* Yangilanish xabari ekran tepasida (yuqori panel ostida): pastdagi menyu, "Saqlash" kabi yopishqoq tugmalar
+   va forma maydonlarini yopmaydi; yopish (×) tugmasi bor */
 .pwa-toast {
   position: fixed; z-index: 60; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right));
-  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 10px); max-width: 520px; margin: 0 auto;
-  display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; border-radius: 14px;
+  top: calc(54px + env(safe-area-inset-top) + 8px); max-width: 520px; margin: 0 auto;
+  display: flex; align-items: center; gap: 8px; padding: 6px 4px 6px 14px; border-radius: 14px;
   background: var(--primary-dark); color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.25);
 }
-.login-page .pwa-toast { bottom: calc(12px + env(safe-area-inset-bottom)); }
-.pwa-toast span { flex: 1; min-width: 0; }
+.login-page .pwa-toast { top: calc(12px + env(safe-area-inset-top)); }
+.pwa-toast span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pwa-toast-close {
+  flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 10px; background: transparent; color: #fff; cursor: pointer;
+}
+.pwa-toast-close:active { background: rgba(255,255,255,.15); }
 .pwa-toast-btn, .pwa-dialog-ok {
   min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer;
   background: #f59e0b; color: #1a1f29; flex: none;
@@ -290,7 +314,14 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 .grid-2 > form { display: flex; align-self: stretch; }
 .grid-2 > form > .btn { flex: 1; }
 .rate-tile span { overflow-wrap: anywhere; }
-@media (max-width: 359px) { .rates-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 359px) {
+  .rates-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Juda tor ekranda (Galaxy Fold, 320px) yorliq va qiymat ustma-ust: summa to'liq bir qatorda, yorliq so'z o'rtasidan bo'linmaydi */
+  .kv { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+  .kv dt { margin-top: 6px; }
+  .kv dt:first-of-type { margin-top: 0; }
+  .kv dd { text-align: left; }
+}
 @media (max-width: 319px) { .grid-2 { grid-template-columns: minmax(0, 1fr); } }
 
 /* --- Yon "chuqurcha" (telefon yotiq holatda, viewport-fit=cover) --- */

@@ -95,8 +95,11 @@
         b.disabled = true;
         var target = failedUrl();
         if (target) window.location.replace(target);
-        else if (window.history.length > 1) window.history.back();
-        else window.location.replace(START_URL);
+        else if (window.history.length > 1) {
+          window.history.back();
+          // Orqaga o'tib bo'lmasa (tarixda faqat shu sahifa) — bosh sahifa
+          setTimeout(function () { window.location.replace(START_URL); }, 2500);
+        } else window.location.replace(START_URL);
         setTimeout(function () { b.disabled = false; }, 3000);
       }
       apply(pick());

@@ -129,9 +129,9 @@
     <dl class="kv small">
       <dt>{% translate "Supplier" %}</dt><dd>{{ quote.supplier|default:"—" }}</dd>
       <dt>{% translate "Cost" %}</dt><dd>{{ quote.cost|floatformat:"-2" }} {{ quote.currency }} × {{ quote.rate|floatformat:"-2" }}</dd>
-      <dt>{% translate "Delivery" %}</dt><dd>{{ quote.delivery_cost|som }}</dd>
+      <dt>{% translate "Delivery" %}</dt><dd class="money">{{ quote.delivery_cost|som }}</dd>
       <dt>{% translate "Markup" %}</dt><dd>{{ quote.markup_percent|floatformat:"-2" }}%</dd>
-      <dt>{% translate "Profit" %}</dt><dd class="{% if quote.profit_total < 0 %}neg{% else %}pos{% endif %}">{{ quote.profit_total|som }}{% if item.quantity > 1 %} ({% translate "total" %}){% endif %}</dd>
+      <dt>{% translate "Profit" %}</dt><dd class="money {% if quote.profit_total < 0 %}neg{% else %}pos{% endif %}">{{ quote.profit_total|som }}{% if item.quantity > 1 %}<span class="wrap"> ({% translate "total" %})</span>{% endif %}</dd>
       <dt>{% translate "Lead time" %}</dt><dd>{{ quote.lead_time_min }}–{{ quote.lead_time_max }} {% translate "bus. days" %}</dd>
       <dt>{% translate "Valid until" %}</dt><dd>{{ quote.valid_until|humandate }}{% if quote.is_expired %} · <span class="neg">{% translate "expired" %}</span>{% endif %}</dd>
     </dl>

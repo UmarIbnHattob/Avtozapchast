@@ -34,15 +34,15 @@
 <section class="card">
   <h2 class="card-title">{% translate "Money" %}</h2>
   <dl class="kv">
-    <dt>{% translate "Goods" %}</dt><dd>{{ order.goods_total|som }}</dd>
-    <dt>{% translate "Delivery to the region" %}</dt><dd>{{ order.delivery_fee|som }}</dd>
-    <dt><b>{% translate "Total" %}</b></dt><dd><b>{{ order.total|som }}</b></dd>
-    <dt>{% translate "Advance" %} {{ order.advance_percent }}%</dt><dd>{{ order.advance_amount|som }}</dd>
-    <dt>{% translate "Paid" %}</dt><dd class="pos">{{ order.amount_paid|som }}</dd>
-    {% if order.amount_refunded %}<dt>{% translate "Refunded" %}</dt><dd>{{ order.amount_refunded|som }}</dd>{% endif %}
-    {% if is_awaiting %}<dt>{% translate "Advance due" %}</dt><dd class="{% if order.advance_due %}neg{% endif %}">{{ order.advance_due|som }}</dd>{% endif %}
-    {% if order.is_active %}<dt>{% translate "Balance due" %}</dt><dd class="{% if order.balance_due %}neg{% endif %}">{{ order.balance_due|som }}</dd>{% endif %}
-    <dt>{% translate "Profit (internal)" %}</dt><dd class="{% if profit < 0 %}neg{% else %}pos{% endif %}">{{ profit|som }}</dd>
+    <dt>{% translate "Goods" %}</dt><dd class="money">{{ order.goods_total|som }}</dd>
+    <dt>{% translate "Delivery to the region" %}</dt><dd class="money">{{ order.delivery_fee|som }}</dd>
+    <dt><b>{% translate "Total" %}</b></dt><dd class="money"><b>{{ order.total|som }}</b></dd>
+    <dt>{% translate "Advance" %} {{ order.advance_percent }}%</dt><dd class="money">{{ order.advance_amount|som }}</dd>
+    <dt>{% translate "Paid" %}</dt><dd class="money pos">{{ order.amount_paid|som }}</dd>
+    {% if order.amount_refunded %}<dt>{% translate "Refunded" %}</dt><dd class="money">{{ order.amount_refunded|som }}</dd>{% endif %}
+    {% if is_awaiting %}<dt>{% translate "Advance due" %}</dt><dd class="money {% if order.advance_due %}neg{% endif %}">{{ order.advance_due|som }}</dd>{% endif %}
+    {% if order.is_active %}<dt>{% translate "Balance due" %}</dt><dd class="money {% if order.balance_due %}neg{% endif %}">{{ order.balance_due|som }}</dd>{% endif %}
+    <dt>{% translate "Profit (internal)" %}</dt><dd class="money {% if profit < 0 %}neg{% else %}pos{% endif %}">{{ profit|som }}</dd>
     {% if order.expected_from %}<dt>{% translate "Expected" %}</dt><dd>{{ order.expected_from|humandate }} – {{ order.expected_to|humandate }}</dd>{% endif %}
     {% if order.advance_paid_at %}<dt>{% translate "Advance received on" %}</dt><dd>{{ order.advance_paid_at|humandate }}</dd>{% endif %}
     {% if order.handed_over_at %}<dt>{% translate "Handed over" %}</dt><dd>{{ order.handed_over_at|humandate }}</dd>{% endif %}
@@ -204,9 +204,9 @@
     {% if ret.description %}<div class="note-box">{{ ret.description|linebreaksbr }}</div>{% endif %}
     {% if ret.photo %}<a class="photo" href="{% url 'manager:private_file' 'return' ret.pk %}" target="_blank"><img src="{% url 'manager:private_file' 'return' ret.pk %}" alt="" loading="lazy"></a>{% endif %}
     <dl class="kv small">
-      <dt>{% translate "Goods amount" %}</dt><dd>{{ ret.base_amount|som }}</dd>
-      <dt>{% translate "Commission" %} {{ ret.commission_percent }}%</dt><dd>{{ ret.commission_amount|som }}</dd>
-      <dt><b>{% translate "To refund" %}</b></dt><dd><b>{{ ret.refund_amount|som }}</b></dd>
+      <dt>{% translate "Goods amount" %}</dt><dd class="money">{{ ret.base_amount|som }}</dd>
+      <dt>{% translate "Commission" %} {{ ret.commission_percent }}%</dt><dd class="money">{{ ret.commission_amount|som }}</dd>
+      <dt><b>{% translate "To refund" %}</b></dt><dd class="money"><b>{{ ret.refund_amount|som }}</b></dd>
     </dl>
     {% if ret.manager_note %}<div class="small muted">💬 {{ ret.manager_note }}</div>{% endif %}
     {% if ret.status == 'requested' %}
@@ -261,10 +261,10 @@
   {% if cancellation %}
     <div class="small">{{ cancellation.reason }} · {% if cancellation.initiated_by_customer %}{% translate "customer refused" %}{% else %}{% translate "by us" %}{% endif %} · {{ cancellation.created_at|date:"d.m.Y" }}</div>
     <dl class="kv">
-      <dt>{% translate "Paid" %}</dt><dd>{{ cancellation.advance_paid|som }}</dd>
-      <dt>{% translate "Travel costs" %}</dt><dd>{{ cancellation.travel_costs|som }}</dd>
-      <dt>{% translate "Commission" %} {{ cancellation.commission_percent }}%</dt><dd>{{ cancellation.commission_amount|som }}</dd>
-      <dt><b>{% translate "To refund" %}</b></dt><dd><b>{{ cancellation.refund_amount|som }}</b></dd>
+      <dt>{% translate "Paid" %}</dt><dd class="money">{{ cancellation.advance_paid|som }}</dd>
+      <dt>{% translate "Travel costs" %}</dt><dd class="money">{{ cancellation.travel_costs|som }}</dd>
+      <dt>{% translate "Commission" %} {{ cancellation.commission_percent }}%</dt><dd class="money">{{ cancellation.commission_amount|som }}</dd>
+      <dt><b>{% translate "To refund" %}</b></dt><dd class="money"><b>{{ cancellation.refund_amount|som }}</b></dd>
     </dl>
     {% if cancellation.refunded_at %}
       <div class="small pos">{% translate "Refunded" %}: {{ cancellation.refunded_at|date:"d.m.Y H:i" }}</div>

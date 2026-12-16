@@ -235,3 +235,105 @@ def test_manager_more_page_install_item(client, manager_user):
     html = client.get(reverse("manager:more"), HTTP_USER_AGENT=APP_UA).content.decode()
     assert "data-install-app" not in html
     assert 'class="in-app"' in html
+
+
+# --- assetlinks.json: barmoq izlarini normallashtirish ----------------------------------
+
+FP_A = ":".join(["AB"] * 32)
+FP_B = ":".join(["0C"] * 32)
+
+
+def test_normalize_fingerprints():
+    from apps.mobile.utils import normalize_fingerprints
+
+    raw = [f" {FP_A.lower()} ", "", "  ", FP_B.replace(":", ""), FP_A, "not-a-fingerprint", "AB:CD"]
+    assert normalize_fingerprints(raw) == [FP_A, FP_B]
+    assert normalize_fingerprints(f"{FP_A}, {FP_B.lower()} ,,") == [FP_A, FP_B]
+    assert normalize_fingerprints([]) == []
+    assert normalize_fingerprints(None) == []
+
+
+def test_assetlinks_normalizes_fingerprints(client, settings, caplog):
+    # .env: MOBILE_ANDROID_SHA256_FINGERPRINTS="ab:ab:..., 0c0c...,," — env.list() bo'sh joy va bo'sh elementlarni qoldiradi
+    settings.MOBILE_ANDROID_SHA256_FINGERPRINTS = [FP_A.lower(), f" {FP_B.replace(':', '')} ", "", "XYZ"]
+    data = json.loads(client.get("/.well-known/assetlinks.json").content)
+    assert len(data) == 2
+    assert all(d["target"]["sha256_cert_fingerprints"] == [FP_A, FP_B] for d in data)
+    assert "XYZ" in caplog.text
+
+
+def test_assetlinks_only_invalid_fingerprints_gives_empty_list(client, settings):
+    settings.MOBILE_ANDROID_SHA256_FINGERPRINTS = [" ", "zz"]
+    assert json.loads(client.get("/.well-known/assetlinks.json").content) == []
+
+
+# --- Yangilanish xabari va o'rnatish banneri (shablon shartlari) --------------------------
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("ua", ["", APP_UA])
+def test_update_toast_is_dismissible_on_customer_site(client, ua):
+    html = client.get(reverse("pages:home"), HTTP_USER_AGENT=ua).content.decode()
+    toast = html.split('id="pwa-update"', 1)[1].split("</div>", 1)[0]
+    assert "data-pwa-reload" in toast
+    assert "data-pwa-update-dismiss" in toast
+    assert 'aria-label="' in toast
+    # pwa.js matnlari (forma tashlab ketilganda tasdiqlash, ilova topilmasa xabar) — ilova ichida ham kerak
+    assert 'id="pwa-i18n"' in html and "data-leave-form=" in html and "data-no-app=" in html
+
+
+@pytest.mark.django_db
+def test_update_toast_is_dismissible_in_manager_panel(client, manager_user):
+    client.force_login(manager_user)
+    html = client.get(reverse("manager:dashboard")).content.decode()
+    assert "data-pwa-update-dismiss" in html
+    assert 'id="pwa-i18n"' in html
+    # O'rnatish banneri faqat mijoz saytida (menejer panelida pastki menyu bor)
+    assert 'id="pwa-install-banner"' not in html
+
+
+@pytest.mark.django_db
+def test_install_banner_only_in_browser(client):
+    assert 'id="pwa-install-banner"' in client.get(reverse("pages:home")).content.decode()
+    assert 'id="pwa-install-banner"' not in client.get(reverse("pages:home"), HTTP_USER_AGENT=APP_UA).content.decode()
+
+
+@pytest.mark.django_db
+def test_pwa_ui_strings_translated(client):
+    for lang, leave in (("ru", "Уйти со страницы?"), ("uz", "Sahifadan chiqasizmi?"), ("uz-cyrl", "Саҳифадан чиқасизми?")):
+        html = client.get(_url("pages:home", lang)).content.decode()
+        assert leave in html, lang
+
+
+def test_pwa_js_busy_page_rule():
+    """Banner va yangilanish xabari formali sahifalarda chiqmaydi (pwa.js dagi qoida)."""
+    js = (settings.BASE_DIR / "static" / "js" / "pwa.js").read_text(encoding="utf-8")
+    assert 'main form:not([role="search"])' in js
+    assert ".totals-bar" in js and "[data-wizard]" in js
+    assert "keyboardLikelyOpen()" in js
+    assert '"appUrlOpen"' in js and "getLaunchUrl" in js
+    assert "res.completed" in js  # AppLauncher {completed:false} → muqobil
+    assert "[data-prev]" in js  # Android "orqaga" — so'rov ustasining oldingi qadami
+    assert "revealFocused" in js  # fokusdagi maydon yopishqoq panel ostidan chiqariladi
+
+
+def test_stylesheets_keep_focused_fields_visible():
+    css_dir = settings.BASE_DIR / "static" / "css"
+    site = (css_dir / "site.css").read_text(encoding="utf-8")
+    manager = (css_dir / "manager.css").read_text(encoding="utf-8")
+    assert "scroll-padding-bottom" in site and ".totals-bar" in site
+    assert "scroll-padding-bottom" in manager and "scroll-padding-top" in manager
+    # Pul summalari raqam o'rtasidan bo'linmaydi
+    assert ".kv dd.money { white-space: nowrap;" in manager
+
+
+# --- .env.example ----------------------------------------------------------------------
+
+
+def test_env_example_documents_mobile_settings():
+    settings_src = (settings.BASE_DIR / "config" / "settings.py").read_text(encoding="utf-8")
+    keys = set(re.findall(r'env(?:\.\w+)?\("(MOBILE_[A-Z0-9_]+)"', settings_src))
+    assert "MOBILE_ANDROID_SHA256_FINGERPRINTS" in keys and "MOBILE_APPLE_TEAM_ID" in keys
+    example = (settings.BASE_DIR.parent / ".env.example").read_text(encoding="utf-8")
+    documented = set(re.findall(r"^(MOBILE_[A-Z0-9_]+)=", example, flags=re.M))
+    assert keys <= documented, keys - documented

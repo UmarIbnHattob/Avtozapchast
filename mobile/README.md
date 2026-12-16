@@ -11,11 +11,19 @@ Ilova — saytning o'zi (WebView), lekin native imkoniyatlar bilan:
 
 - **Kamera** — texpasport va eski qism rasmini ilova ichida suratga olish (Android: har rasm maydoni yonida
   "Rasmga olish" tugmasi; iOS: tizim menyusi "Kamera / Galereya").
-- **Offline sahifa** — internet yo'q bo'lsa 4 tilda tushunarli sahifa va "Qayta urinish" (`shared/www/error.html`);
-  sayt ham service worker orqali offline sahifani ko'rsatadi.
-- **Havolalar** — `https://autozapchast.uz/...` havolalari (Telegram, SMS) ilovada ochiladi (Android App Links,
-  iOS Universal Links). Telegram, Instagram, telefon raqami, xarita — tizim ilovasida ochiladi.
-- **Android "orqaga" tugmasi** — avval ochiq oynani yopadi, keyin oldingi sahifaga, oxirida ilovadan chiqadi.
+- **Offline sahifa** — internet yo'q bo'lsa 4 tilda tushunarli sahifa va "Qayta urinish" (`shared/www/error.html`) —
+  aynan ochilmagan sahifani qayta ochadi; sayt ham service worker orqali offline sahifani ko'rsatadi.
+  Faqat haqiqiy tarmoq xatosida chiqadi: serverning HTTP 4xx/5xx javoblari (forma xatosi 400, 404, 429...) odatdagidek
+  ko'rsatiladi (Android: `MainActivity` — Capacitor'ning standart klienti HTTP xatoda ham offline sahifani ochardi;
+  iOS: WKWebView HTTP statusda xato bermaydi, faqat tarmoq xatosida).
+- **Havolalar** — `https://autozapchast.uz/...` havolalari (Telegram, SMS) ilovada aynan shu sahifada ochiladi
+  (Android App Links, iOS Universal Links; `pwa.js`: `appUrlOpen` va `App.getLaunchUrl()`, faqat o'z domenimiz).
+  Telegram, Instagram, telefon raqami, xarita — tizim ilovasida ochiladi; ilova o'rnatilmagan bo'lsa — veb versiyasi
+  (t.me, wa.me, xarita) yoki tushunarli xabar.
+- **Android "orqaga" tugmasi** — avval ochiq oynani yopadi, so'rov ustasida oldingi qadamga qaytaradi, to'ldirilgan
+  formadan chiqishdan oldin so'raydi, keyin oldingi sahifaga, oxirida ilovadan chiqadi.
+- **Zaxira nusxa o'chirilgan** (`allowBackup="false"` + `data_extraction_rules.xml`) — sessiya cookie'lari Google
+  Drive zaxirasiga va yangi telefonga ko'chmaydi (menejer qayta login qiladi).
 - **Telefon va planshet** — barcha yo'nalishlar (portret/landshaft), planshetda ko'p oyna (Android split-screen,
   iPad Split View / Slide Over), ekran chetidagi "chuqurcha" va gesture panel uchun xavfsiz zonalar.
 - **Splash ekran va status bar** brend ranglarida; ikonkalar bitta manbadan yaratiladi.
@@ -40,7 +48,10 @@ mobile/
   shared/www/             offline/xato sahifasi shabloni (4 tilda)
   customer/  manager/     har biri: capacitor.config.ts, assets/ (ikonka manbasi), www/, android/, ios/
   scripts/build-www.mjs           shared/www → customer/www, manager/www
-  scripts/configure-native.mjs    native loyihalarni sozlaydi (ruxsatlar, yo'nalishlar, App Links, imzo...)
+  scripts/configure-native.mjs    native loyihalarni sozlaydi (ruxsatlar, yo'nalishlar, App Links, imzo, MainActivity,
+                                  zaxira qoidalari, iOS ruxsat matnlari tarjimalari...)
+  scripts/check-config.mjs        `npm run check`: ilova ↔ server sozlamalari izchilligi, native fayllar yangilanganmi,
+                                  offline sahifa va pwa.js mantiqining kichik testlari (CI'da ham ishlaydi)
 ```
 
 Kerak: **Node.js 24+**. Android uchun **JDK 21** va Android SDK (Android Studio bilan keladi).
@@ -163,6 +174,18 @@ Domen `shared/config.ts` va `scripts/configure-native.mjs` da `CAP_SERVER_URL` d
 
 Sayt (HTML/CSS/JS) o'zgarishlari uchun ilovani qayta chiqarish **shart emas** — ilova saytni to'g'ridan-to'g'ri
 ochadi. Qayta chiqarish faqat native qism (ikonka, ruxsatlar, Capacitor versiyasi, yangi plagin) o'zgarganda kerak.
+
+## Tekshirish
+
+```bash
+cd mobile && npm run check                     # sozlamalar izchilligi (Node, tarmoqsiz)
+# Brauzerda xatti-harakat (dev server + scripts/audit_fixtures.py, responsive_audit.mjs dagidek):
+node scripts/pwa_behaviour_check.mjs --fixtures /tmp/audit.json --base http://localhost:8000   # repo ildizidan
+```
+
+Qurilmada qo'lda: ilovada mijoz kirish sahifasida noto'g'ri SMS kod kiriting — forma xatosi ko'rinishi kerak
+("Internet yo'q" emas); `adb shell am start -a android.intent.action.VIEW -d https://autozapchast.uz/buyurtma/` —
+ilova buyurtma sahifasida ochilishi kerak.
 
 ## Capacitor'ni yangilash
 

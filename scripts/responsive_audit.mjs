@@ -9,7 +9,8 @@
 //        [--only customer|manager] [--shots DIR] [--devices se,fold,...] [--langs uz,ru] [--json out.json]
 //
 // Tekshiruvlar: gorizontal siljish (sahifa va viewport'dan chiqqan elementlar), matn o'z qutisidan chiqishi,
-// bosish maydoni < 44×44, input shrift < 16px (iOS zoom), dialog/modal ekranga sig'ishi, konsol xatolari.
+// bosish maydoni < 44×44, input shrift < 16px (iOS zoom), dialog/modal ekranga sig'ishi, konsol xatolari,
+// fokusdagi maydon yopishqoq panel ostida qolishi (Tab bilan maydonlar bo'ylab yurib; `focus: true` sahifalar, uz/ru).
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -76,7 +77,7 @@ const CUSTOMER_PAGES = [
   ['wizard-2', '/sorov/', { step: 2 }],
   ['wizard-3', '/sorov/', { step: 3 }],
   ['wizard-4', '/sorov/', { step: 4 }],
-  ['request', `/sorov/${FX.inquiry_token}/`],
+  ['request', `/sorov/${FX.inquiry_token}/`, { focus: 'quote' }],
   ['order', `/buyurtma/${FX.order_token}/`],
   ['lookup', '/buyurtma/'],
   ['catalog', '/katalog/'],
@@ -98,12 +99,12 @@ const MANAGER_PAGES = [
   ['m-login', '/manager/kirish/', { anon: true }],
   ['m-dashboard', '/manager/'],
   ['m-inquiries', '/manager/sorovlar/'],
-  ['m-add', '/manager/sorovlar/yangi/'],
-  ['m-inquiry', `/manager/sorovlar/${FX.inquiry_id}/`],
+  ['m-add', '/manager/sorovlar/yangi/', { focus: true }],
+  ['m-inquiry', `/manager/sorovlar/${FX.inquiry_id}/`, { focus: true }],
   ['m-inquiry-quote', `/manager/sorovlar/${FX.inquiry_id}/`, { openFolds: true }],
-  ['m-quote-edit', `/manager/variant/${FX.quote_id}/`],
+  ['m-quote-edit', `/manager/variant/${FX.quote_id}/`, { focus: true }],
   ['m-orders', '/manager/buyurtmalar/'],
-  ['m-order', `/manager/buyurtmalar/${FX.order_id}/`, { openFolds: true }],
+  ['m-order', `/manager/buyurtmalar/${FX.order_id}/`, { openFolds: true, focus: true }],
   ['m-holidays', '/manager/bayramlar/'],
   ['m-rates', '/manager/kurslar/'],
   ['m-more', '/manager/menyu/'],
@@ -189,6 +190,53 @@ function inPageAudit() {
   return res;
 }
 
+// Tab bilan barcha matn maydonlari bo'ylab yuradi: fokusdagi maydonning ≥ 40% i ko'rinmasa (yopishqoq panel, pastki menyu,
+// xabar ostida yoki ekrandan tashqarida) — muammo. WCAG 2.2 SC 2.4.11 (Focus Not Obscured).
+const FOCUS_LANGS = new Set(['uz', 'ru']);
+async function focusAudit(page, mode) {
+  if (mode === 'quote') {
+    // Narx tanlash: har guruhdan birinchi variant — yetkazish maydonlari ko'rinadi
+    await page.evaluate(() => {
+      const seen = {};
+      document.querySelectorAll('input[type=radio]').forEach((r) => { if (!seen[r.name]) { seen[r.name] = 1; r.click(); } });
+    });
+  }
+  const hidden = [];
+  const seen = new Set();
+  for (let i = 0; i < 80; i++) {
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(120); // pwa.js maydonni panel ostidan chiqaradi (focusin + 60ms)
+    const r = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return null;
+      if (!/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || /^(radio|checkbox|file|hidden)$/.test(el.type)) return { skip: 1 };
+      const r = el.getBoundingClientRect();
+      const x = r.left + Math.min(r.width / 2, 40);
+      let bad = 0;
+      let total = 0;
+      for (let y = r.top + 2; y < r.bottom - 1; y += 4) {
+        total++;
+        if (y < 0 || y >= innerHeight) { bad++; continue; }
+        const t = document.elementFromPoint(x, y);
+        const label = t && t.closest('label');
+        if (t !== el && !el.contains(t) && !(label && label.contains(el))) bad++;
+      }
+      const t = document.elementFromPoint(x, Math.min(innerHeight - 1, Math.max(0, r.bottom - 3)));
+      const by = t && t.closest('.totals-bar, .bottomnav, .sticky-actions, .pwa-toast, .pwa-banner, .topbar, .site-header');
+      return { name: el.name || el.id || el.tagName, pct: total ? Math.round((100 * bad) / total) : 0, by: by ? by.className.split(' ')[0] : '' };
+    });
+    if (!r) break;
+    if (r.skip) continue;
+    if (seen.has(r.name) && i > 5) {
+      // Aylanib boshiga qaytdik
+      if ([...seen][0] === r.name) break;
+    }
+    seen.add(r.name);
+    if (r.pct >= 40) hidden.push(`${r.name} ${r.pct}%${r.by ? ' (' + r.by + ')' : ''}`);
+  }
+  return [...new Set(hidden)];
+}
+
 const browser = await chromium.launch();
 const results = [];
 let partUrl = null;
@@ -249,13 +297,14 @@ for (const [group, pages] of groups) {
           }
           await page.waitForTimeout(150);
           const r = await page.evaluate(inPageAudit);
+          r.focusHidden = opt.focus && FOCUS_LANGS.has(lang) ? await focusAudit(page, opt.focus) : [];
           r.status = resp ? resp.status() : 0;
           r.errors = errors;
           r.device = devName;
           r.lang = lang;
           r.page = name;
           r.url = full;
-          r.pass = r.overflowX <= 0 && !r.offscreen.length && !r.textOverflow.length && !r.smallTargets.length && !r.smallFonts.length && !r.dialogs.length && !errors.length;
+          r.pass = r.overflowX <= 0 && !r.offscreen.length && !r.textOverflow.length && !r.smallTargets.length && !r.smallFonts.length && !r.dialogs.length && !r.focusHidden.length && !errors.length;
           results.push(r);
           if (SHOTS && SHOT_DEVICES.has(devName) && (lang === 'uz' || lang === 'ru' || devName === 'se')) {
             await page.screenshot({ path: join(SHOTS, `${group}-${name}-${devName}-${lang}.png`), fullPage: true });
@@ -288,7 +337,7 @@ console.log(`\n${results.length} tekshiruv, ${fails.length} muammo`);
 for (const f of fails.slice(0, Number(args.limit || 60))) {
   const parts = [];
   if (f.overflowX > 0) parts.push(`overflowX=${f.overflowX}`);
-  for (const k of ['offscreen', 'textOverflow', 'smallTargets', 'smallFonts', 'dialogs', 'errors']) {
+  for (const k of ['offscreen', 'textOverflow', 'smallTargets', 'smallFonts', 'dialogs', 'focusHidden', 'errors']) {
     if (f[k] && f[k].length) parts.push(`${k}: ${f[k].slice(0, 4).join(' | ')}${f[k].length > 4 ? ` (+${f[k].length - 4})` : ''}`);
   }
   console.log(`- ${f.page} @ ${f.device} [${f.lang}]: ${parts.join('; ')}`);

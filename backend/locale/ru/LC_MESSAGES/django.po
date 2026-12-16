@@ -5611,3 +5611,11 @@ msgstr "Понятно"
 #: templates/mobile (PWA / native ilova)
 msgid "Take a photo"
 msgstr "Сфотографировать"
+
+#: templates/mobile/_ui.html (native ilova)
+msgid "Leave this page? The data you entered will be lost."
+msgstr "Уйти со страницы? Введённые данные будут потеряны."
+
+#: templates/mobile/_ui.html (native ilova)
+msgid "No app on this device can open this link."
+msgstr "На устройстве нет приложения, которое может открыть эту ссылку."

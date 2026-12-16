@@ -5631,3 +5631,11 @@ msgstr "Tushunarli"
 #: templates/mobile (PWA / native ilova)
 msgid "Take a photo"
 msgstr "Rasmga olish"
+
+#: templates/mobile/_ui.html (native ilova)
+msgid "Leave this page? The data you entered will be lost."
+msgstr "Sahifadan chiqasizmi? Kiritilgan ma’lumotlar yo‘qoladi."
+
+#: templates/mobile/_ui.html (native ilova)
+msgid "No app on this device can open this link."
+msgstr "Bu havolani ochadigan ilova qurilmada yo‘q."

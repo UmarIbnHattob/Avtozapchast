@@ -2,7 +2,12 @@
 <div class="pwa-toast" id="pwa-update" role="status" aria-live="polite" hidden>
   <span>{% translate "A new version of the site is available." %}</span>
   <button type="button" class="pwa-toast-btn" data-pwa-reload>{% translate "Update" %}</button>
+  <button type="button" class="pwa-toast-close" data-pwa-update-dismiss aria-label="{% translate 'Close' %}">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
 </div>
+{# pwa.js uchun matnlar (native ilova: forma tashlab ketilganda tasdiqlash, tashqi havola ochilmaganda xabar) #}
+<div id="pwa-i18n" hidden data-leave-form="{% translate 'Leave this page? The data you entered will be lost.' %}" data-no-app="{% translate 'No app on this device can open this link.' %}"></div>
 {% if not IN_APP %}
 {% if banner %}
 <div class="pwa-banner" id="pwa-install-banner" role="region" aria-label="{% translate 'Install the app' %}" hidden>

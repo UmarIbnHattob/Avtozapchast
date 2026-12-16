@@ -21,6 +21,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import cache_control, never_cache
 from django.views.decorators.http import require_GET
 
+from apps.mobile.utils import normalize_fingerprints
 from apps.pages.templatetags.site_tags import bcp47
 
 MANIFEST_CONTENT_TYPE = "application/manifest+json"
@@ -181,7 +182,7 @@ def favicon(request):
 def assetlinks(request):
     """Android App Links: https://developer.android.com/training/app-links/verify-android-applinks"""
     data = []
-    fingerprints = settings.MOBILE_ANDROID_SHA256_FINGERPRINTS
+    fingerprints = normalize_fingerprints(settings.MOBILE_ANDROID_SHA256_FINGERPRINTS)
     for package in (settings.MOBILE_ANDROID_PACKAGE, settings.MOBILE_ANDROID_MANAGER_PACKAGE):
         if not package or not fingerprints:
             continue

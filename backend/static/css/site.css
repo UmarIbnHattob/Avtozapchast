@@ -331,6 +331,14 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .quote-head { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .quote-price { font-weight: 700; font-size: var(--font-size-lg); }
 .quote-meta { font-size: var(--font-size-sm); color: var(--color-text-muted); }
+/* Fokusdagi maydon pastki yopishqoq narx paneli ostida qolmasin (Tab / klaviaturadagi "Keyingi");
+   --sticky-bottom-h — panelning haqiqiy balandligi (pwa.js o'lchaydi) */
+html:has(.totals-bar), html.has-totals-bar { scroll-padding-bottom: calc(var(--sticky-bottom-h, 10rem) + var(--space-4)); }
+/* Ekran klaviaturasi ochiq va ko'rinadigan joy kam: panel yopishmaydi (forma oxirida turadi) */
+@media (max-height: 600px) {
+  .kb-open .totals-bar { position: static; }
+  html.kb-open { scroll-padding-bottom: var(--space-4); }
+}
 .totals-bar { position: sticky; bottom: 0; z-index: 10; background: var(--color-surface); border-top: 1px solid var(--color-border); box-shadow: 0 -4px 16px rgba(16, 24, 40, 0.08); padding: var(--space-3) 0 calc(var(--space-3) + env(safe-area-inset-bottom)); margin-top: var(--space-4); }
 .totals-bar .totals { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: var(--font-size-sm); }
 .totals-bar strong { font-size: var(--font-size-lg); }
@@ -409,8 +417,18 @@ td.num, th.num { text-align: right; white-space: nowrap; }
   display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
   border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
 }
-.pwa-toast { background: var(--color-header-bg); color: var(--color-header-text); z-index: 210; }
-.pwa-toast span { flex: 1; min-width: 0; }
+/* Yangilanish xabari ekran tepasida: pastdagi narx paneli / tasdiqlash tugmasi va o'rnatish banneri bilan
+   ustma-ust tushmaydi; yopish (×) tugmasi bor */
+.pwa-toast {
+  background: var(--color-header-bg); color: var(--color-header-text); z-index: 210;
+  top: calc(var(--space-3) + env(safe-area-inset-top)); bottom: auto; padding-right: var(--space-1); gap: var(--space-2);
+}
+.pwa-toast span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pwa-toast-close {
+  flex: none; width: var(--touch); height: var(--touch); display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: var(--radius); background: transparent; color: inherit; cursor: pointer;
+}
+.pwa-toast-close:hover { background: rgba(255, 255, 255, 0.12); }
 .pwa-toast-btn, .pwa-banner-install, .pwa-dialog-ok {
   min-height: var(--touch); padding: 0 var(--space-4); border: 0; border-radius: var(--radius); font: inherit; font-weight: 600; cursor: pointer;
   background: var(--color-accent); color: var(--color-accent-contrast); flex: none;
@@ -426,6 +444,11 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 }
 .pwa-banner-close:hover { background: var(--color-surface-2); }
 @media (max-width: 379px) { .pwa-banner img { display: none; } }
+/* Tor ekranda banner ixcham: faqat sarlavha (2 qatordan oshmaydi) */
+@media (max-width: 479px) {
+  .pwa-banner-text span { display: none; }
+  .pwa-banner-text strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+}
 .pwa-dialog { border: 0; border-radius: var(--radius-lg); padding: var(--space-5); max-width: min(440px, calc(100vw - 2rem)); box-shadow: var(--shadow-lg); color: var(--color-text); }
 .pwa-dialog::backdrop { background: rgba(17, 24, 39, 0.55); }
 .pwa-dialog h2 { font-size: var(--font-size-h3); }

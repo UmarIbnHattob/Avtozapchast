@@ -48,6 +48,66 @@
   if (inNativeApp) document.documentElement.classList.add("in-app");
   if (standalone) document.documentElement.classList.add("is-standalone");
 
+  // --- Yopishqoq pastki panellar va ekran klaviaturasi ---
+  // Matn kiritiladigan maydon fokusda bo'lsa <html class="kb-open"> (CSS past ekranda yopishqoq panellarni bo'shatadi);
+  // pastki narx paneli balandligi --sticky-bottom-h ga yoziladi (scroll-padding-bottom: fokusdagi maydon panel ostida qolmaydi).
+  function isTextField(el) {
+    if (!el || !el.tagName) return false;
+    if (el.tagName === "TEXTAREA" || el.tagName === "SELECT") return true;
+    return el.tagName === "INPUT" && !/^(button|submit|reset|checkbox|radio|file|image|range|color|hidden)$/i.test(el.type);
+  }
+  function updateKeyboardClass() {
+    document.documentElement.classList.toggle("kb-open", isTextField(document.activeElement));
+  }
+  document.addEventListener("focusin", updateKeyboardClass);
+  document.addEventListener("focusout", function () { setTimeout(updateKeyboardClass, 0); });
+
+  // Fokusdagi maydon yuqori/pastki yopishqoq panel (pastki menyu, "Saqlash" tugmasi, narx paneli, banner) ostida
+  // qolsa — ko'rinadigan joyga suriladi. Brauzer o'zi faqat ekrandan tashqaridagi maydonni suradi (scroll-padding
+  // ni har doim ham hisobga olmaydi), panel ostidagisini emas. WCAG 2.2 SC 2.4.11.
+  var STICKY_BARS = ".bottomnav, .sticky-actions, .totals-bar, .pwa-banner, .pwa-toast, .topbar";
+  function revealFocused() {
+    var el = document.activeElement;
+    if (!isTextField(el) || !el.getBoundingClientRect) return;
+    var vv = window.visualViewport;
+    var viewTop = vv ? vv.offsetTop : 0;
+    var viewBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+    var top = viewTop;
+    var bottom = viewBottom;
+    var mid = (viewTop + viewBottom) / 2;
+    all(STICKY_BARS).forEach(function (bar) {
+      if (bar.contains(el) || bar.hidden) return;
+      var pos = window.getComputedStyle(bar).position;
+      if (pos !== "fixed" && pos !== "sticky") return;
+      var b = bar.getBoundingClientRect();
+      if (!b.height || b.bottom <= viewTop || b.top >= viewBottom) return;
+      if (b.top >= mid) bottom = Math.min(bottom, b.top);
+      else if (b.bottom <= mid) top = Math.max(top, b.bottom);
+    });
+    var r = el.getBoundingClientRect();
+    var gap = 12;
+    var dy = 0;
+    // Maydon baland bo'lsa — uning yuqori qismi ko'rinib tursin
+    if (r.bottom + gap > bottom) dy = Math.min(r.bottom + gap - bottom, Math.max(0, r.top - top - gap));
+    else if (r.top - gap < top) dy = r.top - gap - top;
+    if (dy) {
+      try { window.scrollBy({ top: dy, left: 0, behavior: "instant" }); } catch (e) { window.scrollBy(0, dy); }
+    }
+  }
+  document.addEventListener("focusin", function () { setTimeout(revealFocused, 60); });
+  // Ekran klaviaturasi ochilganda (ko'rinadigan balandlik kichrayadi) — qayta tekshirish
+  (window.visualViewport || window).addEventListener("resize", function () { setTimeout(revealFocused, 60); });
+  function measureStickyBars() {
+    var root = document.documentElement;
+    var bar = document.querySelector(".totals-bar");
+    root.classList.toggle("has-totals-bar", !!bar);
+    root.classList.toggle("has-sticky-actions", !!document.querySelector(".sticky-actions"));
+    if (bar && bar.offsetHeight) root.style.setProperty("--sticky-bottom-h", bar.offsetHeight + "px");
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", measureStickyBars);
+  else measureStickyBars();
+  window.addEventListener("resize", measureStickyBars);
+
   // --- Service worker: ro'yxatdan o'tkazish va "yangi versiya" xabari ---
   // Yangi versiyani "jim" qo'llash: sahifadan chiqishda kutayotgan SW faollashadi (qayta yuklashsiz) —
   // keyingi sahifa yangi versiyada ochiladi, kiritilgan ma'lumot yo'qolmaydi.
@@ -133,8 +193,7 @@
   }
   var installUiActive = false;
   function keyboardLikelyOpen() {
-    var a = document.activeElement;
-    if (a && (/^(TEXTAREA|SELECT)$/.test(a.tagName) || (a.tagName === "INPUT" && !/^(button|submit|reset|checkbox|radio|file|image|range|color)$/i.test(a.type)))) return true;
+    if (isTextField(document.activeElement)) return true;
     // Ekran klaviaturasi ochilganda ko'rinadigan balandlik kichrayadi
     var vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
     return vh < 560;
@@ -261,13 +320,14 @@
     }
 
     // App Links / Universal Links: https://autozapchast.uz/... havolasi ilovani ochganda shu sahifaga o'tamiz.
-    // Faqat o'z domenimiz (https); boshqa manzillar e'tiborsiz.
+    // Faqat o'z domenimiz (joriy origin yoki https + domen/www.domen); boshqa manzillar e'tiborsiz.
     function appLinkTarget(raw) {
       var u;
       try { u = new URL(raw); } catch (e) { return ""; }
+      if (u.username || u.password) return "";
+      if (u.origin === window.location.origin) return u.href;
       var host = window.location.host.replace(/^www\./, "");
       if (u.protocol !== "https:" || (u.host !== host && u.host !== "www." + host)) return "";
-      if (u.username || u.password) return "";
       return u.href;
     }
     function openAppLink(raw) {

@@ -5284,3 +5284,11 @@ msgstr ""
 #: templates/mobile (PWA / native ilova)
 msgid "Take a photo"
 msgstr ""
+
+#: templates/mobile/_ui.html (native ilova)
+msgid "Leave this page? The data you entered will be lost."
+msgstr ""
+
+#: templates/mobile/_ui.html (native ilova)
+msgid "No app on this device can open this link."
+msgstr ""
