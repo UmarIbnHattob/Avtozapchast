@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: autozapchast.uz\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 00:48+0500\n"
+"POT-Creation-Date: 2026-12-17 00:51+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -106,8 +106,8 @@ msgid "Parts catalog"
 msgstr "Эҳтиёт қисмлар каталоги"
 
 #: backend/apps/catalog/models.py:17 backend/apps/catalog/models.py:37
-#: backend/apps/catalog/models.py:54 backend/apps/core/models.py:208
-#: backend/apps/core/models.py:222 backend/apps/customers/models.py:25
+#: backend/apps/catalog/models.py:54 backend/apps/core/models.py:217
+#: backend/apps/core/models.py:231 backend/apps/customers/models.py:25
 #: backend/apps/customers/models.py:72 backend/apps/orders/models.py:207
 #: backend/apps/suppliers/models.py:36 backend/apps/suppliers/models.py:115
 #: backend/apps/vehicles/models.py:11 backend/apps/vehicles/models.py:24
@@ -144,7 +144,7 @@ msgid "slug"
 msgstr "slug"
 
 #: backend/apps/catalog/models.py:39 backend/apps/catalog/models.py:116
-#: backend/apps/core/models.py:223 backend/apps/vehicles/models.py:12
+#: backend/apps/core/models.py:232 backend/apps/vehicles/models.py:12
 msgid "sort order"
 msgstr "тартиб рақами"
 
@@ -377,7 +377,12 @@ msgstr "Шахсий маълумотлар"
 msgid "Contacts"
 msgstr "Алоқа"
 
-#: backend/apps/core/admin.py:26
+#: backend/apps/core/admin.py:26 backend/apps/manager/staff_forms.py:186
+#| msgid "Payment"
+msgid "Payment by QR"
+msgstr "Тўлов"
+
+#: backend/apps/core/admin.py:27
 msgid "Notifications and services"
 msgstr "Билдиришномалар ва хизматлар"
 
@@ -390,14 +395,14 @@ msgid "advance payment threshold, so'm"
 msgstr "олдиндан тўлов чегараси, сўм"
 
 #: backend/apps/core/models.py:28
-#, fuzzy
 #| msgid ""
 #| "Goods total up to and including this amount uses the lower percent."
 msgid ""
 "Goods total (without shipping and delivery) up to and including this amount "
 "uses the lower percent."
 msgstr ""
-"Товарлар суммаси шу миқдоргача (шу жумладан) бўлса, пастроқ фоиз қўлланади."
+"Товарлар суммаси (етказиб бериш ва вилоятга етказишсиз) шу суммагача (шу "
+"сумма ҳам киради) бўлса, кичик фоиз қўлланади."
 
 #: backend/apps/core/models.py:32
 msgid "advance percent up to threshold"
@@ -409,7 +414,7 @@ msgstr "чегарадан юқори олдиндан тўлов фоизи"
 
 #: backend/apps/core/models.py:39
 msgid "include shipping and regional delivery in the threshold"
-msgstr ""
+msgstr "чегарани ҳисоблашда етказиб бериш ва вилоятга етказишни қўшиш"
 
 #: backend/apps/core/models.py:42
 msgid ""
@@ -417,10 +422,13 @@ msgid ""
 "only. On — shipping from abroad and delivery to the region are added to the "
 "goods total when choosing the lower or the higher percent."
 msgstr ""
+"Эгасининг қарори: ўчиқ — чегара фақат товарлар суммаси бўйича текширилади. "
+"Ёқилган — кичик ёки катта фоизни танлашда товарлар суммасига чет элдан "
+"етказиб бериш ва вилоятга етказиш қўшилади."
 
 #: backend/apps/core/models.py:48
 msgid "advance payment also covers shipping from abroad"
-msgstr ""
+msgstr "олдиндан тўлов чет элдан етказиб беришни ҳам ўз ичига олади"
 
 #: backend/apps/core/models.py:51
 msgid ""
@@ -429,6 +437,10 @@ msgid ""
 "remaining balance. On — the advance percent is taken from goods + shipping "
 "from abroad."
 msgstr ""
+"Ўчиқ (эгасининг қарори): олдиндан тўлов фоизи фақат товарлар суммасидан "
+"олинади; чет элдан етказиб бериш ва вилоятга етказиш қолган тўлов билан "
+"тўланади. Ёқилган — олдиндан тўлов фоизи товар + чет элдан етказиб бериш "
+"суммасидан олинади."
 
 #: backend/apps/core/models.py:59
 msgid "cancellation commission (percent of goods total)"
@@ -474,10 +486,9 @@ msgstr ""
 "Сайт эгасининг қарори: менежер хато қилганда пул тўлиқ қайтарилади (0%)."
 
 #: backend/apps/core/models.py:86
-#, fuzzy
 #| msgid "return commission for a manager mistake, %"
 msgid "refund shipping for a defective part or a manager mistake"
-msgstr "менежер хатоси бўйича қайтариш комиссияси, %"
+msgstr "носоз қисм ёки менежер хатосида етказиб бериш нархини қайтариш"
 
 #: backend/apps/core/models.py:89
 msgid ""
@@ -485,6 +496,9 @@ msgid ""
 "part price and its share of the shipping price. For a customer's mistake "
 "shipping is never refunded."
 msgstr ""
+"Ёқилган: қисм носоз бўлса ёки менежер хато қилса, мижозга қисм нархи ва "
+"етказиб бериш нархидаги унинг улуши қайтарилади. Мижоз хатосида етказиб "
+"бериш нархи ҳеч қачон қайтарилмайди."
 
 #: backend/apps/core/models.py:93
 msgid "return period, days"
@@ -578,15 +592,26 @@ msgstr ""
 "Буюртма яратилгандан сўнг мижозга кўрсатилади: карта рақами, қабул қилувчи, "
 "нақд пул варианти."
 
-#: backend/apps/core/models.py:145
+#: backend/apps/core/models.py:144
+msgid "require a receipt screenshot for QR payments"
+msgstr ""
+
+#: backend/apps/core/models.py:147
+msgid ""
+"On: the customer must attach a screenshot of the payment receipt when "
+"reporting a QR payment. The manager confirms the payment after checking the "
+"receipt."
+msgstr ""
+
+#: backend/apps/core/models.py:154
 msgid "send status SMS to customers without Telegram"
 msgstr "Telegram'и йўқ мижозларга ҳолат ҳақида SMS юбориш"
 
-#: backend/apps/core/models.py:148
+#: backend/apps/core/models.py:157
 msgid "update currency rates from the Central Bank automatically"
 msgstr "валюта курсларини Марказий банкдан автоматик янгилаш"
 
-#: backend/apps/core/models.py:150
+#: backend/apps/core/models.py:159
 msgid ""
 "Open question: the rate source is not agreed yet. Off = the manager enters "
 "rates."
@@ -594,61 +619,61 @@ msgstr ""
 "Очиқ савол: курс манбаи ҳали келишилмаган. Ўчирилган = курсларни менежер "
 "киритади."
 
-#: backend/apps/core/models.py:156 backend/apps/core/models.py:157
+#: backend/apps/core/models.py:165 backend/apps/core/models.py:166
 msgid "business settings"
 msgstr "бизнес созламалари"
 
-#: backend/apps/core/models.py:160 backend/templates/manager/more.html:17
+#: backend/apps/core/models.py:169 backend/templates/manager/more.html:17
 #: backend/templates/manager/settings.html:4
 #: backend/templates/manager/settings.html:5
 msgid "Business settings"
 msgstr "Бизнес созламалари"
 
-#: backend/apps/core/models.py:167
+#: backend/apps/core/models.py:176
 msgid "The threshold cannot be negative."
 msgstr "Чегара манфий бўлиши мумкин эмас."
 
-#: backend/apps/core/models.py:173
+#: backend/apps/core/models.py:182
 msgid ""
 "The percent above the threshold must not be less than the percent up to the "
 "threshold."
 msgstr "Чегарадан юқори фоиз чегарагача бўлган фоиздан кам бўлмаслиги керак."
 
-#: backend/apps/core/models.py:179 backend/apps/manager/forms.py:360
+#: backend/apps/core/models.py:188 backend/apps/manager/forms.py:360
 msgid "“To” must not be less than “from”."
 msgstr "“Гача” қиймати “дан” қийматидан кичик бўлмаслиги керак."
 
-#: backend/apps/core/models.py:181 backend/apps/manager/forms.py:341
+#: backend/apps/core/models.py:190 backend/apps/manager/forms.py:341
 msgid "The markup cannot be negative."
 msgstr "Устама манфий бўлиши мумкин эмас."
 
-#: backend/apps/core/models.py:183
+#: backend/apps/core/models.py:192
 msgid "Enter a value of at least 1."
 msgstr "Камида 1 қийматини киритинг."
 
-#: backend/apps/core/models.py:207 backend/apps/orders/models.py:296
+#: backend/apps/core/models.py:216 backend/apps/orders/models.py:296
 #: backend/apps/suppliers/models.py:78
 msgid "date"
 msgstr "сана"
 
-#: backend/apps/core/models.py:212
+#: backend/apps/core/models.py:221
 msgid "holiday"
 msgstr "байрам куни"
 
-#: backend/apps/core/models.py:213
+#: backend/apps/core/models.py:222
 msgid "holidays"
 msgstr "байрам кунлари"
 
-#: backend/apps/core/models.py:224
+#: backend/apps/core/models.py:233
 msgid "delivery available"
 msgstr "етказиш мавжуд"
 
-#: backend/apps/core/models.py:228 backend/apps/customers/models.py:39
+#: backend/apps/core/models.py:237 backend/apps/customers/models.py:39
 #: backend/apps/inquiries/models.py:83 backend/apps/orders/models.py:100
 msgid "region"
 msgstr "вилоят"
 
-#: backend/apps/core/models.py:229
+#: backend/apps/core/models.py:238
 msgid "regions"
 msgstr "вилоятлар"
 
@@ -945,10 +970,9 @@ msgstr "Автомобиль бўйича фильтр ўчирилди. Бар�
 #: backend/apps/inquiries/admin.py:32
 #: backend/templates/manager/inquiry_detail.html:131
 #: backend/templates/manager/partials/price_preview.html:19
-#, fuzzy
 #| msgid "Your price"
 msgid "Part price"
-msgstr "Сизнинг нархингиз"
+msgstr "Қисм нархи"
 
 #: backend/apps/inquiries/admin.py:33
 #: backend/templates/customers/cabinet.html:37
@@ -959,7 +983,7 @@ msgstr "Сизнинг нархингиз"
 #: backend/templates/orders/public.html:93
 #: backend/templates/pages/delivery.html:17
 msgid "Shipping from abroad"
-msgstr ""
+msgstr "Чет элдан етказиб бериш"
 
 #: backend/apps/inquiries/apps.py:8 backend/apps/mobile/views.py:128
 #: backend/templates/manager/base.html:41
@@ -1305,23 +1329,23 @@ msgstr "сўралган қисмлар"
 
 #: backend/apps/inquiries/models.py:186
 msgid "Air cargo"
-msgstr ""
+msgstr "Авиа карго"
 
 #: backend/apps/inquiries/models.py:187
 msgid "Road cargo (truck)"
-msgstr ""
+msgstr "Авто карго (юк машинаси)"
 
 #: backend/apps/inquiries/models.py:188
 msgid "Rail cargo"
-msgstr ""
+msgstr "Темир йўл карго"
 
 #: backend/apps/inquiries/models.py:189
 msgid "Sea cargo"
-msgstr ""
+msgstr "Денгиз карго"
 
 #: backend/apps/inquiries/models.py:190
 msgid "Courier express (DHL, FedEx etc.)"
-msgstr ""
+msgstr "Курьер экспресс (DHL, FedEx ва бошқ.)"
 
 #: backend/apps/inquiries/models.py:203 backend/templates/catalog/part.html:30
 msgid "Original"
@@ -1366,58 +1390,54 @@ msgid "markup, %"
 msgstr "устама, %"
 
 #: backend/apps/inquiries/models.py:223
-#, fuzzy
 #| msgid "price (1 pc), so'm"
 msgid "part price (1 pc), so'm"
-msgstr "нарх (1 дона), сўм"
+msgstr "қисм нархи (1 дона), сўм"
 
 #: backend/apps/inquiries/models.py:227 backend/apps/orders/models.py:216
-#, fuzzy
 #| msgid "shipment"
 msgid "shipping method"
-msgstr "жўнатма"
+msgstr "етказиб бериш усули"
 
 #: backend/apps/inquiries/models.py:230 backend/apps/orders/models.py:218
-#, fuzzy
 #| msgid "shipment"
 msgid "shipping comment"
-msgstr "жўнатма"
+msgstr "етказиб бериш бўйича изоҳ"
 
 #: backend/apps/inquiries/models.py:231
 msgid "For example, the cargo company or route. Shown to the customer."
-msgstr ""
+msgstr "Масалан, карго компанияси ёки йўналиш. Мижозга кўрсатилади."
 
 #: backend/apps/inquiries/models.py:234
-#, fuzzy
 #| msgid "weight, kg"
 msgid "weight (1 pc), kg"
-msgstr "оғирлик, кг"
+msgstr "оғирлик (1 дона), кг"
 
 #: backend/apps/inquiries/models.py:235
 msgid ""
 "Optional. Used to suggest the shipping cost from the country logistics rate."
 msgstr ""
+"Ихтиёрий. Давлат логистика тарифи бўйича етказиш таннархини таклиф қилиш "
+"учун ишлатилади."
 
 #: backend/apps/inquiries/models.py:238 backend/apps/orders/models.py:220
-#, fuzzy
 #| msgid "delivery cost (1 pc), so'm"
 msgid "shipping cost (all pcs), so'm"
-msgstr "етказиш нархи (1 дона), сўм"
+msgstr "етказиш таннархи (барча дона), сўм"
 
 #: backend/apps/inquiries/models.py:239
 msgid ""
 "Internal: what the cargo company charges us. Not shown to the customer."
-msgstr ""
+msgstr "Ички: карго компанияси биздан оладиган сумма. Мижозга кўрсатилмайди."
 
 #: backend/apps/inquiries/models.py:242
 msgid "shipping price for the customer (all pcs), so'm"
-msgstr ""
+msgstr "мижоз учун етказиб бериш нархи (барча дона), сўм"
 
 #: backend/apps/inquiries/models.py:243
-#, fuzzy
 #| msgid "Shown to customers as an example of parts we bring."
 msgid "Shown to the customer separately from the part price."
-msgstr "Мижозларга биз олиб келадиган қисмлар намунаси сифатида кўрсатилади."
+msgstr "Мижозга қисм нархидан алоҳида кўрсатилади."
 
 #: backend/apps/inquiries/models.py:248
 msgid "price valid until"
@@ -1595,10 +1615,9 @@ msgid "Internal note"
 msgstr "Ички изоҳ"
 
 #: backend/apps/manager/forms.py:274
-#, fuzzy
 #| msgid "price (1 pc), so'm"
 msgid "Part price (1 pc), so'm"
-msgstr "нарх (1 дона), сўм"
+msgstr "Қисм нархи (1 дона), сўм"
 
 #: backend/apps/manager/forms.py:275 backend/apps/manager/forms.py:280
 #: backend/apps/manager/forms.py:285
@@ -1608,56 +1627,53 @@ msgid "auto"
 msgstr "авто"
 
 #: backend/apps/manager/forms.py:276
-#, fuzzy
 #| msgid "Leave empty to use the calculated price."
 msgid "Without shipping. Leave empty to use the calculated price."
-msgstr "Ҳисобланган нархни ишлатиш учун бўш қолдиринг."
+msgstr "Етказиб беришсиз. Ҳисобланган нархни ишлатиш учун бўш қолдиринг."
 
 #: backend/apps/manager/forms.py:279
-#, fuzzy
 #| msgid "delivery cost (1 pc), so'm"
 msgid "Shipping cost (all pcs), so'm"
-msgstr "етказиш нархи (1 дона), сўм"
+msgstr "Етказиш таннархи (барча дона), сўм"
 
 #: backend/apps/manager/forms.py:281
 msgid ""
 "Internal: what the cargo company charges. Empty — calculated from the "
 "weight, if entered."
 msgstr ""
+"Ички: карго компанияси оладиган сумма. Бўш — оғирлик киритилган бўлса, шу "
+"бўйича ҳисобланади."
 
 #: backend/apps/manager/forms.py:284
-#, fuzzy
 #| msgid "Send prices to the customer?"
 msgid "Shipping price for the customer (all pcs), so'm"
-msgstr "Нархлар мижозга юборилсинми?"
+msgstr "Мижоз учун етказиб бериш нархи (барча дона), сўм"
 
 #: backend/apps/manager/forms.py:286
 msgid "Shown to the customer separately. Empty — equal to the shipping cost."
-msgstr ""
+msgstr "Мижозга алоҳида кўрсатилади. Бўш — етказиш таннархига тенг."
 
 #: backend/apps/manager/forms.py:321
 msgid "Choose the shipping method."
-msgstr ""
+msgstr "Етказиб бериш усулини танланг."
 
 #: backend/apps/manager/forms.py:335
 msgid "Enter the cost price."
 msgstr "Таннархни киритинг."
 
 #: backend/apps/manager/forms.py:347
-#, fuzzy
 #| msgid "The amount must be greater than zero."
 msgid "Enter a value greater than zero."
-msgstr "Сумма нолдан катта бўлиши керак."
+msgstr "Нолдан катта қиймат киритинг."
 
 #: backend/apps/manager/forms.py:353
 msgid "The date cannot be in the past."
 msgstr "Сана ўтмишда бўлиши мумкин эмас."
 
 #: backend/apps/manager/forms.py:362
-#, fuzzy
 #| msgid "Describe the problem"
 msgid "Describe the shipping method."
-msgstr "Муаммони тасвирланг"
+msgstr "Етказиб бериш усулини тавсифланг."
 
 #: backend/apps/manager/forms.py:376
 msgid "The customer really paid more than the balance due"
@@ -1797,12 +1813,12 @@ msgstr "Вақтинчалик парол яратиш учун бўш қолд�
 msgid "Advance payment instructions"
 msgstr "Олдиндан тўлов бўйича йўриқнома"
 
-#: backend/apps/manager/staff_forms.py:186
+#: backend/apps/manager/staff_forms.py:187
 #: backend/apps/notifications/apps.py:8
 msgid "Notifications"
 msgstr "Билдиришномалар"
 
-#: backend/apps/manager/staff_forms.py:228
+#: backend/apps/manager/staff_forms.py:229
 msgid ""
 "Used when no price rule matches. 0 means no markup — a warning is shown on "
 "the price form. The manager can still change the markup on each price."
@@ -1811,11 +1827,11 @@ msgstr ""
 "формасида огоҳлантириш кўрсатилади. Менежер ҳар бир нархда устамани барибир "
 "ўзгартириши мумкин."
 
-#: backend/apps/manager/staff_forms.py:231
+#: backend/apps/manager/staff_forms.py:232
 msgid "Without @, for example: autozapchast_uz"
 msgstr "@ белгисиз, масалан: autozapchast_uz"
 
-#: backend/apps/manager/staff_forms.py:232
+#: backend/apps/manager/staff_forms.py:233
 msgid "Without @."
 msgstr "@ белгисиз."
 
@@ -1966,10 +1982,10 @@ msgid "Check the highlighted fields."
 msgstr "Белгиланган майдонларни текширинг."
 
 #: backend/apps/manager/views.py:622
-#, fuzzy, python-format
+#, python-format
 #| msgid "Option added: %(price)s so'm."
 msgid "Option added: part %(price)s so'm, shipping %(shipping)s so'm."
-msgstr "Вариант қўшилди: %(price)s сўм."
+msgstr "Вариант қўшилди: қисм %(price)s сўм, етказиб бериш %(shipping)s сўм."
 
 #: backend/apps/manager/views.py:629
 msgid "The request has already become an order — options cannot be changed."
@@ -2261,19 +2277,19 @@ msgstr "Товарлар суммаси: %(amount)s"
 #: backend/apps/notifications/services.py:255
 #, python-format
 msgid "Shipping from abroad: %(amount)s"
-msgstr ""
+msgstr "Чет элдан етказиб бериш: %(amount)s"
 
 #: backend/apps/notifications/services.py:258
-#, fuzzy, python-format
+#, python-format
 #| msgid "Delivery to the regions"
 msgid "Delivery to the region: %(amount)s"
-msgstr "Вилоятларга етказиш"
+msgstr "Вилоятга етказиш: %(amount)s"
 
 #: backend/apps/notifications/services.py:262
-#, fuzzy, python-format
+#, python-format
 #| msgid "Total: %(amount)s so'm"
 msgid "Total: %(amount)s"
-msgstr "Жами: %(amount)s сўм"
+msgstr "Жами: %(amount)s"
 
 #: backend/apps/notifications/services.py:263
 #, python-format
@@ -2281,19 +2297,20 @@ msgid "Advance payment: %(percent)s%% — %(amount)s"
 msgstr "Олдиндан тўлов: %(percent)s%% — %(amount)s"
 
 #: backend/apps/notifications/services.py:270
-#, fuzzy, python-format
+#, python-format
 #| msgid "Order %(n)s has been created!"
 msgid "Order %(number)s has been created."
-msgstr "Буюртма %(n)s яратилди!"
+msgstr "%(number)s буюртма яратилди."
 
 #: backend/apps/notifications/services.py:271
 #, python-format
 msgid ""
 "Goods: %(goods)s, shipping from abroad: %(shipping)s, total: %(total)s."
 msgstr ""
+"Товар: %(goods)s, чет элдан етказиб бериш: %(shipping)s, жами: %(total)s."
 
 #: backend/apps/notifications/services.py:273
-#, fuzzy, python-format
+#, python-format
 #| msgid ""
 #| "Order %(number)s has been created. Advance payment: %(amount)s. The part is "
 #| "ordered after the advance payment is received."
@@ -2301,8 +2318,8 @@ msgid ""
 "Advance payment: %(amount)s. The part is ordered after the advance payment "
 "is received."
 msgstr ""
-"Буюртма %(number)s яратилди. Олдиндан тўлов: %(amount)s. Қисм олдиндан тўлов"
-" олингандан сўнг буюртма қилинади."
+"Олдиндан тўлов: %(amount)s. Қисм олдиндан тўлов қабул қилингандан кейин "
+"буюртма қилинади."
 
 #: backend/apps/notifications/services.py:276
 #, python-format
@@ -2454,11 +2471,11 @@ msgstr "товарлар суммаси, сўм"
 
 #: backend/apps/orders/models.py:82
 msgid "shipping from abroad, so'm"
-msgstr ""
+msgstr "чет элдан етказиб бериш, сўм"
 
 #: backend/apps/orders/models.py:83
 msgid "Sum of the shipping prices of the chosen options."
-msgstr ""
+msgstr "Танланган вариантларнинг етказиб бериш нархлари йиғиндиси."
 
 #: backend/apps/orders/models.py:86
 msgid "delivery to the region, so'm"
@@ -2469,6 +2486,8 @@ msgid ""
 "Delivery inside Uzbekistan (taxi or courier). Charged separately; the "
 "manager enters it."
 msgstr ""
+"Ўзбекистон ичида етказиш (такси ёки курьер). Алоҳида ҳисобланади; уни "
+"менежер киритади."
 
 #: backend/apps/orders/models.py:89
 msgid "total, so'm"
@@ -2515,16 +2534,14 @@ msgid "price (1 pc), so'm"
 msgstr "нарх (1 дона), сўм"
 
 #: backend/apps/orders/models.py:214
-#, fuzzy
 #| msgid "price (1 pc), so'm"
 msgid "cost (1 pc), so'm"
-msgstr "нарх (1 дона), сўм"
+msgstr "таннарх (1 дона), сўм"
 
 #: backend/apps/orders/models.py:219
-#, fuzzy
 #| msgid "sale price (1 pc), so'm"
 msgid "shipping price (all pcs), so'm"
-msgstr "сотиш нархи (1 дона), сўм"
+msgstr "етказиб бериш нархи (барча дона), сўм"
 
 #: backend/apps/orders/models.py:224
 msgid "order item"
@@ -2709,10 +2726,9 @@ msgid "returned goods amount, so'm"
 msgstr "қайтарилган товарлар суммаси, сўм"
 
 #: backend/apps/orders/models.py:381
-#, fuzzy
 #| msgid "amount to refund, so'm"
 msgid "shipping refunded, so'm"
-msgstr "қайтариладиган сумма, сўм"
+msgstr "қайтарилган етказиб бериш нархи, сўм"
 
 #: backend/apps/orders/models.py:384
 msgid "commission is calculated from, so'm"
@@ -3047,28 +3063,27 @@ msgstr "нарх қоидалари"
 
 #: backend/apps/suppliers/pricing.py:99
 msgid "No shipping rate per kg is set for this country."
-msgstr ""
+msgstr "Бу давлат учун 1 кг етказиб бериш тарифи белгиланмаган."
 
 #: backend/apps/telegram_app/apps.py:9
-#, fuzzy
 #| msgid "Telegram verified"
 msgid "Telegram Mini App"
-msgstr "Telegram орқали тасдиқланган"
+msgstr "Telegram Mini App"
 
 #: backend/apps/telegram_app/views.py:125
 msgid ""
 "Could not confirm the data from Telegram. Close the app and open it again "
 "from our bot."
 msgstr ""
+"Telegram маълумотларини тасдиқлаб бўлмади. Иловани ёпинг ва ботимиздан қайта"
+" очинг."
 
 #: backend/apps/telegram_app/views.py:176
 #: backend/templates/telegram_app/entry.html:18
-#, fuzzy
 #| msgid ""
 #| "Please confirm that you agree to the processing of your personal data."
 msgid "Please confirm that you agree to the privacy policy."
-msgstr ""
-"Илтимос, шахсий маълумотларингизни қайта ишлашга розилигингизни тасдиқланг."
+msgstr "Илтимос, махфийлик сиёсатига розилигингизни тасдиқланг."
 
 #: backend/apps/vehicles/apps.py:8
 msgid "Vehicles"
@@ -4068,17 +4083,19 @@ msgid ""
 "shipping from abroad are shown separately: the shipping price depends on the"
 " shipping method (air, road cargo…) and is given for all pieces."
 msgstr ""
+"Ҳар бир қисм учун битта вариантни ёки «Керак эмас»ни танланг. Қисм нархи ва "
+"чет элдан етказиб бериш алоҳида кўрсатилади: етказиб бериш нархи етказиб "
+"бериш усулига (авиа, авто карго…) боғлиқ ва барча дона учун берилган."
 
 #: backend/templates/inquiries/public.html:85
 msgctxt "shipping price"
 msgid "free"
-msgstr ""
+msgstr "бепул"
 
 #: backend/templates/inquiries/public.html:86
-#, fuzzy
 #| msgid "Delete this option?"
 msgid "Total for this option"
-msgstr "Ушбу вариантни ўчирасизми?"
+msgstr "Шу вариант бўйича жами"
 
 #: backend/templates/inquiries/public.html:90
 msgid "Price expired — contact the manager"
@@ -4102,6 +4119,8 @@ msgid ""
 "Delivery to the region (taxi or courier) is charged separately from the "
 "goods and the shipping from abroad; the manager will tell you the price."
 msgstr ""
+"Вилоятга етказиш (такси ёки курьер) товар ва чет элдан етказиб беришдан "
+"алоҳида ҳисобланади; нархини менежер айтади."
 
 #: backend/templates/inquiries/public.html:121
 #, python-format
@@ -4115,7 +4134,7 @@ msgstr ""
 "шахсий маълумотларимни қайта ишлашга розиман"
 
 #: backend/templates/inquiries/public.html:128
-#, fuzzy, python-format
+#, python-format
 #| msgid ""
 #| "After confirmation an advance payment is required: %(low)s%% for orders up "
 #| "to %(threshold)s, %(high)s%% above that."
@@ -4123,26 +4142,29 @@ msgid ""
 "After confirmation an advance payment is required: %(low)s%% of the goods "
 "total if it is up to %(threshold)s, %(high)s%% above that."
 msgstr ""
-"Тасдиқлагандан сўнг олдиндан тўлов талаб қилинади: %(threshold)s гача бўлган"
-" буюртмалар учун %(low)s%%, ундан юқори бўлса %(high)s%%."
+"Тасдиқлангандан кейин олдиндан тўлов талаб қилинади: товарлар суммаси "
+"%(threshold)s гача бўлса, унинг %(low)s%%, ундан ошса — %(high)s%%."
 
 #: backend/templates/inquiries/public.html:129
 msgid ""
 "The advance is taken from the goods and the shipping from abroad; delivery "
 "to the region is paid with the remaining amount."
 msgstr ""
+"Олдиндан тўлов товар ва чет элдан етказиб бериш суммасидан олинади; вилоятга"
+" етказиш қолган тўлов билан тўланади."
 
 #: backend/templates/inquiries/public.html:129
 msgid ""
 "Shipping from abroad and delivery to the region are not included in the "
 "advance — they are paid with the remaining amount."
 msgstr ""
+"Чет элдан етказиб бериш ва вилоятга етказиш олдиндан тўловга кирмайди — улар"
+" қолган тўлов билан тўланади."
 
 #: backend/templates/inquiries/public.html:137
-#, fuzzy
 #| msgid "Shipment"
 msgid "Shipping"
-msgstr "Жўнатма"
+msgstr "Етказиб бериш"
 
 #: backend/templates/inquiries/public.html:141
 msgid "Confirm the order"
@@ -4326,10 +4348,9 @@ msgid "bus. days"
 msgstr "иш куни"
 
 #: backend/templates/manager/inquiry_detail.html:132
-#, fuzzy
 #| msgid "Suppliers and prices"
 msgid "Shipping price"
-msgstr "Етказиб берувчилар ва нархлар"
+msgstr "Етказиб бериш нархи"
 
 #: backend/templates/manager/inquiry_detail.html:133
 msgid "Supplier"
@@ -4343,7 +4364,7 @@ msgstr "Таннарх"
 #: backend/templates/manager/inquiry_detail.html:135
 #: backend/templates/manager/partials/price_preview.html:35
 msgid "Shipping cost"
-msgstr ""
+msgstr "Етказиш таннархи"
 
 #: backend/templates/manager/inquiry_detail.html:136
 #: backend/templates/manager/partials/price_preview.html:14
@@ -4358,10 +4379,9 @@ msgstr "Фойда"
 #: backend/templates/manager/inquiry_detail.html:137
 #: backend/templates/manager/order_detail.html:101
 #: backend/templates/orders/public.html:85
-#, fuzzy
 #| msgid "shipment"
 msgid "shipping"
-msgstr "жўнатма"
+msgstr "етказиб бериш"
 
 #: backend/templates/manager/inquiry_detail.html:138
 msgid "Valid until"
@@ -4381,7 +4401,7 @@ msgstr "Ушбу вариантни ўчирасизми?"
 
 #: backend/templates/manager/inquiry_detail.html:148
 msgid "Copy with another shipping method"
-msgstr ""
+msgstr "Бошқа етказиб бериш усули билан нусхалаш"
 
 #: backend/templates/manager/inquiry_detail.html:156
 msgid "No price options yet."
@@ -4573,7 +4593,7 @@ msgstr "Позициялар"
 
 #: backend/templates/manager/order_detail.html:102
 msgid "shipping cost"
-msgstr ""
+msgstr "етказиш таннархи"
 
 #: backend/templates/manager/order_detail.html:105
 #: backend/templates/manager/order_detail.html:106
@@ -4638,10 +4658,9 @@ msgid "Goods amount"
 msgstr "Товар суммаси"
 
 #: backend/templates/manager/order_detail.html:210
-#, fuzzy
 #| msgid "Money refunded"
 msgid "Shipping refunded"
-msgstr "Пул қайтарилди"
+msgstr "Етказиб бериш нархи қайтарилди"
 
 #: backend/templates/manager/order_detail.html:212
 msgid "Commission base"
@@ -4682,7 +4701,7 @@ msgstr "Сабаб (комиссияни белгилайди)"
 
 #: backend/templates/manager/order_detail.html:226
 msgid "incl. shipping"
-msgstr ""
+msgstr "шу жумладан етказиб бериш"
 
 #: backend/templates/manager/order_detail.html:226
 msgid "commission"
@@ -4825,33 +4844,29 @@ msgid "pc"
 msgstr "дона"
 
 #: backend/templates/manager/partials/price_preview.html:24
-#, fuzzy
 #| msgid "Photo of the old part"
 msgid "Profit on the part"
-msgstr "Эски қисм расми"
+msgstr "Қисмдан фойда"
 
 #: backend/templates/manager/partials/price_preview.html:31
 #: backend/templates/manager/partials/price_preview.html:33
-#, fuzzy
 #| msgid "Weight"
 msgid "By weight"
-msgstr "Вазни"
+msgstr "Оғирлик бўйича"
 
 #: backend/templates/manager/partials/price_preview.html:36
-#, fuzzy
 #| msgid "Send prices to the customer?"
 msgid "Shipping price for the customer"
-msgstr "Нархлар мижозга юборилсинми?"
+msgstr "Мижоз учун етказиб бериш нархи"
 
 #: backend/templates/manager/partials/price_preview.html:37
 msgid "Profit on shipping"
-msgstr ""
+msgstr "Етказиб беришдан фойда"
 
 #: backend/templates/manager/partials/price_preview.html:42
-#, fuzzy
 #| msgid "note for the customer"
 msgid "Total for the customer"
-msgstr "мижоз учун изоҳ"
+msgstr "Мижоз учун жами"
 
 #: backend/templates/manager/partials/price_preview.html:46
 msgid "Profit total"
@@ -4871,16 +4886,15 @@ msgstr "Нарх таннархдан паст!"
 
 #: backend/templates/manager/partials/price_preview.html:50
 msgid "Shipping price is 0 — the customer will see free shipping."
-msgstr ""
+msgstr "Етказиб бериш нархи 0 — мижоз бепул етказиб беришни кўради."
 
 #: backend/templates/manager/partials/price_preview.html:51
-#, fuzzy
 #| msgid "The price is below cost!"
 msgid "The shipping price is below the shipping cost!"
-msgstr "Нарх таннархдан паст!"
+msgstr "Етказиб бериш нархи етказиш таннархидан паст!"
 
 #: backend/templates/manager/partials/price_preview.html:52
-#, fuzzy, python-format
+#, python-format
 #| msgid ""
 #| "Whole request with this option: %(total)s, advance %(percent)s%% = "
 #| "%(amount)s"
@@ -4888,8 +4902,8 @@ msgid ""
 "Whole request with this option: goods %(goods)s + shipping %(shipping)s = "
 "%(total)s; advance %(percent)s%% = %(amount)s"
 msgstr ""
-"Ушбу вариант билан бутун сўров: %(total)s, олдиндан тўлов %(percent)s%% = "
-"%(amount)s"
+"Шу вариант билан бутун сўров: товар %(goods)s + етказиб бериш %(shipping)s ="
+" %(total)s; олдиндан тўлов %(percent)s%% = %(amount)s"
 
 #: backend/templates/manager/partials/quote_form.html:8
 #, python-format
@@ -4897,6 +4911,8 @@ msgid ""
 "Copy of option %(name)s %(number)s (%(method)s). Enter the shipping price "
 "and lead time for the new method."
 msgstr ""
+"%(name)s %(number)s вариантининг нусхаси (%(method)s). Янги усул учун "
+"етказиб бериш нархи ва муддатини киритинг."
 
 #: backend/templates/manager/quote_edit.html:4
 #: backend/templates/manager/quote_edit.html:5
@@ -5067,12 +5083,10 @@ msgid "A new version of the site is available."
 msgstr "Сайтнинг янги версияси чиқди."
 
 #: backend/templates/mobile/_ui.html:4
-#| msgid "Updated"
 msgid "Update"
 msgstr "Янгилаш"
 
 #: backend/templates/mobile/_ui.html:5 backend/templates/mobile/_ui.html:20
-#| msgid "closed"
 msgid "Close"
 msgstr "Ёпиш"
 
@@ -5085,7 +5099,6 @@ msgid "No app on this device can open this link."
 msgstr "Бу ҳаволани очадиган илова қурилмада йўқ."
 
 #: backend/templates/mobile/_ui.html:16
-#| msgid "Install the app"
 msgid "Install the Autozapchast app"
 msgstr "Autozapchast иловасини ўрнатинг"
 
@@ -5094,12 +5107,10 @@ msgid "Opens from your home screen in one tap."
 msgstr "Бош экрандан бир босишда очилади."
 
 #: backend/templates/mobile/_ui.html:19
-#| msgid "Install the app"
 msgid "Install"
 msgstr "Ўрнатиш"
 
 #: backend/templates/mobile/_ui.html:26
-#| msgid "Install the app"
 msgid "Install on iPhone or iPad"
 msgstr "iPhone ёки iPad’га ўрнатиш"
 
@@ -5192,10 +5203,10 @@ msgid "To pay"
 msgstr "Тўлаш учун"
 
 #: backend/templates/orders/public.html:34
-#, fuzzy, python-format
+#, python-format
 #| msgid "Advance payment is %(p)s%% of the goods total."
 msgid "Advance payment is %(p)s%% of the goods and shipping total."
-msgstr "Олдиндан тўлов товарлар суммасининг %(p)s%% ини ташкил қилади."
+msgstr "Олдиндан тўлов — товар ва етказиб бериш суммасининг %(p)s%%."
 
 #: backend/templates/orders/public.html:34
 #, python-format
@@ -5203,13 +5214,13 @@ msgid "Advance payment is %(p)s%% of the goods total."
 msgstr "Олдиндан тўлов товарлар суммасининг %(p)s%% ини ташкил қилади."
 
 #: backend/templates/orders/public.html:34
-#, fuzzy
 #| msgid ""
 #| "The cost of delivery to the region is agreed with the manager."
 msgid ""
 "Shipping from abroad and delivery to the region are paid with the remaining "
 "amount."
-msgstr "Вилоятга етказиш нархи менежер билан келишилади."
+msgstr ""
+"Чет элдан етказиб бериш ва вилоятга етказиш қолган тўлов билан тўланади."
 
 #: backend/templates/orders/public.html:35
 #, python-format
@@ -5272,10 +5283,9 @@ msgid "Goods total"
 msgstr "Товарлар суммаси"
 
 #: backend/templates/orders/public.html:94
-#, fuzzy
 #| msgid "Cash — by agreement with the manager."
 msgid "agreed with the manager"
-msgstr "Нақд пул — менежер билан келишган ҳолда."
+msgstr "менежер билан келишилади"
 
 #: backend/templates/orders/public.html:106
 msgid "Method"
@@ -5316,7 +5326,7 @@ msgstr "Нуқсонли қисм — қайтариб оламиз ва тўл�
 #: backend/templates/orders/return.html:20
 #: backend/templates/pages/returns.html:14
 msgid "The shipping from abroad paid for this part is refunded too."
-msgstr ""
+msgstr "Шу қисм учун тўланган чет элдан етказиб бериш нархи ҳам қайтарилади."
 
 #: backend/templates/orders/return.html:21
 msgid "Ordered by mistake at your request"
@@ -5353,12 +5363,13 @@ msgstr "Камроқ дона қайтарилса, сумма камаяди, �
 
 #: backend/templates/orders/return.html:40
 #: backend/templates/pages/returns.html:39
-#, fuzzy
 #| msgid "The part was ordered by mistake at the customer's request"
 msgid ""
 "If the part was ordered by mistake, the shipping from abroad is not "
 "refunded."
-msgstr "Қисм мижознинг илтимосига кўра хато буюртма қилинган"
+msgstr ""
+"Агар қисм хато буюртма қилинган бўлса, чет элдан етказиб бериш нархи "
+"қайтарилмайди."
 
 #: backend/templates/orders/return.html:41
 msgid "The final decision is made by the manager after checking the part."
@@ -5422,7 +5433,7 @@ msgid "How long it takes"
 msgstr "Қанча вақт кетади"
 
 #: backend/templates/pages/delivery.html:9
-#, fuzzy, python-format
+#, python-format
 #| msgid ""
 #| "We bring parts from abroad (mostly the UAE, China and Russia) in "
 #| "<strong>%(min)s–%(max)s business days</strong>. The same lead time applies "
@@ -5432,8 +5443,8 @@ msgid ""
 "<strong>%(min)s–%(max)s business days</strong>, depending on the shipping "
 "method."
 msgstr ""
-"Қисмларни хориждан (асосан БАА, Хитой ва Россиядан) <strong>%(min)s–%(max)s "
-"иш кунида</strong> олиб келамиз. Барча давлатлар учун муддат бир хил."
+"Қисмларни чет элдан (асосан БАА, Хитой ва Россиядан) етказиб бериш усулига "
+"қараб <strong>%(min)s–%(max)s иш кунида</strong> олиб келамиз."
 
 #: backend/templates/pages/delivery.html:11
 msgid "The period is counted from the day the advance payment is received."
@@ -5465,36 +5476,46 @@ msgid ""
 "The price of a part and the price of shipping it from abroad are separate "
 "amounts, as in most international shops."
 msgstr ""
+"Кўпчилик халқаро дўконлардаги каби қисм нархи ва уни чет элдан етказиб бериш"
+" нархи алоҳида суммалардир."
 
 #: backend/templates/pages/delivery.html:20
 msgid ""
 "The shipping price depends on the shipping method: air cargo is faster but "
 "more expensive, road or rail cargo is cheaper but takes longer."
 msgstr ""
+"Етказиб бериш нархи етказиб бериш усулига боғлиқ: авиа карго тезроқ, лекин "
+"қимматроқ, авто ёки темир йўл карго арзонроқ, лекин кўпроқ вақт олади."
 
 #: backend/templates/pages/delivery.html:21
 msgid ""
 "For one part the manager may offer several shipping methods — you choose the"
 " one that suits you. Each option shows the lead time and the shipping price."
 msgstr ""
+"Битта қисм учун менежер бир нечта етказиб бериш усулини таклиф қилиши мумкин"
+" — Сиз ўзингизга мосини танлайсиз. Ҳар бир вариантда муддат ва етказиб бериш"
+" нархи кўрсатилади."
 
 #: backend/templates/pages/delivery.html:22
 #: backend/templates/pages/payment.html:20
 msgid ""
 "The order total = goods + shipping from abroad + delivery to the region."
-msgstr ""
+msgstr "Буюртма суммаси = товар + чет элдан етказиб бериш + вилоятга етказиш."
 
 #: backend/templates/pages/delivery.html:23
 msgid ""
 "The advance payment is calculated from the goods and the shipping from "
 "abroad."
 msgstr ""
+"Олдиндан тўлов товар ва чет элдан етказиб бериш суммасидан ҳисобланади."
 
 #: backend/templates/pages/delivery.html:23
 msgid ""
 "The advance payment is calculated from the goods total only; shipping is "
 "paid with the remaining amount."
 msgstr ""
+"Олдиндан тўлов фақат товарлар суммасидан ҳисобланади; етказиб бериш қолган "
+"тўлов билан тўланади."
 
 #: backend/templates/pages/delivery.html:26
 #: backend/templates/pages/home.html:71
@@ -5518,7 +5539,6 @@ msgid "Regions we deliver to"
 msgstr "Етказиб берадиган вилоятларимиз"
 
 #: backend/templates/pages/delivery.html:30
-#, fuzzy
 #| msgid ""
 #| "The cost of delivery to the region is agreed with the manager when the order"
 #| " is confirmed."
@@ -5527,7 +5547,8 @@ msgid ""
 " from abroad. Its cost is agreed with the manager when the order is "
 "confirmed."
 msgstr ""
-"Вилоятга етказиш нархи буюртма тасдиқланганда менежер билан келишилади."
+"Вилоятга етказиш товар ва чет элдан етказиб беришдан алоҳида ҳисобланади. "
+"Унинг нархи буюртма тасдиқланаётганда менежер билан келишилади."
 
 #: backend/templates/pages/home.html:7
 msgid "We will find the part for you"
@@ -5728,7 +5749,7 @@ msgid "Updated"
 msgstr "Янгиланган"
 
 #: backend/templates/pages/payment.html:4
-#, fuzzy, python-format
+#, python-format
 #| msgid ""
 #| "Advance payment %(low)s%% or %(high)s%% of the order amount, payment methods"
 #| " and cancellation terms."
@@ -5736,8 +5757,8 @@ msgid ""
 "Advance payment %(low)s%% or %(high)s%% of the goods amount, payment methods"
 " and cancellation terms."
 msgstr ""
-"Буюртма суммасининг %(low)s%% ёки %(high)s%% миқдоридаги олдиндан тўлов, "
-"тўлов усуллари ва бекор қилиш шартлари."
+"Товар суммасидан %(low)s%% ёки %(high)s%% олдиндан тўлов, тўлов усуллари ва "
+"бекор қилиш шартлари."
 
 #: backend/templates/pages/payment.html:9
 msgid ""
@@ -5762,6 +5783,8 @@ msgid ""
 "The advance percent is taken from the goods total and the shipping from "
 "abroad. Delivery to the region is not included."
 msgstr ""
+"Олдиндан тўлов фоизи товарлар суммаси ва чет элдан етказиб беришдан олинади."
+" Вилоятга етказиш кирмайди."
 
 #: backend/templates/pages/payment.html:19
 msgid ""
@@ -5769,12 +5792,16 @@ msgid ""
 " and delivery to the region are separate amounts and are not included in the"
 " advance."
 msgstr ""
+"Олдиндан тўлов фоизи фақат товарлар суммасидан олинади. Чет элдан етказиб "
+"бериш ва вилоятга етказиш алоҳида суммалар бўлиб, олдиндан тўловга кирмайди."
 
 #: backend/templates/pages/payment.html:19
 msgid ""
 "When choosing the percent, shipping and delivery to the region are added to "
 "the goods total."
 msgstr ""
+"Фоизни танлашда товарлар суммасига етказиб бериш ва вилоятга етказиш "
+"қўшилади."
 
 #: backend/templates/pages/payment.html:21
 msgid ""
@@ -5925,6 +5952,8 @@ msgid ""
 "If the manager made a mistake, the shipping from abroad for the part is "
 "refunded too."
 msgstr ""
+"Агар менежер хато қилган бўлса, қисм учун чет элдан етказиб бериш нархи ҳам "
+"қайтарилади."
 
 #: backend/templates/pages/returns.html:40
 msgid "How to return a part"
@@ -5967,6 +5996,8 @@ msgid ""
 "You did not share your phone number. You can try again or continue without "
 "logging in."
 msgstr ""
+"Сиз телефон рақамингизни улашмадингиз. Қайта уриниб кўришингиз ёки тизимга "
+"кирмасдан давом этишингиз мумкин."
 
 #: backend/templates/telegram_app/entry.html:17 bot/handlers/common.py:219
 msgid "Something went wrong. Please try again."
@@ -5974,22 +6005,26 @@ msgstr "Нимадир хато кетди. Илтимос, қайта урин�
 
 #: backend/templates/telegram_app/entry.html:21
 msgid "Opening the app…"
-msgstr ""
+msgstr "Илова очилмоқда…"
 
 #: backend/templates/telegram_app/entry.html:26
 msgid "This page opens inside Telegram: use the “Open app” button in our bot."
 msgstr ""
+"Бу саҳифа Telegram ичида очилади: ботимиздаги «Иловани очиш» тугмасидан "
+"фойдаланинг."
 
 #: backend/templates/telegram_app/entry.html:28
 #: backend/templates/telegram_app/entry.html:56
 msgid "Continue on the website"
-msgstr ""
+msgstr "Сайтда давом этиш"
 
 #: backend/templates/telegram_app/entry.html:33
 msgid ""
 "Share your phone number to see your requests and orders. Telegram confirms "
 "the number itself — no code is needed."
 msgstr ""
+"Сўров ва буюртмаларингизни кўриш учун телефон рақамингизни улашинг. Рақамни "
+"Telegramнинг ўзи тасдиқлайди — код керак эмас."
 
 #: backend/templates/telegram_app/entry.html:39 bot/keyboards.py:25
 msgid "📱 Share my phone number"
@@ -5999,13 +6034,15 @@ msgstr "📱 Рақамимни юбориш"
 #: backend/templates/telegram_app/entry.html:45
 #: backend/templates/telegram_app/entry.html:50
 msgid "Continue without logging in"
-msgstr ""
+msgstr "Тизимга кирмасдан давом этиш"
 
 #: backend/templates/telegram_app/entry.html:49
 msgid ""
 "Your Telegram version cannot share the phone number with the app. Update "
 "Telegram or log in on the website."
 msgstr ""
+"Telegram версиянгиз иловага телефон рақамини улаша олмайди. Telegramни "
+"янгиланг ёки сайтда тизимга киринг."
 
 #: bot/handlers/common.py:25
 msgid ""
@@ -6091,7 +6128,7 @@ msgstr "Энг тез йўл — сўровни шу ерда юбориш: \"�
 
 #: bot/handlers/common.py:195
 msgid "Open the autozapchast.uz app right here in Telegram:"
-msgstr ""
+msgstr "autozapchast.uz иловасини шу ернинг ўзида, Telegramда очинг:"
 
 #: bot/handlers/common.py:203
 msgid ""
@@ -6160,6 +6197,7 @@ msgstr "✅ Телефон рақамингиз сақланди."
 msgid ""
 "If you opened our app, return to it — you will be logged in automatically."
 msgstr ""
+"Агар иловамизни очган бўлсангиз, унга қайтинг — тизимга автоматик кирасиз."
 
 #: bot/handlers/fallback.py:19
 msgid ""
@@ -6475,13 +6513,12 @@ msgstr "✅ Тайёр"
 
 #: bot/keyboards.py:26
 msgid "🛒 Open app"
-msgstr ""
+msgstr "🛒 Иловани очиш"
 
 #: bot/keyboards.py:28
-#, fuzzy
 #| msgid "Open"
 msgid "Open app"
-msgstr "Очиқ"
+msgstr "Иловани очиш"
 
 #: bot/keyboards.py:86
 msgid "✅ Confirm and send"
@@ -6518,7 +6555,7 @@ msgstr "Жами: %(amount)s сўм"
 #: bot/services.py:304
 #, python-format
 msgid "Goods: %(goods)s so'm, shipping from abroad: %(shipping)s so'm"
-msgstr ""
+msgstr "Товар: %(goods)s сўм, чет элдан етказиб бериш: %(shipping)s сўм"
 
 #: bot/services.py:309
 #, python-format
