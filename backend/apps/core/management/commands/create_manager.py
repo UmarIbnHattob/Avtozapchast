@@ -34,6 +34,12 @@ class Command(BaseCommand):
         username = options["username"].strip()
         if not username:
             raise CommandError("Foydalanuvchi nomi bo'sh bo'lmasligi kerak.")
+        try:
+            User.username_validator(username)
+        except ValidationError as exc:
+            raise CommandError(
+                "Foydalanuvchi nomida faqat harf, raqam va @ . + - _ belgilari bo'lishi mumkin (bo'shliqsiz)."
+            ) from exc
         user = User.objects.filter(username=username).first()
         created = user is None
         if created:
@@ -47,6 +53,11 @@ class Command(BaseCommand):
 
         telegram_id = options["telegram_id"]
         if telegram_id is not None:
+            if telegram_id <= 0:
+                raise CommandError(
+                    "Telegram ID musbat son bo'lishi kerak (shaxsiy akkaunt ID si; guruh chati emas). "
+                    "Bilish uchun Telegram'da @userinfobot ga yozing."
+                )
             if User.objects.filter(telegram_id=telegram_id).exclude(pk=user.pk).exists():
                 raise CommandError(f"Telegram ID {telegram_id} boshqa xodimga biriktirilgan.")
             user.telegram_id = telegram_id
@@ -67,6 +78,10 @@ class Command(BaseCommand):
             except ValidationError as exc:
                 raise CommandError(" ".join(exc.messages)) from exc
             user.set_password(password)
+        try:
+            user.full_clean(exclude=["password"])
+        except ValidationError as exc:
+            raise CommandError(" ".join(exc.messages)) from exc
         user.save()
 
         role = "admin" if user.is_admin_role else "menejer"
@@ -79,12 +94,21 @@ class Command(BaseCommand):
             )
 
     def _ask_password(self, allow_empty: bool) -> str:
-        while True:
-            first = getpass.getpass("Parol: ")
-            if not first and allow_empty:
-                return ""
-            if first != getpass.getpass("Parolni takrorlang: "):
-                self.stderr.write("Parollar mos emas.")
-                continue
-            if first:
+        try:
+            for _attempt in range(3):
+                first = getpass.getpass("Parol: ")
+                if not first:
+                    if allow_empty:
+                        return ""
+                    self.stderr.write("Parol bo'sh bo'lmasligi kerak.")
+                    continue
+                if first != getpass.getpass("Parolni takrorlang: "):
+                    self.stderr.write("Parollar mos emas.")
+                    continue
                 return first
+        except (EOFError, KeyboardInterrupt) as exc:
+            raise CommandError(
+                "Parol kiritilmadi (terminal yo'q). Parolni buyruqda bering yoki `docker compose exec` ni -T siz "
+                "ishga tushiring."
+            ) from exc
+        raise CommandError("Parol kiritilmadi.")

@@ -11,7 +11,8 @@
   <form method="post" enctype="multipart/form-data" class="wizard" data-wizard
         data-i18n-required="{% translate 'Please fill in the required fields.' %}"
         data-i18n-vehicle="{% translate 'Enter the VIN (or frame number), or choose the make and model, or write the vehicle in text.' %}"
-        data-i18n-vin="{% translate 'Check the VIN: 5–20 Latin letters and digits (a frame number may contain a hyphen).' %}">
+        data-i18n-vin="{% translate 'Check the VIN: 5–20 Latin letters and digits (a frame number may contain a hyphen).' %}"
+        data-i18n-phone="{% translate 'Enter a valid phone number, for example +998 90 123 45 67.' %}">
     {% csrf_token %}
     <ol class="wizard-progress js-only" aria-hidden="true">
       <li data-progress="1"><span class="num">1</span><span class="step-name">{% translate "Vehicle" %}</span></li>
@@ -21,6 +22,7 @@
     </ol>
 
     {% if form.non_field_errors %}<ul class="errorlist nonfield" role="alert">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    {% if photos_dropped %}<div class="alert alert-warning" role="alert">{% translate "The form has errors, so the photos were not saved. Please correct the errors and attach the photos again." %}</div>{% endif %}
 
     <section class="wizard-step card" data-step="1" aria-labelledby="step1-title">
       <h2 id="step1-title">1. {% translate "Vehicle" %}</h2>

@@ -35,25 +35,33 @@ def _delete_file(field) -> bool:
     return False
 
 
+# Hech qachon yopilmagan (tashlab ketilgan) so'rovlar: oxirgi o'zgarishdan keyin rasm saqlash muddatining
+# shuncha barobari o'tsa, rasmlari ham o'chiriladi (docs/06: shaxsiy ma'lumot muddatsiz saqlanmaydi).
+STALE_INQUIRY_MULTIPLIER = 3
+
+
 @shared_task
 def purge_expired_photos():
-    """Texpasport va qism rasmlarini so'rov/buyurtma yopilgandan keyin belgilangan muddatda o'chiradi
-    (docs/06: rasmlar muddat o'tgach avtomatik o'chiriladi)."""
+    """Texpasport va qism rasmlarini o'chiradi (docs/06: rasmlar muddat o'tgach avtomatik o'chiriladi):
+    - so'rov/buyurtma yopilgandan keyin `BusinessSettings.photo_retention_days` kun o'tgach;
+    - yopilmagan, lekin harakatsiz qolgan so'rovlar (yangi, ko'rib chiqilmoqda, aniqlik kerak, narx
+      yuborilgan) — oxirgi o'zgarishdan `photo_retention_days × STALE_INQUIRY_MULTIPLIER` kun o'tgach."""
     from apps.core.models import BusinessSettings
     from apps.inquiries.models import Inquiry
     from apps.orders.models import Order, ReturnRequest
 
     days = BusinessSettings.get().photo_retention_days
     cutoff = timezone.now() - dt.timedelta(days=days)
+    stale_cutoff = timezone.now() - dt.timedelta(days=days * STALE_INQUIRY_MULTIPLIER)
     purged = 0
 
     # So'rov yopilgan va unga bog'liq buyurtmalar ham yopilgan bo'lishi kerak
     active_orders = Order.objects.filter(
         Q(closed_at__isnull=True) | Q(closed_at__gt=cutoff), inquiry_id__isnull=False
     ).values_list("inquiry_id", flat=True)
-    inquiries = Inquiry.objects.filter(
-        closed_at__isnull=False, closed_at__lte=cutoff, photos_purged_at__isnull=True
-    ).exclude(pk__in=active_orders)
+    closed = Q(closed_at__isnull=False, closed_at__lte=cutoff)
+    stale = Q(closed_at__isnull=True, status__in=Inquiry.OPEN_STATUSES, updated_at__lte=stale_cutoff)
+    inquiries = Inquiry.objects.filter(closed | stale, photos_purged_at__isnull=True).exclude(pk__in=active_orders)
     for inquiry in inquiries:
         if _delete_file(inquiry.registration_photo):
             inquiry.registration_photo = ""
@@ -63,8 +71,8 @@ def purge_expired_photos():
                 item.photo = ""
                 item.save(update_fields=["photo"])
                 purged += 1
-        inquiry.photos_purged_at = timezone.now()
-        inquiry.save(update_fields=["registration_photo", "photos_purged_at"])
+        # updated_at o'zgarmasin (save() auto_now uni yangilardi) — update() bilan yozamiz
+        Inquiry.objects.filter(pk=inquiry.pk).update(registration_photo="", photos_purged_at=timezone.now())
 
     returns = ReturnRequest.objects.filter(
         photos_purged_at__isnull=True, order_item__order__closed_at__lte=cutoff
@@ -77,6 +85,20 @@ def purge_expired_photos():
         ret.save(update_fields=["photo", "photos_purged_at"])
     logger.info("O'chirilgan rasmlar: %s", purged)
     return purged
+
+
+@shared_task
+def seed_next_year_holidays():
+    """Keyingi yilning sanasi o'zgarmas bayramlarini qo'shadi (har yili dekabrda, Celery beat).
+    Hayitlar va ko'chirilgan dam olish kunlari har yili e'lon qilinadi — admin panelda qo'lda qo'shiladi."""
+    from django.core.management import call_command
+
+    year = timezone.localdate().year + 1
+    call_command("seed_reference", "--only", "holidays", "--year", str(year), verbosity=0)
+    logger.warning(
+        "%s-yil bayramlari qo'shildi. Ramazon va Qurbon hayit sanalarini admin panelda qo'lda qo'shing.", year
+    )
+    return year
 
 
 @shared_task

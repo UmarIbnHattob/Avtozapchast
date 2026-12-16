@@ -29,7 +29,7 @@
   {% else %}
     <section class="card" style="margin-bottom:var(--space-4)" data-local-garage>
       <h2 class="card-title">{% translate "My vehicles" %}</h2>
-      <p class="small muted">{% translate "You are not logged in, so the garage is kept only in this browser." %} <a href="{% url 'customers:login' %}?next={{ request.path|urlencode }}">{% translate "Log in" %}</a> — {% translate "to keep it on all devices." %}</p>
+      <p class="small muted">{% translate "You are not logged in, so the garage is kept only in this browser." %} {% url 'customers:login' as login_url %}{% with next_q=request.path|urlencode %}{% with url=login_url|add:"?next="|add:next_q %}{% blocktranslate %}<a href="{{ url }}">Log in</a> to keep it on all devices.{% endblocktranslate %}{% endwith %}{% endwith %}</p>
       <div class="vehicle-list js-only" data-local-garage-list
            data-i18n-select="{% translate 'Select' %}" data-i18n-remove="{% translate 'Remove' %}" data-i18n-selected="{% translate 'selected' %}"
            data-i18n-empty="{% translate 'Your garage is empty.' %}" data-i18n-request="{% translate 'Request a part' %}"

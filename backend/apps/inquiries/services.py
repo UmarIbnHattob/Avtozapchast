@@ -146,11 +146,18 @@ def price_preview(cost, currency, delivery_cost=0, markup_percent=None, supplier
 
 @transaction.atomic
 def send_quotes(inquiry: Inquiry, user=None) -> Inquiry:
-    """Variantlarni mijozga yuboradi: holat "narx yuborildi" va xabar."""
-    if not Quote.objects.filter(item__inquiry=inquiry).exists():
+    """Variantlarni mijozga yuboradi: holat "narx yuborildi" va xabar.
+
+    So'rov qatori qulflanadi va holat qulfdan keyin tekshiriladi: mijoz shu paytda variantni qabul qilgan
+    bo'lsa (`create_order_from_quotes` ham shu qatorni qulflaydi), ACCEPTED holati ustidan yozilmaydi."""
+    inquiry = Inquiry.objects.select_for_update().get(pk=inquiry.pk)
+    quotes = Quote.objects.filter(item__inquiry=inquiry)
+    if not quotes.exists():
         raise ValidationError(_("Add at least one price option first."))
     if inquiry.status in (Inquiry.Status.ACCEPTED,):
         raise ValidationError(_("The customer has already accepted the offer."))
+    if not quotes.filter(valid_until__gte=timezone.localdate()).exists():
+        raise ValidationError(_("All price options have expired. Update the “valid until” date first."))
     if user and not inquiry.manager_id:
         inquiry.manager = user
         inquiry.save(update_fields=["manager", "updated_at"])
@@ -161,8 +168,11 @@ def send_quotes(inquiry: Inquiry, user=None) -> Inquiry:
     return inquiry
 
 
+@transaction.atomic
 def change_inquiry_status(inquiry: Inquiry, status: str, user=None, message: str = "", reason: str = "") -> Inquiry:
-    """Menejer holatni o'zgartiradi. Mijozga xabar: aniqlik kerak, topilmadi."""
+    """Menejer holatni o'zgartiradi. Mijozga xabar: aniqlik kerak, topilmadi.
+
+    So'rov qatori qulflanadi, ACCEPTED tekshiruvi qulfdan keyin; faqat o'zgargan maydonlar saqlanadi."""
     allowed = {
         Inquiry.Status.NEW,
         Inquiry.Status.IN_REVIEW,
@@ -172,17 +182,22 @@ def change_inquiry_status(inquiry: Inquiry, status: str, user=None, message: str
     }
     if status not in allowed:
         raise ValidationError(_("This status cannot be set manually."))
+    inquiry = Inquiry.objects.select_for_update().get(pk=inquiry.pk)
     if inquiry.status == Inquiry.Status.ACCEPTED:
         raise ValidationError(_("The request has already become an order."))
+    fields = ["status", "quoted_at", "closed_at", "updated_at"]
     if status == Inquiry.Status.NEEDS_INFO:
         inquiry.clarification_message = message
+        fields.append("clarification_message")
     if status == Inquiry.Status.REJECTED:
         inquiry.reject_reason = reason or Inquiry.RejectReason.OTHER
         inquiry.reject_note = message[:255]
+        fields += ["reject_reason", "reject_note"]
     if user and not inquiry.manager_id:
         inquiry.manager = user
-    inquiry.save()
-    inquiry.set_status(status)
+        fields.append("manager")
+    inquiry.set_status(status, save=False)
+    inquiry.save(update_fields=fields)
     if status in (Inquiry.Status.NEEDS_INFO, Inquiry.Status.NOT_FOUND):
         from apps.notifications import services as notify
 

@@ -12,6 +12,7 @@ class OrderItemInline(admin.TabularInline):
 class PaymentInline(admin.TabularInline):
     model = Payment
     extra = 0
+    can_delete = False  # moliyaviy yozuv o'chirilmaydi — xato to'lov "bekor qilindi" holatiga o'tkaziladi
 
 
 class ShipmentInline(admin.TabularInline):
@@ -37,6 +38,17 @@ class OrderAdmin(admin.ModelAdmin):
     date_hierarchy = "created_at"
     inlines = [OrderItemInline, PaymentInline, ShipmentInline, StatusLogInline]
 
+    def has_delete_permission(self, request, obj=None):
+        # Buyurtma bilan birga to'lov, bekor qilish va qaytarish yozuvlari ham o'chib ketardi (CASCADE)
+        return False
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        # Qatorlar (soni/narxi) yoki yetkazish narxi o'zgargan bo'lsa — summalar va oldindan to'lov qayta hisoblanadi
+        from .services import recalculate_totals
+
+        recalculate_totals(form.instance)
+
 
 @admin.register(Payment)
 class PaymentAdmin(admin.ModelAdmin):
@@ -46,11 +58,17 @@ class PaymentAdmin(admin.ModelAdmin):
     date_hierarchy = "paid_at"
     raw_id_fields = ("order",)
 
+    def has_delete_permission(self, request, obj=None):
+        return False  # xato to'lov "bekor qilindi" holatiga o'tkaziladi
+
 
 @admin.register(OrderCancellation)
 class OrderCancellationAdmin(admin.ModelAdmin):
     list_display = ("order", "advance_paid", "travel_costs", "commission_amount", "refund_amount", "refunded_at")
     raw_id_fields = ("order",)
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(ReturnRequest)

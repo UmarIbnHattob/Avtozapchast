@@ -11,6 +11,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login as auth_login
 from django.contrib.auth import logout as auth_logout
+from django.core.cache import cache
 from django.core.exceptions import SuspiciousFileOperation, ValidationError
 from django.core.paginator import Paginator
 from django.db.models import (
@@ -25,10 +26,10 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
-from apps.core.models import Holiday
-from apps.core.services import lead_time_range
-from apps.core.utils import clean_part_number, latin_to_cyrillic
+from apps.core.models import BusinessSettings, Holiday
+from apps.core.utils import clean_part_number, is_uzbek_phone, latin_to_cyrillic
 from apps.customers.models import Customer
+from apps.customers.security import client_ip, hit, rate_limited
 from apps.inquiries import services as inquiry_services
 from apps.inquiries.models import Channel, Inquiry, InquiryItem, Quote
 from apps.orders import services as order_services
@@ -41,6 +42,11 @@ from . import forms
 from .permissions import is_panel_user, staff_required
 
 PAGE_SIZE = 20
+
+# Kirish urinishlarini cheklash (parol tanlash / brute force): IP + login bo'yicha va faqat IP bo'yicha
+LOGIN_FAILS_PER_USER = 5
+LOGIN_FAILS_PER_IP = 30
+LOGIN_LOCKOUT_SECONDS = 15 * 60
 
 # Buyurtma ro'yxatidagi holat guruhlari (telefonda chiplar soni kam bo'lsin)
 ORDER_GROUPS = {
@@ -120,9 +126,28 @@ def login_view(request):
     if is_panel_user(request.user) and request.method == "GET":
         return redirect(next_url or "manager:dashboard")
     form = forms.StaffLoginForm(request, data=request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        auth_login(request, form.get_user())
-        return redirect(next_url or "manager:dashboard")
+    if request.method == "POST":
+        ip = client_ip(request)
+        username = (request.POST.get("username") or "").strip().lower()[:150]
+        user_key = f"mgr-login:{ip}:{username}"
+        ip_key = f"mgr-login-ip:{ip}"
+        locked = rate_limited(user_key, LOGIN_FAILS_PER_USER, LOGIN_LOCKOUT_SECONDS, increment=False) or (
+            rate_limited(ip_key, LOGIN_FAILS_PER_IP, LOGIN_LOCKOUT_SECONDS, increment=False)
+        )
+        if locked:
+            # Bloklash muddati tugaguncha parol umuman tekshirilmaydi
+            return render(request, "manager/login.html", {
+                "form": forms.StaffLoginForm(request, initial={"username": request.POST.get("username", "")}),
+                "next": next_url,
+                "locked_error": _("Too many failed login attempts. Try again in %(minutes)s minutes.")
+                % {"minutes": LOGIN_LOCKOUT_SECONDS // 60},
+            }, status=429)
+        if form.is_valid():
+            cache.delete(f"rl:{user_key}")  # muvaffaqiyatli kirish — shu login hisoblagichi tozalanadi
+            auth_login(request, form.get_user())
+            return redirect(next_url or "manager:dashboard")
+        hit(user_key, LOGIN_LOCKOUT_SECONDS)
+        hit(ip_key, LOGIN_LOCKOUT_SECONDS)
     return render(request, "manager/login.html", {"form": form, "next": next_url})
 
 
@@ -153,8 +178,7 @@ def dashboard(request):
         status__in=[ReturnRequest.Status.REQUESTED, ReturnRequest.Status.APPROVED]
     ).count()
     refunds_due = OrderCancellation.objects.filter(refunded_at__isnull=True, refund_amount__gt=0).count()
-    today = timezone.localdate()
-    missing_rates = not CurrencyRate.objects.filter(date=today).exclude(currency=Currency.UZS).exists()
+    missing_rates = _missing_rate_currencies()
     latest = (
         Inquiry.objects.filter(status__in=[S.NEW, S.NEEDS_INFO])
         .select_related("customer", "manager", "make", "model")
@@ -180,6 +204,17 @@ def dashboard(request):
         "latest": latest,
         "nav": "home",
     })
+
+
+def _missing_rate_currencies() -> list[str]:
+    """Ishlatiladigan valyutalar (faol yetkazib beruvchilar valyutalari, ular bo'lmasa — USD) ichida bugungi
+    kursi kiritilmaganlari. Bitta valyutaning kursi kiritilgani boshqasining eskirganini yashirmasin."""
+    used = set(Supplier.objects.filter(is_active=True).values_list("currency", flat=True)) or {Currency.USD}
+    used.discard(Currency.UZS)
+    entered = set(
+        CurrencyRate.objects.filter(date=timezone.localdate(), currency__in=used).values_list("currency", flat=True)
+    )
+    return sorted(used - entered)
 
 
 @staff_required
@@ -333,16 +368,21 @@ def _quote_initial():
 
 @staff_required
 def inquiry_detail(request, pk):
+    return _render_inquiry(request, pk)
+
+
+def _render_inquiry(request, pk, bound_form=None, bound_item_pk=None, status=200):
+    """So'rov sahifasi. `bound_form` — xato bilan qaytgan variant shakli (kiritilgan ma'lumot saqlanadi)."""
     inquiry = get_object_or_404(_inquiry_queryset(), pk=pk)
     items = list(inquiry.items.all())
     public_url = _public_url(inquiry)
     share_text = _("Prices for request %(number)s") % {"number": inquiry.number}
-    open_item = request.GET.get("item")
-    quote_forms = {
-        item.pk: forms.QuoteForm(initial=_quote_initial(), prefix=f"q{item.pk}") for item in items
-    }
+    open_item = str(bound_item_pk) if bound_item_pk else request.GET.get("item")
     for item in items:
-        item.quote_form = quote_forms[item.pk]
+        if bound_form is not None and item.pk == bound_item_pk:
+            item.quote_form = bound_form
+        else:
+            item.quote_form = forms.QuoteForm(initial=_quote_initial(), prefix=f"q{item.pk}")
         item.form_open = str(item.pk) == open_item or not item.quotes.all()
         for quote in item.quotes.all():
             quote.profit_total = quote.line_total - quote.cost_uzs_total
@@ -360,8 +400,30 @@ def inquiry_detail(request, pk):
         "reject_reasons": Inquiry.RejectReason.choices,
         "brand_suggestions": _brand_suggestions(),
         "note_form": forms.NoteForm(initial={"manager_note": inquiry.manager_note}),
+        "reachable": _customer_reachable(inquiry.customer, getattr(inquiry, "notify_chat_id", None)),
+        "has_valid_quotes": any(
+            not quote.is_expired for item in items for quote in item.quotes.all()
+        ),
         "nav": "inquiries",
-    })
+    }, status=status)
+
+
+def _customer_reachable(customer, extra_chat_id=None) -> bool:
+    """Mijozga avtomatik xabar boradimi: Telegram (mijoz akkaunti yoki yozuvga obuna chat) yoki
+    (sozlamada yoqilgan bo'lsa) O'zbekiston raqamiga SMS."""
+    if customer.telegram_id or extra_chat_id:
+        return True
+    return bool(
+        customer.phone and is_uzbek_phone(customer.phone) and BusinessSettings.get().sms_notifications_enabled
+    )
+
+
+def _warn_unreachable(request, inquiry):
+    messages.warning(
+        request,
+        _("The customer has no Telegram/SMS — send the link manually: %(url)s")
+        % {"url": _public_url(inquiry) or inquiry.number},
+    )
 
 
 def _brand_suggestions():
@@ -380,13 +442,18 @@ def inquiry_status(request, pk):
         return redirect("manager:inquiry", pk=pk)
     data = form.cleaned_data
     try:
-        inquiry_services.change_inquiry_status(
+        inquiry = inquiry_services.change_inquiry_status(
             inquiry, data["status"], user=request.user, message=data["message"].strip(), reason=data["reason"]
         )
     except ValidationError as exc:
         _error_messages(request, exc)
     else:
         messages.success(request, _("Status: %(status)s") % {"status": inquiry.get_status_display()})
+        # Aniqlik so'rash / topilmadi — mijozga xabar ketadi; kanal yo'q bo'lsa menejer o'zi yuborishi kerak
+        if data["status"] in (Inquiry.Status.NEEDS_INFO, Inquiry.Status.NOT_FOUND) and not _customer_reachable(
+            inquiry.customer, getattr(inquiry, "notify_chat_id", None)
+        ):
+            _warn_unreachable(request, inquiry)
     return redirect("manager:inquiry", pk=pk)
 
 
@@ -415,14 +482,19 @@ def inquiry_note(request, pk):
 @staff_required
 @require_POST
 def inquiry_send(request, pk):
-    inquiry = get_object_or_404(Inquiry, pk=pk)
+    inquiry = get_object_or_404(Inquiry.objects.select_related("customer"), pk=pk)
     try:
-        inquiry_services.send_quotes(inquiry, user=request.user)
+        inquiry = inquiry_services.send_quotes(inquiry, user=request.user)
     except ValidationError as exc:
         _error_messages(request, exc)
     else:
-        messages.success(request, _("Prices sent to the customer."))
-    return redirect("manager:inquiry", pk=pk)
+        if _customer_reachable(inquiry.customer, getattr(inquiry, "notify_chat_id", None)):
+            messages.success(request, _("Prices sent to the customer."))
+        else:
+            # Holat "narx yuborildi", lekin avtomatik xabar ketmaydi — havolani menejer o'zi yuboradi
+            messages.success(request, _("Status: %(status)s") % {"status": inquiry.get_status_display()})
+            _warn_unreachable(request, inquiry)
+    return redirect(reverse("manager:inquiry", kwargs={"pk": pk}) + "#send")
 
 
 # --- Variantlar (narx takliflari) ---------------------------------------------------------
@@ -466,15 +538,20 @@ def quote_add(request, item_pk):
         return redirect(url)
     form = forms.QuoteForm(request.POST, prefix=f"q{item.pk}")
     if not form.is_valid():
-        _form_errors(request, form)
-        return redirect(f"{url}?item={item.pk}#item-{item.pk}")
+        # Shakl kiritilgan ma'lumot bilan qayta chiziladi (telefonda 10+ maydonni qayta terish shart emas)
+        messages.error(request, _("Check the highlighted fields."))
+        return _render_inquiry(request, inquiry.pk, bound_form=form, bound_item_pk=item.pk)
     quote, error = _save_quote(request, form, item)
     if error:
+        form.add_error(None, error)
         messages.error(request, error)
-        return redirect(f"{url}?item={item.pk}#item-{item.pk}")
+        return _render_inquiry(request, inquiry.pk, bound_form=form, bound_item_pk=item.pk)
     # Yangi so'rovga birinchi variant qo'shilsa — "ko'rib chiqilmoqda" va menejerga biriktiriladi
     if inquiry.status == Inquiry.Status.NEW:
-        inquiry_services.change_inquiry_status(inquiry, Inquiry.Status.IN_REVIEW, user=request.user)
+        try:
+            inquiry_services.change_inquiry_status(inquiry, Inquiry.Status.IN_REVIEW, user=request.user)
+        except ValidationError:
+            pass  # shu orada so'rov buyurtmaga aylangan bo'lsa — holat o'zgarmaydi
     elif not inquiry.manager_id:
         inquiry.manager = request.user
         inquiry.save(update_fields=["manager", "updated_at"])
@@ -549,11 +626,22 @@ def price_preview(request, item_pk):
     prefix = request.POST.get("_prefix") or f"q{item.pk}"
     form = forms.QuoteForm(request.POST, prefix=prefix)
     context = {"item": item}
-    # Hisob uchun faqat narxga oid maydonlar kerak — boshqa maydonlar xatosini e'tiborsiz qoldiramiz
+    # Hisob uchun faqat narxga oid maydonlar kerak — boshqa maydonlar xatosini e'tiborsiz qoldiramiz.
+    # Saqlash ham aynan shu maydonlardan (`_calc_quote`) hisoblaydi — preview va saqlangan narx bir xil.
     form.is_valid()
     data = getattr(form, "cleaned_data", {})
+    # Narxga oid maydonda yozilgan, lekin tushunilmagan qiymat bo'lsa — jimgina tashlab yubormasdan ko'rsatamiz
+    field_errors = []
+    for name in PRICE_FIELDS:
+        raw = (request.POST.get(f"{prefix}-{name}") or "").strip()
+        if raw and name in form.errors:
+            label = form.fields[name].label
+            field_errors += [f"{label}: {error}" for error in form.errors[name]]
+    if field_errors:
+        context["field_errors"] = field_errors
+        return render(request, "manager/partials/price_preview.html", context)
     cost = data.get("cost")
-    currency = data.get("currency") or request.POST.get(f"{prefix}-currency")
+    currency = data.get("currency")
     if not cost or not currency:
         context["empty"] = True
         return render(request, "manager/partials/price_preview.html", context)
@@ -564,6 +652,10 @@ def price_preview(request, item_pk):
     if error:
         context["error"] = error
         return render(request, "manager/partials/price_preview.html", context)
+    rate_obj = CurrencyRate.latest_obj(currency) if currency != Currency.UZS else None
+    if rate_obj is not None:
+        context["rate_date"] = rate_obj.date
+        context["rate_stale"] = rate_obj.date != timezone.localdate()
     calc = result["calc"]
     sale_price = data.get("sale_price") or calc.sale_price
     unit_profit = sale_price - calc.landed_uzs
@@ -587,6 +679,9 @@ def price_preview(request, item_pk):
     percent, advance = order_services.advance_terms(goods_total)
     context.update({"goods_total": goods_total, "advance_percent": percent, "advance_amount": advance})
     return render(request, "manager/partials/price_preview.html", context)
+
+
+PRICE_FIELDS = ("cost", "currency", "delivery_cost", "markup_percent", "sale_price", "supplier")
 
 
 # --- Shaxsiy fayllar (texpasport, qism rasmlari) ------------------------------------------
@@ -721,9 +816,13 @@ def order_detail(request, pk):
     is_awaiting = order.status == Order.Status.AWAITING_ADVANCE
     expected = None
     if is_awaiting:
-        last = [p for p in order.payments.all() if p.kind == Payment.Kind.ADVANCE and p.status == Payment.Status.CONFIRMED]
+        # Tasdiqlashdan oldingi barcha mijoz to'lovlari oldindan to'lov hisoblanadi (servis bilan bir xil)
+        last = [
+            p for p in order.payments.all()
+            if p.kind in order_services.CUSTOMER_PAYMENT_KINDS and p.status == Payment.Status.CONFIRMED
+        ]
         start = max((p.paid_at for p in last), default=timezone.localdate())
-        expected = {"start": start, "range": lead_time_range(start)}
+        expected = {"start": start, "range": order_services.expected_range(order, start)}
     payment_initial = {
         "kind": Payment.Kind.ADVANCE if is_awaiting else Payment.Kind.REMAINING,
         "amount": (order.advance_due if is_awaiting else order.balance_due) or None,
@@ -731,6 +830,7 @@ def order_detail(request, pk):
         "method": Payment.Method.CARD_TRANSFER,
     }
     can_ship = Order.Status.SHIPPED_TO_REGION in order.allowed_transitions()
+    shipment_allowed = order.status in SHIPMENT_STATUSES
     shipment_initial = {
         "method": Shipment.Method.PICKUP if order.delivery_method == Order.DeliveryMethod.PICKUP else
         Shipment.Method.TAXI if order.delivery_method == Order.DeliveryMethod.TAXI else Shipment.Method.COURIER,
@@ -753,6 +853,11 @@ def order_detail(request, pk):
         "delivery_form": forms.DeliveryFeeForm(initial={"delivery_fee": order.delivery_fee}),
         "shipment_form": forms.ShipmentForm(initial=shipment_initial),
         "can_ship": can_ship,
+        "shipment_allowed": shipment_allowed,
+        "void_form": forms.PaymentVoidForm(),
+        "is_admin": getattr(request.user, "is_admin_role", False),
+        "brand_suggestions": _brand_suggestions() if order.status in (
+            Order.Status.COMPLETED, Order.Status.RETURNED) else [],
         "cancel_form": forms.CancellationForm(),
         "refund_form": forms.RefundForm(),
         "return_reasons": ReturnRequest.Reason.choices,
@@ -763,6 +868,10 @@ def order_detail(request, pk):
         "is_completed": order.status == Order.Status.COMPLETED,
         "nav": "orders",
     })
+
+
+# Jo'natish yozuvi faqat qism O'zbekistonga yetib kelgandan keyin ma'noli
+SHIPMENT_STATUSES = {Order.Status.ARRIVED, Order.Status.SHIPPED_TO_REGION, Order.Status.READY_FOR_PICKUP}
 
 
 def _order_redirect(order, anchor=""):
@@ -797,15 +906,39 @@ def order_payment(request, pk):
         _form_errors(request, form)
         return _order_redirect(order, "payments")
     data = form.cleaned_data
+    kind = data["kind"]
+    if order.status == Order.Status.AWAITING_ADVANCE:
+        # Tasdiqlashdan oldin har qanday to'lov — oldindan to'lov
+        kind = Payment.Kind.ADVANCE
     try:
         order_services.record_payment(
-            order, data["kind"], data["amount"], data["method"], user=request.user, paid_at=data["paid_at"],
+            order, kind, data["amount"], data["method"], user=request.user, paid_at=data["paid_at"],
+            allow_overpayment=data["allow_overpayment"],
             transaction_id=data["transaction_id"], fiscal_receipt=data["fiscal_receipt"], note=data["note"],
         )
     except ValidationError as exc:
         _error_messages(request, exc)
     else:
         messages.success(request, _("Payment recorded."))
+    return _order_redirect(order, "payments")
+
+
+@staff_required
+@require_POST
+def payment_void(request, pk):
+    """Xato yozilgan to'lovni bekor qilish (sabab bilan; yozuv o'chirilmaydi)."""
+    payment = get_object_or_404(Payment.objects.select_related("order"), pk=pk)
+    order = payment.order
+    form = forms.PaymentVoidForm(request.POST)
+    if not form.is_valid():
+        _form_errors(request, form)
+        return _order_redirect(order, "payments")
+    try:
+        order_services.void_payment(payment, form.cleaned_data["reason"], user=request.user)
+    except ValidationError as exc:
+        _error_messages(request, exc)
+    else:
+        messages.success(request, _("Payment cancelled."))
     return _order_redirect(order, "payments")
 
 
@@ -854,6 +987,9 @@ def order_delivery_fee(request, pk):
 @require_POST
 def order_shipment(request, pk):
     order = get_object_or_404(Order, pk=pk)
+    if order.status not in SHIPMENT_STATUSES:
+        messages.error(request, _("A shipment can be recorded only after the part has arrived."))
+        return _order_redirect(order, "shipment")
     form = forms.ShipmentForm(request.POST)
     if not form.is_valid():
         _form_errors(request, form)
@@ -1006,8 +1142,13 @@ def item_to_catalog(request, pk):
     if item.order.status not in (Order.Status.COMPLETED, Order.Status.RETURNED):
         messages.error(request, _("Only parts from completed orders can be added to the catalog."))
         return _order_redirect(item.order, "items")
+    form = forms.CatalogItemForm(request.POST)
+    form.is_valid()
+    data = getattr(form, "cleaned_data", {})
     try:
-        part = order_services.add_item_to_catalog(item)
+        part = order_services.add_item_to_catalog(
+            item, brand_name=data.get("brand_name") or "", part_number=data.get("part_number") or ""
+        )
     except ValidationError as exc:
         _error_messages(request, exc)
     else:
@@ -1036,8 +1177,9 @@ def holidays(request):
     if request.method == "POST":
         if form.is_valid():
             name = form.cleaned_data["name"].strip()
+            date = form.cleaned_data["date"]
             Holiday.objects.create(
-                date=form.cleaned_data["date"],
+                date=date,
                 name=name,
                 name_uz=name,
                 name_uz_cyrl=latin_to_cyrillic(name),
@@ -1045,24 +1187,59 @@ def holidays(request):
                 name_en=name,
             )
             messages.success(request, _("Holiday added."))
+            _warn_open_orders_dates(request, date)
             return redirect("manager:holidays")
         _form_errors(request, form)
     today = timezone.localdate()
+    # O'tgan bayramlar: yil bo'yicha filtr (standart — joriy yil), "all" — hammasi
+    years = sorted(
+        {d.year for d in Holiday.objects.filter(date__lt=today).values_list("date", flat=True)}, reverse=True
+    )
+    year = request.GET.get("year") or str(today.year)
+    past = Holiday.objects.filter(date__lt=today).order_by("-date")
+    if year != "all":
+        try:
+            year_value = int(year)
+        except ValueError:
+            year_value, year = today.year, str(today.year)
+        past = past.filter(date__year=year_value)
     return render(request, "manager/holidays.html", {
         "form": form,
         "upcoming": Holiday.objects.filter(date__gte=today),
-        "past": Holiday.objects.filter(date__lt=today, date__year=today.year).order_by("-date"),
+        "past": past,
+        "years": years,
+        "year": year,
+        "show_past": "year" in request.GET,
         "nav": "more",
     })
+
+
+def _warn_open_orders_dates(request, date):
+    """Bayram o'zgarsa mavjud buyurtmalarning kutilayotgan sanasi avtomatik qayta hisoblanmaydi — ogohlantiramiz."""
+    count = Order.objects.filter(
+        status__in=ORDER_GROUPS["active"], expected_from__lte=date, expected_to__gte=date
+    ).count()
+    if count:
+        messages.warning(
+            request,
+            _("Expected dates of %(count)s open orders include this day; they are not recalculated automatically.")
+            % {"count": count},
+        )
 
 
 @staff_required
 @require_POST
 def holiday_delete(request, pk):
     holiday = get_object_or_404(Holiday, pk=pk)
+    date = holiday.date
     holiday.delete()
     messages.success(request, _("Holiday deleted."))
-    return redirect("manager:holidays")
+    _warn_open_orders_dates(request, date)
+    back = request.POST.get("year")
+    url = reverse("manager:holidays")
+    if back and (back == "all" or back.isdigit()):
+        url += f"?year={back}#past"
+    return redirect(url)
 
 
 # --- Valyuta kurslari -------------------------------------------------------------------------
@@ -1083,7 +1260,7 @@ def rates(request):
     for code, label in Currency.choices:
         if code == Currency.UZS:
             continue
-        obj = CurrencyRate.objects.filter(currency=code).order_by("-date", "-id").first()
+        obj = CurrencyRate.latest_obj(code)  # narx hisobida ishlatiladigan kurs (kelajak sanasi hisobga olinmaydi)
         latest.append({"code": code, "obj": obj, "stale": obj is None or obj.date != today})
     return render(request, "manager/rates.html", {
         "form": form,
@@ -1092,3 +1269,13 @@ def rates(request):
         "today": today,
         "nav": "more",
     })
+
+
+@staff_required
+@require_POST
+def rate_delete(request, pk):
+    """Xato kiritilgan kursni o'chirish. Mavjud variantlarda kurs o'zida saqlangan — ularga ta'sir qilmaydi."""
+    rate = get_object_or_404(CurrencyRate, pk=pk)
+    rate.delete()
+    messages.success(request, _("Rate deleted."))
+    return redirect("manager:rates")

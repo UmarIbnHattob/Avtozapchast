@@ -1,6 +1,7 @@
 """Umumiy modellar: biznes sozlamalari, bayram kunlari, viloyatlar, raqamlash hisoblagichi."""
 
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import IntegrityError, models, transaction
 from django.utils import timezone
@@ -118,6 +119,31 @@ class BusinessSettings(models.Model):
 
     def __str__(self):
         return str(_("Business settings"))
+
+    def clean(self):
+        """Qiymatlarning o'zaro mosligi (admin shaklida tekshiriladi)."""
+        super().clean()
+        errors = {}
+        if self.advance_threshold is not None and self.advance_threshold < 0:
+            errors["advance_threshold"] = _("The threshold cannot be negative.")
+        if (
+            self.advance_percent_low is not None and self.advance_percent_high is not None
+            and self.advance_percent_low > self.advance_percent_high
+        ):
+            errors["advance_percent_high"] = _(
+                "The percent above the threshold must not be less than the percent up to the threshold."
+            )
+        if (
+            self.lead_time_min_days is not None and self.lead_time_max_days is not None
+            and self.lead_time_min_days > self.lead_time_max_days
+        ):
+            errors["lead_time_max_days"] = _("“To” must not be less than “from”.")
+        if self.default_markup_percent is not None and self.default_markup_percent < 0:
+            errors["default_markup_percent"] = _("The markup cannot be negative.")
+        if self.price_rounding is not None and self.price_rounding < 1:
+            errors["price_rounding"] = _("Enter a value of at least 1.")
+        if errors:
+            raise ValidationError(errors)
 
     def save(self, *args, **kwargs):
         self.pk = 1

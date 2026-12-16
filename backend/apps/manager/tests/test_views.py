@@ -209,11 +209,11 @@ def test_dashboard_counters(staff_client, inquiry, quoted_inquiry, customer):
     response = staff_client.get(reverse("manager:dashboard"))
     orders = {key: count for key, _label, count, _t in response.context["order_cards"]}
     assert orders["awaiting"] == 1
-    assert response.context["missing_rates"] is True
+    assert response.context["missing_rates"] == ["USD"]
 
 
 def test_dashboard_rate_present(staff_client, usd_rate):
-    assert staff_client.get(reverse("manager:dashboard")).context["missing_rates"] is False
+    assert staff_client.get(reverse("manager:dashboard")).context["missing_rates"] == []
 
 
 # --- Tez qo'shish ----------------------------------------------------------------------------
@@ -626,12 +626,16 @@ def test_shipment_sets_shipped(staff_client, quoted_inquiry, manager_user):
 
 def test_shipment_without_status_change(staff_client, quoted_inquiry, manager_user):
     order = _paid_order(quoted_inquiry, manager_user)
-    staff_client.post(reverse("manager:order_shipment", kwargs={"pk": order.pk}), {
-        "method": "courier", "sent_at": timezone.localtime().strftime("%Y-%m-%dT%H:%M"), "set_shipped": "on",
-    })
+    data = {"method": "courier", "sent_at": timezone.localtime().strftime("%Y-%m-%dT%H:%M"), "set_shipped": "on"}
+    url = reverse("manager:order_shipment", kwargs={"pk": order.pk})
+    staff_client.post(url, data)
+    assert Shipment.objects.count() == 0  # qism hali kelmagan — jo'natish yozilmaydi
+    for status in (Order.Status.ORDERED_ABROAD, Order.Status.ARRIVED):
+        order_services.change_status(order, status, manager_user)
+    staff_client.post(url, {**data, "method": "pickup"})
     order.refresh_from_db()
     assert Shipment.objects.count() == 1
-    assert order.status == Order.Status.ADVANCE_RECEIVED  # o'tish ruxsat etilmagan
+    assert order.status == Order.Status.ARRIVED  # olib ketish — "viloyatga jo'natildi" qo'yilmaydi
 
 
 def test_cancellation_preview_confirm_refund(staff_client, quoted_inquiry, manager_user):
@@ -724,7 +728,9 @@ def test_add_to_catalog(staff_client, quoted_inquiry, manager_user):
     item.refresh_from_db()
     assert item.part == part
     content = staff_client.get(reverse("manager:order", kwargs={"pk": order.pk})).content.decode()
-    assert reverse("admin:catalog_part_change", args=[part.pk]) in content
+    # Menejerga admin havolasi ko'rsatilmaydi (u yerda 403), ochiq katalog sahifasi ko'rsatiladi
+    assert reverse("admin:catalog_part_change", args=[part.pk]) not in content
+    assert part.get_absolute_url() in content
 
 
 def _completed_order_from(order, user):

@@ -28,6 +28,56 @@ class DateInput(forms.DateInput):
         super().__init__(attrs=attrs, format="%Y-%m-%d")
 
 
+# --- Sonlarni normallashtirish ------------------------------------------------------------
+# Rus/o'zbek klaviaturalarida o'nlik belgisi — vergul; summalar ko'pincha bo'shliq bilan yoziladi ("1 000 000").
+
+_NUMBER_SPACES = re.compile(r"[\s\u00a0\u202f\u2009'’_]+")
+_THOUSANDS_COMMA = re.compile(r"-?\d{1,3}(?:,\d{3})+")
+_THOUSANDS_DOT = re.compile(r"-?\d{1,3}(?:\.\d{3})+")
+
+
+def normalize_number(value, integer: bool = False):
+    """"1 000 000" → "1000000", "12700,50" → "12700.50", "1.234,5" → "1234.5", "1,234.5" → "1234.5".
+    Butun son maydonida "1,000" / "1.000" — minglik ajratgich deb olinadi."""
+    if value is None or not isinstance(value, str):
+        return value
+    text = _NUMBER_SPACES.sub("", value)
+    if "," in text and "." in text:
+        # Oxirgi uchragan belgi — o'nlik ajratgich, ikkinchisi — minglik
+        if text.rfind(",") > text.rfind("."):
+            text = text.replace(".", "").replace(",", ".")
+        else:
+            text = text.replace(",", "")
+    elif "," in text:
+        if text.count(",") > 1 or (integer and _THOUSANDS_COMMA.fullmatch(text)):
+            text = text.replace(",", "")
+        else:
+            text = text.replace(",", ".")
+    elif integer and _THOUSANDS_DOT.fullmatch(text):
+        text = text.replace(".", "")
+    return text
+
+
+class MoneyField(forms.IntegerField):
+    """So'mdagi butun summa: bo'shliq va minglik ajratgichlar qabul qilinadi."""
+
+    def to_python(self, value):
+        return super().to_python(normalize_number(value, integer=True))
+
+
+class DecimalInputField(forms.DecimalField):
+    """O'nlik son: vergul ham, nuqta ham o'nlik ajratgich sifatida qabul qilinadi."""
+
+    def to_python(self, value):
+        return super().to_python(normalize_number(value))
+
+
+def not_in_future(value):
+    if value and value > timezone.localdate():
+        raise forms.ValidationError(_("The date cannot be in the future."))
+    return value
+
+
 # --- Kirish --------------------------------------------------------------------------
 
 
@@ -52,33 +102,55 @@ class StaffLoginForm(AuthenticationForm):
 
 # --- Tez qo'shish -------------------------------------------------------------------------
 
-# "Moy filtri × 2", "Moy filtri x2", "Moy filtri *2", "Moy filtri 2 ta", "Moy filtri - 2 dona"
-_QTY_SUFFIX = re.compile(
-    r"^(?P<name>.*?)[\s,\-–—]*"
-    r"(?:(?:(?:×|\*|\bx|\bх)\s*(?P<q1>\d{1,3}))|(?:(?P<q2>\d{1,3})\s*(?i:ta|dona|шт|pcs|pc)\.?))\s*$"
+# Soni faqat aniq yozilgan bo'lsa olinadi (qator yoki "|" dan oldingi qism oxirida):
+#   "Moy filtri × 2", "Moy filtri *2", "Moy filtri, x2", "Moy filtri - x2", "Amortizator 2 ta", "Svecha 4 dona".
+# Lotin "x" faqat oldida vergul/chiziqcha bo'lsa — "Kolodka bmw x5", "Bolt M8 x 20" — model/o'lcham, son emas.
+_QTY_PATTERNS = (
+    re.compile(r"^(?P<name>.+?)\s*[×*]\s*(?P<q>\d{1,3})$"),
+    re.compile(r"^(?P<name>.+?)\s*[,;\-–—]\s*[xXхХ]\s*(?P<q>\d{1,3})$"),
+    re.compile(r"^(?P<name>.+?)[\s,;\-–—]+(?P<q>\d{1,3})\s*(?i:ta|dona|шт|pcs|pc)\.?$"),
 )
+# "|" dan keyingi qism raqam — unda bo'shliq + "x3" model nomi bo'lishi mumkin emas, son deb olinadi
+_QTY_AFTER_NUMBER = re.compile(r"^(?P<name>.+?)\s+[xXхХ]\s*(?P<q>\d{1,3})$")
+_NAME_TRAILING = " ,;-–—"
+
+
+def _split_quantity(text: str, part_number: bool = False) -> tuple[str, int | None]:
+    text = text.strip()
+    patterns = _QTY_PATTERNS + ((_QTY_AFTER_NUMBER,) if part_number else ())
+    for pattern in patterns:
+        match = pattern.match(text)
+        if match:
+            name = match.group("name").strip().rstrip(_NAME_TRAILING).strip()
+            if name:
+                return name, int(match.group("q"))
+    return text, None
 
 
 def parse_parts(text: str) -> list[dict]:
-    """Har bir qator — bitta qism. Oxirida "× 2" (yoki x2, *2, "2 ta") bo'lsa — soni.
-    "nomi | raqami" ko'rinishida yozilsa, raqam alohida olinadi."""
+    """Har bir qator — bitta qism. Oxirida "× 2" (yoki *2, "2 ta", "2 dona") bo'lsa — soni.
+    "nomi | raqami" ko'rinishida yozilsa, raqam alohida olinadi (son "|" dan oldin ham, keyin ham yozilishi mumkin)."""
     items = []
     for raw in (text or "").splitlines():
         line = raw.strip().lstrip("-•*").strip()
         if not line:
             continue
-        quantity = 1
-        match = _QTY_SUFFIX.match(line)
-        if match and match.group("name").strip():
-            quantity = int(match.group("q1") or match.group("q2"))
-            line = match.group("name").strip()
         part_number = ""
         if "|" in line:
             line, part_number = (x.strip() for x in line.split("|", 1))
+        line, quantity = _split_quantity(line)
+        if quantity is None and part_number:
+            part_number, quantity = _split_quantity(part_number, part_number=True)
         if not line:
             continue
+        quantity = quantity or 1
         items.append({"name": line[:255], "part_number": part_number[:64], "quantity": max(1, min(quantity, 999))})
     return items
+
+
+# Foydalanuvchi nomlari: Instagram — harf, raqam, nuqta, pastki chiziq (30 gacha); Telegram — 5–32, nuqtasiz
+_INSTAGRAM_USERNAME = re.compile(r"^[A-Za-z0-9._]{1,30}$")
+_TELEGRAM_USERNAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]{4,31}$")
 
 
 class QuickAddForm(forms.Form):
@@ -127,7 +199,10 @@ class QuickAddForm(forms.Form):
         return phone
 
     def clean_username(self):
-        return self.cleaned_data["username"].strip().lstrip("@").strip()
+        value = self.cleaned_data["username"].strip()
+        # Profil havolasi yozilgan bo'lsa — nomi olinadi
+        value = re.sub(r"^(?:https?://)?(?:www\.)?(?:instagram\.com|t\.me|telegram\.me)/", "", value, flags=re.I)
+        return value.strip().strip("/").lstrip("@").strip()
 
     def clean_vin(self):
         vin = normalize_vin(self.cleaned_data["vin"])
@@ -148,6 +223,11 @@ class QuickAddForm(forms.Form):
             raise forms.ValidationError(_("Enter a phone number or a username."))
         if not data.get("phone") and channel not in (Channel.INSTAGRAM, Channel.TELEGRAM):
             self.add_error("phone", _("A phone number is required for this channel."))
+        username = data.get("username")
+        if username:
+            pattern = _TELEGRAM_USERNAME if channel == Channel.TELEGRAM else _INSTAGRAM_USERNAME
+            if not pattern.match(username):
+                self.add_error("username", _("Enter a valid username: Latin letters, digits, “_” and “.”."))
         return data
 
 
@@ -179,7 +259,7 @@ class NoteForm(forms.Form):
 class QuoteForm(forms.ModelForm):
     """Variant shakli. Sotuv narxi bo'sh qoldirilsa — avtomatik hisoblanadi."""
 
-    sale_price = forms.IntegerField(
+    sale_price = MoneyField(
         label=_("Sale price (1 pc), so'm"), required=False, min_value=0,
         widget=forms.TextInput(attrs={**NUM, "placeholder": _("auto")}),
         help_text=_("Leave empty to use the calculated price."),
@@ -191,6 +271,7 @@ class QuoteForm(forms.ModelForm):
             "kind", "brand_name", "part_number", "supplier", "cost", "currency", "delivery_cost",
             "markup_percent", "sale_price", "lead_time_min", "lead_time_max", "valid_until", "note",
         ]
+        field_classes = {"cost": DecimalInputField, "delivery_cost": MoneyField, "markup_percent": DecimalInputField}
         widgets = {
             "kind": forms.RadioSelect,
             "brand_name": forms.TextInput(attrs={"autocomplete": "off", "list": "brand-list"}),
@@ -211,6 +292,9 @@ class QuoteForm(forms.ModelForm):
         self.fields["cost"].min_value = 0
         self.fields["delivery_cost"].required = False
         self.fields["markup_percent"].required = False
+        if self.instance.pk:
+            # Saqlangan variantdagi ustama menejer tanlovi — yetkazib beruvchi almashsa ham JS uni almashtirmaydi
+            self.fields["markup_percent"].widget.attrs["data-manual"] = "1"
 
     def clean_cost(self):
         cost = self.cleaned_data["cost"]
@@ -225,6 +309,12 @@ class QuoteForm(forms.ModelForm):
         value = self.cleaned_data.get("markup_percent")
         if value is not None and value < 0:
             raise forms.ValidationError(_("The markup cannot be negative."))
+        return value
+
+    def clean_valid_until(self):
+        value = self.cleaned_data.get("valid_until")
+        if value and value < timezone.localdate():
+            raise forms.ValidationError(_("The date cannot be in the past."))
         return value
 
     def clean(self):
@@ -244,9 +334,14 @@ class TransitionForm(forms.Form):
 
 
 class PaymentForm(forms.ModelForm):
+    allow_overpayment = forms.BooleanField(
+        label=_("The customer really paid more than the balance due"), required=False
+    )
+
     class Meta:
         model = Payment
         fields = ["kind", "method", "amount", "paid_at", "transaction_id", "fiscal_receipt", "note"]
+        field_classes = {"amount": MoneyField}
         widgets = {
             "kind": forms.RadioSelect,
             "amount": forms.TextInput(attrs=NUM),
@@ -267,14 +362,24 @@ class PaymentForm(forms.ModelForm):
             raise forms.ValidationError(_("The amount must be greater than zero."))
         return amount
 
+    def clean_paid_at(self):
+        return not_in_future(self.cleaned_data.get("paid_at"))
+
+
+class PaymentVoidForm(forms.Form):
+    reason = forms.CharField(label=_("Reason"), max_length=150)
+
 
 class ConfirmAdvanceForm(forms.Form):
     paid_on = forms.DateField(label=_("Advance received on"), required=False, widget=DateInput())
     allow_partial = forms.BooleanField(label=_("Confirm even if the advance is not paid in full"), required=False)
 
+    def clean_paid_on(self):
+        return not_in_future(self.cleaned_data.get("paid_on"))
+
 
 class DeliveryFeeForm(forms.Form):
-    delivery_fee = forms.IntegerField(
+    delivery_fee = MoneyField(
         label=_("Delivery to the region, so'm"), min_value=0, widget=forms.TextInput(attrs=NUM)
     )
 
@@ -302,7 +407,7 @@ class ShipmentForm(forms.ModelForm):
 
 
 class CancellationForm(forms.Form):
-    travel_costs = forms.IntegerField(
+    travel_costs = MoneyField(
         label=_("Travel costs, so'm"), min_value=0, required=False, initial=0, widget=forms.TextInput(attrs=NUM)
     )
     reason = forms.CharField(label=_("Reason"), max_length=255)
@@ -321,6 +426,13 @@ class ReturnDecideForm(forms.Form):
     decision = forms.ChoiceField(choices=[("approve", "approve"), ("reject", "reject")])
     reason = forms.ChoiceField(label=_("Reason"), choices=ReturnRequest.Reason.choices)
     note = forms.CharField(label=_("Comment"), required=False, max_length=500)
+
+
+class CatalogItemForm(forms.Form):
+    """Brendi yoki raqami yo'q buyurtma qatorini katalogga qo'shishda — menejer ularni kiritadi."""
+
+    brand_name = forms.CharField(label=_("Brand"), required=False, max_length=100)
+    part_number = forms.CharField(label=_("Part number"), required=False, max_length=64)
 
 
 class ReturnCreateForm(forms.Form):
@@ -349,10 +461,13 @@ class RateForm(forms.Form):
     currency = forms.ChoiceField(
         label=_("Currency"), choices=[c for c in Currency.choices if c[0] != Currency.UZS], initial=Currency.USD
     )
-    rate = forms.DecimalField(
+    rate = DecimalInputField(
         label=_("Rate, so'm for 1 unit"), max_digits=14, decimal_places=4, min_value=Decimal("0.0001"),
         widget=forms.TextInput(attrs=DEC),
     )
+
+    def clean_date(self):
+        return not_in_future(self.cleaned_data.get("date"))
 
     def save(self):
         data = self.cleaned_data

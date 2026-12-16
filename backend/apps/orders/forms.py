@@ -1,14 +1,30 @@
 """Mijoz uchun shakllar: buyurtmani topish va qaytarish so'rovi."""
 
+import re
+
 from django import forms
-from django.core.validators import FileExtensionValidator
 from django.utils.translation import gettext_lazy as _
 
-from apps.core.utils import normalize_phone, validate_image_size
+from apps.core.utils import normalize_phone
+from apps.inquiries.forms import image_field
 
 from .models import ReturnRequest
 
-IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "heic", "heif"]
+# Rus/kirill klaviaturasida yozilgan, lotinga o'xshash harflar: "В-2026-…" → "B-2026-…", "З-…" → "Z-…"
+_LOOKALIKES = str.maketrans({"В": "B", "в": "B", "З": "Z", "з": "Z"})
+_NUMBER_RE = re.compile(r"^([BZ])?-?(\d{4})-?(\d{1,6})$")
+
+
+def normalize_record_number(value: str) -> str:
+    """Buyurtma/so'rov raqamini kanonik ko'rinishga keltiradi: "в 2026 5" → "B-2026-000005".
+    Prefiks yo'q bo'lsa "-2026-000005" qaytadi (qidiruvda B va Z ikkalasi tekshiriladi)."""
+    raw = re.sub(r"[\s_]+", "-", (value or "").strip().translate(_LOOKALIKES).upper())
+    raw = re.sub(r"-+", "-", raw).strip("-")
+    match = _NUMBER_RE.match(raw)
+    if not match:
+        return raw
+    prefix, year, seq = match.groups()
+    return f"{prefix or ''}-{year}-{int(seq):06d}"
 
 
 class OrderLookupForm(forms.Form):
@@ -24,7 +40,7 @@ class OrderLookupForm(forms.Form):
     )
 
     def clean_number(self):
-        return (self.cleaned_data.get("number") or "").strip().upper().replace(" ", "")
+        return normalize_record_number(self.cleaned_data.get("number"))
 
     def clean_phone(self):
         phone = normalize_phone(self.cleaned_data.get("phone"))
@@ -46,12 +62,7 @@ class ReturnRequestForm(forms.Form):
     description = forms.CharField(
         label=_("Describe the problem"), max_length=2000, widget=forms.Textarea(attrs={"rows": 4})
     )
-    photo = forms.ImageField(
-        label=_("Photo"),
-        required=False,
-        validators=[validate_image_size, FileExtensionValidator(IMAGE_EXTENSIONS)],
-        widget=forms.ClearableFileInput(attrs={"accept": "image/*"}),
-    )
+    photo = image_field(_("Photo"))
 
     def __init__(self, *args, items=(), **kwargs):
         super().__init__(*args, **kwargs)

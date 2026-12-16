@@ -5,11 +5,13 @@ Biznes qoidalari (oldindan to'lov foizlari, komissiya, muddatlar) bu yerda emas 
 ular bazadagi `core.BusinessSettings` yozuvida saqlanadi va admin panelda o'zgartiriladi.
 """
 
+import sys
 from pathlib import Path
 
 import django.conf.locale
 import environ
 from celery.schedules import crontab
+from django.core.exceptions import ImproperlyConfigured
 from django.utils.translation import gettext_lazy as _
 
 BASE_DIR = Path(__file__).resolve().parent.parent  # backend/
@@ -20,6 +22,19 @@ environ.Env.read_env(REPO_DIR / ".env", overwrite=False)
 
 SECRET_KEY = env("DJANGO_SECRET_KEY", default="dev-insecure-key-change-me")
 DEBUG = env.bool("DJANGO_DEBUG", default=False)
+
+# Production'da (DEBUG=0) hammaga ma'lum yoki qisqa kalit bilan ishga tushmaymiz — sessiya va CSRF
+# imzolarini soxtalashtirish mumkin bo'lardi. Testlar (pytest) bundan mustasno.
+INSECURE_SECRET_KEYS = {"", "change-me", "dev-insecure-key-change-me", "build-only", "dummy"}
+if (
+    not DEBUG
+    and "pytest" not in sys.modules
+    and (SECRET_KEY in INSECURE_SECRET_KEYS or SECRET_KEY.startswith("change-me") or len(SECRET_KEY) < 32)
+):
+    raise ImproperlyConfigured(
+        "DJANGO_SECRET_KEY .env da o'rnatilmagan yoki xavfsiz emas (kamida 32 belgi, tasodifiy). "
+        "Yaratish: python -c \"import secrets; print(secrets.token_urlsafe(50))\""
+    )
 
 SITE_DOMAIN = env("SITE_DOMAIN", default="autozapchast.uz")
 ALLOWED_HOSTS = env.list(
@@ -208,6 +223,11 @@ CELERY_BEAT_SCHEDULE = {
     "update-currency-rates": {
         "task": "apps.notifications.tasks.update_currency_rates",
         "schedule": crontab(hour=9, minute=23),
+    },
+    # Har yili 1-dekabrda keyingi yilning sanasi o'zgarmas bayramlari qo'shiladi (hayitlar — admin qo'lda)
+    "seed-next-year-holidays": {
+        "task": "apps.notifications.tasks.seed_next_year_holidays",
+        "schedule": crontab(month_of_year=12, day_of_month=1, hour=5, minute=11),
     },
 }
 

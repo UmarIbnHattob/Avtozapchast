@@ -4,7 +4,7 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Case, IntegerField, Q, Value, When
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
@@ -93,10 +93,7 @@ def part_list(request):
     qs = qs.order_by("-created_at", "pk")
     page = Paginator(qs, PAGE_SIZE).get_page(request.GET.get("page"))
 
-    # "Barcha qismlar" havolasi: joriy filtrlar saqlanadi, avtomobil filtri olib tashlanadi
-    params = {k: v for k, v in request.GET.items() if k not in ("make", "model", "year", "garage", "page", "all")}
-    params["all"] = "1"
-    all_url = reverse("catalog:list") + "?" + urlencode(params)
+    all_url = _vehicle_all_url(request, "catalog:list")
     return render(
         request,
         "catalog/list.html",
@@ -131,28 +128,86 @@ def part_detail(request, pk, slug):
 
 
 def looks_like_number(query: str) -> bool:
+    """So'rov qism raqamiga o'xshaydimi: bitta so'z (bo'shliqsiz), tozalangandan keyin kamida 5 belgi va
+    raqam bor. "amortizator 2015", "W211", "2015" kabi matnlar raqam hisoblanmaydi."""
+    query = (query or "").strip()
+    if not query or any(ch.isspace() for ch in query):
+        return False
     clean = clean_part_number(query)
-    return len(clean) >= 4 and any(ch.isdigit() for ch in clean)
+    return len(clean) >= 5 and any(ch.isdigit() for ch in clean)
+
+
+def _vehicle_all_url(request, url_name: str) -> str:
+    """"Barcha qismlar" havolasi: joriy filtrlar saqlanadi, avtomobil filtri olib tashlanadi."""
+    params = {k: v for k, v in request.GET.items() if k not in ("make", "model", "year", "garage", "page", "all")}
+    params["all"] = "1"
+    return reverse(url_name) + "?" + urlencode(params)
 
 
 def search(request):
     q = request.GET.get("q", "").strip()[:100]
-    results = []
+    vehicle = _vehicle_filter(request)
     by_number = False
+    page = None
+    has_unfiltered = False
     if q:
-        if looks_like_number(q):
-            # Avval aniq raqam (va analoglari), keyin qisman moslik va nom bo'yicha
-            results = [p for p in find_by_number(q) if p.show_in_catalog]
-            by_number = bool(results)
-            if not results:
-                results = list(search_parts(q, catalog_queryset()).order_by("-created_at")[: PAGE_SIZE * 2])
-            if not results:
-                messages.info(
-                    request,
-                    _("Part number %(number)s is not in our catalogue yet. Send a request — the manager will find it for you.")
-                    % {"number": q},
-                )
-                return redirect(reverse("inquiries:create") + "?" + urlencode({"number": q}))
+        # 1) Katalogdagi aniq raqam (bo'shliq bilan yozilgan bo'lsa ham) va uning analoglari
+        exact = []
+        if any(ch.isdigit() for ch in q):
+            exact = [p.pk for p in find_by_number(q)]
+        qs = catalog_queryset()
+        if exact:
+            qs = qs.filter(pk__in=exact)
+            by_number = qs.exists()
+        if not by_number:
+            qs = search_parts(q, catalog_queryset())
+        has_unfiltered = qs.exists()
+        if not has_unfiltered and looks_like_number(q):
+            messages.info(
+                request,
+                _("Part number %(number)s is not in our catalogue yet. Send a request — the manager will find it for you.")
+                % {"number": q},
+            )
+            return redirect(reverse("inquiries:create") + "?" + urlencode({"number": q}))
+        if vehicle:
+            qs = filter_for_vehicle(
+                qs, vehicle["make"].pk, vehicle["model"].pk if vehicle["model"] else None, vehicle["year"]
+            )
+        if by_number:
+            # Aniq raqam birinchi, keyin analoglar
+            clean = clean_part_number(q)
+            qs = qs.annotate(
+                exact_first=Case(When(number_clean=clean, then=Value(0)), default=Value(1), output_field=IntegerField())
+            ).order_by("exact_first", "-created_at", "pk")
         else:
-            results = list(search_parts(q, catalog_queryset()).order_by("-created_at")[: PAGE_SIZE * 2])
-    return render(request, "catalog/search.html", {"q": q, "results": results, "by_number": by_number})
+            qs = qs.order_by("-created_at", "pk")
+        page = Paginator(qs, PAGE_SIZE).get_page(request.GET.get("page"))
+    return render(
+        request,
+        "catalog/search.html",
+        {
+            "q": q,
+            "page_obj": page,
+            "results": list(page.object_list) if page else [],
+            "by_number": by_number,
+            "vehicle": vehicle,
+            "vehicle_label": vehicle_label(vehicle) if vehicle else "",
+            "all_url": _vehicle_all_url(request, "catalog:search"),
+            "has_unfiltered": has_unfiltered,
+            "wizard_query": _wizard_query(q, vehicle),
+        },
+    )
+
+
+def _wizard_query(q: str, vehicle) -> str:
+    """Qidiruvdan so'rov ustasiga: matn qism NOMI sifatida, tanlangan avtomobil bilan."""
+    params = {}
+    if q:
+        params["name"] = q
+    if vehicle:
+        params["make"] = vehicle["make"].pk
+        if vehicle["model"]:
+            params["model"] = vehicle["model"].pk
+        if vehicle["year"]:
+            params["year"] = vehicle["year"]
+    return urlencode(params)

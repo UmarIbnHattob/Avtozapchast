@@ -13,6 +13,8 @@ x-app: &app
     REDIS_URL: redis://redis:6379/0
     CACHE_URL: redis://redis:6379/1
     CELERY_BROKER_URL: redis://redis:6379/0
+    # Production'da kalit majburiy (settings.py DEBUG=0 da standart/qisqa kalit bilan ishga tushmaydi)
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY .env da yozilishi shart (kamida 50 belgili tasodifiy qator)}
   logging: &logging
     driver: json-file
     options:
@@ -54,7 +56,8 @@ services:
     environment:
       <<: *app-env
       RUN_SETUP: "1"  # migrate, compilemessages, collectstatic
-    command: ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--timeout", "60", "--access-logfile", "-"]
+    # gthread: sekin mobil yuklashlar workerni to'liq band qilmaydi (Caddy ham so'rov tanasini buferlaydi)
+    command: ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--worker-class", "gthread", "--threads", "4", "--timeout", "120", "--access-logfile", "-"]
     volumes:
       - static:/app/data/static
       - media:/app/data/media
@@ -81,6 +84,13 @@ services:
     depends_on:
       web:
         condition: service_healthy
+    healthcheck:
+      # Worker Redis orqali javob beradimi
+      test: ["CMD-SHELL", "celery -A config inspect ping --destination celery@$$HOSTNAME --timeout 10 >/dev/null"]
+      interval: 60s
+      timeout: 30s
+      retries: 3
+      start_period: 60s
 
   beat:
     <<: *app
@@ -88,11 +98,28 @@ services:
     depends_on:
       web:
         condition: service_healthy
+    healthcheck:
+      # Beat jarayoni ishlayapti va navbat (Redis) mavjud
+      test: ["CMD", "python", "-c", "import os, redis; open('/proc/1/cmdline').read().index('beat'); redis.Redis.from_url(os.environ['CELERY_BROKER_URL'], socket_timeout=5).ping()"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 30s
 
   bot:
     <<: *app
+    environment:
+      <<: *app-env
+      APP_WORKDIR: /app  # entrypoint shu papkaga o'tadi (bot paketi /app/bot da)
     working_dir: /app
     command: ["python", "-m", "bot.main"]
+    healthcheck:
+      # Bot har 30 soniyada yurak urishi faylini yangilaydi (polling sikli tirik)
+      test: ["CMD", "python", "-m", "bot.main", "--health"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 60s
     volumes:
       # Mijoz yuborgan rasmlar (texpasport, eski qism) yopiq papkaga saqlanadi
       - private_media:/app/data/private_media
@@ -111,6 +138,7 @@ services:
       SITE_DOMAIN: ${SITE_DOMAIN:-autozapchast.uz}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./docker/caddy/errors:/srv/errors:ro
       - static:/srv/static:ro
       - media:/srv/media:ro
       # private_media bu yerga ATAYLAB ulanmagan — mijozlarning shaxsiy rasmlari ochiq berilmaydi

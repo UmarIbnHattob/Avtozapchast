@@ -8,9 +8,19 @@ www.{$SITE_DOMAIN:autozapchast.uz} {
 {$SITE_DOMAIN:autozapchast.uz} {
 	encode zstd gzip
 
-	# So'rov shaklidagi rasmlar uchun (Django har bir rasmni alohida tekshiradi)
+	# So'rov tanasi chegarasi Django chegaralariga mos: shaklda 20 ta qism rasmi + texpasport,
+	# har biri UPLOAD_MAX_IMAGE_MB (10 MB) gacha = 210 MB + matn maydonlari. Har bir rasmni Django
+	# alohida tekshiradi va tushunarli xato beradi; bu chegara faqat suiiste'molga qarshi.
+	# UPLOAD_MAX_IMAGE_MB o'zgartirilsa, shu qiymatni ham moslang.
 	request_body {
-		max_size 60MB
+		max_size 220MB
+	}
+
+	# Barcha javoblar uchun (statik va media fayllar ham — Django sarlavhalari faqat proksi javoblarida)
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+		-Server
 	}
 
 	# Statik fayllar (collectstatic). Xeshlangan nomlar uzoq keshlanadi.
@@ -28,14 +38,27 @@ www.{$SITE_DOMAIN:autozapchast.uz} {
 	handle_path /media/* {
 		root * /srv/media
 		header Cache-Control "public, max-age=604800"
+		# Yuklangan fayl (masalan, SVG) brauzerda skript sifatida ishlamasin
+		header Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"
 		file_server
 	}
 
 	handle {
-		reverse_proxy web:8000
+		# Sekin (mobil) yuklashlar: tananing boshini Caddy xotirada buferlaydi — gunicorn workeri kutib qolmaydi
+		reverse_proxy web:8000 {
+			request_buffers 16MB
+		}
 	}
 
-	header -Server
+	# Juda katta so'rov (413): mijozga 4 tilda tushunarli sahifa (yalang'och xato o'rniga)
+	handle_errors 413 {
+		root * /srv/errors
+		rewrite * /413.html
+		header Content-Type "text/html; charset=utf-8"
+		file_server {
+			status 413
+		}
+	}
 
 	log {
 		output stdout

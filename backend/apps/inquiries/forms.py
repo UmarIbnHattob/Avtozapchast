@@ -8,21 +8,32 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.core.models import Region
 from apps.core.utils import is_valid_vin, normalize_phone, normalize_vin, validate_image_size
+from apps.customers.forms import setup_model_field
 from apps.customers.models import Customer
 from apps.orders.models import Order
 from apps.vehicles.models import Make, VehicleModel, VehicleType
 
 from .models import Inquiry
 
-IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "heic", "heif"]
-IMAGE_ACCEPT = "image/*"
+# HEIC/HEIF ro'yxatda yo'q: Pillow ularni pillow-heif kutubxonasisiz o'qiy olmaydi.
+# iPhone `accept` dagi turlarni ko'rib, rasmni o'zi JPEG ga aylantirib yuboradi.
+IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp"]
+IMAGE_ACCEPT = "image/jpeg,image/png,image/webp"
+IMAGE_FORMAT_ERROR = _("Upload a photo in JPG, PNG or WEBP format.")
+
+
+class PhotoField(forms.ImageField):
+    """Rasm maydoni: Django ning ~80 kengaytmali standart xabari o'rniga bitta qisqa xabar."""
+
+    default_validators = []
+    default_error_messages = {"invalid_image": IMAGE_FORMAT_ERROR}
 
 
 def image_field(label):
-    return forms.ImageField(
+    return PhotoField(
         label=label,
         required=False,
-        validators=[validate_image_size, FileExtensionValidator(IMAGE_EXTENSIONS)],
+        validators=[validate_image_size, FileExtensionValidator(IMAGE_EXTENSIONS, message=IMAGE_FORMAT_ERROR)],
         widget=forms.ClearableFileInput(attrs={"accept": IMAGE_ACCEPT}),
     )
 
@@ -119,12 +130,10 @@ class InquiryForm(forms.Form):
             {"hx-get": reverse("customers:models_options"), "hx-target": "#id_model", "hx-trigger": "change",
              "hx-include": "#id_vehicle_type"}
         )
-        # Tanlangan marka bo'yicha modellar ro'yxati (JS ishlamasa ham to'g'ri ko'rinsin)
+        # Tanlangan marka bo'yicha modellar ro'yxati; marka tanlanmagan bo'lsa — barcha modellar
+        # markalar bo'yicha guruhlangan (JS ishlamasa ham model tanlash mumkin)
         make_id = self.data.get("make") if self.is_bound else (self.initial.get("make") or None)
-        if make_id and str(make_id).isdigit():
-            self.fields["model"].queryset = VehicleModel.objects.filter(make_id=make_id, is_active=True)
-        elif not self.is_bound:
-            self.fields["model"].queryset = VehicleModel.objects.none()
+        setup_model_field(self, make_id)
 
     def clean_vin(self):
         vin = normalize_vin(self.cleaned_data.get("vin"))
@@ -140,13 +149,11 @@ class InquiryForm(forms.Form):
             raise forms.ValidationError(_("Enter a valid phone number, for example +998 90 123 45 67."))
         return phone
 
-    def clean_website(self):
-        if self.cleaned_data.get("website"):
-            raise forms.ValidationError(_("The request could not be sent. Please try again."))
-        return ""
-
     def clean(self):
         data = super().clean()
+        if data.get("website"):
+            # Honeypot to'ldirilgan (bot yoki brauzer avtoto'ldirishi) — umumiy xabar, maydon nomi aytilmaydi
+            raise forms.ValidationError(_("The request could not be sent. Please try again."), code="spam")
         make = data.get("make")
         model = data.get("model")
         if model and make and model.make_id != make.pk:
@@ -182,6 +189,11 @@ class InquiryItemForm(forms.Form):
 
 
 class BaseItemFormSet(forms.BaseFormSet):
+    default_error_messages = {
+        "too_few_forms": _("Add at least one part."),
+        "too_many_forms": _("You can add at most %(num)d parts to one request."),
+    }
+
     def clean(self):
         super().clean()
         if any(self.errors):
@@ -211,6 +223,16 @@ class ChooseDeliveryForm(forms.Form):
     comment = forms.CharField(
         label=_("Comment"), max_length=500, required=False, widget=forms.Textarea(attrs={"rows": 2})
     )
+    # Buyurtmada ham shaxsiy ma'lumot (manzil) yig'iladi — rozilik va oferta bilan tanishganlik tasdig'i
+    consent = forms.BooleanField(
+        label=_("I agree to the public offer and to the processing of my personal data"), required=True
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["consent"].error_messages["required"] = _(
+            "Please confirm that you agree to the public offer and to the processing of your personal data."
+        )
 
     def clean(self):
         data = super().clean()

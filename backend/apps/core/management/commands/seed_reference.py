@@ -9,7 +9,7 @@ Admin keyin tahrirlagan nomlar ustidan yozilmaydi.
 
 import datetime as dt
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
@@ -117,11 +117,11 @@ MAKES = {
 
 # (slug, uz, uz-cyrl, ru, en)
 CATEGORIES = [
-    ("engine", "Dvigatel", "Двигател", "Двигатель", "Engine"),
+    ("engine", "Dvigatel", "Двигатель", "Двигатель", "Engine"),
     ("transmission", "Transmissiya", "Трансмиссия", "Трансмиссия", "Transmission"),
     ("suspension", "Osma (podveska)", "Осма (подвеска)", "Подвеска", "Suspension"),
     ("brakes", "Tormoz tizimi", "Тормоз тизими", "Тормозная система", "Brakes"),
-    ("steering", "Rul boshqaruvi", "Рул бошқаруви", "Рулевое управление", "Steering"),
+    ("steering", "Rul boshqaruvi", "Руль бошқаруви", "Рулевое управление", "Steering"),
     ("electrical", "Elektr jihozlari", "Электр жиҳозлари", "Электрооборудование", "Electrical"),
     ("cooling", "Sovutish tizimi", "Совутиш тизими", "Система охлаждения", "Cooling"),
     ("fuel-system", "Yonilg‘i tizimi", "Ёнилғи тизими", "Топливная система", "Fuel system"),
@@ -149,7 +149,15 @@ HOLIDAYS = [
     (12, 8, "Konstitutsiya kuni", "Конституция куни", "День Конституции", "Constitution Day"),
 ]
 
+# Avvalgi versiyalardagi imlo xatolari (o'zbek kirill): bazada eski qiymat turgan bo'lsa tuzatiladi.
+# Admin o'zgartirgan nomlarga tegilmaydi — faqat aynan eski xato qiymat almashtiriladi.
+CYRILLIC_FIXES = {
+    "category": {"engine": ("Двигател", "Двигатель"), "steering": ("Рул бошқаруви", "Руль бошқаруви")},
+    "vehicle_type": {"car": ("Енгил автомобил", "Енгил автомобиль")},
+}
+
 SECTIONS = ("makes", "categories", "holidays")
+MIN_YEAR, MAX_YEAR = 2000, 2100
 
 
 class Command(BaseCommand):
@@ -159,7 +167,8 @@ class Command(BaseCommand):
         parser.add_argument("--only", choices=SECTIONS, action="append", help="faqat shu bo'lim (bir necha marta)")
         parser.add_argument(
             "--year", type=int, action="append",
-            help="bayramlar yili (standart: joriy va keyingi yil)",
+            help="bayramlar yili (standart: joriy va keyingi yil). Har yili dekabrda Celery beat keyingi yilni "
+                 "o'zi qo'shadi (seed_next_year_holidays)",
         )
 
     @transaction.atomic
@@ -171,7 +180,12 @@ class Command(BaseCommand):
             self.seed_categories()
         if "holidays" in sections:
             this_year = timezone.localdate().year
-            self.seed_holidays(options["year"] or [this_year, this_year + 1])
+            years = options["year"] or [this_year, this_year + 1]
+            bad = [y for y in years if not MIN_YEAR <= y <= MAX_YEAR]
+            if bad:
+                raise CommandError(f"Noto'g'ri yil: {bad[0]} (ruxsat: {MIN_YEAR}–{MAX_YEAR}).")
+            self.seed_holidays(years)
+        self.fix_spelling()
 
     def seed_makes(self):
         types = {t.code: t for t in VehicleType.objects.all()}
@@ -208,6 +222,15 @@ class Command(BaseCommand):
             )
             created += was_created
         self.stdout.write(self.style.SUCCESS(f"Kategoriyalar: +{created} (jami {Category.objects.count()})"))
+
+    def fix_spelling(self):
+        fixed = 0
+        for slug, (old, new) in CYRILLIC_FIXES["category"].items():
+            fixed += Category.objects.filter(slug=slug, name_uz_cyrl=old).update(name_uz_cyrl=new)
+        for code, (old, new) in CYRILLIC_FIXES["vehicle_type"].items():
+            fixed += VehicleType.objects.filter(code=code, name_uz_cyrl=old).update(name_uz_cyrl=new)
+        if fixed:
+            self.stdout.write(self.style.SUCCESS(f"Imlo tuzatildi: {fixed} ta nom"))
 
     def seed_holidays(self, years):
         created = 0

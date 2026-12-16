@@ -1,7 +1,7 @@
 from django.db import migrations
 
 TYPES = [
-    ("car", "Yengil avtomobil", "Енгил автомобил", "Легковой автомобиль", "Passenger car"),
+    ("car", "Yengil avtomobil", "Енгил автомобиль", "Легковой автомобиль", "Passenger car"),
     ("truck", "Yuk avtomobili", "Юк автомобили", "Грузовой автомобиль", "Truck"),
     ("bus", "Avtobus", "Автобус", "Автобус", "Bus"),
     ("special", "Maxsus texnika", "Махсус техника", "Спецтехника", "Special machinery"),

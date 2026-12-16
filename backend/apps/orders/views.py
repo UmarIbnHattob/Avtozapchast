@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 
-from apps.customers.security import client_ip, rate_limited
+from apps.customers.security import client_ip, hit, rate_limited
 from apps.inquiries.models import Inquiry
 
 from .forms import OrderLookupForm, ReturnRequestForm
@@ -46,30 +46,36 @@ def public(request, token):
     )
 
 
+def _lookup_target(number: str, phone: str) -> str | None:
+    """Raqam + telefon bo'yicha buyurtma yoki so'rov sahifasi. Prefikssiz raqamda ikkalasi tekshiriladi."""
+    candidates = [number] if number[:1] in ("B", "Z") else ["B" + number, "Z" + number]
+    for candidate in candidates:
+        if candidate.startswith("Z"):
+            record = Inquiry.objects.select_related("customer").filter(number=candidate).first()
+        else:
+            record = Order.objects.select_related("customer").filter(number=candidate).first()
+        if record and record.customer.phone == phone:
+            return record.get_public_url()
+    return None
+
+
 @never_cache
 def lookup(request):
     status = 200
     if request.method == "POST":
         form = OrderLookupForm(request.POST)
+        # Faqat muvaffaqiyatsiz qidiruvlar hisoblanadi: o'z buyurtmasini tez-tez tekshiradigan mijoz
+        # (yoki bitta mobil NAT ortidagi ko'p mijoz) bloklanib qolmasin
         rate_key = f"lookup:{client_ip(request)}"
-        if rate_limited(rate_key, LOOKUP_RATE_LIMIT, LOOKUP_WINDOW):
+        if rate_limited(rate_key, LOOKUP_RATE_LIMIT, LOOKUP_WINDOW, increment=False):
             form.is_valid()
             form.add_error(None, _("Too many attempts. Please try again later."))
             status = 429
         elif form.is_valid():
-            number = form.cleaned_data["number"]
-            phone = form.cleaned_data["phone"]
-            target = None
-            if number.startswith("Z"):
-                inquiry = Inquiry.objects.select_related("customer").filter(number=number).first()
-                if inquiry and inquiry.customer.phone == phone:
-                    target = inquiry.get_public_url()
-            else:
-                order = Order.objects.select_related("customer").filter(number=number).first()
-                if order and order.customer.phone == phone:
-                    target = order.get_public_url()
+            target = _lookup_target(form.cleaned_data["number"], form.cleaned_data["phone"])
             if target:
                 return redirect(target)
+            hit(rate_key, LOOKUP_WINDOW)
             # Umumiy xabar: raqam bormi yoki telefon mos kelmadimi — oshkor qilinmaydi
             form.add_error(None, _("Nothing was found for this number and phone. Check the data and try again."))
             status = 404

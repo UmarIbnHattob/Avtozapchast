@@ -26,6 +26,7 @@ urlpatterns = [
     path("buyurtmalar/<int:pk>/", views.order_detail, name="order"),
     path("buyurtmalar/<int:pk>/holat/", views.order_transition, name="order_transition"),
     path("buyurtmalar/<int:pk>/tolov/", views.order_payment, name="order_payment"),
+    path("tolov/<int:pk>/bekor/", views.payment_void, name="payment_void"),
     path("buyurtmalar/<int:pk>/oldindan-tolov/", views.order_confirm_advance, name="order_confirm_advance"),
     path("buyurtmalar/<int:pk>/yetkazish-narxi/", views.order_delivery_fee, name="order_delivery_fee"),
     path("buyurtmalar/<int:pk>/jonatish/", views.order_shipment, name="order_shipment"),
@@ -41,4 +42,5 @@ urlpatterns = [
     path("bayramlar/", views.holidays, name="holidays"),
     path("bayramlar/<int:pk>/ochirish/", views.holiday_delete, name="holiday_delete"),
     path("kurslar/", views.rates, name="rates"),
+    path("kurslar/<int:pk>/ochirish/", views.rate_delete, name="rate_delete"),
 ]

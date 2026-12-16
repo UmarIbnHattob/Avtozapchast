@@ -134,7 +134,7 @@ h1, h2 { margin: 0; }
 .btn-outline { border: 2px dashed #b9c6d6; color: var(--primary); background: #fafcff; }
 .btn-ghost-danger { color: var(--danger); border-color: #f1c4c4; background: #fff; }
 .btn-block { display: flex; width: 100%; }
-.btn-sm { min-height: 38px; padding: 6px 12px; font-size: 14px; border-radius: 10px; }
+.btn-sm { min-height: 44px; min-width: 44px; padding: 6px 12px; font-size: 14px; border-radius: 10px; }
 .btn-lg { min-height: 54px; font-size: 17px; }
 .btn-xl { min-height: 60px; font-size: 18px; border-radius: 16px; }
 form { margin: 0; }
@@ -156,7 +156,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 .has-error input, .has-error select, .has-error textarea { border-color: var(--danger); }
 .form-error { color: var(--danger); font-size: 14px; }
 .help { color: var(--muted); font-size: 13px; }
-.check { display: flex; align-items: flex-start; gap: 10px; min-height: 40px; padding: 8px 0; font-size: 15px; }
+.check { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 8px 0; font-size: 15px; }
 .check input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--primary); }
 .sticky-actions { position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 8px); z-index: 5; }
 .sticky-actions .btn { box-shadow: 0 4px 14px rgba(21,87,192,.35); }
@@ -166,11 +166,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 .chips.scroll-x { flex-wrap: nowrap; overflow-x: auto; margin: 0 -12px; padding: 2px 12px 4px; scrollbar-width: none; }
 .chips.scroll-x::-webkit-scrollbar { display: none; }
 .chip {
-  display: inline-flex; align-items: center; min-height: 40px; padding: 6px 14px; border-radius: 999px;
+  display: inline-flex; align-items: center; min-height: 44px; padding: 6px 14px; border-radius: 999px;
   background: #fff; border: 1px solid var(--line); color: var(--text); font-size: 14px; font-weight: 600; white-space: nowrap;
 }
 .chip.on { background: var(--primary-dark); color: #fff; border-color: var(--primary-dark); }
-.chip-sm { min-height: 34px; padding: 4px 12px; font-size: 13px; }
+.chip-sm { min-height: 44px; padding: 4px 12px; font-size: 13px; }
 .chips-radio .chip { position: relative; cursor: pointer; }
 .chips-radio .chip input { position: absolute; opacity: 0; pointer-events: none; }
 .chips-radio .chip:has(input:checked) { background: var(--primary); color: #fff; border-color: var(--primary); }
@@ -222,7 +222,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 
 .copy-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
 .copy-row code, .copy-row .link-input { flex: 1; min-width: 0; }
-.link-input { min-height: 38px !important; font-size: 14px !important; color: var(--muted) !important; }
+.link-input { min-height: 44px !important; font-size: 16px !important; color: var(--muted) !important; }
 .vin { font-size: 17px; letter-spacing: .04em; padding: 6px 8px; }
 .photo { display: block; }
 .photo img { display: block; max-width: 100%; max-height: 260px; border-radius: 10px; border: 1px solid var(--line); }
@@ -255,3 +255,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
   .rates-grid { grid-template-columns: repeat(4, 1fr); }
 }
 .grid-2 { align-items: end; }
+
+/* Matn ichidagi havolalar ham barmoq bilan bosishga qulay bo'lsin (kamida 44px) */
+.tap { display: inline-flex; align-items: center; min-height: 44px; }
+.row-end { display: inline-flex; align-items: center; gap: 8px; }

@@ -33,7 +33,7 @@
         {% for order in orders %}
         <li>
           <div class="row-between"><a href="{{ order.get_public_url }}"><strong>{{ order.number }}</strong></a><span class="badge badge-{{ order.status }}">{{ order.get_status_display }}</span></div>
-          <div class="small muted">{{ order.created_at|date:"d.m.Y" }} · {{ order.total|som }}{% if order.expected_to and order.is_active %} · {% translate "expected by" %} {{ order.expected_to|humandate }}{% endif %}</div>
+          <div class="small muted">{{ order.created_at|date:"d.m.Y" }} · {{ order.total|som }}{% if order.expected_to and order.is_active %} · {% blocktranslate with d=order.expected_to|humandate %}expected by {{ d }}{% endblocktranslate %}{% endif %}</div>
         </li>
         {% endfor %}
       </ul>

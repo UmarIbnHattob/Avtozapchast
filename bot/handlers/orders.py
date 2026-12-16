@@ -3,6 +3,7 @@
 from aiogram import F, Router
 from aiogram.filters import Command, StateFilter
 from aiogram.types import Message
+from apps.notifications.telegram import SAFE_LIMIT, tg_len, truncate_html
 from django.utils.translation import gettext as _
 
 from .. import keyboards as kb
@@ -19,7 +20,7 @@ def record_text(info: services.RecordInfo, with_link: bool = True) -> str:
     if with_link and not services.is_button_url(info.url):
         # Tugma qo'yib bo'lmasa (masalan, test serverida) havolani matnda beramiz
         lines.append(esc(info.url))
-    return "\n".join(lines)
+    return truncate_html("\n".join(lines), limit=1500)
 
 
 @router.message(Command("orders"))
@@ -28,23 +29,29 @@ async def my_orders(message: Message, lang: str):
     data = await db(services.list_customer_records, message.from_user.id, lang)
     records = data["orders"] + data["inquiries"]
     if not records:
-        if data["customer"] is None:
+        if not data["known"]:
             text = _(
                 "We could not find your requests yet. Send a request with \"📝 Request a part\", "
-                "or open the status link from the website or SMS — it will connect this chat."
+                "or open the status link from the website or SMS — this chat will receive its updates."
             )
         else:
             text = _("You have no open requests or orders. Press \"📝 Request a part\" to send a new one.")
         await message.answer(text, reply_markup=kb.main_menu())
         return
-    blocks = [_("<b>Your open requests and orders</b>")]
-    blocks += [record_text(r) for r in records]
-    buttons = [(f"{r.number} — {r.status_display}", r.url) for r in records]
-    text = "\n\n".join(blocks)
-    await message.answer(text[:4000], reply_markup=kb.url_kb(buttons))
+    # Telegram 4096 belgi chegarasi: bloklar butunligicha qo'shiladi (HTML hech qachon o'rtasidan kesilmaydi)
+    text = _("<b>Your open requests and orders</b>")
+    shown = []
+    for record in records:
+        block = "\n\n" + record_text(record)
+        if tg_len(text + block) > SAFE_LIMIT:
+            break
+        text += block
+        shown.append(record)
+    buttons = [(f"{r.number} — {r.status_display}", r.url) for r in shown]
+    await message.answer(text, reply_markup=kb.url_kb(buttons))
 
 
-@router.message(StateFilter(None), F.reply_to_message, F.text)
+@router.message(StateFilter(None), F.reply_to_message, F.text, ~F.text.startswith("/"))
 async def reply_to_bot(message: Message, lang: str):
     """Mijoz bot xabariga (masalan, "aniqlik kerak") javob yozdi."""
     replied = message.reply_to_message

@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 
@@ -92,11 +93,19 @@ class CurrencyRate(models.Model):
         return f"{self.date.isoformat()} {self.currency} = {self.rate}"
 
     @classmethod
+    def latest_obj(cls, currency: str):
+        """Valyutaning bugungacha (bugun ham kiradi) eng so'nggi kurs yozuvi. Kelajak sanali yozuv
+        (xato yoki oldindan kiritilgan) o'z kuni kelmaguncha ishlatilmaydi."""
+        return (
+            cls.objects.filter(currency=currency, date__lte=timezone.localdate()).order_by("-date", "-id").first()
+        )
+
+    @classmethod
     def latest(cls, currency: str):
         """Valyutaning eng so'nggi kursi (so'm uchun — 1)."""
         if currency == Currency.UZS:
             return Decimal(1)
-        obj = cls.objects.filter(currency=currency).order_by("-date", "-id").first()
+        obj = cls.latest_obj(currency)
         return obj.rate if obj else None
 
 

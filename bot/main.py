@@ -2,14 +2,45 @@
 
     python -m bot.main          # long polling
     python -m bot.main --check  # sozlama, baza va handlerlarni tekshirish (Telegram'ga ulanmaydi)
+    python -m bot.main --health # Docker healthcheck: polling sikli tirikmi (yurak urishi fayli)
 """
 
 import argparse
 import asyncio
 import logging
+import os
 import sys
+import tempfile
+import time
 
 logger = logging.getLogger("bot")
+
+HEARTBEAT_FILE = os.environ.get("BOT_HEARTBEAT_FILE") or os.path.join(tempfile.gettempdir(), "zapbot-heartbeat")
+HEARTBEAT_INTERVAL = 30
+HEARTBEAT_MAX_AGE = 120
+
+
+async def _heartbeat() -> None:
+    """Polling ishlayotgan paytda faylni muntazam yangilaydi (Docker healthcheck uchun)."""
+    while True:
+        try:
+            with open(HEARTBEAT_FILE, "w") as fh:
+                fh.write(str(int(time.time())))
+        except OSError as exc:
+            logger.warning("Yurak urishi fayli yozilmadi: %s", exc)
+        await asyncio.sleep(HEARTBEAT_INTERVAL)
+
+
+def health() -> int:
+    try:
+        age = time.time() - os.path.getmtime(HEARTBEAT_FILE)
+    except OSError:
+        print("Bot ishlamayapti: yurak urishi fayli yo'q", file=sys.stderr)
+        return 1
+    if age > HEARTBEAT_MAX_AGE:
+        print(f"Bot javob bermayapti: oxirgi yurak urishi {int(age)} soniya oldin", file=sys.stderr)
+        return 1
+    return 0
 
 
 async def _make_storage():
@@ -35,6 +66,20 @@ async def _make_storage():
     return MemoryStorage()
 
 
+def _events_isolation(storage):
+    """Bir foydalanuvchining yangilanishlari ketma-ket ishlanadi (masalan, "Tasdiqlash" ikki marta tez
+    bosilsa, ikkinchisi birinchisi tugagach ishlanadi va holat allaqachon tozalangan bo'ladi).
+    Redis bo'lsa — Redis qulfi (bir nechta bot jarayoni uchun ham), aks holda jarayon ichidagi qulf."""
+    from aiogram.fsm.storage.memory import SimpleEventIsolation
+
+    redis = getattr(storage, "redis", None)
+    if redis is not None:
+        from aiogram.fsm.storage.redis import RedisEventIsolation
+
+        return RedisEventIsolation(redis=redis, key_builder=storage.key_builder)
+    return SimpleEventIsolation()
+
+
 def build_dispatcher(storage=None):
     from aiogram import Dispatcher
     from aiogram.fsm.storage.memory import MemoryStorage
@@ -44,7 +89,8 @@ def build_dispatcher(storage=None):
     from .handlers import get_routers
     from .utils import LanguageMiddleware
 
-    dp = Dispatcher(storage=storage or MemoryStorage())
+    storage = storage or MemoryStorage()
+    dp = Dispatcher(storage=storage, events_isolation=_events_isolation(storage))
     dp.update.outer_middleware(LanguageMiddleware())
     dp.include_routers(*get_routers())
 
@@ -101,9 +147,14 @@ async def run_polling(token: str) -> None:
         me = await bot.get_me()
         logger.info("Bot ishga tushdi: @%s (FSM: %s)", me.username, type(storage).__name__)
         await _set_commands(bot)
+        heartbeat = asyncio.create_task(_heartbeat())
         # SIGINT/SIGTERM kelganda polling ohista to'xtaydi (aiogram handle_signals)
-        await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types(), handle_signals=True)
+        try:
+            await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types(), handle_signals=True)
+        finally:
+            heartbeat.cancel()
     finally:
+        await dp.fsm.events_isolation.close()
         await storage.close()
         await bot.session.close()
         logger.info("Bot to'xtadi")
@@ -127,7 +178,10 @@ def check() -> int:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="python -m bot.main", description="autozapchast.uz Telegram boti")
     parser.add_argument("--check", action="store_true", help="sozlamalarni tekshirish va chiqish")
+    parser.add_argument("--health", action="store_true", help="healthcheck: polling sikli tirikmi")
     args = parser.parse_args(argv)
+    if args.health:
+        return health()
 
     from .django_setup import setup
 

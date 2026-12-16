@@ -11,6 +11,13 @@ from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
+from apps.notifications.telegram import (
+    SAFE_LIMIT,
+    html_to_plain,
+    tg_len,
+    truncate_html,
+    truncate_plain,
+)
 from django.conf import settings
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -39,9 +46,11 @@ async def _mark_message(message: Message | None, line: str) -> None:
     if message is None or not getattr(message, "html_text", None):
         return
     stamp = timezone.localtime().strftime("%H:%M")
-    text = f"{message.html_text}\n\n✔️ {esc(line)} ({stamp})"
+    suffix = f"\n\n✔️ {esc(line)} ({stamp})"
+    # Asl matn HTML'ni buzmasdan qisqartiriladi, natija qatori doim ko'rinadi
+    text = truncate_html(message.html_text, limit=SAFE_LIMIT - tg_len(suffix)) + suffix
     try:
-        await message.edit_text(text[:4096], reply_markup=message.reply_markup)
+        await message.edit_text(text, reply_markup=message.reply_markup)
     except TelegramBadRequest as exc:
         logger.info("Xabar tahrirlanmadi: %s", exc)
 
@@ -66,7 +75,13 @@ async def inquiry_action(callback: CallbackQuery, state: FSMContext):
             await callback.bot.send_message(user_id, _("Request not found."))
             return
         text, buttons = card
-        await callback.bot.send_message(user_id, text[:4096], reply_markup=kb.from_dicts(buttons))
+        try:
+            await callback.bot.send_message(user_id, truncate_html(text), reply_markup=kb.from_dicts(buttons))
+        except TelegramBadRequest as exc:
+            logger.error("So'rov kartasi yuborilmadi: %s", exc)
+            await callback.bot.send_message(
+                user_id, truncate_plain(html_to_plain(text)), parse_mode=None, reply_markup=kb.from_dicts(buttons)
+            )
         return
 
     if action == "needs_info":
@@ -101,10 +116,17 @@ async def needs_info_text(message: Message, state: FSMContext):
             await state.clear()
         return
     await state.clear()
-    await message.answer(
-        "✅ " + esc(result.message) + "\n" + _("The message has been sent to the customer."),
-        reply_markup=kb.main_menu(),
-    )
+    # Mijozga xabar haqiqatan qaysi kanal orqali ketishiga qarab javob (yolg'on "yuborildi" yo'q)
+    if result.channel == "telegram":
+        note = _("The message has been sent to the customer in Telegram.")
+    elif result.channel == "sms":
+        note = _("The message has been sent to the customer by SMS.")
+    else:
+        phone = result.inquiry.customer.phone if result.inquiry else ""
+        note = "⚠️ " + _(
+            "The customer has no Telegram and SMS is off — the message was NOT delivered. Please call: %(phone)s"
+        ) % {"phone": esc(phone or "—")}
+    await message.answer("✅ " + esc(result.message) + "\n" + note, reply_markup=kb.main_menu())
 
 
 @router.message(ManagerForm.needs_info, ~F.text)

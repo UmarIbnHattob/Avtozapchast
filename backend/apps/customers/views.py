@@ -8,7 +8,7 @@ from urllib.parse import urlencode
 from django.conf import settings
 from django.contrib import messages
 from django.db import transaction
-from django.http import HttpResponse, HttpResponseBadRequest, JsonResponse
+from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -133,14 +133,15 @@ def telegram_verify(request, token):
         form.add_error(None, _("Too many attempts. Please try again later."))
         return _render_login(request, tg_code_form=form, status=429)
     with transaction.atomic():
-        obj = (
-            TelegramLoginToken.objects.select_for_update().select_related("customer").filter(token=token).first()
-        )
+        obj = TelegramLoginToken.objects.select_for_update().filter(token=token).first()
         if obj is None or not obj.confirmed_at or not obj.customer_id:
             return redirect("customers:login")
         ok = obj.verify_code(form.cleaned_data["code"])
         exhausted = not ok and (
-            obj.is_expired or obj.used_at or obj.code_attempts >= TelegramLoginToken.MAX_CODE_ATTEMPTS
+            obj.is_expired
+            or obj.used_at
+            or not obj.code_hash
+            or obj.code_attempts >= TelegramLoginToken.MAX_CODE_ATTEMPTS
         )
         if exhausted and not obj.used_at:
             # Urinishlar tugadi: token yopiladi, keyingi sahifada yangi token beriladi
@@ -323,7 +324,10 @@ def garage(request):
                 return redirect("customers:garage")
             status = 400
         elif action in ("select", "delete"):
-            vehicle = get_object_or_404(GarageVehicle, pk=request.POST.get("vehicle"), customer=customer)
+            vehicle_id = request.POST.get("vehicle", "")
+            if not vehicle_id.isdigit():
+                raise Http404
+            vehicle = get_object_or_404(GarageVehicle, pk=int(vehicle_id), customer=customer)
             if action == "select":
                 _set_primary(customer, vehicle)
                 messages.success(request, _("Selected: %(name)s") % {"name": vehicle.display_name})
@@ -368,23 +372,25 @@ def garage_sync(request):
     except (ValueError, UnicodeDecodeError, AttributeError):
         return JsonResponse({"ok": False, "error": "bad json"}, status=400)
     added = 0
+    stored_ids = []
     for raw in vehicles[:MAX_GARAGE]:
         if not isinstance(raw, dict):
             continue
         form = GarageVehicleForm(
             {
-                "make": raw.get("make") or "",
-                "model": raw.get("model") or "",
-                "year": raw.get("year") or "",
-                "vin": raw.get("vin") or "",
-                "title": (raw.get("title") or "")[:150] if raw.get("custom") else "",
-            }
+                "make": _scalar(raw.get("make")),
+                "model": _scalar(raw.get("model")),
+                "year": _scalar(raw.get("year")),
+                "vin": _scalar(raw.get("vin")),
+                "title": _scalar(raw.get("title"))[:150] if raw.get("custom") else "",
+            },
+            allow_vin_only=True,
         )
         if not form.is_valid():
             continue
         cd = form.cleaned_data
         duplicate = customer.garage.filter(
-            make=cd["make"], model=cd.get("model"), year=cd.get("year"), vin=cd.get("vin", "")
+            make=cd.get("make"), model=cd.get("model"), year=cd.get("year"), vin=cd.get("vin", "")
         ).first()
         if duplicate:
             vehicle = duplicate
@@ -395,20 +401,30 @@ def garage_sync(request):
             vehicle = GarageVehicle.objects.create(
                 customer=customer,
                 title=cd.get("title", ""),
-                make=cd["make"],
+                make=cd.get("make"),
                 model=model,
                 vehicle_type=model.vehicle_type if model else None,
                 year=cd.get("year"),
                 vin=cd.get("vin", ""),
             )
             added += 1
+        if raw.get("id") is not None:
+            stored_ids.append(_scalar(raw.get("id")))
         if active is not None and str(raw.get("id")) == str(active):
             _set_primary(customer, vehicle)
     if not customer.garage.filter(is_primary=True).exists():
         first = customer.garage.first()
         if first:
             _set_primary(customer, first)
-    return JsonResponse({"ok": True, "added": added, "count": customer.garage.count()})
+    # Mijoz brauzeri faqat serverga tushgan yozuvlarni o'chiradi (qolganlari yo'qolib ketmasin)
+    return JsonResponse({"ok": True, "added": added, "count": customer.garage.count(), "stored": stored_ids})
+
+
+def _scalar(value) -> str:
+    """JSON qiymatini shakl uchun satrga: faqat satr va son qabul qilinadi (lug'at/ro'yxat → bo'sh)."""
+    if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+        return ""
+    return str(value)
 
 
 @require_GET

@@ -85,10 +85,19 @@ def test_needs_info_and_send_quotes_validation(inquiry, manager_user, sent, djan
 
 
 def test_get_or_create_customer_does_not_overwrite(customer):
-    same = get_or_create_customer(phone=customer.phone, name="Boshqa ism", customer_type="workshop", workshop_name="Usta")
+    # Tasdiqlanmagan manba (sayt shakli): mavjud mijoz yozuviga umuman tegilmaydi
+    same = get_or_create_customer(
+        phone=customer.phone, name="Boshqa ism", customer_type="workshop", workshop_name="Usta", language="en",
+        consent=True,
+    )
     assert same.pk == customer.pk
-    assert same.name == "Alisher"
-    assert same.customer_type == "workshop"
+    same.refresh_from_db()
+    assert (same.name, same.customer_type, same.language, same.consent_at) == ("Alisher", "driver", "uz", None)
+    # Ishonchli manba (menejer): bo'sh maydonlar to'ldiriladi, mavjud ism saqlanadi
+    same = get_or_create_customer(
+        phone=customer.phone, name="Boshqa ism", customer_type="workshop", workshop_name="Usta", trusted=True
+    )
+    assert same.name == "Alisher" and same.customer_type == "workshop" and same.workshop_name == "Usta"
     new = get_or_create_customer(instagram_username="zap_client")
     assert new.phone is None
     assert get_or_create_customer(instagram_username="ZAP_client").pk == new.pk
@@ -112,3 +121,42 @@ def test_purge_expired_photos(inquiry, settings):
     inquiry.refresh_from_db()
     assert not storage.exists(path)
     assert inquiry.photos_purged_at is not None
+
+
+def test_purge_photos_of_stale_open_inquiry(inquiry):
+    import datetime as dt
+
+    from django.core.files.base import ContentFile
+    from django.utils import timezone
+
+    from apps.core.models import BusinessSettings
+    from apps.notifications.tasks import STALE_INQUIRY_MULTIPLIER, purge_expired_photos
+
+    inquiry.registration_photo.save("tex.jpg", ContentFile(b"x"), save=True)
+    path = inquiry.registration_photo.name
+    storage = inquiry.registration_photo.storage
+    days = BusinessSettings.get().photo_retention_days
+    # Hali muddati o'tmagan ochiq so'rov — tegilmaydi
+    Inquiry.objects.filter(pk=inquiry.pk).update(updated_at=timezone.now() - dt.timedelta(days=days + 1))
+    assert purge_expired_photos() == 0 and storage.exists(path)
+    # Uzoq vaqt harakatsiz qolgan ochiq so'rov — rasmlar o'chiriladi
+    old = timezone.now() - dt.timedelta(days=days * STALE_INQUIRY_MULTIPLIER + 1)
+    Inquiry.objects.filter(pk=inquiry.pk).update(updated_at=old)
+    assert purge_expired_photos() == 1
+    inquiry.refresh_from_db()
+    assert not storage.exists(path) and inquiry.photos_purged_at is not None and not inquiry.registration_photo
+    assert inquiry.status == Inquiry.Status.NEW
+
+
+def test_seed_next_year_holidays_task():
+    import datetime as dt
+
+    from django.utils import timezone
+
+    from apps.core.models import Holiday
+    from apps.notifications.tasks import seed_next_year_holidays
+
+    year = seed_next_year_holidays()
+    assert year == timezone.localdate().year + 1
+    assert Holiday.objects.filter(date=dt.date(year, 1, 1)).exists()
+    assert Holiday.objects.filter(date__year=year).count() == 7

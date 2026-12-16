@@ -4,6 +4,7 @@ from aiogram import F, Router
 from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
+from django.conf import settings
 from django.utils import translation
 from django.utils.translation import gettext as _
 
@@ -57,15 +58,30 @@ async def start_deep_link(message: Message, command: CommandObject, state: FSMCo
             return
         await state.set_state(LoginForm.contact)
         await state.update_data(token=token)
+        site = esc(settings.SITE_DOMAIN)
         await message.answer(
-            _("To log in to the website, share your phone number with the button below."),
+            _(
+                "You are logging in to the website <b>%(site)s</b>.\n\n"
+                "Share your phone number with the button below. The bot will then send you a one-time code — "
+                "enter it on the %(site)s login page.\n\n"
+                "⚠️ If you did not open the login page on %(site)s yourself just now, do not share your number "
+                "and do not give the code to anyone."
+            )
+            % {"site": site}
+            + "\n\n"
+            + _(
+                "By sharing your phone number you agree to the processing of your personal data "
+                "according to the privacy policy: %(url)s"
+            )
+            % {"url": esc(services.privacy_url(lang))},
             reply_markup=kb.contact_kb(),
         )
         return
 
     if kind in ("inq", "ord") and token:
+        # Havola faqat SHU yozuv xabarlariga obuna qiladi — Telegram akkaunti mijozga bog'lanmaydi
         info, linked = await db(
-            services.link_by_token, "inquiry" if kind == "inq" else "order", token, user.id, user.username or "", lang
+            services.subscribe_by_token, "inquiry" if kind == "inq" else "order", token, user.id, lang
         )
         if info is None:
             await send_menu(message, _("The link is invalid or outdated."))
@@ -174,21 +190,29 @@ async def login_contact(message: Message, state: FSMContext, lang: str):
     contact = message.contact
     user = message.from_user
     name = " ".join(x for x in (contact.first_name, contact.last_name) if x) or user.full_name
-    result, _customer = await db(
+    outcome = await db(
         services.confirm_login, data.get("token", ""), user.id, contact.user_id, contact.phone_number, name,
         user.username or "", lang,
     )
-    if result == services.LoginResult.MISMATCH:
-        await message.answer(_login_error(result), reply_markup=kb.contact_kb())
+    if outcome.result == services.LoginResult.MISMATCH:
+        await message.answer(_login_error(outcome.result), reply_markup=kb.contact_kb())
         return
     await state.clear()
-    if result == services.LoginResult.OK:
-        await send_menu(message, _("✅ You are logged in. Return to the website — the page will open automatically."))
+    if outcome.result == services.LoginResult.OK:
+        await send_menu(
+            message,
+            _(
+                "✅ Your login code for %(site)s: <code>%(code)s</code>\n\n"
+                "Enter it on the website login page. Do not give this code to anyone — "
+                "our staff will never ask for it."
+            )
+            % {"site": esc(settings.SITE_DOMAIN), "code": outcome.code},
+        )
     else:
-        await send_menu(message, _login_error(result))
+        await send_menu(message, _login_error(outcome.result))
 
 
-@router.message(LoginForm.contact)
+@router.message(LoginForm.contact, ~F.text.startswith("/"))
 async def login_waiting(message: Message):
     await message.answer(
         _("Press the \"📱 Share my phone number\" button below or /cancel."), reply_markup=kb.contact_kb()

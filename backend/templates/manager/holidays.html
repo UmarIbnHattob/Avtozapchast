@@ -23,10 +23,21 @@
   </div>
   {% empty %}<div class="small muted">{% translate "No upcoming holidays." %}</div>{% endfor %}
 </div>
-{% if past %}
-<details class="fold">
-  <summary class="btn btn-block btn-sm">{% translate "Past this year" %} ({{ past|length }})</summary>
-  <div class="card mt">{% for holiday in past %}<div class="line small">{{ holiday.date|humandate }} · {{ holiday.name }}</div>{% endfor %}</div>
+<details class="fold" id="past" {% if show_past %}open{% endif %}>
+  <summary class="btn btn-block">{% translate "Past holidays" %}</summary>
+  <div class="chips mt">
+    {% for y in years %}<a class="chip{% if year == y|stringformat:'s' %} on{% endif %}" href="?year={{ y }}#past">{{ y }}</a>{% endfor %}
+    <a class="chip{% if year == 'all' %} on{% endif %}" href="?year=all#past">{% translate "All" %}</a>
+  </div>
+  <div class="card mt">
+    {% for holiday in past %}
+    <div class="line row-between">
+      <span class="small"><b>{{ holiday.date|humandate }}</b> · {{ holiday.name }}</span>
+      <form method="post" action="{% url 'manager:holiday_delete' holiday.pk %}" data-confirm="{% translate 'Delete this holiday?' %}">{% csrf_token %}
+        <input type="hidden" name="year" value="{{ year }}">
+        <button class="btn btn-sm btn-ghost-danger" aria-label="{% translate 'Delete' %}">✕</button></form>
+    </div>
+    {% empty %}<div class="small muted">{% translate "No holidays." %}</div>{% endfor %}
+  </div>
 </details>
-{% endif %}
 {% endblock %}

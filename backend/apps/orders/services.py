@@ -78,8 +78,10 @@ def create_order_from_quotes(
         inquiry=inquiry,
         delivery_method=delivery_method,
         region=region or inquiry.region or inquiry.customer.region,
-        city=city or inquiry.customer.city,
-        address=address or inquiry.customer.address,
+        # Shahar/manzil faqat aniq berilganda yoziladi: mijoz profilidagi manzil boshqa odamga
+        # (so'rovni begona telefon bilan yuborgan) buyurtma orqali o'tib ketmasin
+        city=city,
+        address=address,
         customer_comment=comment,
     )
     for quote in quotes:
@@ -145,38 +147,115 @@ def _apply_status(order: Order, new_status: str, user, note: str, notify_custome
         notify.order_status_changed(order)
 
 
+CUSTOMER_PAYMENT_KINDS = (Payment.Kind.ADVANCE, Payment.Kind.REMAINING)
+
+
 @transaction.atomic
-def record_payment(order: Order, kind: str, amount: int, method: str, user=None, paid_at=None, **extra) -> Payment:
+def record_payment(
+    order: Order, kind: str, amount: int, method: str, user=None, paid_at=None, allow_overpayment: bool = False,
+    **extra,
+) -> Payment:
+    """To'lovni yozadi. Mijoz to'lovi (oldindan / qolgan) faqat faol buyurtmaga, kelajak sanasiz va
+    (aniq ruxsat berilmasa) qolgan qarzdan oshmasligi kerak. Qaytarish to'lovi ichki servislardan yoziladi."""
     if amount <= 0:
         raise ValidationError(_("The amount must be greater than zero."))
+    paid_at = paid_at or timezone.localdate()
+    if paid_at > timezone.localdate():
+        raise ValidationError(_("The payment date cannot be in the future."))
+    # Buyurtma qatori qulflanadi: parallel to'lovlar qarzni bir vaqtda "ko'rmasin"
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    if kind in CUSTOMER_PAYMENT_KINDS:
+        if not order.is_active:
+            raise ValidationError(_("Payments cannot be recorded for a closed order."))
+        if amount > order.balance_due and not allow_overpayment:
+            raise ValidationError(
+                _("The amount is more than the balance due (%(due)s so'm). Check the amount or confirm the "
+                  "overpayment.") % {"due": format_amount(order.balance_due)}
+            )
     return Payment.objects.create(
         order=order,
         kind=kind,
         amount=amount,
         method=method,
-        paid_at=paid_at or timezone.localdate(),
+        paid_at=paid_at,
         created_by=user,
         **extra,
     )
 
 
 @transaction.atomic
+def void_payment(payment: Payment, reason: str, user=None) -> Payment:
+    """Xato yozilgan mijoz to'lovini bekor qiladi (o'chirilmaydi — "bekor qilindi" holati va sababi qoladi)."""
+    reason = (reason or "").strip()
+    if not reason:
+        raise ValidationError(_("Write the reason."))
+    order = Order.objects.select_for_update().get(pk=payment.order_id)
+    payment = Payment.objects.select_for_update().get(pk=payment.pk)
+    if payment.kind not in CUSTOMER_PAYMENT_KINDS:
+        raise ValidationError(_("Refund payments cannot be cancelled here."))
+    if payment.status == Payment.Status.CANCELLED:
+        raise ValidationError(_("The payment has already been cancelled."))
+    if not order.is_active:
+        raise ValidationError(_("Payments of a closed order cannot be changed."))
+    payment.status = Payment.Status.CANCELLED
+    who = f" ({user})" if user else ""
+    payment.note = (f"{payment.note} · " if payment.note else "") + _("Cancelled: %(reason)s") % {
+        "reason": reason
+    } + who
+    payment.note = payment.note[:255]
+    payment.save(update_fields=["status", "note"])
+    return payment
+
+
+def order_lead_days(order: Order) -> tuple[int | None, int | None]:
+    """Buyurtma uchun olib kelish muddati (ish kuni): tanlangan variantlarda yozilgan muddatlarning eng
+    kattasi (qismlar birga keladi, mijoz variantda shu muddatni ko'rgan). Variant bo'lmasa — sozlamadagi."""
+    pairs = [
+        (item.quote.lead_time_min, item.quote.lead_time_max)
+        for item in order.items.select_related("quote")
+        if item.quote_id
+    ]
+    if not pairs:
+        return None, None
+    return max(p[0] for p in pairs), max(p[1] for p in pairs)
+
+
+def expected_range(order: Order, start):
+    lead_min, lead_max = order_lead_days(order)
+    return lead_time_range(start, min_days=lead_min, max_days=lead_max)
+
+
+@transaction.atomic
 def confirm_advance(order: Order, user=None, paid_on=None, allow_partial: bool = False) -> Order:
     """Oldindan to'lov qabul qilinganini tasdiqlaydi va kutilayotgan sana oralig'ini hisoblaydi
-    (5–21 ish kuni oldindan to'lov kunidan, bayramlarsiz)."""
+    (olib kelish muddati oldindan to'lov kunidan, bayramlarsiz).
+
+    Tasdiqlashdan oldin mijoz to'lagan barcha summa (tur "qolgan to'lov" deb tanlangan bo'lsa ham)
+    oldindan to'lov hisoblanadi — `Order.advance_due` bilan bir xil ta'rif."""
     order = Order.objects.select_for_update().get(pk=order.pk)
     if order.status != Order.Status.AWAITING_ADVANCE:
         raise ValidationError(_("The advance payment has already been confirmed."))
-    if order.advance_paid < order.advance_amount and not allow_partial:
+    paid = order.amount_paid
+    if paid <= 0:
+        raise ValidationError(_("No payment has been recorded yet. Record the payment first."))
+    if paid < order.advance_amount and not allow_partial:
         raise ValidationError(
             _("Advance payments received: %(paid)s so'm, required: %(need)s so'm.")
-            % {"paid": format_amount(order.advance_paid), "need": format_amount(order.advance_amount)}
+            % {"paid": format_amount(paid), "need": format_amount(order.advance_amount)}
         )
-    last_payment = order.payments.filter(kind=Payment.Kind.ADVANCE, status=Payment.Status.CONFIRMED).order_by(
-        "-paid_at"
-    ).first()
-    order.advance_paid_at = paid_on or (last_payment.paid_at if last_payment else timezone.localdate())
-    order.expected_from, order.expected_to = lead_time_range(order.advance_paid_at)
+    last_payment = order.payments.filter(
+        kind__in=CUSTOMER_PAYMENT_KINDS, status=Payment.Status.CONFIRMED
+    ).order_by("-paid_at").first()
+    today = timezone.localdate()
+    if paid_on and paid_on > today:
+        raise ValidationError(_("The date cannot be in the future."))
+    if paid_on and last_payment and paid_on < last_payment.paid_at:
+        raise ValidationError(
+            _("The date cannot be earlier than the last payment (%(date)s).")
+            % {"date": last_payment.paid_at.strftime("%d.%m.%Y")}
+        )
+    order.advance_paid_at = paid_on or (last_payment.paid_at if last_payment else today)
+    order.expected_from, order.expected_to = expected_range(order, order.advance_paid_at)
     order.save(update_fields=["advance_paid_at", "expected_from", "expected_to", "updated_at"])
     _apply_status(order, Order.Status.ADVANCE_RECEIVED, user, "", True)
     return order
@@ -245,6 +324,10 @@ def cancel_order(order: Order, reason: str, travel_costs: int, user=None, custom
 
 @transaction.atomic
 def mark_cancellation_refunded(cancellation: OrderCancellation, method: str, user=None) -> OrderCancellation:
+    # Qulf: avval buyurtma, keyin bekor qilish yozuvi; holat qulfdan KEYIN tekshiriladi (ikki marta bosish,
+    # parallel so'rovlar — pul faqat bir marta yoziladi)
+    Order.objects.select_for_update().get(pk=cancellation.order_id)
+    cancellation = OrderCancellation.objects.select_for_update().select_related("order").get(pk=cancellation.pk)
     if cancellation.refunded_at:
         raise ValidationError(_("The refund has already been recorded."))
     if cancellation.refund_amount > 0:
@@ -294,7 +377,9 @@ def calculate_return(order_item: OrderItem, quantity: int, reason: str) -> dict:
 @transaction.atomic
 def create_return_request(order_item: OrderItem, quantity: int, reason: str, description: str = "", photo=None,
                           by_manager: bool = False) -> ReturnRequest:
-    order = order_item.order
+    # Buyurtma va qism qatori qulflanadi: qaytarilishi mumkin bo'lgan son parallel so'rovlarda oshib ketmasin
+    order = Order.objects.select_for_update().get(pk=order_item.order_id)
+    order_item = OrderItem.objects.select_for_update().get(pk=order_item.pk)
     if not by_manager and not can_request_return(order):
         raise ValidationError(_("The return period for this order has ended."))
     if order.status != Order.Status.COMPLETED:
@@ -316,6 +401,8 @@ def create_return_request(order_item: OrderItem, quantity: int, reason: str, des
 
 @transaction.atomic
 def decide_return(ret: ReturnRequest, approve: bool, reason: str | None = None, user=None, note: str = ""):
+    Order.objects.select_for_update().get(pk=ret.order_item.order_id)
+    ret = ReturnRequest.objects.select_for_update().select_related("order_item", "order_item__order").get(pk=ret.pk)
     if ret.status != ReturnRequest.Status.REQUESTED:
         raise ValidationError(_("A decision has already been made on this return."))
     if reason:
@@ -335,6 +422,8 @@ def decide_return(ret: ReturnRequest, approve: bool, reason: str | None = None, 
 
 @transaction.atomic
 def mark_return_refunded(ret: ReturnRequest, method: str, user=None):
+    Order.objects.select_for_update().get(pk=ret.order_item.order_id)
+    ret = ReturnRequest.objects.select_for_update().select_related("order_item", "order_item__order").get(pk=ret.pk)
     if ret.status != ReturnRequest.Status.APPROVED:
         raise ValidationError(_("Only an approved return can be refunded."))
     order = ret.order_item.order
@@ -357,10 +446,24 @@ def mark_return_refunded(ret: ReturnRequest, method: str, user=None):
 
 
 @transaction.atomic
-def add_item_to_catalog(order_item: OrderItem, show_in_catalog: bool = True, category=None) -> Part:
-    """Yakunlangan buyurtmadagi qismni katalogga qo'shadi (brend + raqam bo'yicha), moslik va analog bilan."""
+def add_item_to_catalog(
+    order_item: OrderItem, show_in_catalog: bool = True, category=None, brand_name: str = "", part_number: str = "",
+) -> Part:
+    """Yakunlangan buyurtmadagi qismni katalogga qo'shadi (brend + raqam bo'yicha), moslik va analog bilan.
+
+    Qatorda brend yoki raqam yozilmagan bo'lsa, menejer ularni shu yerda kiritadi (`brand_name`, `part_number`)
+    — bo'sh maydonlar to'ldiriladi va qatorga saqlanadi."""
+    changed = []
+    if brand_name.strip() and not order_item.brand_name:
+        order_item.brand_name = brand_name.strip()[:100]
+        changed.append("brand_name")
+    if part_number.strip() and not order_item.part_number:
+        order_item.part_number = part_number.strip()[:64]
+        changed.append("part_number")
     if not order_item.part_number or not order_item.brand_name:
         raise ValidationError(_("Brand and part number are required to add a part to the catalog."))
+    if changed:
+        order_item.save(update_fields=changed)
     brand, _created = Brand.objects.get_or_create(
         name__iexact=order_item.brand_name.strip(),
         defaults={"name": order_item.brand_name.strip(), "is_original": order_item.kind == Quote.Kind.ORIGINAL},

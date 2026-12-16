@@ -98,7 +98,17 @@ cp .env.example .env && nano .env
 
 Albatta to'ldiring: `DJANGO_SECRET_KEY` (uzun tasodifiy satr: `python3 -c "import secrets; print(secrets.token_urlsafe(50))"`),
 `POSTGRES_PASSWORD` (faqat harf va raqam), `DJANGO_DEBUG=0`, `SITE_URL=https://autozapchast.uz`,
-`TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`. Docker ichida `DATABASE_URL`, `REDIS_URL` avtomatik o'rnatiladi.
+`TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`. Docker ichida `DATABASE_URL`, `REDIS_URL` avtomatik o'rnatiladi
+(`.env` dagi `DATABASE_URL`/`REDIS_URL` faqat lokal ishlab chiqish uchun — pastga qarang).
+
+`DJANGO_DEBUG=0` da `DJANGO_SECRET_KEY` bo'sh, `change-me` yoki 32 belgidan qisqa bo'lsa sayt, worker va bot
+**ishga tushmaydi** (ataylab: ma'lum kalit bilan sessiya va CSRF imzolarini soxtalashtirish mumkin).
+
+**SMS (Eskiz.uz).** Telegram'siz mijozlar uchun kirish kodi va holat xabarlari SMS orqali ketadi:
+`SMS_BACKEND=eskiz`, `ESKIZ_EMAIL`, `ESKIZ_PASSWORD`, `ESKIZ_FROM` (Eskiz kabinetidan) ni yozing va admin panelda
+**Biznes sozlamalari → "SMS yuborish"** ni yoqing. Sozlanmasa: `DEBUG=0` da SMS-kod bilan kirish "hozircha mavjud emas"
+(503) deydi (Telegram orqali kirish ishlaydi), Telegram'siz mijozlar holat xabarlarini olmaydi — menejer qo'ng'iroq qiladi
+(bot menejerga "xabar yetkazilmadi, qo'ng'iroq qiling" deb aytadi).
 
 ### 4. Telegram bot (BotFather)
 
@@ -107,17 +117,31 @@ Albatta to'ldiring: `DJANGO_SECRET_KEY` (uzun tasodifiy satr: `python3 -c "impor
 3. Ixtiyoriy: `/setdescription`, `/setuserpic`. Buyruqlar ro'yxatini bot o'zi o'rnatadi.
 
 Bot havolalari (sayt yaratadi): `https://t.me/<bot>?start=login_<token>` — saytga Telegram orqali kirish,
-`?start=inq_<token>` — so'rov holati, `?start=ord_<token>` — buyurtma holati (chat mijozga bog'lanadi).
+`?start=inq_<token>` — so'rov holati, `?start=ord_<token>` — buyurtma holati.
+
+Xavfsizlik qoidalari:
+- Telegram akkaunti mijoz yozuviga **faqat tasdiqlangan kontakt** (botdagi "📱 Raqamni ulashish" tugmasi — telefonni
+  Telegram o'zi tasdiqlaydi) orqali bog'lanadi. Qo'lda yozilgan telefon hech qachon bog'lamaydi.
+- `inq_`/`ord_` havolasi chatni mijozga bog'lamaydi — chat faqat **shu** so'rov/buyurtma xabarlarini oladi.
+- Saytga Telegram orqali kirish: kontakt ulashilgach bot bir martalik 6 xonali kod beradi, u sayt sahifasida kiritiladi
+  (begona odam yuborgan kirish havolasini bosgan mijozning hisobiga hujumchi kira olmaydi). Bot xabarida domen va
+  "o'zingiz ochmagan bo'lsangiz ulashmang" ogohlantirishi bor.
 
 ### 5. Ishga tushirish
 
 ```bash
 docker compose up -d --build
-docker compose ps                  # hammasi "running"/"healthy" bo'lishi kerak
+docker compose ps                  # hammasi "healthy" bo'lishi kerak (web, worker, beat, bot da healthcheck bor)
 docker compose logs -f web bot     # loglar
 ```
 
 `web` birinchi ishga tushganda migratsiya, `compilemessages` va `collectstatic` ni o'zi bajaradi.
+Healthcheck'lar: `web` — port ochiq; `worker` — `celery inspect ping`; `beat` — jarayon va Redis; `bot` — polling
+sikli har 30 soniyada yangilaydigan fayl (`python -m bot.main --health`). Biror xizmat "unhealthy"/"restarting" bo'lsa —
+`docker compose logs <xizmat>`.
+
+Yuklash chegarasi: Caddy so'rov tanasini 220 MB gacha qabul qiladi (shakldagi 21 ta rasm × 10 MB) — `UPLOAD_MAX_IMAGE_MB`
+o'zgartirilsa, `Caddyfile` dagi `max_size` ni ham moslang. Undan katta so'rovga 4 tilda tushunarli 413 sahifa ko'rsatiladi.
 
 ### 6. Boshlang'ich ma'lumotlar va hisoblar
 
@@ -132,8 +156,15 @@ docker compose exec web python manage.py create_manager menejer --telegram-id 12
 ```
 
 Keyin admin panelda (`/admin/`) **Biznes sozlamalari** (telefon, Telegram, to'lov ko'rsatmasi, ustama) ni to'ldiring.
-Muhim: `seed_reference` faqat sanasi o'zgarmas bayramlarni qo'shadi — **Ramazon va Qurbon hayit** sanalari va hukumat
-qarori bilan ko'chiriladigan dam olish kunlarini har yili admin panelda (Bayram kunlari) qo'lda qo'shing.
+Muhim: `seed_reference` faqat sanasi o'zgarmas bayramlarni (joriy va keyingi yil) qo'shadi. Keyingi yillar uchun
+Celery beat har yili **1-dekabrda** keyingi yil bayramlarini o'zi qo'shadi (`seed_next_year_holidays`; qo'lda:
+`seed_reference --only holidays --year 2028`). **Ramazon va Qurbon hayit** sanalari va hukumat qarori bilan
+ko'chiriladigan dam olish kunlarini har yili admin panelda (Bayram kunlari) qo'lda qo'shing — aks holda
+"5–21 ish kuni" muddati bayramlarni ish kuni deb hisoblaydi.
+
+Shaxsiy rasmlar: yopilgan so'rov/buyurtma rasmlari `photo_retention_days` (Biznes sozlamalari) kundan keyin, yopilmay
+qolgan (harakatsiz) so'rov rasmlari esa oxirgi o'zgarishdan shu muddatning 3 barobaridan keyin avtomatik o'chiriladi.
+`seed_pages` maxfiylik siyosatiga shu muddatlarni yozadi; sozlama o'zgarsa `seed_pages --force` (yoki matnni adminda tahrirlang).
 
 Menejer botda `/start` bosadi: yangi so'rovlar xabari va tezkor tugmalar shu chatga keladi; `/new` — ochiq so'rovlar, `/panel` — panel havolasi.
 
@@ -148,14 +179,24 @@ docker compose up -d --build
 
 `backup` xizmati har kuni (konteyner ishga tushgan vaqtdan boshlab 24 soatda bir) `./backups` papkasiga
 `db-YYYY-MM-DD_HHMM.dump` (baza) va `media-....tar.gz` (ochiq rasmlar) yozadi; 14 kundan eskilari o'chiriladi
-(`BACKUP_KEEP_DAYS`). `./backups` ni vaqti-vaqti bilan boshqa joyga (boshqa server yoki bulut) ko'chirib turing.
-Mijozlarning shaxsiy rasmlari (texpasport) ataylab zaxiralanmaydi — ular muddat o'tgach baribir o'chiriladi.
+(`BACKUP_KEEP_DAYS`). Mijozlarning shaxsiy rasmlari (texpasport) ataylab zaxiralanmaydi — ular muddat o'tgach baribir o'chiriladi.
+
+⚠️ Zaxirada mijozlarning shaxsiy ma'lumotlari (telefon, ism, manzil) bor va u **shifrlanmagan holda shu serverda** turadi —
+server yo'qolsa, zaxira ham yo'qoladi. **Har kuni** shifrlab boshqa joyga ko'chiring, masalan (cron, server egasi):
+
+```bash
+# GPG bilan shifrlash va boshqa serverga yuborish (kalit va manzilni o'zingiz sozlang)
+gpg --batch --yes --recipient you@example.com --encrypt backups/db-$(date +%F)_*.dump
+rsync -a backups/*.gpg backup-user@boshqa-server:/backups/autozapchast/
+```
 
 Bazani tiklash:
 
 ```bash
 docker compose stop web worker beat bot
-docker compose exec -T db pg_restore --clean --if-exists --no-owner -U zapchast -d zapchast < backups/db-2026-12-16_0300.dump
+# .env dagi POSTGRES_USER / POSTGRES_DB qiymatlari ishlatiladi (konteyner ichidagi o'zgaruvchilar)
+docker compose exec -T db sh -c 'pg_restore --clean --if-exists --no-owner -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+  < backups/db-2026-12-16_0300.dump
 docker compose start web worker beat bot
 ```
 
@@ -167,6 +208,10 @@ docker compose run --rm --no-deps -v "$PWD/backups:/backups:ro" --entrypoint sh 
 ```
 
 ### Ishlab chiqish (lokal)
+
+Lokal ishlab chiqishda `.env` dagi manzillarni `localhost` ga o'zgartiring (`.env.example` dagi `db`/`redis` — Docker
+ichidagi nomlar): `DATABASE_URL=postgres://zapchast:zapchast@localhost:5432/zapchast`,
+`REDIS_URL=redis://localhost:6379/0`, `CACHE_URL=redis://localhost:6379/1`, `DJANGO_DEBUG=1`.
 
 ```bash
 cd backend && python manage.py runserver      # sayt

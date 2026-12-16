@@ -270,7 +270,7 @@ def test_public_page_statuses(client, inquiry):
 
 
 def choose_data(inquiry, quotes, region_obj, **extra):
-    data = {"delivery_method": "taxi", "region": str(region_obj.pk), "city": "Chilonzor", "address": "1-uy"}
+    data = {"delivery_method": "taxi", "region": str(region_obj.pk), "city": "Chilonzor", "address": "1-uy", "consent": "on"}
     for item in inquiry.items.all():
         data[f"item_{item.pk}"] = "none"
     for quote in quotes:
@@ -343,3 +343,159 @@ def test_post_when_not_quoted_redirects(client, inquiry, region):
     response = client.post(inquiry.get_public_url(), {"delivery_method": "taxi", "region": region.pk})
     assert response.status_code == 302
     assert not Order.objects.exists()
+
+
+# --- Tekshiruv (QA) tuzatishlari ---------------------------------------------------------
+
+
+def _login(client, customer):
+    session = client.session
+    session[SESSION_KEY] = customer.pk
+    session.save()
+
+
+def test_public_page_does_not_disclose_profile_address(client, quoted_inquiry):
+    """Profildagi shahar/manzil faqat so'rov egasi o'zi kirgan bo'lsa oldindan to'ldiriladi (#2)."""
+    customer = quoted_inquiry.customer
+    customer.city = "SecretCity"
+    customer.address = "Secret street 1"
+    customer.save()
+    html = client.get(quoted_inquiry.get_public_url()).content.decode()
+    assert "SecretCity" not in html
+    assert "Secret street 1" not in html
+    # Boshqa mijoz kirgan bo'lsa ham ko'rinmaydi
+    other = Customer.objects.create(phone="+998909999999", name="Other")
+    _login(client, other)
+    html = client.get(quoted_inquiry.get_public_url()).content.decode()
+    assert "Secret street 1" not in html
+    # Egasi kirgan — to'ldiriladi
+    _login(client, customer)
+    html = client.get(quoted_inquiry.get_public_url()).content.decode()
+    assert "Secret street 1" in html
+
+
+def test_order_does_not_fall_back_to_profile_address(client, quoted_inquiry, region):
+    customer = quoted_inquiry.customer
+    customer.city = "SecretCity"
+    customer.address = "Secret street 1"
+    customer.save()
+    item = quoted_inquiry.items.first()
+    quote = item.quotes.get(kind="analog")
+    data = choose_data(quoted_inquiry, [quote], region, city="", address="")
+    response = client.post(quoted_inquiry.get_public_url(), data)
+    assert response.status_code == 302
+    order = Order.objects.get()
+    assert order.city == "" and order.address == ""
+
+
+def test_order_form_requires_consent(client, quoted_inquiry, region):
+    """Buyurtma shaklida oferta va shaxsiy ma'lumotlarga rozilik majburiy (#8)."""
+    html = client.get(quoted_inquiry.get_public_url()).content.decode()
+    assert 'name="consent"' in html
+    assert "/sahifa/oferta/" in html and "/sahifa/privacy/" in html
+    quote = quoted_inquiry.items.first().quotes.get(kind="analog")
+    data = choose_data(quoted_inquiry, [quote], region)
+    data.pop("consent")
+    response = client.post(quoted_inquiry.get_public_url(), data)
+    assert response.status_code == 400
+    assert not Order.objects.exists()
+    assert response.context["delivery_form"].errors["consent"]
+    # Rozilik bilan — buyurtma yaratiladi va rozilik vaqti saqlanadi
+    customer = quoted_inquiry.customer
+    customer.consent_at = None
+    customer.save()
+    response = client.post(quoted_inquiry.get_public_url(), choose_data(quoted_inquiry, [quote], region))
+    assert response.status_code == 302
+    customer.refresh_from_db()
+    assert customer.consent_at is not None
+
+
+def test_honeypot_shows_generic_error(client, region):
+    response = client.post(reverse("inquiries:create"), wizard_data(region, website="http://x"))
+    assert response.status_code == 400
+    form = response.context["form"]
+    assert form.non_field_errors()
+    assert "website" not in form.errors
+    assert 'class="errorlist nonfield"' in response.content.decode()
+
+
+def test_photos_dropped_warning(client, region):
+    data = wizard_data(region, phone="12")
+    data["items-0-photo"] = make_png()
+    response = client.post(reverse("inquiries:create"), data)
+    assert response.status_code == 400
+    assert response.context["photos_dropped"]
+    assert 'class="alert alert-warning"' in response.content.decode()
+    # Matn maydonlari saqlanadi
+    assert response.context["form"]["customer_name"].value() == "Bobur"
+    response = client.post(reverse("inquiries:create"), wizard_data(region, phone="12"))
+    assert not response.context["photos_dropped"]
+
+
+def test_image_wrong_extension_single_short_error(client, region):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    png = make_png()
+    data = wizard_data(region)
+    data["registration_photo"] = SimpleUploadedFile("reg.php", png.read(), content_type="image/png")
+    response = client.post(reverse("inquiries:create"), data)
+    assert response.status_code == 400
+    errors = response.context["form"].errors["registration_photo"]
+    assert len(errors) == 1
+    assert "xpm" not in errors[0] and "bmp" not in errors[0]
+    # Rasm bo'lmagan fayl — o'sha qisqa xabar
+    data["registration_photo"] = SimpleUploadedFile("reg.jpg", b"not an image", content_type="image/jpeg")
+    response = client.post(reverse("inquiries:create"), data)
+    assert len(response.context["form"].errors["registration_photo"]) == 1
+
+
+def test_heic_not_advertised():
+    from apps.inquiries.forms import IMAGE_ACCEPT, IMAGE_EXTENSIONS
+
+    assert "heic" not in IMAGE_EXTENSIONS and "heif" not in IMAGE_EXTENSIONS
+    assert "heic" not in IMAGE_ACCEPT
+
+
+def test_empty_part_name_friendly_message(client, region):
+    data = wizard_data(region, **{"items-0-name": "", "items-0-part_number": "", "items-0-note": "",
+                                  "items-0-quantity": "1", **management(1, 0)})
+    response = client.post(reverse("inquiries:create"), data)
+    assert response.status_code == 400
+    errors = list(response.context["formset"].non_form_errors())
+    with translation.override("uz"):
+        assert errors == [translation.gettext("Add at least one part.")]
+
+
+def test_models_listed_without_js(client, make_model):
+    """Marka tanlanmagan shaklda barcha modellar markalar bo'yicha guruhlangan (#17)."""
+    make, model = make_model
+    html = client.get(reverse("inquiries:create")).content.decode()
+    assert f'<optgroup label="{make.name}">' in html
+    assert f'value="{model.pk}"' in html
+
+
+def test_wizard_model_without_make_sets_make(client, region, make_model):
+    make, model = make_model
+    data = wizard_data(region, vin="", model=str(model.pk))
+    response = client.post(reverse("inquiries:create"), data)
+    assert response.status_code == 302
+    inquiry = Inquiry.objects.get()
+    assert inquiry.make == make and inquiry.model == model
+
+
+def test_contact_line_hidden_without_contacts(client, inquiry, settings):
+    from apps.core.models import BusinessSettings
+
+    settings.TELEGRAM_BOT_USERNAME = ""
+    biz = BusinessSettings.get()
+    biz.contact_phone = ""
+    biz.telegram_username = ""
+    biz.save()
+    inquiry.set_status(Inquiry.Status.NEEDS_INFO)
+    html = client.get(inquiry.get_public_url()).content.decode()
+    with translation.override("uz"):
+        label = translation.gettext("Please reply to the manager")
+    assert label not in html
+    settings.TELEGRAM_BOT_USERNAME = "zap_test_bot"
+    html = client.get(inquiry.get_public_url()).content.decode()
+    assert label in html and "https://t.me/zap_test_bot" in html

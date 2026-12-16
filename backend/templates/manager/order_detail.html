@@ -10,7 +10,7 @@
     <span class="badge badge-lg s-{{ order.status }}">{{ order.get_status_display }}</span>
     <span class="small muted">{{ order.created_at|date:"d.m.Y" }}</span>
   </div>
-  {% if order.inquiry %}<div class="small mt"><a href="{% url 'manager:inquiry' order.inquiry_id %}">{% translate "Request" %} {{ order.inquiry.number }} ›</a></div>{% endif %}
+  {% if order.inquiry %}<div class="small mt"><a class="tap" href="{% url 'manager:inquiry' order.inquiry_id %}">{% translate "Request" %} {{ order.inquiry.number }} ›</a></div>{% endif %}
   <div class="card-main mt">{{ customer.name|default:"—" }}</div>
   <div class="small muted">{{ order.region|default:"" }}{% if order.city %}, {{ order.city }}{% endif %}{% if order.address %}, {{ order.address }}{% endif %} · {{ order.get_delivery_method_display }}</div>
   {% if order.customer_comment %}<div class="note-box mt">{{ order.customer_comment }}</div>{% endif %}
@@ -59,11 +59,11 @@
 {% if is_awaiting %}
 <section class="card card-accent">
   <h2 class="card-title">{% translate "Advance payment" %}</h2>
-  <div class="small">{% blocktranslate with paid=order.advance_paid|som need=order.advance_amount|som %}Received {{ paid }} of {{ need }}.{% endblocktranslate %}</div>
+  <div class="small">{% blocktranslate with paid=order.amount_paid|som need=order.advance_amount|som %}Received {{ paid }} of {{ need }}.{% endblocktranslate %}</div>
   {% if expected %}<div class="small muted">{% blocktranslate with start=expected.start|humandate from=expected.range.0|humandate to=expected.range.1|humandate %}If confirmed with date {{ start }}: expected {{ from }} – {{ to }}.{% endblocktranslate %}</div>{% endif %}
   <form method="post" action="{% url 'manager:order_confirm_advance' order.pk %}" class="stack mt" data-confirm="{% translate 'Confirm the advance payment and notify the customer?' %}">{% csrf_token %}
     {% include "manager/partials/field.html" with field=advance_form.paid_on %}
-    {% if order.advance_due %}{% include "manager/partials/field.html" with field=advance_form.allow_partial %}{% endif %}
+    {% if order.advance_due and order.amount_paid %}{% include "manager/partials/field.html" with field=advance_form.allow_partial %}{% endif %}
     <button class="btn btn-primary btn-block btn-lg">✅ {% translate "Confirm advance payment" %}</button>
   </form>
   {% if order.advance_due %}<div class="small muted mt">{% translate "First record the payment below, then confirm." %}</div>{% endif %}
@@ -95,9 +95,17 @@
     <div class="small muted">{% translate "Cost" %}: {{ item.cost_uzs|som }}{% if item.quote.supplier %} · {{ item.quote.supplier }}{% endif %} · {% translate "Profit" %}: <span class="{% if item.profit < 0 %}neg{% else %}pos{% endif %}">{{ item.profit|som }}</span></div>
     {% if is_completed or order.status == 'returned' %}
       {% if item.part %}
-        <a class="btn btn-sm mt" href="{% url 'admin:catalog_part_change' item.part_id %}">📚 {% translate "In catalog" %}: {{ item.part.number }} ›</a>
+        {% if is_admin %}<a class="btn btn-sm mt" href="{% url 'admin:catalog_part_change' item.part_id %}">📚 {% translate "In catalog" %}: {{ item.part.number }} ›</a>
+        {% elif item.part.show_in_catalog %}<a class="btn btn-sm mt" href="{{ item.part.get_absolute_url }}" target="_blank" rel="noopener">📚 {% translate "In catalog" %}: {{ item.part.number }} ›</a>
+        {% else %}<div class="small muted mt">📚 {% translate "In catalog" %}: {{ item.part.number }}</div>{% endif %}
       {% else %}
-        <form method="post" action="{% url 'manager:item_to_catalog' item.pk %}" class="mt">{% csrf_token %}
+        <form method="post" action="{% url 'manager:item_to_catalog' item.pk %}" class="stack mt">{% csrf_token %}
+          {% if not item.brand_name or not item.part_number %}
+          <div class="grid-2">
+            {% if not item.brand_name %}<div class="field"><label class="label">{% translate "Brand" %}</label><input type="text" name="brand_name" maxlength="100" list="brand-list" autocomplete="off"></div>{% endif %}
+            {% if not item.part_number %}<div class="field"><label class="label">{% translate "Part number" %}</label><input type="text" name="part_number" maxlength="64" autocapitalize="characters" autocomplete="off"></div>{% endif %}
+          </div>
+          {% endif %}
           <button class="btn btn-sm">📚 {% translate "Add to catalog" %}</button></form>
       {% endif %}
     {% endif %}
@@ -111,14 +119,25 @@
   {% for payment in order.payments.all %}
   <div class="line">
     <div class="row-between"><span>{{ payment.get_kind_display }} · {{ payment.get_method_display }}</span><b class="{% if payment.kind == 'refund' %}neg{% endif %}">{% if payment.kind == 'refund' %}−{% endif %}{{ payment.amount|som }}</b></div>
-    <div class="small muted">{{ payment.paid_at|humandate }}{% if payment.status != 'confirmed' %} · {{ payment.get_status_display }}{% endif %}{% if payment.transaction_id %} · ID {{ payment.transaction_id }}{% endif %}{% if payment.fiscal_receipt %} · {% translate "receipt" %} {{ payment.fiscal_receipt }}{% endif %}{% if payment.note %} · {{ payment.note }}{% endif %}{% if payment.created_by %} · {{ payment.created_by }}{% endif %}</div>
+    <div class="small muted">{{ payment.paid_at|humandate }}{% if payment.status != 'confirmed' %} · <span class="neg">{{ payment.get_status_display }}</span>{% endif %}{% if payment.transaction_id %} · ID {{ payment.transaction_id }}{% endif %}{% if payment.fiscal_receipt %} · {% translate "receipt" %} {{ payment.fiscal_receipt }}{% endif %}{% if payment.note %} · {{ payment.note }}{% endif %}{% if payment.created_by %} · {{ payment.created_by }}{% endif %}</div>
+    {% if order.is_active and payment.status == 'confirmed' and payment.kind != 'refund' %}
+    <details class="fold">
+      <summary class="btn btn-sm btn-ghost-danger">{% translate "Cancel payment" %}…</summary>
+      <form method="post" action="{% url 'manager:payment_void' payment.pk %}" class="stack mt" data-confirm="{% translate 'Cancel this payment? It will no longer count as paid.' %}">{% csrf_token %}
+        {% include "manager/partials/field.html" with field=void_form.reason %}
+        <button class="btn btn-danger btn-block">{% translate "Cancel payment" %}</button>
+      </form>
+    </details>
+    {% endif %}
   </div>
   {% empty %}<div class="small muted">{% translate "No payments yet." %}</div>{% endfor %}
   {% if order.is_active %}
   <details class="fold mt" {% if is_awaiting and order.advance_due %}open{% endif %}>
     <summary class="btn btn-block btn-outline">＋ {% translate "Add payment" %}</summary>
     <form method="post" action="{% url 'manager:order_payment' order.pk %}" class="stack mt">{% csrf_token %}
-      {% include "manager/partials/field.html" with field=payment_form.kind %}
+      {% if is_awaiting %}<input type="hidden" name="kind" value="advance">
+      <div class="small muted">{% translate "Before the advance is confirmed, every payment counts as the advance payment." %}</div>
+      {% else %}{% include "manager/partials/field.html" with field=payment_form.kind %}{% endif %}
       {% include "manager/partials/field.html" with field=payment_form.method %}
       <div class="grid-2">
         {% include "manager/partials/field.html" with field=payment_form.amount %}
@@ -129,6 +148,7 @@
         {% include "manager/partials/field.html" with field=payment_form.fiscal_receipt %}
       </div>
       {% include "manager/partials/field.html" with field=payment_form.note %}
+      {% include "manager/partials/field.html" with field=payment_form.allow_overpayment %}
       <button class="btn btn-primary btn-block">{% translate "Save payment" %}</button>
     </form>
   </details>
@@ -136,17 +156,17 @@
 </section>
 
 {# --- Jo'natish --- #}
-{% if order.is_active and not is_awaiting or order.shipments.all %}
+{% if shipment_allowed or order.shipments.all %}
 <section class="card" id="shipment">
   <h2 class="card-title">{% translate "Shipment" %}</h2>
   {% for shipment in order.shipments.all %}
   <div class="line">
     <div class="row-between"><b>{{ shipment.get_method_display }}</b><span class="small">{{ shipment.sent_at|date:"d.m.Y H:i" }}</span></div>
-    <div class="small">{{ shipment.carrier_name }}{% if shipment.carrier_phone %} · <a href="{{ shipment.carrier_phone|tel }}">{{ shipment.carrier_phone }}</a>{% endif %}{% if shipment.vehicle_plate %} · {{ shipment.vehicle_plate }}{% endif %}</div>
+    <div class="small">{{ shipment.carrier_name }}{% if shipment.carrier_phone %} · <a class="tap" href="{{ shipment.carrier_phone|tel }}">{{ shipment.carrier_phone }}</a>{% endif %}{% if shipment.vehicle_plate %} · {{ shipment.vehicle_plate }}{% endif %}</div>
     {% if shipment.note %}<div class="small muted">{{ shipment.note }}</div>{% endif %}
   </div>
   {% endfor %}
-  {% if order.is_active and not is_awaiting %}
+  {% if shipment_allowed %}
   <details class="fold mt" {% if can_ship and not order.shipments.all %}open{% endif %}>
     <summary class="btn btn-block btn-outline">＋ {% translate "Add shipment" %}</summary>
     <form method="post" action="{% url 'manager:order_shipment' order.pk %}" class="stack mt">{% csrf_token %}
@@ -252,7 +272,7 @@
   {% elif order.is_cancellable %}
   <details class="fold">
     <summary class="btn btn-block btn-ghost-danger">{% translate "Cancel order" %}…</summary>
-    <form method="post" action="{% url 'manager:order_cancel' order.pk %}" class="stack mt"
+    <form method="post" action="{% url 'manager:order_cancel' order.pk %}" class="stack mt" novalidate
           hx-post="{% url 'manager:order_cancel_preview' order.pk %}" hx-trigger="load, input delay:400ms, change"
           hx-target="#cancel-preview" data-confirm="{% translate 'Cancel the order? The customer will be notified.' %}">{% csrf_token %}
       {% include "manager/partials/field.html" with field=cancel_form.reason %}
@@ -283,4 +303,5 @@
     <button class="btn btn-block">{% translate "Save note" %}</button>
   </form>
 </section>
+{% if brand_suggestions %}<datalist id="brand-list">{% for name in brand_suggestions %}<option value="{{ name }}">{% endfor %}</datalist>{% endif %}
 {% endblock %}

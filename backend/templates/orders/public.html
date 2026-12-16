@@ -13,7 +13,7 @@
   {% endif %}
   {% if show_telegram and TELEGRAM_BOT_USERNAME and order.is_active %}
   <div class="alert alert-info" style="margin-top:var(--space-4)">
-    <p>{% translate "Get the order status in Telegram instantly." %}</p>
+    <p>{% translate "Get notifications about this order in Telegram. Only this order is linked; your other orders are not shown." %}</p>
     <p style="margin:0"><a class="btn btn-telegram" href="https://t.me/{{ TELEGRAM_BOT_USERNAME }}?start=ord_{{ order.token }}" target="_blank" rel="noopener"><svg class="icon"><use href="#i-telegram"/></svg>{% translate "Follow in Telegram" %}</a></p>
   </div>
   {% endif %}
@@ -38,10 +38,7 @@
       {% else %}
       <p>{% translate "The manager will contact you and send the payment details." %}</p>
       {% endif %}
-      <p class="small" style="margin-top:var(--space-3)">{% translate "Questions about payment" %}:
-        {% if biz.contact_phone %}<a href="tel:{{ biz.contact_phone|cut:' ' }}">{{ biz.contact_phone }}</a>{% endif %}
-        {% if biz.telegram_username %} · <a href="https://t.me/{{ biz.telegram_username }}" target="_blank" rel="noopener">Telegram</a>{% endif %}
-      </p>
+      <div style="margin-top:var(--space-3)">{% translate "Questions about payment" as contact_label %}{% include "includes/contact_line.html" with label=contact_label p_class="small" %}</div>
     </section>
     {% endif %}
 
@@ -54,9 +51,9 @@
         {% if cancellation.advance_paid %}
         <dt>{% translate "Advance paid" %}</dt><dd>{{ cancellation.advance_paid|som }}</dd>
         <dt>{% translate "Travel expenses" %}</dt><dd>{{ cancellation.travel_costs|som }}</dd>
-        <dt>{% translate "Commission" %} {{ cancellation.commission_percent }}%</dt><dd>{{ cancellation.commission_amount|som }}</dd>
+        <dt>{% blocktranslate with p=cancellation.commission_percent %}Commission {{ p }}%{% endblocktranslate %}</dt><dd>{{ cancellation.commission_amount|som }}</dd>
         <dt>{% translate "To be refunded" %}</dt><dd class="total">{{ cancellation.refund_amount|som }}</dd>
-        <dt>{% translate "Refund" %}</dt><dd>{% if cancellation.refunded_at %}{% translate "refunded" %} {{ cancellation.refunded_at|date:"d.m.Y" }}{% else %}{% translate "in progress" %}{% endif %}</dd>
+        <dt>{% translate "Refund" %}</dt><dd>{% if cancellation.refunded_at %}{% blocktranslate with d=cancellation.refunded_at|date:"d.m.Y" %}refunded {{ d }}{% endblocktranslate %}{% else %}{% translate "in progress" %}{% endif %}</dd>
         {% endif %}
       </dl>
       {% endif %}

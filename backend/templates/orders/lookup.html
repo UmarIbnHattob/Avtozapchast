@@ -12,6 +12,6 @@
     {% include "includes/form_field.html" with field=form.phone %}
     <button class="btn btn-primary btn-block" type="submit">{% translate "Find" %}</button>
   </form>
-  <p class="muted small" style="margin-top:var(--space-4)">{% translate "The link to your order is also in the messages we send in Telegram or SMS." %}{% if not request.customer %} <a href="{% url 'customers:login' %}">{% translate "Log in" %}</a> — {% translate "to see all your orders." %}{% endif %}</p>
+  <p class="muted small" style="margin-top:var(--space-4)">{% translate "The link to your order is also in the messages we send in Telegram or SMS." %}{% if not request.customer %} {% url 'customers:login' as login_url %}{% blocktranslate %}<a href="{{ login_url }}">Log in</a> to see all your orders.{% endblocktranslate %}{% endif %}</p>
 </div>
 {% endblock %}

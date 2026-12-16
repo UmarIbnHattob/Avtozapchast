@@ -9,6 +9,7 @@ Matnlar Django gettext orqali (msgid — inglizcha). Faol til handler middleware
 
 from __future__ import annotations
 
+import io
 import logging
 import re
 import uuid
@@ -32,6 +33,7 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.db import transaction
+from django.db.models import Q
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
@@ -173,16 +175,41 @@ class LoginResult:
     BAD_PHONE = "bad_phone"
 
 
+@dataclass
+class LoginOutcome:
+    result: str
+    customer: Customer | None = None
+    code: str = ""  # saytda kiritiladigan bir martalik kod (faqat OK bo'lsa)
+
+    def __iter__(self):  # `result, customer = confirm_login(...)` ko'rinishida ham ishlatish mumkin
+        return iter((self.result, self.customer))
+
+
 def check_login_token(token: str) -> str:
-    """Kontakt so'rashdan oldin tokenni tekshirish."""
+    """Kontakt so'rashdan oldin tokenni tekshirish. Tasdiqlangan token qayta tasdiqlanmaydi."""
     obj = TelegramLoginToken.objects.filter(token=token).first()
     if obj is None:
         return LoginResult.NOT_FOUND
-    if obj.used_at:
+    if obj.used_at or obj.confirmed_at:
         return LoginResult.USED
     if obj.is_expired:
         return LoginResult.EXPIRED
     return LoginResult.OK
+
+
+def _contact_phone(phone) -> str:
+    return normalize_phone("+" + str(phone or "").lstrip("+"))
+
+
+def bind_verified_contact(telegram_id: int, phone: str, name: str = "", username: str = "", language: str = "",
+                          consent: bool = False) -> Customer:
+    """Telegram tasdiqlagan kontakt (contact.user_id == yuboruvchi): shu telefonli mijoz yozuviga Telegram
+    akkaunti bog'lanadi. Eskirgan/begona bog'lanish almashtiriladi, bu ID boshqa mijozdan olib tashlanadi —
+    raqamning haqiqiy egasi har doim o'z hisobini tiklay oladi."""
+    return get_or_create_customer(
+        phone=phone, name=(name or "")[:150], telegram_id=telegram_id, telegram_username=username or "",
+        language=language, consent=consent, trusted=True,
+    )
 
 
 @transaction.atomic
@@ -194,30 +221,32 @@ def confirm_login(
     name: str = "",
     username: str = "",
     language: str = "",
-) -> tuple[str, Customer | None]:
-    """Mijoz botda o'z kontaktini ulashdi → tokenni tasdiqlaymiz, sayt sahifasi mijozni kiritadi.
+) -> LoginOutcome:
+    """Mijoz botda o'z kontaktini ulashdi → token tasdiqlanadi va bir martalik kod beriladi.
 
-    Boshqa odamning (forward qilingan) kontakti qabul qilinmaydi.
+    Sayt sahifasi mijozni faqat shu kod kiritilgach kiritadi (fishingdan himoya: begona brauzerdagi
+    havolani bosgan odamning kodi uning o'zida qoladi). Boshqa odamning (forward qilingan) kontakti
+    qabul qilinmaydi; tasdiqlangan token ikkinchi marta (boshqa akkaunt bilan ham) tasdiqlanmaydi.
     """
     if not contact_user_id or contact_user_id != telegram_id:
-        return LoginResult.MISMATCH, None
+        return LoginOutcome(LoginResult.MISMATCH)
     obj = TelegramLoginToken.objects.select_for_update().filter(token=token).first()
     if obj is None:
-        return LoginResult.NOT_FOUND, None
-    if obj.used_at:
-        return LoginResult.USED, None
+        return LoginOutcome(LoginResult.NOT_FOUND)
+    if obj.used_at or obj.confirmed_at:
+        return LoginOutcome(LoginResult.USED)
     if obj.is_expired:
-        return LoginResult.EXPIRED, None
-    phone = normalize_phone("+" + str(phone or "").lstrip("+"))
+        return LoginOutcome(LoginResult.EXPIRED)
+    phone = _contact_phone(phone)
     if not phone:
-        return LoginResult.BAD_PHONE, None
-    customer = get_or_create_customer(
-        phone=phone, name=name[:150], telegram_id=telegram_id, telegram_username=username or "", language=language
-    )
+        return LoginOutcome(LoginResult.BAD_PHONE)
+    # Kontakt ulashishdan oldin rozilik matni ko'rsatiladi (bot xabarida) — rozilik qayd etiladi
+    customer = bind_verified_contact(telegram_id, phone, name, username, language, consent=True)
     obj.customer = customer
     obj.confirmed_at = timezone.now()
-    obj.save(update_fields=["customer", "confirmed_at"])
-    return LoginResult.OK, customer
+    code = obj.set_code()
+    obj.save(update_fields=["customer", "confirmed_at", "code_hash", "code_attempts"])
+    return LoginOutcome(LoginResult.OK, customer, code)
 
 
 def save_verified_contact(telegram_id: int, contact_user_id: int | None, phone: str, name: str = "",
@@ -225,12 +254,10 @@ def save_verified_contact(telegram_id: int, contact_user_id: int | None, phone: 
     """Menyu tashqarisida ulashilgan o'z kontakti: mijoz yozuviga bog'laymiz."""
     if not contact_user_id or contact_user_id != telegram_id:
         return None
-    phone = normalize_phone("+" + str(phone).lstrip("+"))
+    phone = _contact_phone(phone)
     if not phone:
         return None
-    return get_or_create_customer(
-        phone=phone, name=name[:150], telegram_id=telegram_id, telegram_username=username or "", language=language
-    )
+    return bind_verified_contact(telegram_id, phone, name, username, language)
 
 
 # --- Havola orqali bog'lash (inq_ / ord_) -------------------------------------------------
@@ -286,75 +313,75 @@ def _order_info(order: Order, language: str) -> RecordInfo:
         )
 
 
-def _link_customer(customer: Customer, telegram_id: int, username: str, language: str) -> bool:
-    """Mijozga Telegram ID ni bog'laydi (agar mijozda boshqa ID bo'lmasa va bu ID boshqa mijozniki bo'lmasa)."""
-    if customer.telegram_id == telegram_id:
-        return True
-    if customer.telegram_id:
-        return False
-    if Customer.objects.filter(telegram_id=telegram_id).exclude(pk=customer.pk).exists():
-        return False
-    customer.telegram_id = telegram_id
-    if username and not customer.telegram_username:
-        customer.telegram_username = username
-    fields = ["telegram_id", "telegram_username"]
-    if language:
-        customer.language = language
-        fields.append("language")
-    customer.save(update_fields=fields)
-    return True
+def subscribe_by_token(kind: str, token: str, chat_id: int, language: str = "") -> tuple[RecordInfo | None, bool]:
+    """`inq_<token>` / `ord_<token>` havolasi: yozuv holati va shu chatni SHU yozuv xabarlariga obuna qilish.
 
-
-def link_by_token(kind: str, token: str, telegram_id: int, username: str = "", language: str = "") -> tuple[RecordInfo | None, bool]:
-    """`inq_<token>` / `ord_<token>` havolasi: (yozuv ma'lumoti, bog'landimi)."""
+    Telegram akkaunti mijoz yozuviga BOG'LANMAYDI (havola tasdiq emas — uni boshqa odam ham olishi mumkin):
+    chat faqat shu so'rov/buyurtma xabarlarini oladi. (yozuv ma'lumoti, obuna bo'ldimi)
+    """
     model = Inquiry if kind == "inquiry" else Order
     obj = model.objects.select_related("customer").filter(token=token).first()
     if obj is None:
         return None, False
-    linked = _link_customer(obj.customer, telegram_id, username, language)
+    if obj.customer.telegram_id == chat_id:
+        subscribed = True
+    elif obj.notify_chat_id in (None, chat_id):
+        if obj.notify_chat_id is None:
+            model.objects.filter(pk=obj.pk, notify_chat_id__isnull=True).update(notify_chat_id=chat_id)
+        subscribed = model.objects.filter(pk=obj.pk, notify_chat_id=chat_id).exists()
+    else:
+        # Boshqa chat allaqachon obuna — uni almashtirmaymiz
+        subscribed = False
     lang = language or obj.customer.language
     info = _inquiry_info(obj, lang) if kind == "inquiry" else _order_info(obj, lang)
-    return info, linked
+    return info, subscribed
+
+
+def _visible_filter(telegram_id: int, customer: Customer | None) -> Q:
+    """Shu Telegram chat ko'ra oladigan yozuvlar: tasdiqlangan mijoz yozuvlari + obuna bo'lingan yozuvlar."""
+    condition = Q(notify_chat_id=telegram_id)
+    if customer is not None:
+        condition |= Q(customer=customer)
+    return condition
 
 
 # --- Mening buyurtmalarim -------------------------------------------------------------------
 
 
 def list_customer_records(telegram_id: int, language: str = "", limit: int = 10) -> dict:
-    """Mijozning ochiq so'rovlari va yakunlanmagan buyurtmalari (faqat shu Telegram akkauntiga bog'langan)."""
+    """Ochiq so'rovlar va yakunlanmagan buyurtmalar: shu Telegram akkauntiga (tasdiqlangan kontakt orqali)
+    bog'langan mijozniki va shu chat obuna bo'lgan yozuvlar. Boshqa hech narsa ko'rsatilmaydi."""
     customer = get_customer(telegram_id)
-    if customer is None:
-        return {"customer": None, "inquiries": [], "orders": []}
-    lang = language or customer.language
+    lang = language or (customer.language if customer else "")
+    visible = _visible_filter(telegram_id, customer)
     inquiries = (
-        Inquiry.objects.filter(customer=customer, status__in=Inquiry.OPEN_STATUSES)
+        Inquiry.objects.filter(visible, status__in=Inquiry.OPEN_STATUSES)
         .select_related("make", "model")
         .prefetch_related("items")
         .order_by("-created_at")[:limit]
     )
-    orders = (
-        Order.objects.filter(customer=customer).exclude(status__in=ORDER_FINAL_STATUSES).order_by("-created_at")[:limit]
-    )
+    orders = Order.objects.filter(visible).exclude(status__in=ORDER_FINAL_STATUSES).order_by("-created_at")[:limit]
+    known = customer is not None or Inquiry.objects.filter(notify_chat_id=telegram_id).exists()
     return {
         "customer": customer,
+        "known": known,
         "inquiries": [_inquiry_info(i, lang) for i in inquiries],
         "orders": [_order_info(o, lang) for o in orders],
     }
 
 
 def find_own_record(telegram_id: int, text: str, language: str = "") -> RecordInfo | None:
-    """Yozilgan raqam bo'yicha holat — faqat shu mijozning o'z yozuvi bo'lsa."""
+    """Yozilgan raqam bo'yicha holat — faqat shu chat ko'ra oladigan yozuv bo'lsa."""
     number = parse_number(text)
     if not number:
         return None
     customer = get_customer(telegram_id)
-    if customer is None:
-        return None
-    lang = language or customer.language
+    lang = language or (customer.language if customer else "")
+    visible = _visible_filter(telegram_id, customer)
     if number.startswith("Z-"):
-        inquiry = Inquiry.objects.filter(number=number, customer=customer).first()
+        inquiry = Inquiry.objects.filter(visible, number=number).first()
         return _inquiry_info(inquiry, lang) if inquiry else None
-    order = Order.objects.filter(number=number, customer=customer).first()
+    order = Order.objects.filter(visible, number=number).first()
     return _order_info(order, lang) if order else None
 
 
@@ -394,6 +421,13 @@ def active_regions(language: str = "") -> list[tuple[int, str]]:
         return [(r.pk, r.name) for r in Region.objects.filter(is_active=True).order_by("sort_order", "name")]
 
 
+def is_active_region(region_id) -> bool:
+    try:
+        return Region.objects.filter(pk=int(region_id), is_active=True).exists()
+    except (TypeError, ValueError):
+        return False
+
+
 def region_name(region_id, language: str = "") -> str:
     region = Region.objects.filter(pk=region_id).first() if region_id else None
     if region is None:
@@ -414,13 +448,17 @@ def _resolve_customer(telegram_id: int, username: str, language: str, phone: str
                       phone_verified: bool, region) -> Customer:
     """So'rov uchun mijoz yozuvini aniqlaydi.
 
-    Xavfsizlik: qo'lda yozilgan (tasdiqlanmagan) telefon boshqa mijozga tegishli bo'lsa,
-    bu Telegram akkaunt o'sha mijozga bog'lanmaydi — aks holda begona odam uning buyurtmalarini ko'rardi.
+    Xavfsizlik: Telegram akkaunti mijoz yozuviga FAQAT tasdiqlangan kontakt (Telegram o'zi tasdiqlagan
+    telefon) orqali bog'lanadi. Qo'lda yozilgan telefon hech qachon Telegramni bog'lamaydi va mavjud mijoz
+    yozuvini o'zgartirmaydi (til, ism, rozilik) — so'rov shu telefon egasining yozuviga tushadi, bu chat esa
+    faqat shu so'rov xabarlarini oladi (`Inquiry.notify_chat_id`).
     """
     customer = get_customer(telegram_id)
     if customer is not None:
+        # Bu akkaunt ilgari tasdiqlangan kontakt bilan bog'langan — o'z yozuvi
         changed = []
-        if phone and not customer.phone and not Customer.objects.filter(phone=phone).exists():
+        if (phone_verified and phone and not customer.phone
+                and not Customer.objects.filter(phone=phone).exists()):
             customer.phone = phone
             changed.append("phone")
         if name and not customer.name:
@@ -441,23 +479,47 @@ def _resolve_customer(telegram_id: int, username: str, language: str, phone: str
         if changed:
             customer.save(update_fields=changed)
         return customer
-    existing = Customer.objects.filter(phone=phone).first() if phone else None
-    link_telegram = phone_verified or existing is None
-    return get_or_create_customer(
-        phone=phone,
-        name=name[:150],
-        region=region,
-        language=language,
-        telegram_id=telegram_id if link_telegram else None,
-        telegram_username=username if link_telegram else "",
-        consent=True,
-    )
+    if phone_verified:
+        customer = bind_verified_contact(telegram_id, phone, name, username, language, consent=True)
+        if region and not customer.region_id:
+            customer.region = region
+            customer.save(update_fields=["region"])
+        return customer
+    # Tasdiqlanmagan telefon: mavjud mijozga tegilmaydi, yangi mijoz Telegramsiz yaratiladi
+    return get_or_create_customer(phone=phone, name=name[:150], region=region, language=language, consent=True)
+
+
+# Bot qabul qiladigan rasm formatlari (Pillow nomi → kengaytma)
+PHOTO_FORMATS = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}
 
 
 def _photo(content: bytes | None, prefix: str) -> ContentFile | None:
+    """Rasmni Pillow bilan tekshiradi va haqiqiy formatiga mos kengaytma bilan qaytaradi.
+    Rasm bo'lmagan, juda katta yoki qo'llab-quvvatlanmaydigan (masalan, HEIC) fayl — None."""
     if not content:
         return None
-    return ContentFile(content, name=f"{prefix}-{uuid.uuid4().hex[:8]}.jpg")
+    if len(content) > settings.UPLOAD_MAX_IMAGE_MB * 1024 * 1024:
+        return None
+    try:
+        from PIL import Image
+
+        with Image.open(io.BytesIO(content)) as image:
+            fmt = image.format
+            image.verify()
+    except Exception:  # noqa: BLE001 — buzuq yoki rasm bo'lmagan fayl
+        logger.info("Botdagi fayl rasm sifatida qabul qilinmadi")
+        return None
+    ext = PHOTO_FORMATS.get(fmt or "")
+    if not ext:
+        return None
+    return ContentFile(content, name=f"{prefix}-{uuid.uuid4().hex[:8]}.{ext}")
+
+
+class DuplicateSubmission(Exception):
+    """Shu so'rov allaqachon yuborilgan (tasdiqlash tugmasi ikki marta bosildi)."""
+
+
+SUBMIT_KEY = "bot:submit:{}"
 
 
 def create_bot_inquiry(telegram_id: int, username: str, language: str, data: dict,
@@ -465,64 +527,89 @@ def create_bot_inquiry(telegram_id: int, username: str, language: str, data: dic
     """FSM'da yig'ilgan ma'lumotdan so'rov yaratadi.
 
     `data`: vin, vehicle_text, make_id, model_id, year, reg_photo (file_id), items [{name, quantity, photo}],
-    phone, name, phone_verified, region_id, comment.
+    phone, name, phone_verified, region_id, comment, submit_key (takroriy yuborishdan himoya).
     `files`: {file_id: bytes} — handler Telegram'dan yuklab olgan rasmlar.
+    Natijada `inquiry.skipped_photos` — qabul qilinmagan rasmlar soni.
     """
     files = files or {}
     phone = normalize_phone(data.get("phone") or "")
     if not phone:
         raise ValidationError(_("Enter a valid phone number."))
     region = Region.objects.filter(pk=data.get("region_id"), is_active=True).first() if data.get("region_id") else None
+    if region is None:
+        # Viloyat majburiy (docs/03): eskirgan yoki noto'g'ri tugma
+        raise ValidationError(_("Choose the region with the buttons:"), code="region")
+    skipped = 0
     items = []
     for item in data.get("items") or []:
         name = (item.get("name") or "").strip()
         if not name:
             continue
-        items.append(
-            {
-                "name": name,
-                "quantity": item.get("quantity") or 1,
-                "photo": _photo(files.get(item.get("photo") or ""), "part"),
-            }
-        )
+        photo = None
+        if item.get("photo"):
+            photo = _photo(files.get(item["photo"]), "part")
+            skipped += photo is None
+        items.append({"name": name, "quantity": item.get("quantity") or 1, "photo": photo})
     if not items:
         raise ValidationError(_("Add at least one part."))
-    with transaction.atomic():
-        customer = _resolve_customer(
-            telegram_id, username, language, phone, data.get("name") or "", bool(data.get("phone_verified")), region
-        )
-        fields = {
-            "language": language or customer.language,
-            "contact_method": Inquiry.ContactMethod.TELEGRAM,
-            "vin": validate_vin(data.get("vin") or ""),
-            "vehicle_text": (data.get("vehicle_text") or "")[:200],
-            "year": data.get("year") or None,
-            "customer_comment": (data.get("comment") or "")[:2000],
-        }
-        if customer.phone != phone:
-            # Mijoz yozuvidagi raqamdan farqli raqam yozilgan — menejer ko'rishi uchun izohga qo'shamiz
-            note = _("Contact phone for this request: %(phone)s") % {"phone": phone}
-            fields["customer_comment"] = "\n".join(x for x in (note, fields["customer_comment"]) if x)
-        if region:
-            fields["region"] = region
-        if data.get("make_id"):
-            make = Make.objects.filter(pk=data["make_id"]).first()
-            if make:
-                fields["make"] = make
-                if data.get("model_id"):
-                    model = make.models.filter(pk=data["model_id"]).first()
-                    if model:
-                        fields["model"] = model
-                        fields["vehicle_type"] = model.vehicle_type
-        reg = _photo(files.get(data.get("reg_photo") or ""), "registration")
-        if reg:
-            fields["registration_photo"] = reg
+    submit_key = data.get("submit_key") or ""
+    if submit_key and not cache.add(SUBMIT_KEY.format(submit_key), 1, 60 * 60 * 24):
+        raise DuplicateSubmission()
+    try:
+        with transaction.atomic():
+            inquiry = _create_bot_inquiry(telegram_id, username, language, data, files, phone, region, items, skipped)
+    except Exception:
+        if submit_key:
+            cache.delete(SUBMIT_KEY.format(submit_key))
+        raise
+    if notify:
         # Mijozga "so'rov qabul qilindi" xabarini bot o'zi darhol yuboradi (takror bo'lmasligi uchun
         # apps.notifications ning mijoz xabari ishlatilmaydi) — menejerlarga xabar alohida yuboriladi.
-        inquiry = create_inquiry(customer, items, channel=Channel.TELEGRAM, notify=False, **fields)
-        if notify:
-            transaction.on_commit(lambda: _notify_managers_new(inquiry.pk))
-        return inquiry
+        transaction.on_commit(lambda: _notify_managers_new(inquiry.pk))
+    return inquiry
+
+
+def _create_bot_inquiry(telegram_id, username, language, data, files, phone, region, items, skipped) -> Inquiry:
+    customer = _resolve_customer(
+        telegram_id, username, language, phone, data.get("name") or "", bool(data.get("phone_verified")), region
+    )
+    fields = {
+        "language": language or customer.language,
+        "contact_method": Inquiry.ContactMethod.TELEGRAM,
+        "vin": validate_vin(data.get("vin") or ""),
+        "vehicle_text": (data.get("vehicle_text") or "")[:200],
+        "year": data.get("year") or None,
+        "customer_comment": (data.get("comment") or "")[:2000],
+        "region": region,
+        # Shu chat so'rov holatini oladi (mijoz yozuviga Telegram bog'lanmagan bo'lsa ham)
+        "notify_chat_id": telegram_id,
+    }
+    notes = []
+    if customer.phone != phone:
+        # Mijoz yozuvidagi raqamdan farqli raqam yozilgan — menejer ko'rishi uchun izohga qo'shamiz
+        notes.append(_("Contact phone for this request: %(phone)s") % {"phone": phone})
+    if data.get("make_id"):
+        make = Make.objects.filter(pk=data["make_id"]).first()
+        if make:
+            fields["make"] = make
+            if data.get("model_id"):
+                model = make.models.filter(pk=data["model_id"]).first()
+                if model:
+                    fields["model"] = model
+                    fields["vehicle_type"] = model.vehicle_type
+    if data.get("reg_photo"):
+        reg = _photo(files.get(data["reg_photo"]), "registration")
+        if reg:
+            fields["registration_photo"] = reg
+        else:
+            skipped += 1
+    if skipped:
+        notes.append(_("Photos not received from Telegram: %(count)s") % {"count": skipped})
+    if notes:
+        fields["customer_comment"] = "\n".join(x for x in (*notes, fields["customer_comment"]) if x)
+    inquiry = create_inquiry(customer, items, channel=Channel.TELEGRAM, notify=False, **fields)
+    inquiry.skipped_photos = skipped
+    return inquiry
 
 
 def _notify_managers_new(inquiry_id: int) -> None:
@@ -547,7 +634,8 @@ def append_customer_reply(telegram_id: int, replied_text: str, text: str) -> Inq
     text = (text or "").strip()
     if not number or not number.startswith("Z-") or not text:
         return None
-    inquiry = Inquiry.objects.filter(number=number, customer__telegram_id=telegram_id).first()
+    customer = get_customer(telegram_id)
+    inquiry = Inquiry.objects.filter(_visible_filter(telegram_id, customer), number=number).first()
     if inquiry is None or not inquiry.is_open:
         return None
     stamp = timezone.localtime().strftime("%d.%m.%Y %H:%M")
@@ -583,6 +671,8 @@ def get_manager(telegram_id: int):
 
 
 MANAGER_ACTIONS = ("in_review", "needs_info", "quoted", "not_found")
+# Mijozga yuboriladigan aniqlashtirish matni chegarasi (Telegram xabariga sig'ishi uchun)
+MAX_CLARIFICATION = 1000
 
 
 @dataclass
@@ -590,6 +680,8 @@ class ActionResult:
     ok: bool
     message: str
     inquiry: Inquiry | None = None
+    # Mijozga xabar qaysi kanal orqali ketadi: "telegram", "sms" yoki None (xabar yuborilmaydi)
+    channel: str | None = None
 
 
 def manager_action(telegram_id: int, inquiry_id: int, action: str, message: str = "") -> ActionResult:
@@ -610,14 +702,21 @@ def manager_action(telegram_id: int, inquiry_id: int, action: str, message: str 
         else:
             if action == "needs_info" and not message.strip():
                 return ActionResult(False, _("Write what needs to be clarified."), inquiry)
+            if action == "needs_info" and len(message.strip()) > MAX_CLARIFICATION:
+                return ActionResult(
+                    False, _("The text is too long: maximum %(n)s characters.") % {"n": MAX_CLARIFICATION}, inquiry
+                )
             change_inquiry_status(inquiry, action, user=user, message=message.strip())
     except ValidationError as exc:
         return ActionResult(False, " ".join(str(m) for m in exc.messages), inquiry)
     inquiry.refresh_from_db()
+    from apps.notifications import services as notify
+
     return ActionResult(
         True,
         _("%(number)s: %(status)s") % {"number": inquiry.number, "status": inquiry.get_status_display()},
         inquiry,
+        channel=notify.customer_channel(inquiry.customer, inquiry.notify_chat_id),
     )
 
 

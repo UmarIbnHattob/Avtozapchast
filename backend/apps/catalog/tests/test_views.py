@@ -136,3 +136,91 @@ def test_search_by_name(client, catalog_part):
     assert response.status_code == 200
     assert response.context["results"] == []
     assert client.get(reverse("catalog:search")).status_code == 200
+
+
+# --- Qidiruv: raqam/matn evristikasi, garaj filtri, sahifalash -------------------------------
+
+
+@pytest.mark.parametrize("query", ["amortizator 2015", "W211", "2015", "Camry 2.0 kolodka"])
+def test_search_text_with_digits_is_not_a_number(client, query):
+    """Raqamli oddiy matn qism raqami deb hisoblanmaydi: ustaga yo'naltirilmaydi, nomi bilan so'rov taklif etiladi."""
+    response = client.get(reverse("catalog:search"), {"q": query})
+    assert response.status_code == 200
+    assert response.context["results"] == []
+    assert not response.context["by_number"]
+    html = response.content.decode()
+    assert "?name=" in html
+    assert "?number=" not in html
+
+
+def test_looks_like_number():
+    from apps.catalog.views import looks_like_number
+
+    assert looks_like_number("04465-60320")
+    assert looks_like_number("90915YZZE1")
+    assert not looks_like_number("04465 60320")
+    assert not looks_like_number("W211")
+    assert not looks_like_number("amortizator 2015")
+    assert not looks_like_number("tormoz")
+
+
+def test_search_number_with_spaces_found_in_catalogue(client, catalog_part):
+    # Bo'shliq bilan yozilgan, lekin katalogdagi raqamga aniq mos keladi
+    response = client.get(reverse("catalog:search"), {"q": "04465 60320"})
+    assert response.context["by_number"]
+    assert [p.pk for p in response.context["results"]] == [catalog_part.pk]
+
+
+def test_search_applies_vehicle_filter(client, catalog_part, other_part, make_model):
+    make, model = make_model
+    other_part.name = "Old brake pads"
+    other_part.save()
+    # Filtrsiz — ikkalasi
+    response = client.get(reverse("catalog:search"), {"q": "old"})
+    assert {p.pk for p in response.context["results"]} == {catalog_part.pk, other_part.pk}
+    # GET dagi (brauzer garaji) avtomobil bo'yicha — faqat mos qism, "Barcha qismlar" havolasi bilan
+    response = client.get(reverse("catalog:search"), {"q": "old", "make": make.pk, "model": model.pk, "year": 2015})
+    assert [p.pk for p in response.context["results"]] == [catalog_part.pk]
+    html = response.content.decode()
+    assert "data-show-all" in html
+    assert "all=1" in response.context["all_url"] and "q=old" in response.context["all_url"]
+    # ?all=1 — filtr o'chiriladi
+    response = client.get(reverse("catalog:search"), {"q": "old", "all": "1"})
+    assert len(response.context["results"]) == 2
+
+
+def test_search_uses_server_garage_for_logged_in(client, customer, catalog_part, other_part, make_model):
+    make, model = make_model
+    other_part.name = "Old brake pads"
+    other_part.save()
+    GarageVehicle.objects.create(customer=customer, make=make, model=model, year=2015, is_primary=True)
+    session = client.session
+    session[SESSION_KEY] = customer.pk
+    session.save()
+    response = client.get(reverse("catalog:search"), {"q": "old"})
+    assert [p.pk for p in response.context["results"]] == [catalog_part.pk]
+    assert response.context["vehicle"]["make"] == make
+
+
+def test_search_number_not_fitting_vehicle_shows_all_link(client, other_part, make_model):
+    """Aniq raqam topilgan, lekin tanlangan avtomobilga mos emas — ustaga yo'naltirilmaydi, "Barcha qismlar" taklif etiladi."""
+    make, _model = make_model
+    response = client.get(reverse("catalog:search"), {"q": other_part.number, "make": make.pk})
+    assert response.status_code == 200
+    assert response.context["results"] == []
+    assert response.context["has_unfiltered"]
+    assert response.context["all_url"] in response.content.decode().replace("&amp;", "&")
+
+
+def test_search_is_paginated(client):
+    from apps.catalog.views import PAGE_SIZE
+
+    brand = Brand.objects.create(name="ZZ")
+    for i in range(PAGE_SIZE + 5):
+        Part.objects.create(brand=brand, number=f"ZZQA{i:04d}", name=f"Zzqa part {i}", show_in_catalog=True)
+    response = client.get(reverse("catalog:search"), {"q": "zzqa part"})
+    assert len(response.context["results"]) == PAGE_SIZE
+    assert response.context["page_obj"].paginator.count == PAGE_SIZE + 5
+    assert 'rel="next"' in response.content.decode()
+    response = client.get(reverse("catalog:search"), {"q": "zzqa part", "page": 2})
+    assert len(response.context["results"]) == 5

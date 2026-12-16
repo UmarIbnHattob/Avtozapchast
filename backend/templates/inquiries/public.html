@@ -11,7 +11,7 @@
     <p>{% translate "The manager will check the parts and send you prices. Save the link to this page — the prices will appear here." %}</p>
     {% if show_telegram and TELEGRAM_BOT_USERNAME %}
     <p><a class="btn btn-telegram" href="https://t.me/{{ TELEGRAM_BOT_USERNAME }}?start=inq_{{ inquiry.token }}" target="_blank" rel="noopener"><svg class="icon"><use href="#i-telegram"/></svg>{% translate "Follow in Telegram" %}</a></p>
-    <p class="small" style="margin:0">{% translate "Get the prices and order status in Telegram instantly." %}</p>
+    <p class="small" style="margin:0">{% translate "Get notifications about this request and its order in Telegram. Only this request is linked; your other requests are not shown." %}</p>
     {% endif %}
   </div>
   {% endif %}
@@ -30,10 +30,7 @@
     <div class="alert alert-warning">
       <p><strong>{% translate "The manager needs more information" %}</strong></p>
       {% if inquiry.clarification_message %}<p>{{ inquiry.clarification_message|linebreaksbr }}</p>{% endif %}
-      <p style="margin:0">{% translate "Please reply to the manager" %}:
-        {% if biz.telegram_username %}<a href="https://t.me/{{ biz.telegram_username }}" target="_blank" rel="noopener">Telegram</a>{% endif %}
-        {% if biz.contact_phone %} · <a href="tel:{{ biz.contact_phone|cut:' ' }}">{{ biz.contact_phone }}</a>{% endif %}
-      </p>
+      {% translate "Please reply to the manager" as contact_label %}{% include "includes/contact_line.html" with label=contact_label %}
     </div>
   {% elif inquiry.status == "not_found" %}
     <div class="alert alert-error">{% translate "Unfortunately, we could not find these parts. You can send a new request or contact the manager." %}</div>
@@ -84,7 +81,7 @@
               <span class="quote-price">{{ quote.sale_price|som }}</span>{% if item.quantity > 1 %} <span class="muted small">× {{ item.quantity }} = {{ quote.line_total|som }}</span>{% endif %}
               <span class="quote-meta" style="display:block">
                 {% blocktranslate with min=quote.lead_time_min max=quote.lead_time_max %}Lead time: {{ min }}–{{ max }} business days{% endblocktranslate %}
-                · {% if quote.is_expired %}<strong>{% translate "Price expired — contact the manager" %}</strong>{% else %}{% translate "Price valid until" %} {{ quote.valid_until|humandate }}{% endif %}
+                · {% if quote.is_expired %}<strong>{% translate "Price expired — contact the manager" %}</strong>{% else %}{% blocktranslate with d=quote.valid_until|humandate %}Price valid until {{ d }}{% endblocktranslate %}{% endif %}
               </span>
               {% if quote.note %}<span class="quote-meta" style="display:block">{{ quote.note }}</span>{% endif %}
             </span>
@@ -113,6 +110,12 @@
       {% include "includes/form_field.html" with field=delivery_form.address %}
       {% include "includes/form_field.html" with field=delivery_form.comment %}
       <p class="help">{% translate "The cost of delivery to the region is agreed with the manager." %}</p>
+      <div class="form-field{% if delivery_form.consent.errors %} field-error{% endif %}">
+        <label class="check" for="{{ delivery_form.consent.id_for_label }}">{{ delivery_form.consent }}
+          <span>{% url 'pages:page' 'oferta' as offer_url %}{% url 'pages:page' 'privacy' as privacy_url %}{% blocktranslate %}I agree to the <a href="{{ offer_url }}" target="_blank">public offer</a> and to the processing of my personal data according to the <a href="{{ privacy_url }}" target="_blank">privacy policy</a>{% endblocktranslate %} <span class="required-mark" aria-hidden="true">*</span></span>
+        </label>
+        {% if delivery_form.consent.errors %}<ul class="errorlist" role="alert">{% for e in delivery_form.consent.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </div>
     </section>
 
     <div class="notice">

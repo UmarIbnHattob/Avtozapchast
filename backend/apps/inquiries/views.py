@@ -3,6 +3,7 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
@@ -98,8 +99,6 @@ def _update_logged_in_customer(customer: Customer, data: dict) -> list[str]:
     elif customer.phone != phone:
         notes.append(_("Contact phone: %(phone)s") % {"phone": phone})
     if not customer.consent_at:
-        from django.utils import timezone
-
         customer.consent_at = timezone.now()
         changed.append("consent_at")
     if changed:
@@ -139,7 +138,7 @@ def create(request):
         else:
             form_ok = form.is_valid()
             formset_ok = formset.is_valid()
-            if "website" in form.errors:
+            if request.POST.get("website"):
                 # Honeypot to'ldirilgan — bot. Hisoblagich oshiriladi.
                 hit(rate_key, RATE_WINDOW)
             if form_ok and formset_ok:
@@ -147,11 +146,19 @@ def create(request):
                 hit(rate_key, RATE_WINDOW)
                 return redirect(inquiry.get_public_url() + "?new=1")
             status = 400
+        # Xatoli shaklda brauzer fayllarni qayta yubormaydi — mijozga rasmlarni qayta biriktirishni aytamiz
+        photos_dropped = any(f for f in request.FILES.values())
     else:
         initial, item_initial = _prefill(request, customer)
         form = InquiryForm(initial=initial)
         formset = InquiryItemFormSet(prefix="items", initial=[item_initial])
-    return render(request, "inquiries/create.html", {"form": form, "formset": formset}, status=status)
+        photos_dropped = False
+    return render(
+        request,
+        "inquiries/create.html",
+        {"form": form, "formset": formset, "photos_dropped": photos_dropped},
+        status=status,
+    )
 
 
 def _create_from_forms(request, customer, data, formset) -> Inquiry:
@@ -216,11 +223,15 @@ def public(request, token):
     selected = {}
     errors = []
     customer = inquiry.customer
-    delivery_initial = {
-        "region": inquiry.region_id or customer.region_id,
-        "city": customer.city,
-        "address": customer.address,
-    }
+    # Profildagi shahar/manzil faqat so'rov egasi o'zi kirgan bo'lsa oldindan to'ldiriladi:
+    # maxfiy havola yoki begona telefon bilan yuborilgan so'rov orqali manzil oshkor bo'lmasin
+    viewer = current_customer(request)
+    owner_logged_in = viewer is not None and viewer.pk == customer.pk
+    delivery_initial = {"region": inquiry.region_id}
+    if owner_logged_in:
+        delivery_initial.update(
+            {"region": inquiry.region_id or customer.region_id, "city": customer.city, "address": customer.address}
+        )
     if request.method == "POST":
         if not inquiry.can_customer_choose:
             messages.info(request, _("This request can no longer be changed."))
@@ -246,6 +257,9 @@ def public(request, token):
             errors.append(_("Choose at least one option."))
         if delivery_form.is_valid() and not errors:
             cd = delivery_form.cleaned_data
+            if not customer.consent_at:
+                customer.consent_at = timezone.now()
+                customer.save(update_fields=["consent_at"])
             try:
                 order = create_order_from_quotes(
                     inquiry,

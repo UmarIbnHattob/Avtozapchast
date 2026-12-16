@@ -76,6 +76,8 @@
   function syncGarage() {
     if (!loggedIn) return;
     var data = readGarage();
+    // Server avval rad etgan yozuvlar har sahifada qayta yuborilmaydi
+    data = { vehicles: data.vehicles.filter(function (v) { return !v.syncRejected; }), active: data.active };
     if (!data.vehicles.length) return;
     var url = body.getAttribute("data-garage-sync-url");
     var token = document.querySelector('meta[name="csrf-token"]');
@@ -86,7 +88,17 @@
       body: JSON.stringify(data)
     }).then(function (r) { return r.ok ? r.json() : null; }).then(function (res) {
       if (res && res.ok) {
-        clearGarage();
+        // Faqat server saqlagan yozuvlar o'chiriladi; qabul qilinmaganlari brauzerda qoladi
+        var stored = (res.stored || []).map(String);
+        var rest = readGarage();
+        rest.vehicles = rest.vehicles.filter(function (v) { return stored.indexOf(String(v.id)) === -1; });
+        rest.vehicles.forEach(function (v) { v.syncRejected = true; });
+        if (!rest.vehicles.length) {
+          clearGarage();
+        } else {
+          if (stored.indexOf(String(rest.active)) !== -1) rest.active = null;
+          writeGarage(rest);
+        }
         if (res.added > 0 && !document.querySelector("[data-wizard]")) window.location.reload();
       }
     }).catch(function () { /* keyingi safar qayta urinadi */ });
@@ -309,6 +321,21 @@
         stepError(step, "");
       }
       if (n === 3) {
+        // Telefon: serverdagi normalize_phone bilan bir xil qoida (9 xona, 998 + 9 xona yoki + bilan xalqaro)
+        var phoneEl = form.querySelector("[name=phone]");
+        if (phoneEl && phoneEl.value.trim()) {
+          var raw = phoneEl.value.trim();
+          var digits = raw.replace(/\D/g, "");
+          var okPhone = digits.length === 9 || (digits.length === 12 && digits.indexOf("998") === 0) ||
+            (raw.charAt(0) === "+" && digits.length >= 10 && digits.length <= 15 && digits.indexOf("998") !== 0);
+          if (!okPhone) {
+            phoneEl.setCustomValidity(form.getAttribute("data-i18n-phone") || " ");
+            phoneEl.reportValidity();
+            phoneEl.setCustomValidity("");
+            phoneEl.focus();
+            return false;
+          }
+        }
         var type = form.querySelector("input[name=customer_type]:checked");
         var ws = form.querySelector("[name=workshop_name]");
         if (type && type.value === "workshop" && !(ws.value || "").trim()) {
@@ -542,6 +569,20 @@
       var form = target.closest("form");
       var model = form ? form.querySelector("select[name=model]") : null;
       if (model) model.innerHTML = '<option value="">' + (model.options[0] ? model.options[0].text : "—") + "</option>";
+    }
+  });
+
+  // Marka tanlanmasdan (guruhlangan ro'yxatdan) model tanlansa — markani ham belgilaymiz
+  document.addEventListener("change", function (e) {
+    var model = e.target;
+    if (!model || model.tagName !== "SELECT" || model.name !== "model" || !model.value) return;
+    var form = model.closest("form");
+    var make = form ? form.querySelector("select[name=make]") : null;
+    var opt = model.options[model.selectedIndex];
+    var group = opt ? opt.parentElement : null;
+    if (!make || make.value || !group || group.tagName !== "OPTGROUP") return;
+    for (var i = 0; i < make.options.length; i++) {
+      if (make.options[i].text.trim() === group.label) { make.value = make.options[i].value; break; }
     }
   });
 

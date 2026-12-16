@@ -10,11 +10,13 @@ yuklab olish faqat tasdiqlashda.
 
 import io
 import logging
+import uuid
 
 from aiogram import Bot, F, Router
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
+from apps.notifications.telegram import SAFE_LIMIT, tg_len, truncate_html
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext as _
 
@@ -27,6 +29,10 @@ logger = logging.getLogger("bot")
 router = Router(name="request")
 
 MAX_PHOTO_BYTES = 10 * 1024 * 1024
+# Xulosada qism nomi qisqartiriladi (to'liq nom so'rovda saqlanadi)
+SUMMARY_NAME_LIMIT = 80
+# FSM matn handlerlari buyruqlarni (/orders, /help ...) ma'lumot sifatida qabul qilmasin
+NOT_COMMAND = ~F.text.startswith("/")
 
 
 def _image_file_id(message: Message) -> str:
@@ -47,7 +53,9 @@ def _image_file_id(message: Message) -> str:
 async def start_request(message: Message, state: FSMContext):
     await state.clear()
     await state.set_state(RequestForm.vin)
-    await state.update_data(items=[], vin="", vehicle_text="", reg_photo="", pending_photo="")
+    await state.update_data(
+        items=[], vin="", vehicle_text="", reg_photo="", pending_photo="", submit_key=uuid.uuid4().hex
+    )
     await message.answer(
         _(
             "<b>Step 1 of 4. Vehicle</b>\n\n"
@@ -62,7 +70,9 @@ async def start_request(message: Message, state: FSMContext):
 async def begin_with_vin(message: Message, state: FSMContext, vin: str):
     """Menyusiz yuborilgan VIN bilan so'rovni boshlash."""
     await state.clear()
-    await state.update_data(items=[], vin=vin, vehicle_text="", reg_photo="", pending_photo="")
+    await state.update_data(
+        items=[], vin=vin, vehicle_text="", reg_photo="", pending_photo="", submit_key=uuid.uuid4().hex
+    )
     await _ask_parts(message, state, _("✅ VIN: <code>%(vin)s</code>") % {"vin": esc(vin)} + "\n\n")
 
 
@@ -104,7 +114,7 @@ async def vin_photo(message: Message, state: FSMContext):
     await _ask_parts(message, state, _("✅ Registration certificate photo received.") + "\n\n")
 
 
-@router.message(RequestForm.vin, F.text)
+@router.message(RequestForm.vin, F.text, NOT_COMMAND)
 async def vin_text(message: Message, state: FSMContext):
     vin = services.validate_vin(message.text)
     if not vin:
@@ -120,7 +130,7 @@ async def vin_text(message: Message, state: FSMContext):
     await _ask_parts(message, state, _("✅ VIN: <code>%(vin)s</code>") % {"vin": esc(vin)} + "\n\n")
 
 
-@router.message(RequestForm.vehicle, F.text)
+@router.message(RequestForm.vehicle, F.text, NOT_COMMAND)
 async def vehicle_text(message: Message, state: FSMContext):
     text = message.text.strip()
     if len(text) < 2:
@@ -181,7 +191,7 @@ async def part_photo(message: Message, state: FSMContext):
     await message.answer(_("📷 Photo received. Now write the name of this part."), reply_markup=kb.parts_kb())
 
 
-@router.message(RequestForm.parts, F.text)
+@router.message(RequestForm.parts, F.text, NOT_COMMAND)
 async def part_text(message: Message, state: FSMContext):
     new = services.parse_part_lines(message.text)
     if not new:
@@ -221,7 +231,7 @@ async def contact_shared(message: Message, state: FSMContext, lang: str):
     await _save_phone(message, state, phone, own, name or message.from_user.full_name, lang)
 
 
-@router.message(RequestForm.contact, F.text)
+@router.message(RequestForm.contact, F.text, NOT_COMMAND)
 async def contact_typed(message: Message, state: FSMContext, lang: str):
     data = await state.get_data()
     known = data.get("known_phone") or ""
@@ -258,6 +268,12 @@ async def region_chosen(callback: CallbackQuery, state: FSMContext, lang: str):
     except ValueError:
         await callback.answer()
         return
+    if not await db(services.is_active_region, region_id):
+        # Eskirgan yoki soxta tugma — viloyat ro'yxatini qayta ko'rsatamiz
+        await callback.answer()
+        regions = await db(services.active_regions, lang)
+        await callback.message.answer(_("Choose the region with the buttons:"), reply_markup=kb.regions_kb(regions))
+        return
     await state.update_data(region_id=region_id)
     await state.set_state(RequestForm.confirm)
     await callback.answer()
@@ -265,7 +281,7 @@ async def region_chosen(callback: CallbackQuery, state: FSMContext, lang: str):
     await _show_summary(callback.message, state, lang)
 
 
-@router.message(RequestForm.region)
+@router.message(RequestForm.region, NOT_COMMAND)
 async def region_waiting(message: Message, state: FSMContext, lang: str):
     regions = await db(services.active_regions, lang)
     await message.answer(_("Choose the region with the buttons:"), reply_markup=kb.regions_kb(regions))
@@ -285,7 +301,8 @@ async def _summary_text(data: dict, lang: str) -> str:
     lines.append(_("Parts:"))
     for index, item in enumerate(data.get("items") or [], 1):
         photo = " 📷" if item.get("photo") else ""
-        lines.append(f"{index}. {esc(item['name'])} × {item.get('quantity') or 1}{photo}")
+        name = item["name"] if len(item["name"]) <= SUMMARY_NAME_LIMIT else item["name"][: SUMMARY_NAME_LIMIT - 1] + "…"
+        lines.append(f"{index}. {esc(name)} × {item.get('quantity') or 1}{photo}")
     lines.append(_("Phone: %(phone)s") % {"phone": esc(data.get("phone"))})
     region = await db(services.region_name, data.get("region_id"), lang)
     if region:
@@ -298,7 +315,10 @@ async def _summary_text(data: dict, lang: str) -> str:
         )
         % {"url": esc(services.privacy_url(lang))}
     )
-    return "\n".join(lines)
+    # Telegram 4096 belgi chegarasi: rozilik matni doim ko'rinsin, qismlar ro'yxati kerak bo'lsa qisqartiriladi
+    consent = lines[-1]
+    body = truncate_html("\n".join(lines[:-1]), limit=SAFE_LIMIT - tg_len(consent) - 2)
+    return body + "\n" + consent
 
 
 async def _show_summary(message: Message, state: FSMContext, lang: str):
@@ -306,7 +326,7 @@ async def _show_summary(message: Message, state: FSMContext, lang: str):
     await message.answer(await _summary_text(data, lang), reply_markup=kb.confirm_kb())
 
 
-@router.message(RequestForm.confirm)
+@router.message(RequestForm.confirm, NOT_COMMAND)
 async def confirm_waiting(message: Message, state: FSMContext, lang: str):
     await _show_summary(message, state, lang)
 
@@ -339,8 +359,9 @@ async def _download(bot: Bot, file_id: str) -> bytes | None:
 
 @router.callback_query(RequestForm.confirm, F.data == "req:confirm")
 async def request_confirm(callback: CallbackQuery, state: FSMContext, bot: Bot, lang: str):
+    # Ikki marta bosilishidan himoya: (1) dispatcher hodisalarni foydalanuvchi bo'yicha ketma-ket ishlaydi
+    # (events_isolation), (2) holat darhol tozalanadi, (3) `submit_key` bo'yicha bazaga faqat bir marta yoziladi.
     data = await state.get_data()
-    # Ikki marta bosilishidan himoya: holatni darhol tozalaymiz
     await state.set_state(None)
     await callback.answer(_("Sending…"))
     await drop_markup(callback.message)
@@ -353,7 +374,18 @@ async def request_confirm(callback: CallbackQuery, state: FSMContext, bot: Bot, 
     user = callback.from_user
     try:
         inquiry = await db(services.create_bot_inquiry, user.id, user.username or "", lang, data, files)
+    except services.DuplicateSubmission:
+        await state.clear()
+        await callback.message.answer(
+            _("This request has already been sent or cancelled."), reply_markup=kb.main_menu()
+        )
+        return
     except ValidationError as exc:
+        if getattr(exc, "code", None) == "region":
+            await state.set_state(RequestForm.region)
+            regions = await db(services.active_regions, lang)
+            await callback.message.answer(" ".join(exc.messages), reply_markup=kb.regions_kb(regions))
+            return
         await state.set_state(RequestForm.confirm)
         await callback.message.answer(" ".join(exc.messages), reply_markup=kb.confirm_kb())
         return
@@ -364,6 +396,11 @@ async def request_confirm(callback: CallbackQuery, state: FSMContext, bot: Bot, 
         "The manager will find the part and send prices to this chat. "
         "You can check the status with \"📦 My orders\"."
     ) % {"number": esc(inquiry.number)}
+    skipped = getattr(inquiry, "skipped_photos", 0)
+    if skipped:
+        text += "\n\n" + _(
+            "⚠️ Some photos could not be accepted (%(count)s). Send them as JPG or PNG to the manager if needed."
+        ) % {"count": skipped}
     if not services.is_button_url(url):
         text += "\n" + esc(url)
     await callback.message.answer(text, reply_markup=kb.url_kb([(_("Request status"), url)]))

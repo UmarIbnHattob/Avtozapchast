@@ -1,11 +1,13 @@
 {% load i18n zap %}
-{% if empty %}
+{% if field_errors %}
+  {% for e in field_errors %}<div class="preview-error">{{ e }}</div>{% endfor %}
+{% elif empty %}
   <div class="small muted">{% translate "Enter the cost price to see the sale price." %}</div>
 {% elif error %}
   <div class="preview-error">{{ error }} <a href="{% url 'manager:rates' %}" target="_blank">{% translate "Enter rate" %} ›</a></div>
 {% else %}
   <dl class="kv">
-    <dt>{% translate "Rate" %}</dt><dd>1 {{ currency }} = {{ result.rate|floatformat:"-4" }} {% translate "so'm" %}</dd>
+    <dt>{% translate "Rate" %}</dt><dd>1 {{ currency }} = {{ result.rate|floatformat:"-4" }} {% translate "so'm" %}{% if rate_date %} <span class="{% if rate_stale %}neg{% else %}muted{% endif %}">({{ rate_date|date:"d.m.Y" }})</span>{% endif %}</dd>
     <dt>{% translate "Cost in so'm" %}</dt><dd>{{ calc.cost_uzs|som }}</dd>
     <dt>{% translate "Delivery" %}</dt><dd>{{ calc.delivery_uzs|som }}</dd>
     <dt>{% translate "Landed cost" %}</dt><dd>{{ calc.landed_uzs|som }}</dd>

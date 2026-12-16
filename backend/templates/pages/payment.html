@@ -27,7 +27,7 @@
 
   <h2>{% translate "If you cancel the order" %}</h2>
   <p>{% blocktranslate with p=biz.cancellation_commission_percent %}If you cancel after paying the advance, the advance is refunded minus the travel expenses already incurred and a commission of {{ p }}% of the total goods amount.{% endblocktranslate %}</p>
-  <p class="notice mono small">{% translate "refund = advance − travel expenses − goods total ×" %} {{ biz.cancellation_commission_percent }}%</p>
+  <p class="notice mono small">{% blocktranslate with p=biz.cancellation_commission_percent %}refund = advance − travel expenses − goods total × {{ p }}%{% endblocktranslate %}</p>
   <h3>{% translate "Example" %}</h3>
   <ul>
     <li>{% translate "Goods total" %}: {{ example.goods|som }}</li>

@@ -65,6 +65,17 @@
     return map;
   }
 
+  // Menejer ustamani qo'lda yozsa — belgilab qo'yamiz: yetkazib beruvchi almashganda uning ustiga yozilmaydi
+  document.addEventListener("input", function (event) {
+    var field = event.target;
+    if (field.name && /-markup_percent$/.test(field.name)) {
+      if (field.value.trim()) field.setAttribute("data-manual", "1");
+      else field.removeAttribute("data-manual");
+    }
+  });
+
+  // Capture bosqichida ishlaydi — formadagi HTMX (change) so'rovidan OLDIN: preview yangi valyuta va ustama
+  // bilan hisoblanadi, saqlashda ham aynan shu qiymatlar yuboriladi
   document.addEventListener("change", function (event) {
     var select = event.target;
     if (!select.name || !/-supplier$/.test(select.name)) return;
@@ -75,6 +86,8 @@
     var currency = form.querySelector('[name="' + prefix + '-currency"]');
     var markup = form.querySelector('[name="' + prefix + '-markup_percent"]');
     if (currency) currency.value = option.currency;
-    if (markup && option.markup !== null && option.markup !== undefined) markup.value = option.markup;
-  });
+    if (markup && !markup.hasAttribute("data-manual") && option.markup !== null && option.markup !== undefined) {
+      markup.value = option.markup;
+    }
+  }, true);
 })();

@@ -2,24 +2,37 @@
 {% load i18n %}
 {% block title %}{% if q %}{% blocktranslate %}Search: {{ q }}{% endblocktranslate %}{% else %}{% translate "Search" %}{% endif %}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
+{% block body_attrs %}data-catalog-page="1"{% if 'make' in request.GET or request.GET.all or request.customer or not q %} data-no-garage-redirect="1"{% endif %}{% endblock %}
 {% block content %}
 {% translate "Search" as title %}{% include "pages/_page_header.html" %}
 <div class="container">
   <form class="search-form" action="{% url 'catalog:search' %}" method="get" role="search" style="max-width:640px;margin-bottom:var(--space-4)">
     <label for="s-q" class="visually-hidden">{% translate "Part number or name" %}</label>
     <input id="s-q" type="search" name="q" value="{{ q }}" placeholder="{% translate 'Part number or name' %}" style="border:1px solid var(--color-border)">
+    {% if vehicle %}<input type="hidden" name="make" value="{{ vehicle.make.pk }}">{% if vehicle.model %}<input type="hidden" name="model" value="{{ vehicle.model.pk }}">{% endif %}{% if vehicle.year %}<input type="hidden" name="year" value="{{ vehicle.year }}">{% endif %}{% elif request.GET.all %}<input type="hidden" name="all" value="1">{% endif %}
     <button class="btn btn-primary" type="submit">{% translate "Find" %}</button>
   </form>
+  {% if q and vehicle %}
+  <div class="vehicle-bar" role="status">
+    <span><svg class="icon" aria-hidden="true"><use href="#i-car"/></svg> {% blocktranslate with v=vehicle_label %}Showing parts for <strong>{{ v }}</strong>{% endblocktranslate %}</span>
+    <a class="btn btn-sm btn-outline" href="{{ all_url }}" data-show-all>{% translate "All parts" %}</a>
+  </div>
+  {% endif %}
   {% if q %}
     {% if results %}
+      <p class="muted small" aria-live="polite">{% blocktranslate count n=page_obj.paginator.count %}{{ n }} part{% plural %}{{ n }} parts{% endblocktranslate %}</p>
       {% if by_number %}<p class="muted">{% translate "Parts with this number and their analogs:" %}</p>{% endif %}
       <div class="parts-grid">{% for part in results %}{% include "includes/part_card.html" %}{% endfor %}</div>
-      <p class="muted" style="margin-top:var(--space-4)">{% translate "Did not find what you need?" %} <a href="{% url 'inquiries:create' %}?name={{ q|urlencode }}">{% translate "Send a request" %}</a></p>
+      {% include "includes/pagination.html" %}
+      <p class="muted" style="margin-top:var(--space-4)">{% url 'inquiries:create' as create_url %}{% blocktranslate with url=create_url|add:"?"|add:wizard_query %}Did not find what you need? <a href="{{ url }}">Send a request</a>{% endblocktranslate %}</p>
     {% else %}
       <div class="card empty">
-        <h2>{% blocktranslate %}Nothing found for “{{ q }}”{% endblocktranslate %}</h2>
+        <h2>{% if vehicle and has_unfiltered %}{% blocktranslate with v=vehicle_label %}Nothing found for “{{ q }}” for {{ v }}{% endblocktranslate %}{% else %}{% blocktranslate %}Nothing found for “{{ q }}”{% endblocktranslate %}{% endif %}</h2>
         <p>{% translate "The catalogue shows only examples. Send a request — the manager will find the part." %}</p>
-        <a class="btn btn-primary" href="{% url 'inquiries:create' %}?name={{ q|urlencode }}">{% translate "Send a request" %}</a>
+        <p class="row" style="justify-content:center">
+          <a class="btn btn-primary" href="{% url 'inquiries:create' %}?{{ wizard_query }}">{% translate "Send a request" %}</a>
+          {% if vehicle and has_unfiltered %}<a class="btn btn-outline" href="{{ all_url }}">{% translate "All parts" %}</a>{% endif %}
+        </p>
       </div>
     {% endif %}
   {% else %}

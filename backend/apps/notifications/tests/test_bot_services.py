@@ -23,11 +23,15 @@ from bot import services  # noqa: E402
 pytestmark = pytest.mark.django_db
 
 TG_ID = 5550001
-# 1×1 PNG
-PNG = (
-    b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89"
-    b"\x00\x00\x00\rIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82"
-)
+def _png() -> bytes:
+    from PIL import Image
+
+    buffer = io.BytesIO()
+    Image.new("RGB", (2, 2), (200, 30, 30)).save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+PNG = _png()
 
 
 @pytest.fixture(autouse=True)
@@ -84,27 +88,34 @@ def test_language_saved_for_unknown_user_and_customer(customer):
 def test_login_token_confirmed():
     token = TelegramLoginToken.issue()
     assert services.check_login_token(token.token) == services.LoginResult.OK
-    result, customer = services.confirm_login(token.token, TG_ID, TG_ID, "998901112233", "Ali", "ali_tg", "ru")
-    assert result == services.LoginResult.OK
+    outcome = services.confirm_login(token.token, TG_ID, TG_ID, "998901112233", "Ali", "ali_tg", "ru")
+    customer = outcome.customer
+    assert outcome.result == services.LoginResult.OK and len(outcome.code) == 6 and outcome.code.isdigit()
     token.refresh_from_db()
-    assert token.customer == customer and token.confirmed_at is not None
+    assert token.customer == customer and token.confirmed_at is not None and token.code_hash
     assert customer.phone == "+998901112233" and customer.telegram_id == TG_ID and customer.language == "ru"
+    assert customer.telegram_verified_at is not None and customer.consent_at is not None
+    # Tasdiqlangan token qayta tasdiqlanmaydi (boshqa akkaunt bilan ham)
+    assert services.check_login_token(token.token) == services.LoginResult.USED
+    again = services.confirm_login(token.token, 777, 777, "998902222222")
+    assert again.result == services.LoginResult.USED
+    token.refresh_from_db()
+    assert token.customer == customer
 
 
 def test_login_existing_customer_by_phone(customer):
     token = TelegramLoginToken.issue()
-    result, found = services.confirm_login(token.token, TG_ID, TG_ID, "+998901234567")
-    assert result == services.LoginResult.OK and found == customer
+    outcome = services.confirm_login(token.token, TG_ID, TG_ID, "+998901234567")
+    assert outcome.result == services.LoginResult.OK and outcome.customer == customer
     customer.refresh_from_db()
     assert customer.telegram_id == TG_ID
 
 
 def test_login_rejects_forwarded_contact():
     token = TelegramLoginToken.issue()
-    result, customer = services.confirm_login(token.token, TG_ID, 999, "998901112233")
-    assert result == services.LoginResult.MISMATCH and customer is None
-    result, _c = services.confirm_login(token.token, TG_ID, None, "998901112233")
-    assert result == services.LoginResult.MISMATCH
+    outcome = services.confirm_login(token.token, TG_ID, 999, "998901112233")
+    assert outcome.result == services.LoginResult.MISMATCH and outcome.customer is None
+    assert services.confirm_login(token.token, TG_ID, None, "998901112233").result == services.LoginResult.MISMATCH
     token.refresh_from_db()
     assert token.customer is None and token.confirmed_at is None
 
@@ -112,56 +123,80 @@ def test_login_rejects_forwarded_contact():
 def test_login_expired_used_missing_bad_phone():
     expired = TelegramLoginToken.issue()
     TelegramLoginToken.objects.filter(pk=expired.pk).update(created_at=timezone.now() - dt.timedelta(minutes=30))
-    assert services.confirm_login(expired.token, TG_ID, TG_ID, "998901112233")[0] == services.LoginResult.EXPIRED
+    assert services.confirm_login(expired.token, TG_ID, TG_ID, "998901112233").result == services.LoginResult.EXPIRED
     assert services.check_login_token(expired.token) == services.LoginResult.EXPIRED
 
     used = TelegramLoginToken.issue()
     used.used_at = timezone.now()
     used.save()
-    assert services.confirm_login(used.token, TG_ID, TG_ID, "998901112233")[0] == services.LoginResult.USED
+    assert services.confirm_login(used.token, TG_ID, TG_ID, "998901112233").result == services.LoginResult.USED
 
-    assert services.confirm_login("nope", TG_ID, TG_ID, "998901112233")[0] == services.LoginResult.NOT_FOUND
+    assert services.confirm_login("nope", TG_ID, TG_ID, "998901112233").result == services.LoginResult.NOT_FOUND
     fresh = TelegramLoginToken.issue()
-    assert services.confirm_login(fresh.token, TG_ID, TG_ID, "12")[0] == services.LoginResult.BAD_PHONE
+    assert services.confirm_login(fresh.token, TG_ID, TG_ID, "12").result == services.LoginResult.BAD_PHONE
     assert not Customer.objects.filter(telegram_id=TG_ID).exists()
 
 
 # --- Havola orqali bog'lash ---------------------------------------------------------------------
 
 
-def test_link_inquiry_by_token(inquiry):
-    info, linked = services.link_by_token("inquiry", inquiry.token, TG_ID, "ali", "ru")
-    assert linked and info.number == inquiry.number and info.status == "new"
+def test_link_inquiry_by_token_subscribes_chat_without_binding(inquiry):
+    info, subscribed = services.subscribe_by_token("inquiry", inquiry.token, TG_ID, "ru")
+    assert subscribed and info.number == inquiry.number and info.status == "new"
     assert info.url.endswith(inquiry.get_public_url().lstrip("/")) or inquiry.token in info.url
+    inquiry.refresh_from_db()
     inquiry.customer.refresh_from_db()
-    assert inquiry.customer.telegram_id == TG_ID and inquiry.customer.telegram_username == "ali"
+    # Havola Telegramni mijozga BOG'LAMAYDI — faqat shu so'rovga obuna
+    assert inquiry.notify_chat_id == TG_ID
+    assert inquiry.customer.telegram_id is None and inquiry.customer.language == "uz"
+    # Chat shu so'rovni ko'radi, lekin mijozning boshqa yozuvlarini emas
+    from apps.inquiries.services import create_inquiry
+
+    other = create_inquiry(inquiry.customer, [{"name": "Secret part"}], channel="site", notify=False)
+    records = services.list_customer_records(TG_ID)
+    assert [r.number for r in records["inquiries"]] == [inquiry.number]
+    assert services.find_own_record(TG_ID, other.number) is None
+    assert services.find_own_record(TG_ID, inquiry.number).number == inquiry.number
 
 
-def test_link_does_not_steal_other_telegram(inquiry):
+def test_link_does_not_replace_other_subscriber(inquiry):
+    inquiry.notify_chat_id = 42
+    inquiry.save()
+    info, subscribed = services.subscribe_by_token("inquiry", inquiry.token, TG_ID)
+    assert info is not None and not subscribed
+    inquiry.refresh_from_db()
+    assert inquiry.notify_chat_id == 42
+
+
+def test_link_for_bound_customer(inquiry):
     customer = inquiry.customer
-    customer.telegram_id = 42
+    customer.telegram_id = TG_ID
     customer.save()
-    info, linked = services.link_by_token("inquiry", inquiry.token, TG_ID)
-    assert info is not None and not linked
-    customer.refresh_from_db()
-    assert customer.telegram_id == 42
-
-
-def test_link_when_telegram_belongs_to_another_customer(inquiry):
-    Customer.objects.create(phone="+998909999999", telegram_id=TG_ID)
-    info, linked = services.link_by_token("inquiry", inquiry.token, TG_ID)
-    assert info is not None and not linked
-    inquiry.customer.refresh_from_db()
-    assert inquiry.customer.telegram_id is None
+    info, subscribed = services.subscribe_by_token("inquiry", inquiry.token, TG_ID)
+    assert subscribed
+    inquiry.refresh_from_db()
+    assert inquiry.notify_chat_id is None
 
 
 def test_link_order_and_invalid_token(quoted_inquiry):
     from apps.orders.models import Order
 
     order = Order.objects.create(customer=quoted_inquiry.customer, inquiry=quoted_inquiry, goods_total=1000, total=1000)
-    info, linked = services.link_by_token("order", order.token, TG_ID)
-    assert linked and info.kind == "order" and info.number == order.number
-    assert services.link_by_token("order", "bad-token", TG_ID) == (None, False)
+    info, subscribed = services.subscribe_by_token("order", order.token, TG_ID)
+    assert subscribed and info.kind == "order" and info.number == order.number
+    order.refresh_from_db()
+    assert order.notify_chat_id == TG_ID and order.customer.telegram_id is None
+    assert services.subscribe_by_token("order", "bad-token", TG_ID) == (None, False)
+
+
+def test_order_inherits_inquiry_subscription(quoted_inquiry):
+    from apps.orders.models import Order
+
+    quoted_inquiry.notify_chat_id = TG_ID
+    quoted_inquiry.save()
+    order = Order.objects.create(customer=quoted_inquiry.customer, inquiry=quoted_inquiry)
+    assert order.notify_chat_id == TG_ID
+    assert [r.number for r in services.list_customer_records(TG_ID)["orders"]] == [order.number]
 
 
 # --- So'rov yaratish -----------------------------------------------------------------------------
@@ -193,6 +228,7 @@ def test_create_inquiry_with_vin_and_photos(region, manager_user, sent, django_c
     assert inquiry.region == region and inquiry.language == "ru"
     assert inquiry.contact_method == Inquiry.ContactMethod.TELEGRAM
     assert inquiry.registration_photo.name.startswith("registration/")
+    assert inquiry.registration_photo.name.endswith(".png")
     items = list(inquiry.items.all())
     assert [(i.name, i.quantity) for i in items] == [("Old amortizator", 2), ("Moy filtri", 1)]
     assert items[0].photo.name.startswith("items/") and not items[1].photo
@@ -227,13 +263,90 @@ def test_create_inquiry_validation(region):
 
 
 def test_typed_phone_of_other_customer_does_not_link_telegram(customer, region):
-    data = _request_data(region, phone="+998901234567", phone_verified=False)
-    inquiry = services.create_bot_inquiry(TG_ID, "", "uz", data, notify=False)
-    assert inquiry.customer == customer
+    customer.language = "ru"
+    customer.name = ""
+    customer.save()
+    from apps.inquiries.services import create_inquiry
+
+    secret = create_inquiry(customer, [{"name": "Secret part"}], channel="site", notify=False)
+    data = _request_data(region, phone="+998901234567", phone_verified=False, name="Attacker Name")
+    inquiry = services.create_bot_inquiry(TG_ID, "attacker", "en", data, notify=False)
+    assert inquiry.customer == customer and inquiry.notify_chat_id == TG_ID
+    customer.refresh_from_db()
+    # Mavjud mijoz yozuviga tegilmaydi: Telegram, til, ism, rozilik
+    assert customer.telegram_id is None and customer.language == "ru" and customer.name == ""
+    assert customer.consent_at is None and customer.telegram_username == ""
+    # Begona mijozning boshqa yozuvlari ko'rinmaydi — faqat o'zi yaratgan so'rov
+    records = services.list_customer_records(TG_ID)
+    assert [r.number for r in records["inquiries"]] == [inquiry.number]
+    assert services.find_own_record(TG_ID, secret.number) is None
+    # Tokenli havola ham bog'lamaydi
+    services.subscribe_by_token("inquiry", inquiry.token, TG_ID, "en")
     customer.refresh_from_db()
     assert customer.telegram_id is None
-    # Bu Telegram foydalanuvchisi begona mijozning yozuvlarini ko'rmaydi
-    assert services.list_customer_records(TG_ID)["inquiries"] == []
+    assert services.find_own_record(TG_ID, secret.number) is None
+
+
+def test_typed_new_phone_does_not_create_telegram_customer(region):
+    data = _request_data(region, phone="+998935550000", phone_verified=False)
+    inquiry = services.create_bot_inquiry(TG_ID, "attacker", "en", data, notify=False)
+    customer = inquiry.customer
+    assert customer.phone == "+998935550000" and customer.telegram_id is None
+    assert not Customer.objects.filter(telegram_id=TG_ID).exists()
+    assert services.get_customer(TG_ID) is None
+
+
+def test_hijack_login_code_not_sent_to_attacker(client, customer, region, settings, monkeypatch):
+    """Review #1/#2: qo'lda yozilgan telefon + inq_ havolasi → saytdagi kirish kodi hujumchiga ketmaydi."""
+    from django.urls import reverse
+
+    from apps.notifications import tasks
+
+    data = _request_data(region, phone=customer.phone, phone_verified=False)
+    inquiry = services.create_bot_inquiry(TG_ID, "", "en", data, notify=False)
+    services.subscribe_by_token("inquiry", inquiry.token, TG_ID)
+    sent = []
+    monkeypatch.setattr(tasks.send_telegram, "delay", lambda chat_id, text: sent.append(chat_id))
+    settings.DEBUG = True
+    settings.TELEGRAM_BOT_TOKEN = "x"
+    response = client.post(reverse("customers:send_code"), {"phone": customer.phone, "consent": "on"})
+    assert response.status_code == 302 and sent == []
+
+
+def test_verified_contact_replaces_stale_telegram(customer):
+    """Review #8: telefon egasi tasdiqlangan kontakt bilan kirsa, begona/eskirgan bog'lanish almashtiriladi."""
+    customer.telegram_id = 6660002
+    customer.save()
+    old = Customer.objects.create(phone="+998905550000", telegram_id=TG_ID)
+    token = TelegramLoginToken.issue()
+    outcome = services.confirm_login(token.token, TG_ID, TG_ID, customer.phone)
+    assert outcome.result == services.LoginResult.OK and outcome.customer == customer
+    customer.refresh_from_db()
+    old.refresh_from_db()
+    assert customer.telegram_id == TG_ID and customer.telegram_verified_at is not None
+    assert old.telegram_id is None
+    assert not Customer.objects.filter(telegram_id=6660002).exists()
+
+
+def test_save_verified_contact_binds_only_own_contact(customer):
+    assert services.save_verified_contact(TG_ID, 999, customer.phone) is None
+    customer.refresh_from_db()
+    assert customer.telegram_id is None
+    assert services.save_verified_contact(TG_ID, TG_ID, customer.phone) == customer
+    customer.refresh_from_db()
+    assert customer.telegram_id == TG_ID and customer.telegram_verified_at is not None
+
+
+def test_unverified_site_customer_not_overwritten(customer):
+    from apps.inquiries.services import get_or_create_customer
+
+    customer.language = "ru"
+    customer.name = ""
+    customer.save()
+    found = get_or_create_customer(phone=customer.phone, name="X", language="en", consent=True, telegram_id=TG_ID)
+    assert found == customer
+    customer.refresh_from_db()
+    assert (customer.language, customer.name, customer.consent_at, customer.telegram_id) == ("ru", "", None, None)
 
 
 def test_existing_telegram_customer_is_reused(customer, region):
@@ -402,7 +515,7 @@ def telegram():
     dp.fsm.storage.storage.clear()
     counter = {"update": 0, "message": 0}
 
-    def send(text=None, user_id=TG_ID, contact=None, callback=None, reply_to=None, lang="uz"):
+    def send(text=None, user_id=TG_ID, contact=None, callback=None, reply_to=None, lang="uz", concurrent=1):
         from aiogram.types import Update
         from asgiref.sync import async_to_sync
 
@@ -433,7 +546,18 @@ def telegram():
             payload["message"] = message
         before = len(fake.requests)
         update = Update.model_validate(payload, context={"bot": bot})
-        async_to_sync(dp.feed_update)(bot, update)
+        if concurrent > 1:
+            import asyncio
+
+            async def feed_all():
+                updates = [update] + [
+                    update.model_copy(update={"update_id": update.update_id + 1000 + i}) for i in range(concurrent - 1)
+                ]
+                await asyncio.gather(*(dp.feed_update(bot, u) for u in updates))
+
+            async_to_sync(feed_all)()
+        else:
+            async_to_sync(dp.feed_update)(bot, update)
         return fake.requests[before:]
 
     return send
@@ -478,23 +602,28 @@ def test_handler_full_request_flow(telegram, region, manager_user, sent, django_
 
 def test_handler_login_deep_link(telegram):
     token = TelegramLoginToken.issue()
-    out = telegram(f"/start login_{token.token}", lang="ru")
+    out = telegram(f"/start login_{token.token}", lang="en")
     assert any(getattr(r, "reply_markup", None) is not None for r in out)
+    # Fishingdan ogohlantirish: domen va "o'zingiz ochmagan bo'lsangiz" matni, rozilik
+    assert "autozapchast.uz" in _texts(out) and "do not share your number" in _texts(out)
+    assert "privacy" in _texts(out)
     # Boshqa odamning kontakti rad etiladi
     telegram(contact={"phone_number": "998901112233", "first_name": "X", "user_id": 42})
     token.refresh_from_db()
     assert token.confirmed_at is None
-    telegram(contact={"phone_number": "998901112233", "first_name": "Vali", "user_id": TG_ID})
+    out = telegram(contact={"phone_number": "998901112233", "first_name": "Vali", "user_id": TG_ID}, lang="en")
     token.refresh_from_db()
     assert token.confirmed_at is not None and token.customer.telegram_id == TG_ID
-    assert services.get_language(TG_ID) == "ru"
+    assert "login code" in _texts(out) and "<code>" in _texts(out)
+    assert services.get_language(TG_ID) == "en"
 
 
 def test_handler_inquiry_deep_link(telegram, inquiry):
     out = telegram(f"/start inq_{inquiry.token}", lang="en")
     assert inquiry.number in _texts(out)
     inquiry.customer.refresh_from_db()
-    assert inquiry.customer.telegram_id == TG_ID
+    inquiry.refresh_from_db()
+    assert inquiry.customer.telegram_id is None and inquiry.notify_chat_id == TG_ID
 
 
 def test_handler_manager_buttons(telegram, inquiry, manager_user, sent):
@@ -605,3 +734,175 @@ def test_handler_manager_show_card(telegram, inquiry, manager_user):
     assert inquiry.number in _texts(out)
     markup = [getattr(r, "reply_markup", None) for r in out if getattr(r, "text", None)]
     assert f"inq:{inquiry.pk}:in_review" in str(markup)
+
+
+# --- QA tuzatishlari: FSM buyruqlari, uzun matn, takroriy tasdiqlash, viloyat, rasm --------------------------
+
+
+def _start_request_until_parts(telegram):
+    services.set_language(TG_ID, "en")
+    telegram("📝 Request a part")
+    telegram("JTMHV05J604123456")
+
+
+def test_handler_commands_inside_fsm_are_not_data(telegram, inquiry):
+    _start_request_until_parts(telegram)
+    telegram("Fara chap")
+    out = telegram("/orders")
+    assert "Parts in the request" not in _texts(out)
+    out = telegram("📦 My orders")
+    assert "Parts in the request" not in _texts(out)
+    # So'rov davom etadi va menyu tugmasi qism sifatida qo'shilmagan
+    assert "Parts in the request: 2" in _texts(telegram("Moy filtri"))
+    # VIN bosqichida ham buyruq "VIN emas" deb qabul qilinmaydi
+    telegram("📝 Request a part")
+    assert "does not look like a VIN" not in _texts(telegram("/orders"))
+
+
+def test_handler_long_summary_fits_telegram_limit(telegram, region):
+    from apps.notifications.telegram import MESSAGE_LIMIT, tg_len
+
+    _start_request_until_parts(telegram)
+    long_name = "Juda uzun qism nomi & <b>teg</b> " * 10
+    for index in range(services.MAX_ITEMS):
+        telegram(f"{index} {long_name}"[: services.MAX_TEXT])
+    telegram("✅ Done")
+    telegram(contact={"phone_number": "998901112233", "first_name": "Vali", "user_id": TG_ID})
+    out = telegram(callback=f"reg:{region.pk}")
+    summary = [r.text for r in out if getattr(r, "text", None) and "Check your request" in r.text][0]
+    assert tg_len(summary) <= MESSAGE_LIMIT and "privacy" in summary
+    assert "&lt;b&gt;" in summary and "<b>teg" not in summary
+
+
+def test_handler_invalid_region_rejected(telegram, region):
+    _start_request_until_parts(telegram)
+    telegram("Fara")
+    telegram("✅ Done")
+    telegram(contact={"phone_number": "998901112233", "first_name": "Vali", "user_id": TG_ID})
+    out = telegram(callback="reg:999999")
+    assert "Check your request" not in _texts(out) and "Choose the region" in _texts(out)
+    from django.core.exceptions import ValidationError
+
+    with pytest.raises(ValidationError):
+        services.create_bot_inquiry(TG_ID, "", "en", _request_data(region, region_id=999999), notify=False)
+    assert not Inquiry.objects.exists()
+
+
+def test_submit_key_prevents_duplicates(region):
+    data = _request_data(region, submit_key="abc123")
+    services.create_bot_inquiry(TG_ID, "", "en", data, notify=False)
+    with pytest.raises(services.DuplicateSubmission):
+        services.create_bot_inquiry(TG_ID, "", "en", data, notify=False)
+    assert Inquiry.objects.count() == 1
+
+
+def test_double_tap_confirm_creates_one_inquiry(telegram, region, manager_user, sent):
+    """Review #6: "Tasdiqlash" bir vaqtda ikki marta bosilsa ham bitta so'rov yaratiladi."""
+    _start_request_until_parts(telegram)
+    telegram("Fara")
+    telegram("✅ Done")
+    telegram(contact={"phone_number": "998901112233", "first_name": "Vali", "user_id": TG_ID})
+    telegram(callback=f"reg:{region.pk}")
+    telegram(callback="req:confirm", concurrent=2)
+    assert Inquiry.objects.count() == 1
+
+
+def test_bad_photos_are_rejected_and_counted(region):
+    files = {"file-part": b"not an image at all", "file-reg": PNG}
+    inquiry = services.create_bot_inquiry(TG_ID, "", "en", _request_data(region), files=files, notify=False)
+    assert inquiry.skipped_photos == 1
+    assert not inquiry.items.first().photo and inquiry.registration_photo.name.endswith(".png")
+    assert "Photos not received from Telegram: 1" in inquiry.customer_comment
+
+
+def test_manager_needs_info_reports_real_channel(telegram, inquiry, manager_user, sent):
+    telegram(callback=f"inq:{inquiry.pk}:needs_info", user_id=111)
+    out = telegram("Dvigatel hajmini yozing", user_id=111)
+    # Mijozda Telegram yo'q, SMS o'chiq — "yuborildi" deyilmaydi, telefon ko'rsatiladi
+    assert "NOT delivered" in _texts(out) and inquiry.customer.phone in _texts(out)
+    inquiry.notify_chat_id = TG_ID
+    inquiry.save()
+    telegram(callback=f"inq:{inquiry.pk}:needs_info", user_id=111)
+    out = telegram("Yana savol", user_id=111)
+    assert "in Telegram" in _texts(out)
+    result = services.manager_action(111, inquiry.pk, "needs_info", "x" * (services.MAX_CLARIFICATION + 1))
+    assert not result.ok
+
+
+def test_notify_customer_sends_to_subscribed_chat_and_dedupes(inquiry, sent):
+    customer = inquiry.customer
+    assert notify.notify_customer(customer, lambda: "hi") is None
+    assert notify.notify_customer(customer, lambda: "hi", extra_chat_id=TG_ID) == "telegram"
+    customer.telegram_id = TG_ID
+    customer.save()
+    assert notify.notify_customer(customer, lambda: "hi", extra_chat_id=TG_ID) == "telegram"
+    customer.telegram_id = 42
+    customer.save()
+    notify.notify_customer(customer, lambda: "hi", extra_chat_id=TG_ID)
+    assert [chat for chat, *_ in sent] == [TG_ID, TG_ID, 42, TG_ID]
+
+
+def test_status_notification_goes_to_subscribed_chat(inquiry, manager_user, sent, django_capture_on_commit_callbacks):
+    services.subscribe_by_token("inquiry", inquiry.token, TG_ID)
+    with django_capture_on_commit_callbacks(execute=True):
+        services.manager_action(111, inquiry.pk, "not_found")
+    assert any(chat == TG_ID for chat, *_ in sent)
+
+
+def test_long_manager_notification_is_truncated(inquiry):
+    from apps.notifications.telegram import MESSAGE_LIMIT, tg_len
+
+    for index in range(20):
+        inquiry.items.create(name=(f"{index} " + "Uzun nom & <i> " * 30)[:255], quantity=1)
+    inquiry.customer_comment = "Izoh <b>" * 500
+    inquiry.save()
+    text = notify._inquiry_manager_text(inquiry, "🆕 New request")
+    assert tg_len(text) <= MESSAGE_LIMIT and text.count("<b>") == text.count("</b>")
+
+
+def test_create_manager_validation(django_user_model, monkeypatch):
+    with pytest.raises(CommandError):
+        call_command("create_manager", "a b", "Kuchli-Parol-2026", stdout=io.StringIO())
+    for bad in ("0", "-5"):
+        with pytest.raises(CommandError):
+            call_command("create_manager", "ali", "Kuchli-Parol-2026", "--telegram-id", bad, stdout=io.StringIO())
+    assert not django_user_model.objects.exists()
+
+    def eof(prompt=""):
+        raise EOFError
+
+    monkeypatch.setattr("getpass.getpass", eof)
+    with pytest.raises(CommandError):
+        call_command("create_manager", "vali", stdout=io.StringIO())
+    monkeypatch.setattr("getpass.getpass", lambda prompt="": "")
+    with pytest.raises(CommandError):
+        call_command("create_manager", "vali", stdout=io.StringIO(), stderr=io.StringIO())
+
+
+def test_seed_reference_year_validation_and_spelling():
+    from apps.catalog.models import Category
+    from apps.vehicles.models import VehicleType
+
+    for bad in ("0", "10000"):
+        with pytest.raises(CommandError):
+            call_command("seed_reference", "--only", "holidays", "--year", bad, stdout=io.StringIO())
+    call_command("seed_reference", "--only", "categories", stdout=io.StringIO())
+    Category.objects.filter(slug="engine").update(name_uz_cyrl="Двигател")
+    VehicleType.objects.filter(code="car").update(name_uz_cyrl="Енгил автомобил")
+    call_command("seed_reference", "--only", "categories", stdout=io.StringIO())
+    assert Category.objects.get(slug="engine").name_uz_cyrl == "Двигатель"
+    assert Category.objects.get(slug="steering").name_uz_cyrl == "Руль бошқаруви"
+    assert VehicleType.objects.get(code="car").name_uz_cyrl == "Енгил автомобиль"
+
+
+def test_seed_pages_privacy_has_retention_from_settings():
+    from apps.core.models import BusinessSettings
+    from apps.pages.models import Page
+
+    settings_obj = BusinessSettings.get()
+    settings_obj.photo_retention_days = 45
+    settings_obj.save()
+    call_command("seed_pages", "--force", stdout=io.StringIO())
+    page = Page.objects.get(slug="privacy")
+    assert "45" in page.body_en and "135" in page.body_en and "Instagram" in page.body_en
+    assert "{photo_days}" not in page.body_ru and "Telegram" in page.body_uz_cyrl

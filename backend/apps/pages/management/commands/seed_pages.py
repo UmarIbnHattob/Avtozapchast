@@ -2,10 +2,13 @@
 
 ⚠️ Matnlar qoralama: huquqshunos tekshiruvidan o'tishi kerak (docs/06-huquqiy-va-moliyaviy.md).
 Sahifalarda "qoralama" belgisi yoqilgan holda yaratiladi. Mavjud sahifalar `--force` berilmasa o'zgartirilmaydi.
+Saqlash muddatlari `BusinessSettings.photo_retention_days` dan olinadi (`{photo_days}`, `{stale_days}`).
 """
 
 from django.core.management.base import BaseCommand
 
+from apps.core.models import BusinessSettings
+from apps.notifications.tasks import STALE_INQUIRY_MULTIPLIER
 from apps.pages.models import Page
 
 PRIVACY = {
@@ -21,13 +24,21 @@ autozapchast.uz sayti (keyingi o'rinlarda — Sayt) buyurtmani bajarish uchun za
 - ism — murojaat qilish uchun;
 - viloyat, tuman va yetkazish manzili — qismni yetkazib berish uchun;
 - avtomobil ma'lumoti (VIN yoki kuzov raqami, marka, model, yil) — to'g'ri qismni topish uchun;
-- Telegram ID — agar Telegram orqali kirsangiz yoki xabarlarni Telegramda olishni tanlasangiz.
+- Telegram ID — agar Telegram orqali kirsangiz yoki xabarlarni Telegramda olishni tanlasangiz;
+- Telegram yoki Instagram foydalanuvchi nomi — agar biz bilan o'sha yerda yozishsangiz;
+- mijoz turi va ustaxona nomi — ustaxonalar uchun (kelishilgan chegirma uchun).
 
 Biometrik va genetik ma'lumotlar yig'ilmaydi.
 
 ## Rasmlar
 
-Texpasport va eski qism rasmlarini yuklash ixtiyoriy. Rasmlarni faqat menejer ko'radi, ular ochiq havola orqali berilmaydi va so'rov yoki buyurtma yopilgandan keyin belgilangan muddatda avtomatik o'chiriladi.
+Texpasport va eski qism rasmlarini yuklash ixtiyoriy. Rasmlarni faqat menejer ko'radi, ular ochiq havola orqali berilmaydi.
+
+## Qancha muddat saqlanadi
+
+- rasmlar — so'rov yoki buyurtma yopilgandan keyin {photo_days} kun o'tgach avtomatik o'chiriladi; javobsiz qolgan (yopilmagan) so'rov rasmlari — oxirgi o'zgarishdan {stale_days} kun o'tgach;
+- telefon, ism, manzil va buyurtmalar tarixi — xizmatdan foydalanayotganingiz davomida saqlanadi. Siz istalgan vaqtda ularni o'chirishni so'rashingiz mumkin (qonun bo'yicha saqlanishi shart bo'lgan to'lov yozuvlari bundan mustasno);
+- saytga kirish kodlari va havolalari — bir kundan keyin o'chiriladi.
 
 ## Garaj
 
@@ -47,7 +58,7 @@ Siz o'zingiz haqingizdagi ma'lumotlarni ko'rish, tuzatish yoki o'chirishni so'ra
 
 ## Rozilik
 
-So'rov yuborish yoki saytga kirishda "roziman" belgisini qo'yib, siz ushbu siyosatga muvofiq ma'lumotlaringiz qayta ishlanishiga rozilik bildirasiz.""",
+So'rov yuborish yoki saytga kirishda "roziman" belgisini qo'yib, Telegram botda so'rovni tasdiqlab yoki saytga kirish uchun telefon raqamingizni ulashib, siz ushbu siyosatga muvofiq ma'lumotlaringiz qayta ishlanishiga rozilik bildirasiz.""",
     ),
     "uz_cyrl": (
         "Махфийлик сиёсати",
@@ -61,13 +72,21 @@ autozapchast.uz сайти (кейинги ўринларда — Сайт) бу
 - исм — мурожаат қилиш учун;
 - вилоят, туман ва етказиш манзили — қисмни етказиб бериш учун;
 - автомобиль маълумоти (VIN ёки кузов рақами, марка, модель, йил) — тўғри қисмни топиш учун;
-- Telegram ID — агар Telegram орқали кирсангиз ёки хабарларни Telegramда олишни танласангиз.
+- Telegram ID — агар Telegram орқали кирсангиз ёки хабарларни Telegramда олишни танласангиз;
+- Telegram ёки Instagram фойдаланувчи номи — агар биз билан ўша ерда ёзишсангиз;
+- мижоз тури ва устахона номи — устахоналар учун (келишилган чегирма учун).
 
 Биометрик ва генетик маълумотлар йиғилмайди.
 
 ## Расмлар
 
-Техпаспорт ва эски қисм расмларини юклаш ихтиёрий. Расмларни фақат менежер кўради, улар очиқ ҳавола орқали берилмайди ва сўров ёки буюртма ёпилгандан кейин белгиланган муддатда автоматик ўчирилади.
+Техпаспорт ва эски қисм расмларини юклаш ихтиёрий. Расмларни фақат менежер кўради, улар очиқ ҳавола орқали берилмайди.
+
+## Қанча муддат сақланади
+
+- расмлар — сўров ёки буюртма ёпилгандан кейин {photo_days} кун ўтгач автоматик ўчирилади; жавобсиз қолган (ёпилмаган) сўров расмлари — охирги ўзгаришдан {stale_days} кун ўтгач;
+- телефон, исм, манзил ва буюртмалар тарихи — хизматдан фойдаланаётганингиз давомида сақланади. Сиз исталган вақтда уларни ўчиришни сўрашингиз мумкин (қонун бўйича сақланиши шарт бўлган тўлов ёзувлари бундан мустасно);
+- сайтга кириш кодлари ва ҳаволалари — бир кундан кейин ўчирилади.
 
 ## Гараж
 
@@ -87,7 +106,7 @@ autozapchast.uz сайти (кейинги ўринларда — Сайт) бу
 
 ## Розилик
 
-Сўров юбориш ёки сайтга киришда "розиман" белгисини қўйиб, сиз ушбу сиёсатга мувофиқ маълумотларингиз қайта ишланишига розилик билдирасиз.""",
+Сўров юбориш ёки сайтга киришда "розиман" белгисини қўйиб, Telegram ботда сўровни тасдиқлаб ёки сайтга кириш учун телефон рақамингизни улашиб, сиз ушбу сиёсатга мувофиқ маълумотларингиз қайта ишланишига розилик билдирасиз.""",
     ),
     "ru": (
         "Политика конфиденциальности",
@@ -101,13 +120,21 @@ autozapchast.uz сайти (кейинги ўринларда — Сайт) бу
 - имя — чтобы обращаться к вам;
 - область, район и адрес доставки — чтобы доставить запчасть;
 - данные автомобиля (VIN или номер кузова, марка, модель, год) — чтобы подобрать правильную деталь;
-- Telegram ID — если вы входите через Telegram или выбрали уведомления в Telegram.
+- Telegram ID — если вы входите через Telegram или выбрали уведомления в Telegram;
+- имя пользователя в Telegram или Instagram — если вы пишете нам там;
+- тип клиента и название автосервиса — для автосервисов (для согласованной скидки).
 
 Биометрические и генетические данные не собираются.
 
 ## Фотографии
 
-Загрузка фото техпаспорта и старой детали необязательна. Фото видит только менеджер, они не доступны по открытой ссылке и автоматически удаляются через установленный срок после закрытия запроса или заказа.
+Загрузка фото техпаспорта и старой детали необязательна. Фото видит только менеджер, они не доступны по открытой ссылке.
+
+## Сколько хранятся данные
+
+- фотографии — автоматически удаляются через {photo_days} дн. после закрытия запроса или заказа; фото запросов, оставшихся без движения (не закрытых), — через {stale_days} дн. после последнего изменения;
+- телефон, имя, адрес и история заказов — хранятся, пока вы пользуетесь сервисом. Вы можете в любое время попросить удалить их (кроме платёжных записей, которые мы обязаны хранить по закону);
+- коды и ссылки для входа на сайт — удаляются через сутки.
 
 ## Гараж
 
@@ -127,7 +154,7 @@ autozapchast.uz сайти (кейинги ўринларда — Сайт) бу
 
 ## Согласие
 
-Отмечая «согласен» при отправке запроса или входе на сайт, вы даёте согласие на обработку своих данных в соответствии с этой политикой.""",
+Отмечая «согласен» при отправке запроса или входе на сайт, подтверждая запрос в Telegram-боте или делясь номером телефона для входа на сайт, вы даёте согласие на обработку своих данных в соответствии с этой политикой.""",
     ),
     "en": (
         "Privacy policy",
@@ -141,13 +168,21 @@ The autozapchast.uz website (the Website) collects the minimum personal data nee
 - name — to address you;
 - region, district and delivery address — to deliver the part;
 - vehicle details (VIN or frame number, make, model, year) — to find the right part;
-- Telegram ID — if you log in with Telegram or choose to receive messages in Telegram.
+- Telegram ID — if you log in with Telegram or choose to receive messages in Telegram;
+- Telegram or Instagram username — if you write to us there;
+- customer type and workshop name — for workshops (for an agreed discount).
 
 No biometric or genetic data is collected.
 
 ## Photos
 
-Uploading photos of the vehicle registration certificate or the old part is optional. Photos are seen only by the manager, are not available via public links and are deleted automatically after a set period once the request or order is closed.
+Uploading photos of the vehicle registration certificate or the old part is optional. Photos are seen only by the manager and are not available via public links.
+
+## How long data is kept
+
+- photos — deleted automatically {photo_days} days after the request or order is closed; photos of requests left without activity (not closed) — {stale_days} days after the last change;
+- phone, name, address and order history — kept while you use the service. You can ask us to delete them at any time (except payment records that we must keep by law);
+- website login codes and links — deleted after one day.
 
 ## Garage
 
@@ -167,7 +202,7 @@ You can ask to see, correct or delete your data. Contact us by phone or Telegram
 
 ## Consent
 
-By ticking "I agree" when sending a request or logging in, you consent to the processing of your data under this policy.""",
+By ticking "I agree" when sending a request or logging in, by confirming a request in our Telegram bot or by sharing your phone number to log in, you consent to the processing of your data under this policy.""",
     ),
 }
 
@@ -216,6 +251,10 @@ class Command(BaseCommand):
         parser.add_argument("--force", action="store_true", help="Mavjud sahifalar matnini qayta yozish")
 
     def handle(self, *args, force=False, **options):
+        # Muddatlar kodda yozilmaydi — sozlamadan olinadi. Sozlama o'zgarsa: seed_pages --force
+        # (yoki admin panelda matnni tahrirlang).
+        days = BusinessSettings.get().photo_retention_days
+        values = {"photo_days": days, "stale_days": days * STALE_INQUIRY_MULTIPLIER}
         for slug, texts in PAGES.items():
             page = Page.objects.filter(slug=slug).first()
             if page and not force:
@@ -224,9 +263,9 @@ class Command(BaseCommand):
             page = page or Page(slug=slug)
             for lang, (title, body) in texts.items():
                 setattr(page, f"title_{lang}", title)
-                setattr(page, f"body_{lang}", body.strip())
+                setattr(page, f"body_{lang}", body.strip().format(**values))
             page.title = texts["uz"][0]
-            page.body = texts["uz"][1].strip()
+            page.body = texts["uz"][1].strip().format(**values)
             page.is_published = True
             page.is_draft_notice = True
             page.save()

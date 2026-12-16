@@ -1,8 +1,10 @@
 #!/bin/sh
 # Konteyner ishga tushishi: bazani kutish, (faqat web'da) migratsiya, tarjimalar, statik fayllar → CMD.
+# Import yo'li: PYTHONPATH=/app:/app/backend (Dockerfile) — `python -m bot.main` istalgan papkadan ishlaydi.
 set -e
 
 cd /app/backend
+export PYTHONPATH="/app:/app/backend${PYTHONPATH:+:$PYTHONPATH}"
 
 echo "Baza kutilmoqda..."
 python - <<'PY'
@@ -34,4 +36,6 @@ if [ "${RUN_SETUP:-0}" = "1" ]; then
     python manage.py collectstatic --noinput --verbosity 0
 fi
 
+# Buyruq o'z ishchi papkasida bajariladi (compose `working_dir`, masalan bot uchun /app)
+cd "${APP_WORKDIR:-/app/backend}"
 exec "$@"

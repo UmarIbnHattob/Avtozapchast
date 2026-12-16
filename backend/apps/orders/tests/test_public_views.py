@@ -159,3 +159,80 @@ def test_order_page_telegram_follow_link(client, order, settings):
     order.customer.telegram_id = 777
     order.customer.save()
     assert "start=ord_" not in client.get(order.get_public_url()).content.decode()
+
+
+def test_lookup_success_does_not_consume_limit(client, order):
+    """Muvaffaqiyatli qidiruvlar hisoblanmaydi (#14)."""
+    from apps.orders import views
+
+    for _ in range(views.LOOKUP_RATE_LIMIT + 3):
+        response = client.post(reverse("orders:lookup"), {"number": order.number, "phone": "+998901234567"})
+        assert response.status_code == 302
+    # Noto'g'ri telefon formati ham hisoblanmaydi
+    for _ in range(views.LOOKUP_RATE_LIMIT + 1):
+        assert client.post(reverse("orders:lookup"), {"number": order.number, "phone": "12"}).status_code == 400
+    assert client.post(reverse("orders:lookup"), {"number": order.number, "phone": "+998901234567"}).status_code == 302
+
+
+@pytest.mark.parametrize(
+    "transform",
+    [
+        lambda n: n.replace("B", "В"),  # kirillcha "В"
+        lambda n: n.replace("B", "в").replace("-", " "),
+        lambda n: n[2:],  # prefikssiz
+        lambda n: n.replace("-", ""),
+    ],
+)
+def test_lookup_normalizes_number(client, order, transform):
+    response = client.post(reverse("orders:lookup"), {"number": transform(order.number), "phone": "+998901234567"})
+    assert response.status_code == 302
+    assert response["Location"] == order.get_public_url()
+
+
+def test_lookup_cyrillic_z_for_inquiry(client, inquiry):
+    number = inquiry.number.replace("Z", "З")
+    response = client.post(reverse("orders:lookup"), {"number": number, "phone": "+998901234567"})
+    assert response.status_code == 302
+    assert response["Location"] == inquiry.get_public_url()
+
+
+def test_order_page_layout_has_no_grid_overflow_trap():
+    """#3: grid elementlari min-width:0 — aks holda nowrap narxli jadval 390px ekranda sahifani gorizontal suradi.
+    Haqiqiy tekshiruv brauzerda (Playwright, 320/360/390px) qilingan; bu yerda CSS qoidasi yo'qolmasligi tekshiriladi."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    css = (Path(settings.BASE_DIR) / "static" / "css" / "site.css").read_text()
+    assert ".grid > *" in css and "min-width: 0" in css
+
+
+def test_order_page_contact_line_hidden_without_contacts(client, order, settings):
+    settings.TELEGRAM_BOT_USERNAME = ""
+    biz = BusinessSettings.get()
+    biz.contact_phone = ""
+    biz.telegram_username = ""
+    biz.save()
+    html = client.get(order.get_public_url()).content.decode()
+    with translation.override("uz"):
+        label = translation.gettext("Questions about payment")
+    assert label not in html
+
+
+def test_return_photo_heic_rejected_with_short_message(client, completed_order):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    item = completed_order.items.first()
+    response = client.post(
+        reverse("orders:return", kwargs={"token": completed_order.token}),
+        {
+            "item": str(item.pk),
+            "quantity": "1",
+            "reason": "defect",
+            "description": "Broken",
+            "photo": SimpleUploadedFile("p.heic", b"\x00\x00\x00 ftypheic", content_type="image/heic"),
+        },
+    )
+    assert response.status_code in (200, 400)
+    errors = response.context["form"].errors["photo"]
+    assert len(errors) == 1

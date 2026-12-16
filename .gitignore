@@ -9,3 +9,6 @@ staticfiles/
 private_media/
 .pytest_cache/
 backups/
+# Kompilyatsiya qilingan tarjimalar (backend/locale/*/LC_MESSAGES/django.mo) ATAYLAB git'da saqlanadi:
+# lokal ishga tushirishda gettext kerak bo'lmasin. Docker obrazi ularni .po dan qayta kompilyatsiya qiladi.
+dump.rdb

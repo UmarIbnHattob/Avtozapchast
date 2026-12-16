@@ -11,6 +11,7 @@
   <form method="post" class="card stack" novalidate>
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ next }}">
+    {% if locked_error %}<div class="form-error">{{ locked_error }}</div>{% endif %}
     {% if form.non_field_errors %}<div class="form-error">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div>{% endif %}
     {% include "manager/partials/field.html" with field=form.username %}
     {% include "manager/partials/field.html" with field=form.password %}

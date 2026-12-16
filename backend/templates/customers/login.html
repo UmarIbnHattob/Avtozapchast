@@ -38,6 +38,8 @@
     <h2 class="card-title">{% translate "Log in with a code" %}</h2>
     {% if code_phone %}
       <p>{% blocktranslate with phone=code_phone %}We have sent a 6-digit code for <strong>{{ phone }}</strong>.{% endblocktranslate %}</p>
+      {# "Kodni qayta yuborish" xatosi (masalan, bir daqiqa o'tmagan) shu qadamda ham ko'rinsin #}
+      {% if phone_form.errors %}<ul class="errorlist nonfield" role="alert">{% for e in phone_form.non_field_errors %}<li>{{ e }}</li>{% endfor %}{% for field in phone_form %}{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}{% endfor %}</ul>{% endif %}
       <form method="post" action="{% url 'customers:verify_code' %}">
         {% csrf_token %}
         {% if code_form.non_field_errors %}<ul class="errorlist nonfield" role="alert">{% for e in code_form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}

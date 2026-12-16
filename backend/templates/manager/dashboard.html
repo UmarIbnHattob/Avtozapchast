@@ -4,7 +4,7 @@
 {% block heading %}{% translate "Today" %}{% endblock %}
 {% block content %}
 {% if missing_rates %}
-<a class="banner banner-warn" href="{% url 'manager:rates' %}">{% translate "Today's currency rate is not entered — prices will use the last rate." %} <b>{% translate "Enter rate" %} ›</b></a>
+<a class="banner banner-warn" href="{% url 'manager:rates' %}">{% translate "Today's currency rate is not entered — prices will use the last rate." %} ({{ missing_rates|join:", " }}) <b>{% translate "Enter rate" %} ›</b></a>
 {% endif %}
 
 <a href="{% url 'manager:inquiry_add' %}" class="btn btn-primary btn-block btn-xl">＋ {% translate "Quick add request" %}</a>

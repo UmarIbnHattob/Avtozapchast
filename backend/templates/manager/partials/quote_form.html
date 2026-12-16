@@ -1,7 +1,7 @@
 {% load i18n %}
 <form method="post" action="{{ action }}" class="stack quote-form mt" novalidate
       hx-post="{{ preview_url }}" hx-trigger="{% if load_preview %}load, {% endif %}input delay:500ms, change"
-      hx-target="#preview-{{ prefix }}" hx-swap="innerHTML" hx-sync="this:replace" data-quote-form>
+      hx-target="#preview-{{ prefix }}" hx-swap="innerHTML" hx-sync="this:queue last" data-quote-form>
   {% csrf_token %}
   <input type="hidden" name="_prefix" value="{{ prefix }}">
   {% if quote %}<input type="hidden" name="_quote" value="{{ quote.pk }}">{% endif %}

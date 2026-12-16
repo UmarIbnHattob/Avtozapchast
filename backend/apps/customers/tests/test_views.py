@@ -28,25 +28,64 @@ def login_as(client, customer):
 
 
 def test_telegram_login_flow(client, customer, settings):
+    import sys
+    from pathlib import Path
+
+    repo = str(Path(__file__).resolve().parents[4])
+    if repo not in sys.path:
+        sys.path.insert(0, repo)
+    from bot import services as bot_services
+
     settings.TELEGRAM_BOT_USERNAME = "zap_test_bot"
     response = client.get(reverse("customers:login") + "?next=/kabinet/")
     token = response.context["tg_token"]
     assert f"https://t.me/zap_test_bot?start=login_{token.token}" in response.content.decode()
     poll_url = reverse("customers:telegram_poll", kwargs={"token": token.token})
+    verify_url = reverse("customers:telegram_verify", kwargs={"token": token.token})
 
     # Bot hali tasdiqlamagan
     response = client.get(poll_url, HTTP_HX_REQUEST="true")
     assert response.status_code == 200
     assert "HX-Redirect" not in response
-    # Bot tasdiqladi (boshqa agent shunday qiladi)
-    TelegramLoginToken.objects.filter(pk=token.pk).update(customer=customer, confirmed_at=timezone.now())
+    # Bot kontaktni tasdiqladi va kod berdi
+    outcome = bot_services.confirm_login(token.token, 4242, 4242, customer.phone)
+    assert outcome.result == bot_services.LoginResult.OK
     response = client.get(poll_url, HTTP_HX_REQUEST="true")
-    assert response["HX-Redirect"] == "/kabinet/"
+    # Darhol kiritilmaydi — sahifa kod shakli bilan qayta ochiladi
+    assert response["HX-Redirect"] == reverse("customers:login")
+    assert SESSION_KEY not in client.session
+    response = client.get(reverse("customers:login"))
+    assert response.context["tg_confirmed"] and verify_url in response.content.decode()
+    # Noto'g'ri kod
+    wrong = "000000" if outcome.code != "000000" else "111111"
+    assert client.post(verify_url, {"tg-code": wrong}).status_code == 400
+    assert SESSION_KEY not in client.session
+    response = client.post(verify_url, {"tg-code": outcome.code})
+    assert response.status_code == 302 and response["Location"] == "/kabinet/"
     assert client.session[SESSION_KEY] == customer.pk
     token.refresh_from_db()
     assert token.used_at is not None
     # Qayta ishlatib bo'lmaydi
     assert client.get(poll_url, HTTP_HX_REQUEST="true").status_code == 404
+
+
+def test_telegram_login_phishing_other_browser(client, customer, settings):
+    """Hujumchi brauzeridagi token: jabrlanuvchi botda tasdiqlasa ham, kodsiz hujumchi kira olmaydi."""
+    settings.TELEGRAM_BOT_USERNAME = "zap_test_bot"
+    token = client.get(reverse("customers:login")).context["tg_token"]
+    token.customer, token.confirmed_at = customer, timezone.now()
+    real_code = token.set_code()  # jabrlanuvchining Telegramida qoladi
+    token.save()
+    poll_url = reverse("customers:telegram_poll", kwargs={"token": token.token})
+    client.get(poll_url, HTTP_HX_REQUEST="true")
+    assert SESSION_KEY not in client.session
+    verify_url = reverse("customers:telegram_verify", kwargs={"token": token.token})
+    for code in [c for c in ("000001", "000002", "000003", "000004", "000005", "000006") if c != real_code][:5]:
+        client.post(verify_url, {"tg-code": code})
+    # Urinishlar tugadi: to'g'ri kod ham endi ishlamaydi
+    client.post(verify_url, {"tg-code": real_code})
+    token.refresh_from_db()
+    assert token.used_at is not None and SESSION_KEY not in client.session
 
 
 def test_telegram_poll_other_session_404(client, customer, settings):
@@ -115,6 +154,7 @@ def test_code_via_telegram_when_linked(client, customer, settings, monkeypatch):
     settings.DEBUG = False
     settings.TELEGRAM_BOT_TOKEN = "x"
     customer.telegram_id = 4242
+    customer.telegram_verified_at = timezone.now()
     customer.save()
     sent = []
     from apps.notifications import tasks
@@ -123,6 +163,20 @@ def test_code_via_telegram_when_linked(client, customer, settings, monkeypatch):
     response = client.post(reverse("customers:send_code"), {"phone": customer.phone, "consent": "on"})
     assert response.status_code == 302
     assert sent and sent[0][0] == 4242
+
+
+def test_code_not_sent_to_unverified_telegram(client, customer, settings, monkeypatch):
+    """Tasdiqlanmagan (masalan, admin qo'lda yozgan yoki eski) bog'lanishga kirish kodi yuborilmaydi."""
+    settings.DEBUG = True
+    settings.TELEGRAM_BOT_TOKEN = "x"
+    customer.telegram_id = 4242
+    customer.save()
+    sent = []
+    from apps.notifications import tasks
+
+    monkeypatch.setattr(tasks.send_telegram, "delay", lambda chat_id, text: sent.append((chat_id, text)))
+    response = client.post(reverse("customers:send_code"), {"phone": customer.phone, "consent": "on"})
+    assert response.status_code == 302 and sent == []
 
 
 def test_code_rate_limit_per_minute(client, settings):
@@ -245,7 +299,7 @@ def test_garage_sync(client, customer, make_model):
     login_as(client, customer)
     response = client.post(url, json.dumps(payload), content_type="application/json")
     assert response.status_code == 200
-    assert response.json() == {"ok": True, "added": 2, "count": 2}
+    assert response.json() == {"ok": True, "added": 2, "count": 2, "stored": ["1", "2"]}
     assert GarageVehicle.objects.get(is_primary=True).vin == "ABCDE12345"
     # Takroriy sinxronlash dublikat yaratmaydi
     response = client.post(url, json.dumps(payload), content_type="application/json")
@@ -273,3 +327,82 @@ def test_makes_options(client, make_model):
     if other:
         html = client.get(reverse("customers:makes_options"), {"vehicle_type": other.pk}).content.decode()
         assert make.name not in html
+
+
+# --- Tekshiruv (QA) tuzatishlari ---------------------------------------------------------
+
+
+def test_resend_code_too_soon_shows_error_in_code_step(client, settings):
+    """#10: "Kodni qayta yuborish" daqiqa ichida bosilsa — xabar kod qadamida ko'rinadi."""
+    settings.DEBUG = True
+    client.post(reverse("customers:send_code"), {"phone": "+998935554433", "consent": "on"})
+    response = client.post(reverse("customers:send_code"), {"phone": "+998935554433", "consent": "on"})
+    assert response.status_code == 429
+    html = response.content.decode()
+    assert response.context["code_phone"]
+    assert 'class="errorlist nonfield"' in html
+    assert str(response.context["phone_form"].non_field_errors()[0]) in html
+
+
+def test_garage_sync_keeps_vin_only_vehicle(client, customer):
+    """#7: brauzer garajidagi faqat VIN li avtomobil kirgandan keyin yo'qolmaydi."""
+    login_as(client, customer)
+    payload = {"vehicles": [{"id": 7, "make": None, "model": None, "year": None, "vin": "jtmhv05j604123456"}], "active": 7}
+    response = client.post(reverse("customers:garage_sync"), json.dumps(payload), content_type="application/json")
+    assert response.status_code == 200
+    assert response.json()["stored"] == ["7"]
+    vehicle = GarageVehicle.objects.get(customer=customer)
+    assert vehicle.vin == "JTMHV05J604123456" and vehicle.make is None and vehicle.is_primary
+    # Takroriy sinxronlash dublikat yaratmaydi
+    client.post(reverse("customers:garage_sync"), json.dumps(payload), content_type="application/json")
+    assert GarageVehicle.objects.filter(customer=customer).count() == 1
+
+
+def test_garage_sync_rejects_empty_vehicle_and_reports_stored(client, customer, make_model):
+    make, _model = make_model
+    login_as(client, customer)
+    payload = {"vehicles": [{"id": 1, "make": None, "vin": ""}, {"id": 2, "make": make.pk}]}
+    response = client.post(reverse("customers:garage_sync"), json.dumps(payload), content_type="application/json")
+    assert response.json()["stored"] == ["2"]
+
+
+@pytest.mark.parametrize(
+    "vehicle",
+    [
+        {"id": 1, "make": "MAKE", "title": 12345, "custom": True},
+        {"id": 1, "make": "MAKE", "title": {"x": 1}, "custom": True},
+        {"id": 1, "make": {"x": 1}, "model": [1], "year": {"y": 2}, "vin": ["A"]},
+        {"id": {"a": 1}, "make": "MAKE", "year": "abc"},
+    ],
+)
+def test_garage_sync_malformed_values_no_500(client, customer, make_model, vehicle):
+    """#13: noto'g'ri turdagi JSON qiymatlar 500 bermaydi."""
+    make, _model = make_model
+    vehicle = {k: (make.pk if v == "MAKE" else v) for k, v in vehicle.items()}
+    login_as(client, customer)
+    response = client.post(
+        reverse("customers:garage_sync"), json.dumps({"vehicles": [vehicle]}), content_type="application/json"
+    )
+    assert response.status_code == 200
+    assert response.json()["ok"]
+
+
+@pytest.mark.parametrize("value", ["abc", "", "1.5", "-1"])
+def test_garage_select_malformed_vehicle_404(client, customer, value):
+    login_as(client, customer)
+    response = client.post(reverse("customers:garage"), {"action": "select", "vehicle": value})
+    assert response.status_code == 404
+    response = client.post(reverse("customers:garage"), {"action": "delete", "vehicle": value})
+    assert response.status_code == 404
+
+
+def test_garage_form_lists_models_without_js(client, customer, make_model):
+    make, model = make_model
+    login_as(client, customer)
+    html = client.get(reverse("customers:garage")).content.decode()
+    assert f'<optgroup label="{make.name}">' in html
+    # Marka tanlanmay model tanlansa — marka modeldan olinadi
+    response = client.post(reverse("customers:garage"), {"action": "add", "model": model.pk})
+    assert response.status_code == 400  # qo'lda qo'shishda marka majburiy
+    response = client.post(reverse("customers:garage"), {"action": "add", "make": make.pk, "model": model.pk})
+    assert response.status_code == 302

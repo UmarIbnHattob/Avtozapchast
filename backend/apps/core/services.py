@@ -12,16 +12,23 @@ def holiday_dates(start: dt.date, end: dt.date) -> set:
     return set(Holiday.objects.filter(date__gte=start, date__lte=end).values_list("date", flat=True))
 
 
-def lead_time_range(start: dt.date | None = None, settings: BusinessSettings | None = None):
+def lead_time_range(
+    start: dt.date | None = None, settings: BusinessSettings | None = None, min_days: int | None = None,
+    max_days: int | None = None,
+):
     """Olib kelish muddati: `start` (oldindan to'lov qabul qilingan kun) dan
-    5–21 ish kuni (sozlamadan), dam olish va bayram kunlarisiz. (eng erta, eng kech) sanalarni qaytaradi."""
+    5–21 ish kuni (sozlamadan yoki berilgan `min_days`/`max_days`), dam olish va bayram kunlarisiz.
+    (eng erta, eng kech) sanalarni qaytaradi."""
     settings = settings or BusinessSettings.get()
     start = start or timezone.localdate()
+    min_days = settings.lead_time_min_days if min_days is None else min_days
+    max_days = settings.lead_time_max_days if max_days is None else max_days
+    max_days = max(min_days, max_days)
     # Bayramlarni oldindan yetarli oraliqda olamiz (har 5 kunga kamida 2 dam olish + bayramlar)
-    horizon = start + dt.timedelta(days=settings.lead_time_max_days * 3 + 60)
+    horizon = start + dt.timedelta(days=max_days * 3 + 60)
     holidays = holiday_dates(start, horizon)
-    earliest = add_business_days(start, settings.lead_time_min_days, holidays, settings.saturday_is_workday)
-    latest = add_business_days(start, settings.lead_time_max_days, holidays, settings.saturday_is_workday)
+    earliest = add_business_days(start, min_days, holidays, settings.saturday_is_workday)
+    latest = add_business_days(start, max_days, holidays, settings.saturday_is_workday)
     return earliest, latest
 
 

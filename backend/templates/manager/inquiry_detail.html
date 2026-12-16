@@ -139,7 +139,7 @@
     <summary class="btn btn-block btn-outline">＋ {% translate "Add price option" %}</summary>
     {% url 'manager:quote_add' item.pk as action %}
     {% url 'manager:price_preview' item.pk as preview_url %}
-    {% include "manager/partials/quote_form.html" with form=item.quote_form action=action preview_url=preview_url prefix=item.quote_form.prefix submit_label=_("Save option") %}
+    {% include "manager/partials/quote_form.html" with form=item.quote_form action=action preview_url=preview_url prefix=item.quote_form.prefix load_preview=item.quote_form.is_bound submit_label=_("Save option") %}
   </details>
   {% endif %}
 </section>
@@ -149,6 +149,12 @@
 <section class="card" id="send">
   <h2 class="card-title">{% translate "Send to customer" %}</h2>
   {% if editable %}
+    {% if quotes_count and not has_valid_quotes %}
+    <div class="note-box">{% translate "All price options have expired. Update the “valid until” date first." %}</div>
+    {% endif %}
+    {% if not reachable %}
+    <div class="note-box">{% translate "The customer has no Telegram/SMS — send the link below manually." %}</div>
+    {% endif %}
     {% if quotes_count %}
     <form method="post" action="{% url 'manager:inquiry_send' inquiry.pk %}" data-confirm="{% translate 'Send prices to the customer?' %}">{% csrf_token %}
       <button class="btn btn-primary btn-block btn-lg">📨 {% if inquiry.status == 'quoted' %}{% translate "Send prices again" %}{% else %}{% translate "Send prices to customer" %}{% endif %}</button>
