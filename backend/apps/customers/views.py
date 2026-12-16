@@ -7,6 +7,7 @@ from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib import messages
+from django.db import transaction
 from django.http import HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -58,15 +59,19 @@ def _telegram_token(request):
     return token
 
 
-def _render_login(request, phone_form=None, code_form=None, status=200):
+def _render_login(request, phone_form=None, code_form=None, status=200, tg_code_form=None):
     token = _telegram_token(request)
     phone = request.session.get(SESSION_PHONE)
+    # Bot kontaktni tasdiqlagan: endi botdagi bir martalik kodni shu sahifada kiritish kerak
+    tg_confirmed = bool(token and token.confirmed_at and token.customer_id)
     return render(
         request,
         "customers/login.html",
         {
             "tg_token": token,
             "tg_link": f"https://t.me/{settings.TELEGRAM_BOT_USERNAME}?start=login_{token.token}" if token else "",
+            "tg_confirmed": tg_confirmed,
+            "tg_code_form": tg_code_form or CodeForm(prefix="tg"),
             "phone_form": phone_form or PhoneForm(initial={"phone": phone or ""}),
             "code_form": code_form or CodeForm(),
             "code_phone": phone,
@@ -88,22 +93,21 @@ def login(request):
 @never_cache
 @require_GET
 def telegram_poll(request, token):
-    """HTMX har 2 soniyada so'raydi: bot tokenni tasdiqlaganmi. Tasdiqlangan bo'lsa — mijoz kiritiladi."""
+    """HTMX har 2 soniyada so'raydi: bot kontaktni tasdiqlaganmi.
+
+    Tasdiqlangan bo'lsa ham mijoz darhol kiritilmaydi: sahifa qayta yuklanadi va bot bergan
+    bir martalik kodni kiritish shakli ko'rsatiladi (fishingdan himoya — begona odam havolani bosib
+    yuborgan bo'lsa, kod uning Telegramida qoladi va hujumchining brauzeri kira olmaydi).
+    """
     if request.session.get(SESSION_TG_TOKEN) != token:
         return HttpResponse(status=404)
-    obj = TelegramLoginToken.objects.select_related("customer").filter(token=token).first()
+    obj = TelegramLoginToken.objects.filter(token=token).first()
     if obj is None:
         return HttpResponse(status=404)
     if obj.used_at or obj.is_expired:
         return render(request, "customers/_telegram_poll.html", {"state": "expired"}, status=200)
     if obj.confirmed_at and obj.customer_id:
-        obj.used_at = timezone.now()
-        obj.save(update_fields=["used_at"])
-        target = _next_url(request)
-        login_customer(request, obj.customer)
-        request.session.pop(SESSION_TG_TOKEN, None)
-        request.session.pop(SESSION_NEXT, None)
-        messages.success(request, _("You are logged in."))
+        target = reverse("customers:login")
         if request.headers.get("HX-Request"):
             response = HttpResponse("")
             response["HX-Redirect"] = target
@@ -116,12 +120,59 @@ def telegram_poll(request, token):
     return render(request, "customers/_telegram_poll.html", {"state": "waiting", "token": obj.token})
 
 
+@never_cache
+@require_POST
+def telegram_verify(request, token):
+    """Botdagi bir martalik kod bilan Telegram orqali kirishni yakunlash (token shu brauzer sessiyasiga bog'liq)."""
+    if request.session.get(SESSION_TG_TOKEN) != token:
+        return HttpResponse(status=404)
+    form = CodeForm(request.POST, prefix="tg")
+    if not form.is_valid():
+        return _render_login(request, tg_code_form=form, status=400)
+    if rate_limited(f"tgverify:ip:{client_ip(request)}", 30, 3600):
+        form.add_error(None, _("Too many attempts. Please try again later."))
+        return _render_login(request, tg_code_form=form, status=429)
+    with transaction.atomic():
+        obj = (
+            TelegramLoginToken.objects.select_for_update().select_related("customer").filter(token=token).first()
+        )
+        if obj is None or not obj.confirmed_at or not obj.customer_id:
+            return redirect("customers:login")
+        ok = obj.verify_code(form.cleaned_data["code"])
+        exhausted = not ok and (
+            obj.is_expired or obj.used_at or obj.code_attempts >= TelegramLoginToken.MAX_CODE_ATTEMPTS
+        )
+        if exhausted and not obj.used_at:
+            # Urinishlar tugadi: token yopiladi, keyingi sahifada yangi token beriladi
+            obj.used_at = timezone.now()
+            obj.save(update_fields=["used_at"])
+    if not ok:
+        if exhausted:
+            request.session.pop(SESSION_TG_TOKEN, None)
+            messages.error(request, _("The code has expired or too many attempts were made. Request a new code."))
+            return redirect("customers:login")
+        form.add_error("code", _("Wrong code."))
+        return _render_login(request, tg_code_form=form, status=400)
+    target = _next_url(request)
+    login_customer(request, obj.customer)
+    for key in (SESSION_TG_TOKEN, SESSION_NEXT):
+        request.session.pop(key, None)
+    messages.success(request, _("You are logged in."))
+    return redirect(target)
+
+
 def _deliver_code(phone: str, code: str) -> bool:
-    """Kodni Telegram (mijozda telegram_id bo'lsa) yoki SMS orqali yuboradi."""
+    """Kodni Telegram yoki SMS orqali yuboradi.
+
+    Telegram'ga faqat tasdiqlangan bog'lanish bo'lsa (mijoz shu telefonni botda Telegram kontakti bilan
+    ulashgan): qo'lda yozilgan telefon orqali bog'langan akkauntga kirish kodi hech qachon yuborilmaydi.
+    """
     from apps.notifications import tasks
 
     text = _("Your autozapchast.uz login code: %(code)s. Do not share it with anyone.") % {"code": code}
-    customer = Customer.objects.filter(phone=phone, telegram_id__isnull=False).first()
+    customer = Customer.objects.filter(
+        phone=phone, telegram_id__isnull=False, telegram_verified_at__isnull=False
+    ).first()
     if customer and settings.TELEGRAM_BOT_TOKEN:
         tasks.send_telegram.delay(customer.telegram_id, text)
         return True

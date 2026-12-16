@@ -6,6 +6,7 @@ app_name = "customers"
 urlpatterns = [
     path("kirish/", views.login, name="login"),
     path("kirish/telegram/<str:token>/", views.telegram_poll, name="telegram_poll"),
+    path("kirish/telegram/<str:token>/kod/", views.telegram_verify, name="telegram_verify"),
     path("kirish/kod/", views.send_code, name="send_code"),
     path("kirish/tasdiqlash/", views.verify_code, name="verify_code"),
     path("kirish/boshqa-raqam/", views.change_phone, name="change_phone"),

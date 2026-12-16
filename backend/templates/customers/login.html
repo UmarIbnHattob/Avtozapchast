@@ -10,16 +10,26 @@
   {% if tg_token %}
   <section class="card" style="margin-bottom:var(--space-4)">
     <h2 class="card-title">{% translate "Log in with Telegram" %} <span class="badge badge-quoted">{% translate "recommended" %}</span></h2>
+    {% if tg_confirmed %}
+    <p>{% translate "Telegram has confirmed your phone number. Enter the 6-digit code that the bot has just sent you." %}</p>
+    <form method="post" action="{% url 'customers:telegram_verify' tg_token.token %}">
+      {% csrf_token %}
+      {% if tg_code_form.non_field_errors %}<ul class="errorlist nonfield" role="alert">{% for e in tg_code_form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      {% include "includes/form_field.html" with field=tg_code_form.code %}
+      <button class="btn btn-primary btn-block" type="submit">{% translate "Log in" %}</button>
+    </form>
+    {% else %}
     <ol>
       <li>{% translate "Open our bot with the button below and press “Start”." %}</li>
       <li>{% translate "Share your phone number in the bot." %}</li>
-      <li>{% translate "Come back to this page — you will be logged in automatically." %}</li>
+      <li>{% translate "Enter on this page the code that the bot sends you." %}</li>
     </ol>
     <a class="btn btn-telegram btn-lg btn-block" href="{{ tg_link }}" target="_blank" rel="noopener"><svg class="icon"><use href="#i-telegram"/></svg>{% translate "Open Telegram" %}</a>
     <div hx-get="{% url 'customers:telegram_poll' tg_token.token %}" hx-trigger="every 2s" hx-swap="innerHTML" class="help text-center" style="margin-top:var(--space-3)" aria-live="polite">
       <span class="js-only"><span class="spinner" aria-hidden="true"></span> {% translate "Waiting for confirmation in Telegram…" %}</span>
     </div>
     <p class="no-js-only text-center"><a href="{% url 'customers:telegram_poll' tg_token.token %}">{% translate "I have confirmed in Telegram — continue" %}</a></p>
+    {% endif %}
   </section>
   <div class="or-divider">{% translate "or" %}</div>
   {% endif %}

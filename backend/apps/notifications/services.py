@@ -184,6 +184,7 @@ def _send_inquiry_created(inquiry_id):
             lambda: _("Your request %(number)s has been received. The manager will find the part and send prices.")
             % {"number": inquiry.number},
             lambda: _open_button(_("Request status"), inquiry.get_public_url()),
+            extra_chat_id=inquiry.notify_chat_id,
         )
 
 
@@ -209,16 +210,18 @@ def _send_inquiry_status(inquiry_id):
             lambda: _open_button(_("View prices"), link()),
             lambda: _("autozapchast.uz: prices for %(number)s are ready: %(url)s")
             % {"number": inquiry.number, "url": _url(link())},
+            extra_chat_id=inquiry.notify_chat_id,
         )
     elif status == Inquiry.Status.NEEDS_INFO:
         notify_customer(
             inquiry.customer,
             lambda: _("Request %(number)s: the manager needs more information.") % {"number": inquiry.number}
-            + ("\n\n" + _esc(inquiry.clarification_message) if inquiry.clarification_message else "")
+            + ("\n\n" + _esc(_short(inquiry.clarification_message, COMMENT_LIMIT)) if inquiry.clarification_message else "")
             + "\n\n" + _("Reply to this message or call us."),
             lambda: _open_button(_("Request status"), link()),
             lambda: _("autozapchast.uz: more information is needed for %(number)s: %(url)s")
             % {"number": inquiry.number, "url": _url(link())},
+            extra_chat_id=inquiry.notify_chat_id,
         )
     elif status == Inquiry.Status.NOT_FOUND:
         notify_customer(
@@ -227,6 +230,7 @@ def _send_inquiry_status(inquiry_id):
             None,
             lambda: _("autozapchast.uz: unfortunately, the part for %(number)s was not found.")
             % {"number": inquiry.number},
+            extra_chat_id=inquiry.notify_chat_id,
         )
 
 
@@ -261,6 +265,7 @@ def _send_order_created(order_id):
         lambda: _open_button(_("Order status"), order.get_public_url()),
         lambda: _("autozapchast.uz: order %(number)s created, advance payment %(amount)s: %(url)s")
         % {"number": order.number, "amount": _som(order.advance_amount), "url": _url(order.get_public_url())},
+        extra_chat_id=order.notify_chat_id,
     )
 
 
@@ -303,6 +308,7 @@ def _send_order_status(order_id):
         lambda: _open_button(_("Order status"), order.get_public_url()),
         lambda: _("autozapchast.uz: order %(number)s — %(status)s. %(url)s")
         % {"number": order.number, "status": order.get_status_display(), "url": _url(order.get_public_url())},
+        extra_chat_id=order.notify_chat_id,
     )
 
 
@@ -344,7 +350,10 @@ def _send_return_decided(return_id):
     else:
         builder = lambda: _("Your return for order %(number)s was rejected.") % {"number": order.number} + (  # noqa: E731
             "\n" + _esc(ret.manager_note) if ret.manager_note else "")
-    notify_customer(order.customer, builder, lambda: _open_button(_("Order status"), order.get_public_url()))
+    notify_customer(
+        order.customer, builder, lambda: _open_button(_("Order status"), order.get_public_url()),
+        extra_chat_id=order.notify_chat_id,
+    )
 
 
 def return_decided(ret):
