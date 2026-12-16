@@ -169,7 +169,8 @@ SETTINGS_GROUPS = (
         "advance_threshold", "advance_percent_low", "advance_percent_high", "threshold_includes_delivery",
     )),
     (_("Cancellation and returns"), (
-        "cancellation_commission_percent", "return_commission_percent", "manager_error_return_commission_percent",
+        "cancellation_commission_percent", "return_commission_percent", "return_commission_base",
+        "manager_error_return_commission_percent",
         "return_period_days", "return_period_business_days",
     )),
     (_("Lead time"), ("lead_time_min_days", "lead_time_max_days", "saturday_is_workday")),
@@ -205,6 +206,7 @@ class BusinessSettingsForm(forms.ModelForm):
             "advance_threshold": forms.TextInput(attrs=NUM),
             "price_rounding": forms.TextInput(attrs=NUM),
             "default_markup_percent": forms.TextInput(attrs=DEC),
+            "return_commission_base": forms.RadioSelect,
             **{name: forms.TextInput(attrs=NUM) for name in _INT_FIELDS},
             "contact_phone": forms.TextInput(attrs={"type": "tel", "inputmode": "tel", "autocomplete": "off"}),
             **{f"payment_instructions_{code}": forms.Textarea(attrs={"rows": 4})

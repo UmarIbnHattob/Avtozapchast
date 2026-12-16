@@ -15,7 +15,7 @@ def forwards(apps, schema_editor):
     using = schema_editor.connection.alias if schema_editor is not None else DEFAULT_DB_ALIAS
     for app_config in apps.get_app_configs():
         # Tarixiy ilova konfiguratsiyasida models_module yo'q — create_permissions uni talab qiladi
-        original = app_config.models_module
+        original = getattr(app_config, "models_module", None)
         app_config.models_module = original or True
         try:
             create_permissions(app_config, apps=apps, verbosity=0, using=using)

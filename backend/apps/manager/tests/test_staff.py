@@ -234,6 +234,7 @@ def _settings_data(**extra):
         "default_markup_percent": "25,5", "price_rounding": "1 000", "quote_valid_days": "7",
         "advance_threshold": "50 000 000", "advance_percent_low": "30", "advance_percent_high": "50",
         "cancellation_commission_percent": "20", "return_commission_percent": "20",
+        "return_commission_base": "goods_total",
         "manager_error_return_commission_percent": "0", "return_period_days": "3",
         "lead_time_min_days": "5", "lead_time_max_days": "21",
         "contact_phone": "+998 90 123 45 67", "telegram_username": "@autozapchast_uz", "instagram_username": "",
@@ -269,6 +270,15 @@ def test_settings_save_updates_and_clears_cache(client, admin_member):
     assert settings.telegram_username == "autozapchast_uz"
     assert settings.payment_instructions_uz == "Karta: 8600 ..."
     assert not settings.threshold_includes_delivery and not settings.sms_notifications_enabled
+
+
+def test_settings_return_commission_base(client, owner):
+    client.force_login(owner)
+    client.post(reverse("manager:settings"), _settings_data(return_commission_base="item"))
+    assert BusinessSettings.get().return_commission_base == "item"
+    response = client.post(reverse("manager:settings"), _settings_data(return_commission_base="bogus"))
+    assert response.status_code == 200 and "return_commission_base" in response.context["form"].errors
+    assert BusinessSettings.get().return_commission_base == "item"
 
 
 def test_settings_keeps_fields_not_in_form(client, owner):

@@ -6,6 +6,10 @@ Ishlatish (repo ildizidan):
     python scripts/make_icons.py                       # vaqtinchalik "AZ" monogramma
     python scripts/make_icons.py --source logo.png     # haqiqiy logotip (kvadrat PNG, >=1024px, shaffof fon)
 
+    # Joriy logotip (design/logo/ — xarita belgisi + bolt), PNG manba SVG dan render qilinadi:
+    python scripts/make_icons.py --source mark-white.png --bg "#132C4A" --bg-manager "#F5631A" \
+        --favicon-svg design/logo/autozapchast-app-icon.svg
+
 `--source` berilsa logotip markazga joylashtiriladi (fon rangi --bg / --bg-manager), berilmasa
 shriftsiz, geometrik "AZ" monogramma chiziladi (har qanday kompyuterda bir xil natija).
 
@@ -157,6 +161,7 @@ def main() -> None:
     ap.add_argument("--source", type=Path, help="Haqiqiy logotip (kvadrat PNG, shaffof fon)")
     ap.add_argument("--bg", default=CUSTOMER_BG, help="Mijoz ilovasi ikonka foni")
     ap.add_argument("--bg-manager", default=MANAGER_BG, help="Menejer ilovasi ikonka foni")
+    ap.add_argument("--favicon-svg", type=Path, help="Vektor favicon (tayyor SVG; berilsa favicon.svg shundan olinadi)")
     args = ap.parse_args()
     src = Image.open(args.source) if args.source else None
 
@@ -179,7 +184,9 @@ def main() -> None:
     # favicon.ico (16/32/48) va favicon.svg
     render(256, args.bg, 0.9, 0.18).save(STATIC_ICONS / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
     render(32, args.bg, 0.9, 0.18).save(STATIC_ICONS / "favicon-32.png", optimize=True)
-    if src is None:
+    if args.favicon_svg:
+        (STATIC_ICONS / "favicon.svg").write_text(args.favicon_svg.read_text(encoding="utf-8"), encoding="utf-8")
+    elif src is None:
         (STATIC_ICONS / "favicon.svg").write_text(svg_monogram(args.bg), encoding="utf-8")
     else:
         # Haqiqiy logotipdan SVG yasab bo'lmaydi — SVG ichiga PNG joylanadi

@@ -37,7 +37,7 @@
 <header class="site-header">
   <div class="container">
     <div class="header-top">
-      <a class="wordmark" href="{% url 'pages:home' %}">autozapchast<span>.uz</span></a>
+      <a class="wordmark" href="{% url 'pages:home' %}">{% include "includes/logo_mark.html" %}<span class="wordmark-text">autozapchast<span>.uz</span></span></a>
       <div class="header-actions">
         <details class="lang-switch">
           <summary class="header-link" aria-label="{% translate 'Language' %}"><svg class="icon"><use href="#i-globe"/></svg> {{ LANGUAGE_SHORT_NAMES|get_item:LANG }}</summary>

@@ -12,7 +12,7 @@ class BusinessSettingsAdmin(TranslationAdmin):
             "advance_threshold", "advance_percent_low", "advance_percent_high", "threshold_includes_delivery",
         )}),
         (_("Cancellation and returns"), {"fields": (
-            "cancellation_commission_percent", "return_commission_percent",
+            "cancellation_commission_percent", "return_commission_percent", "return_commission_base",
             "manager_error_return_commission_percent", "return_period_days", "return_period_business_days",
         )}),
         (_("Lead time"), {"fields": ("lead_time_min_days", "lead_time_max_days", "saturday_is_workday")}),

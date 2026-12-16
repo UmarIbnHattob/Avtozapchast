@@ -820,13 +820,6 @@ def order_detail(request, pk):
             r.quantity for r in item.returns.all() if r.status != ReturnRequest.Status.REJECTED
         )
     returns = [r for item in items for r in item.returns.all()]
-    for ret in returns:
-        if ret.status == ReturnRequest.Status.REQUESTED:
-            # Har bir sabab uchun qaytariladigan summa — tanlashda ko'rinadi
-            ret.options = [
-                (value, label, order_services.calculate_return(ret.order_item, ret.quantity, value)["refund_amount"])
-                for value, label in ReturnRequest.Reason.choices
-            ]
     transitions = [s for s in order.allowed_transitions() if s != Order.Status.ADVANCE_RECEIVED]
     try:
         cancellation = order.cancellation

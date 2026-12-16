@@ -154,7 +154,9 @@ hr { border: 0; border-top: 1px solid var(--color-border); margin: var(--space-5
 .site-header a { color: var(--color-header-text); }
 .header-top { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) 0; min-height: 56px; }
 .wordmark { display: inline-flex; align-items: center; min-height: var(--touch); font-weight: 800; font-size: 1.15rem; letter-spacing: -0.01em; text-decoration: none; margin-right: auto; white-space: nowrap; }
-.wordmark span { color: var(--color-accent); }
+.wordmark .wordmark-text span { color: var(--color-accent); }
+.wordmark-mark { width: 24px; height: 29px; flex: none; margin-right: 8px; }
+@media (max-width: 340px) { .wordmark-mark { width: 20px; height: 24px; margin-right: 6px; } .wordmark { font-size: 1.05rem; } }
 .header-actions { display: flex; align-items: center; gap: var(--space-1); }
 .header-link {
   display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch); min-width: var(--touch);
