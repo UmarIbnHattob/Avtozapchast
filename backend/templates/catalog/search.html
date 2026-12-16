@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block title %}{% if q %}{% blocktranslate %}Search: {{ q }}{% endblocktranslate %}{% else %}{% translate "Search" %}{% endif %}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
 {% block body_attrs %}data-catalog-page="1"{% if 'make' in request.GET or request.GET.all or request.customer or not q %} data-no-garage-redirect="1"{% endif %}{% endblock %}
@@ -14,7 +14,7 @@
   </form>
   {% if q and vehicle %}
   <div class="vehicle-bar" role="status">
-    <span><svg class="icon" aria-hidden="true"><use href="#i-car"/></svg> {% blocktranslate with v=vehicle_label %}Showing parts for <strong>{{ v }}</strong>{% endblocktranslate %}</span>
+    <span>{% icon "car" %} {% blocktranslate with v=vehicle_label %}Showing parts for <strong>{{ v }}</strong>{% endblocktranslate %}</span>
     <a class="btn btn-sm btn-outline" href="{{ all_url }}" data-show-all>{% translate "All parts" %}</a>
   </div>
   {% endif %}

@@ -291,8 +291,13 @@ def test_owner_manages_qr_codes(owner_client):
     assert not PaymentQR.objects.exists() and not storage.exists(qr.image.name)
 
 
-def test_qr_upload_rejects_svg_with_script(owner_client):
-    svg = SimpleUploadedFile("qr.svg", b'<svg xmlns="http://www.w3.org/2000/svg"><script>x</script></svg>')
+@pytest.mark.parametrize("content", [
+    b'<svg xmlns="http://www.w3.org/2000/svg"><script>x</script></svg>',
+    b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1"/></svg>',
+])
+def test_qr_upload_rejects_svg(owner_client, content):
+    """SVG QR umuman qabul qilinmaydi (skriptsizi ham) — faqat PNG / JPG / WEBP."""
+    svg = SimpleUploadedFile("qr.svg", content)
     response = owner_client.post(reverse("manager:payment_qrs"), {
         "provider": "payme", "title_uz": "Payme", "image": svg, "sort_order": "0",
     })

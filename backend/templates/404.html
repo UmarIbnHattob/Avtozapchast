@@ -1,16 +1,18 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block title %}{% translate "Page not found" %}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
 {% block seo_links %}{% endblock %}
 {% block content %}
-<div class="container empty">
+{# 404 (§5.1): markazda raqam, sarlavha, bitta jumla; asosiy — "Qism so'rash", ikkilamchi — "Bosh sahifaga" #}
+<div class="container error-page">
+  <p class="error-code" aria-hidden="true">404</p>
   <h1>{% translate "Page not found" %}</h1>
   <p class="muted">{% translate "The link may be outdated or contain a mistake." %}</p>
-  <p class="row" style="justify-content:center">
-    <a class="btn btn-primary" href="{% url 'pages:home' %}">{% translate "Home" %}</a>
-    <a class="btn btn-outline" href="{% url 'inquiries:create' %}">{% translate "Request a part" %}</a>
-    <a class="btn btn-outline" href="{% url 'orders:lookup' %}">{% translate "Find my order" %}</a>
-  </p>
+  <div class="error-actions">
+    <a class="btn btn-primary btn-lg" href="{% url 'inquiries:create' %}">{% icon "plus" %}{% translate "Request a part" %}</a>
+    <a class="btn btn-lg" href="{% url 'pages:home' %}">{% translate "Home" %}</a>
+  </div>
+  <p class="error-more"><a href="{% url 'orders:lookup' %}">{% translate "Find my order" %}</a></p>
 </div>
 {% endblock %}

@@ -16,13 +16,13 @@ const FLAVORS = {
     appId: 'uz.autozapchast.app',
     appName: 'Autozapchast',
     path: '/',
-    color: '#111827',
+    color: '#14213D',
   },
   manager: {
     appId: 'uz.autozapchast.manager',
     appName: 'AZ Menejer',
     path: '/manager/',
-    color: '#0f2a4a',
+    color: '#14213D',
   },
 } as const;
 

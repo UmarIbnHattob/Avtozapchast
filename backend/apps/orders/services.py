@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -23,10 +23,34 @@ from .models import Order, OrderCancellation, OrderItem, OrderStatusLog, Payment
 # --- Oldindan to'lov ---------------------------------------------------------------
 
 
+def advance_rules(settings: BusinessSettings | None = None) -> dict:
+    """Oldindan to'lov qoidalarining surati (buyurtma yaratilganda `Order.advance_rules` ga yoziladi).
+
+    Mijoz buyurtma paytida ko'rgan shartlar keyin sozlama o'zgarsa ham o'zgarmasligi uchun saqlanadi."""
+    settings = settings or BusinessSettings.get()
+    return {
+        "threshold": int(settings.advance_threshold),
+        "percent_low": int(settings.advance_percent_low),
+        "percent_high": int(settings.advance_percent_high),
+        "threshold_includes_delivery": bool(settings.threshold_includes_delivery),
+        "advance_includes_shipping": bool(settings.advance_includes_shipping),
+    }
+
+
+def advance_terms_from_rules(rules: dict, goods_total: int, shipping_total: int = 0, delivery_fee: int = 0):
+    """(foiz, summa) — berilgan qoidalar surati bo'yicha (`advance_rules`)."""
+    shipping_total = int(shipping_total or 0)
+    delivery_fee = int(delivery_fee or 0)
+    threshold_base = goods_total + (shipping_total + delivery_fee if rules["threshold_includes_delivery"] else 0)
+    percent = rules["percent_low"] if threshold_base <= rules["threshold"] else rules["percent_high"]
+    base = goods_total + (shipping_total if rules["advance_includes_shipping"] else 0)
+    return percent, percent_of(base, percent)
+
+
 def advance_terms(
     goods_total: int, shipping_total: int = 0, delivery_fee: int = 0, settings: BusinessSettings | None = None,
 ):
-    """(foiz, summa) — oldindan to'lov.
+    """(foiz, summa) — oldindan to'lov (joriy sozlamalar bo'yicha).
 
     Biznes egasi qarori (2026-12-16): chegara (50 mln) va foiz (30% / 50%) **faqat tovar summasidan**;
     chet eldan olib kelish va viloyatga yetkazish alohida, qolgan to'lov bilan to'lanadi. Sozlamalar:
@@ -34,32 +58,72 @@ def advance_terms(
     - `advance_includes_shipping` — foiz tovar + chet eldan olib kelish summasidan olinadi.
     Chegara ham past foizga kiradi (summa ≤ chegara → past foiz).
     """
-    settings = settings or BusinessSettings.get()
-    shipping_total = int(shipping_total or 0)
-    delivery_fee = int(delivery_fee or 0)
-    threshold_base = goods_total + (shipping_total + delivery_fee if settings.threshold_includes_delivery else 0)
-    percent = (
-        settings.advance_percent_low if threshold_base <= settings.advance_threshold
-        else settings.advance_percent_high
+    return advance_terms_from_rules(advance_rules(settings), goods_total, shipping_total, delivery_fee)
+
+
+def advance_is_open(order: Order) -> bool:
+    """Oldindan to'lov shartlarini hali qayta hisoblash mumkinmi: buyurtma oldindan to'lovni kutmoqda,
+    tasdiqlangan mijoz to'lovi ham, tasdiq kutayotgan "To'ladim" xabari ham yo'q."""
+    from .models import PaymentClaim
+
+    return (
+        order.pk is not None
+        and order.status == Order.Status.AWAITING_ADVANCE
+        and order.amount_paid == 0
+        and not PaymentClaim.objects.filter(order_id=order.pk, status=PaymentClaim.Status.PENDING).exists()
     )
-    base = goods_total + (shipping_total if settings.advance_includes_shipping else 0)
-    return percent, percent_of(base, percent)
 
 
-def recalculate_totals(order: Order, save=True):
-    """jami = tovar summasi + chet eldan olib kelish + viloyatga yetkazish; oldindan to'lov — `advance_terms`."""
+def recalculate_totals(order: Order, save=True, recompute_advance: bool = False):
+    """jami = tovar summasi + chet eldan olib kelish + viloyatga yetkazish.
+
+    Oldindan to'lov (foiz va summa) buyurtma yaratilganda belgilanadi va keyin **o'zgarmaydi** (docs/03 §3.6):
+    mijoz aniq summaga rozi bo'lgan, egasi sozlamani keyin o'zgartirsa ham eski buyurtma shartlari qoladi.
+    `recompute_advance=True` — faqat hali hech narsa to'lanmagan bo'lsa (`advance_is_open`) va buyurtmada
+    saqlangan qoidalar surati (`Order.advance_rules`) bo'yicha qayta hisoblanadi; surat yo'q (eski buyurtma)
+    bo'lsa — o'zgartirilmaydi."""
     items = list(order.items.all())
     order.goods_total = sum(item.line_total for item in items)
     order.shipping_total = sum(item.shipping_price or 0 for item in items)
     order.total = order.goods_total + order.shipping_total + (order.delivery_fee or 0)
-    order.advance_percent, order.advance_amount = advance_terms(
-        order.goods_total, order.shipping_total, order.delivery_fee
-    )
+    fields = ["goods_total", "shipping_total", "total", "updated_at"]
+    if recompute_advance and order.advance_rules and advance_is_open(order):
+        order.advance_percent, order.advance_amount = advance_terms_from_rules(
+            order.advance_rules, order.goods_total, order.shipping_total, order.delivery_fee
+        )
+        fields += ["advance_percent", "advance_amount"]
     if save:
-        order.save(update_fields=[
-            "goods_total", "shipping_total", "total", "advance_percent", "advance_amount", "updated_at",
-        ])
+        order.save(update_fields=fields)
     return order
+
+
+@transaction.atomic
+def set_delivery_fee(order: Order, fee: int) -> tuple[Order, bool]:
+    """Viloyatga yetkazish narxini kiritadi (docs/03 §3.6): jami va qolgan qarz qayta hisoblanadi,
+    oldindan to'lov o'zgarmaydi. Faqat faol (yakunlanmagan / bekor qilinmagan) buyurtmada.
+
+    Istisno: buyurtma qoidalarida "chegarani tekshirishda yetkazish ham qo'shiladi" yoqilgan bo'lsa va hali
+    hech narsa to'lanmagan bo'lsa — oldindan to'lov shu qoidalar bo'yicha qayta hisoblanadi.
+    Qaytaradi: (buyurtma, oldindan to'lov o'zgardimi)."""
+    fee = int(fee or 0)
+    if fee < 0:
+        raise ValidationError(_("The amount cannot be negative."))
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    if not order.is_active:
+        raise ValidationError(_("The delivery fee cannot be changed for a closed order."))
+    new_total = order.goods_total + order.shipping_total + fee
+    paid = order.amount_paid
+    if new_total < paid:
+        raise ValidationError(
+            _("The total cannot be less than the amount already paid (%(paid)s so'm).")
+            % {"paid": format_amount(paid)}
+        )
+    before = (order.advance_percent, order.advance_amount)
+    order.delivery_fee = fee
+    order.save(update_fields=["delivery_fee", "updated_at"])
+    recompute = bool(order.advance_rules.get("threshold_includes_delivery")) if order.advance_rules else False
+    recalculate_totals(order, recompute_advance=recompute)
+    return order, (order.advance_percent, order.advance_amount) != before
 
 
 def selection_totals(quotes, settings: BusinessSettings | None = None) -> dict:
@@ -112,6 +176,8 @@ def create_order_from_quotes(
 
     order = Order.objects.create(
         customer=inquiry.customer,
+        # Oldindan to'lov qoidalari shu paytdagi sozlamalardan olinadi va buyurtmada qotib qoladi
+        advance_rules=advance_rules(),
         inquiry=inquiry,
         delivery_method=delivery_method,
         region=region or inquiry.region or inquiry.customer.region,
@@ -138,7 +204,7 @@ def create_order_from_quotes(
             shipping_price=quote.shipping_price or 0,
             shipping_cost=quote.shipping_cost or 0,
         )
-    recalculate_totals(order)
+    recalculate_totals(order, recompute_advance=True)
     OrderStatusLog.objects.create(order=order, status=order.status)
     inquiry.set_status(Inquiry.Status.ACCEPTED)
 
@@ -161,6 +227,8 @@ def change_status(order: Order, new_status: str, user=None, note: str = "", noti
         )
     if new_status == Order.Status.ADVANCE_RECEIVED:
         raise ValidationError(_("Use “Confirm advance payment” to set this status."))
+    if new_status == Order.Status.COMPLETED:
+        ensure_no_pending_claims(order)
     if new_status == Order.Status.COMPLETED and order.balance_due > 0:
         raise ValidationError(
             _("The order is not fully paid. Remaining: %(amount)s so'm.")
@@ -168,6 +236,23 @@ def change_status(order: Order, new_status: str, user=None, note: str = "", noti
         )
     _apply_status(order, new_status, user, note, notify_customer)
     return order
+
+
+def pending_claims_count(order: Order) -> int:
+    from .models import PaymentClaim
+
+    return PaymentClaim.objects.filter(order_id=order.pk, status=PaymentClaim.Status.PENDING).count()
+
+
+def ensure_no_pending_claims(order: Order) -> None:
+    """Tasdiq kutayotgan "To'ladim" xabari bo'lsa buyurtma yopilmaydi (bekor qilish / yakunlash):
+    aks holda mijoz yuborgan pul hisob-kitobga kirmay qoladi va yopiq buyurtmada uni tasdiqlab bo'lmaydi."""
+    if pending_claims_count(order):
+        raise ValidationError(
+            _("The customer has reported a payment that is waiting for confirmation. "
+              "Confirm or reject pending payments first."),
+            code="pending_claims",
+        )
 
 
 def _apply_status(order: Order, new_status: str, user, note: str, notify_customer: bool):
@@ -313,6 +398,7 @@ class CancellationCalc:
     commission_amount: int
     refund_amount: int
     shortfall: int  # ushlab qolinadigan summa to'langandan oshgan qismi (undirilmaydi — taxminiy qoida)
+    pending_claims: int = 0  # tasdiq kutayotgan "To'ladim" xabarlari — bor bo'lsa bekor qilib bo'lmaydi
 
 
 def calculate_cancellation(order: Order, travel_costs: int, customer_initiated: bool = True) -> CancellationCalc:
@@ -339,6 +425,7 @@ def calculate_cancellation(order: Order, travel_costs: int, customer_initiated: 
         commission_amount=commission,
         refund_amount=refund,
         shortfall=max(0, withheld - paid),
+        pending_claims=pending_claims_count(order),
     )
 
 
@@ -347,6 +434,7 @@ def cancel_order(order: Order, reason: str, travel_costs: int, user=None, custom
     order = Order.objects.select_for_update().get(pk=order.pk)
     if not order.is_cancellable:
         raise ValidationError(_("This order cannot be cancelled."))
+    ensure_no_pending_claims(order)
     calc = calculate_cancellation(order, travel_costs, customer_initiated)
     cancellation = OrderCancellation.objects.create(
         order=order,
@@ -408,16 +496,28 @@ RETURN_CALC_FIELDS = (
 )
 
 
+def _prior_returns(order_id: int, ret: ReturnRequest | None = None):
+    """Komissiya va olib kelish ulushini taqsimlashda `ret` dan "oldin" turgan qaytarishlar.
+
+    Taqsimot tartibi: avval pul qaytarilganlari (ular o'zgarmaydi — yaratilgan vaqtidan qat'i nazar), keyin
+    qolganlari yaratilgan tartibda. Rad etilganlari va `ret` ning o'zi kirmaydi. `ret` yangi (saqlanmagan)
+    bo'lsa — barcha rad etilmagan qaytarishlar (yangisi eng oxirgi bo'ladi)."""
+    qs = ReturnRequest.objects.filter(order_item__order_id=order_id).exclude(status=ReturnRequest.Status.REJECTED)
+    if ret is not None and ret.pk:
+        qs = qs.exclude(pk=ret.pk).filter(
+            Q(status=ReturnRequest.Status.REFUNDED)
+            | Q(created_at__lt=ret.created_at)
+            | Q(created_at=ret.created_at, pk__lt=ret.pk)
+        )
+    return qs
+
+
 def return_commission_withheld(order: Order, before: ReturnRequest | None = None) -> int:
     """Buyurtmaning rad etilmagan qaytarishlarida ushlab qolingan komissiya yig'indisi.
 
-    `before` berilsa — faqat undan oldin yaratilgan qaytarishlar (pk bo'yicha) hisobga olinadi,
-    shu qaytarishning o'zi kirmaydi.
+    `before` berilsa — taqsimotda undan oldin turganlari (`_prior_returns`), shu qaytarishning o'zi kirmaydi.
     """
-    qs = ReturnRequest.objects.filter(order_item__order_id=order.pk).exclude(status=ReturnRequest.Status.REJECTED)
-    if before is not None and before.pk:
-        qs = qs.filter(pk__lt=before.pk)
-    return qs.aggregate(s=Sum("commission_amount"))["s"] or 0
+    return _prior_returns(order.pk, before).aggregate(s=Sum("commission_amount"))["s"] or 0
 
 
 def return_commission_split(amount: int, commission_base: int, percent, withheld_before: int = 0):
@@ -432,19 +532,31 @@ def return_commission_split(amount: int, commission_base: int, percent, withheld
 
 
 def return_shipping_share(order_item: OrderItem, quantity: int, reason: str,
-                          settings: BusinessSettings | None = None) -> int:
+                          settings: BusinessSettings | None = None, ret: ReturnRequest | None = None) -> int:
     """Qaytarishda qaytariladigan olib kelish narxi: faqat nuqson yoki menejer xatosida va sozlama yoqilgan
     bo'lsa — qatordagi olib kelish narxining qaytarilayotgan donalarga to'g'ri keladigan ulushi.
-    Mijoz xatosida olib kelish narxi qaytarilmaydi."""
+    Mijoz xatosida olib kelish narxi qaytarilmaydi.
+
+    Ulush yig'ma (kumulyativ) hisoblanadi: `olib kelish × (oldingi + shu donalar) // jami − olib kelish ×
+    oldingi donalar // jami` — qatorni bir nechta qaytarishda donalab qaytarganda ham jami qaytarilgan
+    olib kelish narxi qator narxiga aynan teng bo'ladi (so'm yo'qolmaydi). Qatordagi oxirgi donalarni
+    qaytarayotgan qaytarish (oldingilari ham nuqson / menejer xatosi bo'lsa) qoldiqni oladi."""
     settings = settings or BusinessSettings.get()
     if reason == ReturnRequest.Reason.CUSTOMER_ERROR or not settings.refund_shipping_on_defect:
         return 0
     shipping = order_item.shipping_price or 0
-    if shipping <= 0 or order_item.quantity <= 0:
+    total_qty = order_item.quantity
+    if shipping <= 0 or total_qty <= 0:
         return 0
-    if quantity >= order_item.quantity:
-        return shipping
-    return shipping * quantity // order_item.quantity
+    prior = list(
+        _prior_returns(order_item.order_id, ret).filter(order_item_id=order_item.pk)
+        .values_list("quantity", "reason", "shipping_amount")
+    )
+    before_qty = min(total_qty, sum(q for q, _r, _s in prior))
+    after_qty = min(total_qty, before_qty + quantity)
+    if after_qty >= total_qty and all(r != ReturnRequest.Reason.CUSTOMER_ERROR for _q, r, _s in prior):
+        return max(0, shipping - sum(s for _q, _r, s in prior))
+    return shipping * after_qty // total_qty - shipping * before_qty // total_qty
 
 
 def calculate_return(order_item: OrderItem, quantity: int, reason: str, ret: ReturnRequest | None = None,
@@ -457,11 +569,12 @@ def calculate_return(order_item: OrderItem, quantity: int, reason: str, ret: Ret
     Sozlamada "qism narxidan" tanlansa — eski qoida: komissiya qaytarilayotgan qism narxidan.
     Olib kelish narxi komissiya asosiga kirmaydi; nuqson / menejer xatosida (`refund_shipping_on_defect`)
     qismning olib kelish ulushi ham qaytariladi (`shipping_amount`), mijoz xatosida — qaytarilmaydi.
-    `ret` — qayta hisoblanayotgan mavjud qaytarish (uning o'zi "oldin ushlangan"ga qo'shilmaydi).
+    `ret` — qayta hisoblanayotgan mavjud qaytarish: "oldin ushlangan" — taqsimotda undan oldin turgan
+    qaytarishlarniki (`_prior_returns`), uning o'zi kirmaydi.
     """
     settings = settings or BusinessSettings.get()
     goods_amount = order_item.price * quantity
-    shipping_amount = return_shipping_share(order_item, quantity, reason, settings)
+    shipping_amount = return_shipping_share(order_item, quantity, reason, settings, ret=ret)
     amount = goods_amount + shipping_amount
     percent = return_commission_percent(reason, settings)
     if settings.return_commission_base == BusinessSettings.ReturnCommissionBase.GOODS_TOTAL:
@@ -488,6 +601,30 @@ def calculate_return(order_item: OrderItem, quantity: int, reason: str, ret: Ret
 def _apply_return_calc(ret: ReturnRequest, calc: dict):
     for key in RETURN_CALC_FIELDS:
         setattr(ret, key, calc[key])
+
+
+def _reallocate_returns(order_id: int, settings: BusinessSettings | None = None) -> None:
+    """Buyurtmaning pul hali qaytarilmagan barcha (rad etilmagan) qaytarishlarini yaratilgan tartibda qayta
+    hisoblaydi. Qaytarish yaratilganda, qaror qilinganda (sababi o'zgarsa ham) va pul qaytarilganda chaqiriladi
+    — qarorlar qaysi tartibda qilinishidan qat'i nazar, komissiya buyurtma bo'yicha bir marta ushlanadi:
+    jami = min(tovar summasi × foiz, qaytarilayotgan summalar yig'indisi). Pul qaytarilganlari o'zgarmaydi
+    (ular taqsimotda birinchi turadi), farq faqat hali qaytarilmaganlarida to'g'rilanadi.
+    Chaqiruvchi buyurtma qatorini qulflagan bo'lishi kerak."""
+    settings = settings or BusinessSettings.get()
+    open_returns = (
+        ReturnRequest.objects.select_for_update(of=("self",))
+        .filter(order_item__order_id=order_id)
+        .exclude(status__in=(ReturnRequest.Status.REJECTED, ReturnRequest.Status.REFUNDED))
+        .select_related("order_item", "order_item__order")
+        .order_by("created_at", "pk")
+    )
+    for other in open_returns:
+        calc = calculate_return(other.order_item, other.quantity, other.reason, ret=other, settings=settings)
+        changed = [key for key in RETURN_CALC_FIELDS if getattr(other, key) != calc[key]]
+        if changed:
+            for key in changed:
+                setattr(other, key, calc[key])
+            other.save(update_fields=changed)
 
 
 def return_preview(order: Order, settings: BusinessSettings | None = None) -> dict:
@@ -547,24 +684,12 @@ def create_return_request(order_item: OrderItem, quantity: int, reason: str, des
         ret.photo = photo
     _apply_return_calc(ret, calc)
     ret.save()
+    _reallocate_returns(order.pk)
+    ret.refresh_from_db()
     from apps.notifications import services as notify
 
     notify.return_requested(ret)
     return ret
-
-
-def _recalculate_pending_returns(order: Order, after: ReturnRequest):
-    """Keyingi (hali qaror qilinmagan) qaytarishlarni qayta hisoblash: oldingi qaytarishdagi komissiya
-    o'zgarsa yoki u rad etilsa, keyingilarida ushlanadigan komissiya ham o'zgaradi."""
-    pending = (
-        ReturnRequest.objects.select_for_update()
-        .filter(order_item__order_id=order.pk, status=ReturnRequest.Status.REQUESTED, pk__gt=after.pk)
-        .select_related("order_item", "order_item__order")
-        .order_by("pk")
-    )
-    for other in pending:
-        _apply_return_calc(other, calculate_return(other.order_item, other.quantity, other.reason, ret=other))
-        other.save(update_fields=list(RETURN_CALC_FIELDS))
 
 
 @transaction.atomic
@@ -575,14 +700,17 @@ def decide_return(ret: ReturnRequest, approve: bool, reason: str | None = None, 
         raise ValidationError(_("A decision has already been made on this return."))
     if reason:
         ret.reason = reason
-    # Har doim qayta hisoblanadi: oldingi qaytarishlar holati o'zgargan bo'lishi mumkin
+    # Rad etilgani taqsimotga kirmaydi — uning summasi faqat ko'rsatish uchun (shu sabab bo'yicha) hisoblanadi
     _apply_return_calc(ret, calculate_return(ret.order_item, ret.quantity, ret.reason, ret=ret))
     ret.status = ReturnRequest.Status.APPROVED if approve else ReturnRequest.Status.REJECTED
     ret.decided_by = user
     ret.decided_at = timezone.now()
     ret.manager_note = note
     ret.save()
-    _recalculate_pending_returns(order, ret)
+    # Qaror tartibidan qat'i nazar: buyurtmaning barcha ochiq qaytarishlari (shu jumladan tasdiqlanganlari)
+    # qayta taqsimlanadi — rad etish yoki sabab o'zgarishi oldingi / keyingi qaytarishlar komissiyasiga ta'sir qiladi
+    _reallocate_returns(order.pk)
+    ret.refresh_from_db()
     from apps.notifications import services as notify
 
     notify.return_decided(ret)
@@ -601,6 +729,8 @@ def mark_return_refunded(ret: ReturnRequest, method: str, user=None):
     ret.status = ReturnRequest.Status.REFUNDED
     ret.refunded_at = timezone.now()
     ret.save(update_fields=["status", "refunded_at"])
+    # Endi bu qaytarish o'zgarmas: qolgan ochiq qaytarishlar taqsimoti shunga moslanadi
+    _reallocate_returns(order.pk)
     # Barcha qismlar to'liq qaytarilgan bo'lsa — buyurtma "qaytarildi"
     def refunded_quantity(item):
         return sum(item.returns.filter(status=ReturnRequest.Status.REFUNDED).values_list("quantity", flat=True))

@@ -42,19 +42,20 @@
     try { return JSON.parse(el.textContent) || []; } catch (e) { return []; }
   }
 
-  // --- Sarlavhadagi garaj belgisi (ro'yxatdan o'tmagan mijoz) ---
+  // --- Garaj chipi (qidiruv varag'i, katalog va h.k.; ro'yxatdan o'tmagan mijoz — brauzer garajidan) ---
   function renderChip() {
-    var chip = document.querySelector("[data-garage-chip]");
-    if (!chip || chip.getAttribute("data-server") === "1") return;
     var v = activeVehicle();
-    var text = chip.querySelector(".chip-text");
-    if (v) {
-      text.textContent = vehicleTitle(v);
-      chip.classList.add("is-active");
-    } else {
-      text.textContent = body.getAttribute("data-i18n-choose-vehicle") || text.textContent;
-      chip.classList.remove("is-active");
-    }
+    document.querySelectorAll("[data-garage-chip]").forEach(function (chip) {
+      if (chip.getAttribute("data-server") === "1") return;
+      var text = chip.querySelector(".chip-text");
+      if (v) {
+        text.textContent = vehicleTitle(v);
+        chip.classList.add("is-active");
+      } else {
+        text.textContent = body.getAttribute("data-i18n-choose-vehicle") || text.textContent;
+        chip.classList.remove("is-active");
+      }
+    });
   }
 
   // --- Katalog: brauzer garajidagi avtomobil bo'yicha filtr ---
@@ -599,13 +600,6 @@
     for (var i = 0; i < make.options.length; i++) {
       if (make.options[i].text.trim() === group.label) { make.value = make.options[i].value; break; }
     }
-  });
-
-  // Til menyusi: tashqariga bosilganda yopiladi
-  document.addEventListener("click", function (e) {
-    document.querySelectorAll("details.lang-switch[open]").forEach(function (d) {
-      if (!d.contains(e.target)) d.removeAttribute("open");
-    });
   });
 
   // Mobil ekranda katalog filtrlari yopiq holda ko'rsatiladi (qismlar birinchi ko'rinsin)

@@ -228,6 +228,9 @@ def _fold(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", text).strip()
 
 
+fold_text = _fold  # ommaviy nom (katalog kategoriyalari qidiruvi ham ishlatadi)
+
+
 def _token_matches(token: str, variant: str) -> bool:
     if token == variant:
         return True
@@ -334,6 +337,12 @@ def catalog_suggestions(text: str, limit: int = 8, qs=None, normalized: Normaliz
         if len(term) >= 3:
             for name in name_fields:
                 cond |= Q(**{f"{name}__icontains": term})
+    # Kategoriya nomlari va kalit so'zlari (4 tilda): "balon" → Shinalar, "kolodka" → Tormoz kolodkalari
+    from apps.catalog.services import matched_category_ids
+
+    category_ids = matched_category_ids(normalized.original or text)
+    if category_ids:
+        cond |= Q(category_id__in=category_ids)
     if not cond:
         return normalized, []
     parts = list(qs.filter(cond).select_related("brand").distinct().order_by("brand__name", "number_clean")[:limit])

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n static zap %}
+{% load i18n static zap ui %}
 {% block title %}{% blocktranslate with n=order.number %}Order {{ n }}{% endblocktranslate %}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 {% block seo_links %}{% endblock %}
@@ -14,14 +14,14 @@
   {% if show_telegram and TELEGRAM_BOT_USERNAME and order.is_active %}
   <div class="alert alert-info" style="margin-top:var(--space-4)">
     <p>{% translate "Get notifications about this order in Telegram. Only this order is linked; your other orders are not shown." %}</p>
-    <p style="margin:0"><a class="btn btn-telegram" href="https://t.me/{{ TELEGRAM_BOT_USERNAME }}?start=ord_{{ order.token }}" target="_blank" rel="noopener"><svg class="icon"><use href="#i-telegram"/></svg>{% translate "Follow in Telegram" %}</a></p>
+    <p style="margin:0"><a class="btn btn-telegram" href="https://t.me/{{ TELEGRAM_BOT_USERNAME }}?start=ord_{{ order.token }}" target="_blank" rel="noopener">{% icon "send" %}{% translate "Follow in Telegram" %}</a></p>
   </div>
   {% endif %}
 
   <div class="page-header" style="padding-left:0;padding-right:0">
     <div class="row">
       <h1 style="margin:0">{% blocktranslate with n=order.number %}Order {{ n }}{% endblocktranslate %}</h1>
-      <span class="badge badge-{{ order.status }}">{{ order.get_status_display }}</span>
+      <span class="{{ order|status_badge }}">{{ order.get_status_display }}</span>
     </div>
     <p class="muted small" style="margin-top:var(--space-2)">{% translate "Created" %}: {{ order.created_at|date:"d.m.Y" }}{% if order.inquiry %} · {% translate "Request" %} <a href="{{ order.inquiry.get_public_url }}">{{ order.inquiry.number }}</a>{% endif %}</p>
   </div>
@@ -42,7 +42,7 @@
       <ul class="list-plain pay-claims">
         {% for claim in claims %}
         <li>
-          <div class="row-between"><strong>{{ claim.amount|som }}</strong><span class="badge badge-claim-{{ claim.status }}">{{ claim.get_status_display }}</span></div>
+          <div class="row-between"><strong>{{ claim.amount|som }}</strong><span class="{{ claim|status_badge }}">{{ claim.get_status_display }}</span></div>
           <div class="small muted">{{ claim.app_label }} · {{ claim.created_at|date:"d.m.Y H:i" }}{% if claim.payment and claim.payment.amount != claim.amount %} · {% translate "confirmed amount" %}: {{ claim.payment.amount|som }}{% endif %}</div>
           {% if claim.status == "rejected" and claim.reject_reason %}<div class="small">{{ claim.reject_reason }}</div>{% endif %}
         </li>
@@ -138,7 +138,7 @@
       <ul class="list-plain">
         {% for r in returns %}
         <li>
-          <div class="row-between"><strong>{{ r.order_item.name }} × {{ r.quantity }}</strong><span class="badge badge-{{ r.status }}">{{ r.get_status_display }}</span></div>
+          <div class="row-between"><strong>{{ r.order_item.name }} × {{ r.quantity }}</strong><span class="{{ r|status_badge }}">{{ r.get_status_display }}</span></div>
           <div class="small muted">{{ r.get_reason_display }} · {{ r.created_at|date:"d.m.Y" }}{% if r.refund_amount %} · {% translate "to refund" %}: {{ r.refund_amount|som }}{% endif %}</div>
           {% if r.manager_note %}<div class="small">{{ r.manager_note }}</div>{% endif %}
         </li>

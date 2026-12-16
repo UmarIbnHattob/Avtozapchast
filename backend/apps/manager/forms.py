@@ -252,6 +252,8 @@ class InquiryStatusForm(forms.Form):
 
 class ItemQuantityForm(forms.Form):
     quantity = forms.IntegerField(label=_("Quantity"), min_value=1, max_value=999, widget=forms.TextInput(attrs=NUM))
+    # Narxlar mijozga yuborilgan bo'lsa — son faqat shu belgi bilan o'zgaradi (variantlar qayta yuboriladi)
+    confirm_resend = forms.BooleanField(label=_("Send the updated prices to the customer again"), required=False)
 
 
 class NoteForm(forms.Form):

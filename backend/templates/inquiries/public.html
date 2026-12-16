@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n zap site_tags %}
+{% load i18n zap site_tags ui %}
 {% block title %}{% blocktranslate with n=inquiry.number %}Request {{ n }}{% endblocktranslate %}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 {% block seo_links %}{% endblock %}
@@ -10,7 +10,7 @@
     <p><strong>{% blocktranslate with n=inquiry.number %}Request {{ n }} has been sent!{% endblocktranslate %}</strong></p>
     <p>{% translate "The manager will check the parts and send you prices. Save the link to this page — the prices will appear here." %}</p>
     {% if show_telegram and TELEGRAM_BOT_USERNAME %}
-    <p><a class="btn btn-telegram" href="https://t.me/{{ TELEGRAM_BOT_USERNAME }}?start=inq_{{ inquiry.token }}" target="_blank" rel="noopener"><svg class="icon"><use href="#i-telegram"/></svg>{% translate "Follow in Telegram" %}</a></p>
+    <p><a class="btn btn-telegram" href="https://t.me/{{ TELEGRAM_BOT_USERNAME }}?start=inq_{{ inquiry.token }}" target="_blank" rel="noopener">{% icon "send" %}{% translate "Follow in Telegram" %}</a></p>
     <p class="small" style="margin:0">{% translate "Get notifications about this request and its order in Telegram. Only this request is linked; your other requests are not shown." %}</p>
     {% endif %}
   </div>
@@ -19,7 +19,7 @@
   <div class="page-header" style="padding-left:0;padding-right:0">
     <div class="row">
       <h1 style="margin:0">{% blocktranslate with n=inquiry.number %}Request {{ n }}{% endblocktranslate %}</h1>
-      <span class="badge badge-{{ inquiry.status }}">{{ inquiry.get_status_display }}</span>
+      <span class="{{ inquiry|status_badge }}">{{ inquiry.get_status_display }}</span>
     </div>
     <p class="muted small" style="margin-top:var(--space-2)">{% translate "Sent" %}: {{ inquiry.created_at|date:"d.m.Y H:i" }}</p>
   </div>
@@ -77,7 +77,7 @@
                    {% if quote.is_expired %}disabled{% endif %}{% if current == quote.pk|stringformat:"s" %} checked{% endif %}>
             <span class="quote-body">
               <span class="quote-head">
-                <span class="badge badge-{{ quote.kind }}">{{ quote.get_kind_display }}</span>
+                <span class="{{ quote|status_badge:"quote" }}">{{ quote.get_kind_display }}</span>
                 <strong>{{ quote.brand_name }}</strong> <span class="mono small">{{ quote.part_number }}</span>
               </span>
               <span class="quote-lines">

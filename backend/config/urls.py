@@ -1,7 +1,12 @@
+import re
+
 from django.conf import settings
 from django.conf.urls.i18n import i18n_patterns
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
+
+# Caddyfile dagi /media/* sarlavhasi bilan bir xil
+MEDIA_CSP = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -21,7 +26,23 @@ urlpatterns += i18n_patterns(
     prefix_default_language=False,
 )
 
-if settings.DEBUG:
-    from django.conf.urls.static import static
 
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+def serve_media(request, path, document_root=None):
+    """Lokal (DEBUG) rejimda ochiq media: production'dagi Caddy sarlavhalari bilan bir xil himoya —
+    yuklangan fayl (masalan, rasm o'rniga HTML/SVG) sayt nomidan skript ishlata olmasin."""
+    from django.views.static import serve
+
+    response = serve(request, path, document_root=document_root)
+    response["Content-Security-Policy"] = MEDIA_CSP
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+if settings.DEBUG:
+    urlpatterns += [
+        re_path(
+            r"^%s(?P<path>.*)$" % re.escape(settings.MEDIA_URL.lstrip("/")),
+            serve_media,
+            kwargs={"document_root": settings.MEDIA_ROOT},
+        ),
+    ]

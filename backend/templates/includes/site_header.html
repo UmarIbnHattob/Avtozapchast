@@ -1,0 +1,28 @@
+{% load i18n zap ui %}{% get_current_language as LANG %}
+{# Mijoz sarlavhasi (§3.8): telefonda logo + qidiruv, til, mavzu; desktopda (≥1024) matnli menyu, Telegram va "Kirish". #}
+<header class="app-header" data-app-header>
+  <div class="container app-header-inner">
+    <a class="brand" href="{% url 'pages:home' %}" aria-label="autozapchast.uz — {% translate 'Home' %}">
+      {% include "includes/logo_mark.html" %}<span class="brand-text" aria-hidden="true">autozapchast<span>.uz</span></span>
+    </a>
+    {% url 'inquiries:create' as u_inq %}{% url 'catalog:list' as u_cat %}{% url 'orders:lookup' as u_ord %}{% url 'pages:delivery' as u_del %}{% url 'pages:contacts' as u_con %}
+    <nav class="header-nav" aria-label="{% translate 'Main menu' %}">
+      <a href="{{ u_cat }}"{% if request.resolver_match.namespace == 'catalog' %} aria-current="page"{% endif %}>{% translate "Catalogue" %}</a>
+      <a href="{{ u_inq }}"{% if request.path == u_inq %} aria-current="page"{% endif %}>{% translate "Request a part" %}</a>
+      <a href="{{ u_ord }}"{% if request.resolver_match.namespace == 'orders' %} aria-current="page"{% endif %}>{% translate "Order status" %}</a>
+      <a href="{{ u_del }}"{% if request.path == u_del %} aria-current="page"{% endif %}>{% translate "Delivery" %}</a>
+      <a href="{{ u_con }}"{% if request.path == u_con %} aria-current="page"{% endif %}>{% translate "Contacts" %}</a>
+    </nav>
+    <div class="header-actions">
+      <a class="icon-btn" href="{% url 'catalog:search' %}" data-sheet-open="search-sheet" aria-haspopup="dialog" aria-label="{% translate 'Search' %}">{% icon "search" %}</a>
+      <a class="icon-btn lang-btn" href="#footer-langs" data-sheet-open="lang-sheet" aria-haspopup="dialog" aria-label="{% translate 'Language' %}: {{ LANGUAGE_SHORT_NAMES|get_item:LANG }}"><span aria-hidden="true">{{ LANGUAGE_SHORT_NAMES|get_item:LANG }}</span></a>
+      <button class="icon-btn theme-toggle js-only" type="button" data-theme-toggle aria-pressed="true" aria-label="{% translate 'Dark theme' %}">{% icon "moon" class="theme-icon-dark" %}{% icon "sun" class="theme-icon-light" %}</button>
+      {% if biz.telegram_username %}<a class="icon-btn icon-btn-telegram header-wide" href="https://t.me/{{ biz.telegram_username }}" target="_blank" rel="noopener" aria-label="{% translate 'Write in Telegram' %}">{% icon "send" %}</a>{% endif %}
+      {% if request.customer %}
+      <a class="btn btn-sm header-wide header-login" href="{% url 'customers:cabinet' %}">{% icon "user" %}<span>{% translate "My account" %}</span></a>
+      {% else %}
+      <a class="btn btn-sm header-wide header-login" href="{% url 'customers:login' %}">{% translate "Log in" %}</a>
+      {% endif %}
+    </div>
+  </div>
+</header>

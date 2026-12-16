@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block title %}{% translate "Contacts" %}{% endblock %}
 {% block content %}
 {% translate "Contacts" as title %}{% include "pages/_page_header.html" %}
@@ -15,7 +15,7 @@
         {% if biz.working_hours %}<dt>{% translate "Working hours" %}</dt><dd>{{ biz.working_hours }}</dd>{% endif %}
       </dl>
       {% if not biz.contact_phone and not biz.telegram_username and not biz.instagram_username %}<p class="muted">{% translate "Contact details will be published soon. Meanwhile, send a request on the site — the manager will contact you." %}</p>{% endif %}
-      {% if biz.telegram_username %}<p style="margin-top:var(--space-4)"><a class="btn btn-telegram" href="https://t.me/{{ biz.telegram_username }}" target="_blank" rel="noopener"><svg class="icon"><use href="#i-telegram"/></svg>{% translate "Write in Telegram" %}</a></p>{% endif %}
+      {% if biz.telegram_username %}<p style="margin-top:var(--space-4)"><a class="btn btn-telegram" href="https://t.me/{{ biz.telegram_username }}" target="_blank" rel="noopener">{% icon "send" %}{% translate "Write in Telegram" %}</a></p>{% endif %}
     </div>
     <div class="card">
       <h2>{% translate "The fastest way" %}</h2>

@@ -1,0 +1,46 @@
+{% load i18n zap site_tags ui %}{% get_current_language as LANG %}
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-about">
+        <a class="brand" href="{% url 'pages:home' %}" aria-label="autozapchast.uz — {% translate 'Home' %}">{% include "includes/logo_mark.html" %}<span class="brand-text" aria-hidden="true">autozapchast<span>.uz</span></span></a>
+        <p>{% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}Rare spare parts for foreign cars and trucks — brought from abroad to order in {{ min }}–{{ max }} business days.{% endblocktranslate %}</p>
+        {% if biz.contact_phone %}<p class="footer-line">{% icon "phone" size=16 %}<a href="tel:{{ biz.contact_phone|cut:' ' }}">{{ biz.contact_phone }}</a></p>{% endif %}
+        {% if biz.working_hours %}<p class="footer-line">{% icon "clock" size=16 %}<span>{% translate "Working hours" %}: {{ biz.working_hours }}</span></p>{% endif %}
+        <p class="footer-social">
+          {% if biz.telegram_username %}<a href="https://t.me/{{ biz.telegram_username }}" target="_blank" rel="noopener">Telegram</a>{% endif %}
+          {% if biz.instagram_username %}<a href="https://instagram.com/{{ biz.instagram_username }}" target="_blank" rel="noopener">Instagram</a>{% endif %}
+          {% if TELEGRAM_BOT_USERNAME %}<a href="https://t.me/{{ TELEGRAM_BOT_USERNAME }}" target="_blank" rel="noopener">{% translate "Telegram bot" %}</a>{% endif %}
+        </p>
+      </div>
+      <div>
+        <h2>{% translate "For customers" %}</h2>
+        <ul>
+          <li><a href="{% url 'inquiries:create' %}">{% translate "Request a part" %}</a></li>
+          <li><a href="{% url 'catalog:list' %}">{% translate "Catalogue" %}</a></li>
+          <li><a href="{% url 'orders:lookup' %}">{% translate "Order status" %}</a></li>
+          <li><a href="{% url 'customers:garage' %}">{% translate "My garage" %}</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>{% translate "Information" %}</h2>
+        <ul>
+          <li><a href="{% url 'pages:delivery' %}">{% translate "Delivery" %}</a></li>
+          <li><a href="{% url 'pages:payment' %}">{% translate "Payment and cancellation" %}</a></li>
+          <li><a href="{% url 'pages:returns' %}">{% translate "Returns and warranty" %}</a></li>
+          <li><a href="{% url 'pages:contacts' %}">{% translate "Contacts" %}</a></li>
+          <li><a href="{% url 'pages:page' 'oferta' %}">{% translate "Public offer" %}</a></li>
+          <li><a href="{% url 'pages:page' 'privacy' %}">{% translate "Privacy policy" %}</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <nav class="footer-langs" id="footer-langs" aria-label="{% translate 'Language' %}">
+        {% get_available_languages as languages %}
+        {% for code, name in languages %}{% get_language_info for code as info %}<a href="{% switch_lang_url code %}" hreflang="{{ code|bcp47 }}" lang="{{ code|bcp47 }}"{% if code == LANG %} aria-current="true"{% endif %}>{{ info.name_local }}</a>{% endfor %}
+      </nav>
+      <span class="footer-copy">© {% now "Y" %} autozapchast.uz</span>
+      {% if not IN_APP %}<button type="button" class="btn btn-sm footer-install" data-install-app hidden>{% icon "download" %}<span>{% translate "Install the app" %}</span></button>{% endif %}
+    </div>
+  </div>
+</footer>

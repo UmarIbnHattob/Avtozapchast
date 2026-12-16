@@ -1,8 +1,8 @@
 {% extends "manager/base.html" %}
-{% load i18n manager_tags %}
+{% load i18n manager_tags ui %}
 {% block title %}{% translate "Requests" %}{% endblock %}
 {% block heading %}{% translate "Requests" %}{% endblock %}
-{% block topbar_action %}<a class="topbar-btn" href="{% url 'manager:inquiry_add' %}">＋</a>{% endblock %}
+{% block topbar_action %}<a class="topbar-btn" href="{% url 'manager:inquiry_add' %}" aria-label="{% translate 'Quick add' %}">{% icon "plus" %}</a>{% endblock %}
 {% block content %}
 <form method="get" class="search" role="search">
   {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}

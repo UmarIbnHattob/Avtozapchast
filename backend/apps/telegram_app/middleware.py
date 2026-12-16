@@ -14,6 +14,8 @@
    CSRF himoyasi o'zgarmaydi: har bir POST da CSRF token va Origin/Referer tekshiruvi talab qilinadi.
    Mini App konteksti: `/tg/` sahifalari, sessiyada Mini App belgisi yoki so'rov iframe ichidan
    (`Sec-Fetch-Dest: iframe` — boshqa saytlar baribir CSP sababli sahifani ko'rsata olmaydi).
+   Xodimlar uchun hech qachon: `/manager/`, `/admin/` (til prefiksi bilan ham) va xodim (is_staff) sessiyasida
+   cookie'lar `Lax` bo'lib qoladi — Mini App belgisi bo'lgan brauzerda xodim kirsa ham.
 """
 
 from django.conf import settings
@@ -51,6 +53,17 @@ class FrameAncestorsMiddleware:
         return response
 
 
+def _is_staff_request(request) -> bool:
+    """Xodim sahifasi yoki xodim sessiyasi (kirish / chiqish javobida ham `request.user` yangilangan bo'ladi)."""
+    if is_staff_path(request.path):
+        return True
+    user = getattr(request, "user", None)
+    try:
+        return bool(user is not None and user.is_authenticated and user.is_staff)
+    except Exception:  # noqa: BLE001 — foydalanuvchi o'qilmasa xavfsiz tomonga: cookie o'zgartirilmaydi
+        return True
+
+
 def is_mini_app_request(request) -> bool:
     if is_mini_app_path(request.path) or request.headers.get("Sec-Fetch-Dest") == "iframe":
         return True
@@ -74,7 +87,7 @@ class MiniAppCookieMiddleware:
         )
         # SameSite=None faqat Secure cookie bilan qabul qilinadi (lokal http/DEBUG — o'zgartirilmaydi)
         targets = [name for name, secure in cookies if secure and name in response.cookies]
-        if targets and is_mini_app_request(request):
+        if targets and not _is_staff_request(request) and is_mini_app_request(request):
             for name in targets:
                 response.cookies[name]["samesite"] = "None"
                 response.cookies[name]["secure"] = True

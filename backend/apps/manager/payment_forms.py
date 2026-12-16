@@ -42,7 +42,7 @@ class PaymentQRForm(forms.ModelForm):
         )
         widgets = {
             "provider": forms.RadioSelect,
-            "image": forms.ClearableFileInput(attrs={"accept": "image/png,image/jpeg,image/webp,image/svg+xml"}),
+            "image": forms.ClearableFileInput(attrs={"accept": "image/png,image/jpeg,image/webp"}),
             "sort_order": forms.TextInput(attrs=NUM),
             "card_number": forms.TextInput(attrs={"autocomplete": "off", "placeholder": "8600 **** **** 1234"}),
         }

@@ -1,0 +1,16 @@
+{% load i18n ui %}{% comment %} Mijoz pastki menyusi (§3.8, telefon va planshet): 5 joy, markazda so'rov yuborish tugmasi.
+So'rov ustasi va yopishqoq amal paneli bor sahifalarda yashiriladi: {% block bottom_nav %}{% endblock %} yoki CSS (.sticky-bar / .totals-bar). {% endcomment %}
+{% with ns=request.resolver_match.namespace url_name=request.resolver_match.url_name %}
+<nav class="bottom-nav customer-nav" aria-label="{% translate 'Main menu' %}">
+  <a href="{% url 'pages:home' %}"{% if ns == 'pages' and url_name == 'home' %} aria-current="page"{% endif %}>{% icon "house" %}<span class="bottom-nav-label">{% translate "Home" %}</span></a>
+  <a href="{% url 'catalog:list' %}"{% if ns == 'catalog' %} aria-current="page"{% endif %}>{% icon "layout-grid" %}<span class="bottom-nav-label">{% translate "Catalogue" %}</span></a>
+  <a class="bottom-nav-fab" href="{% url 'inquiries:create' %}" aria-label="{% translate 'Request a part' %}"{% if ns == 'inquiries' and url_name == 'create' %} aria-current="page"{% endif %}><span class="fab">{% icon "plus" size=24 %}</span></a>
+  {% if request.customer %}
+  <a href="{% url 'customers:cabinet' %}#orders"{% if ns == 'orders' %} aria-current="page"{% endif %}>{% icon "package" %}<span class="bottom-nav-label">{% translate "Orders" %}</span></a>
+  <a href="{% url 'customers:cabinet' %}"{% if ns == 'customers' %} aria-current="page"{% endif %}>{% icon "user" %}<span class="bottom-nav-label">{% translate "Account" %}</span></a>
+  {% else %}
+  <a href="{% url 'orders:lookup' %}"{% if ns == 'orders' %} aria-current="page"{% endif %}>{% icon "package" %}<span class="bottom-nav-label">{% translate "Orders" %}</span></a>
+  <a href="{% url 'customers:login' %}"{% if ns == 'customers' %} aria-current="page"{% endif %}>{% icon "user" %}<span class="bottom-nav-label">{% translate "Account" %}</span></a>
+  {% endif %}
+</nav>
+{% endwith %}

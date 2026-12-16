@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block title %}{% translate "Log in" %}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
 {% block content %}
@@ -9,7 +9,7 @@
 
   {% if tg_token %}
   <section class="card" style="margin-bottom:var(--space-4)">
-    <h2 class="card-title">{% translate "Log in with Telegram" %} <span class="badge badge-quoted">{% translate "recommended" %}</span></h2>
+    <h2 class="card-title">{% translate "Log in with Telegram" %} <span class="badge badge-soft-info">{% translate "recommended" %}</span></h2>
     {% if tg_confirmed %}
     <p>{% translate "Telegram has confirmed your phone number. Enter the 6-digit code that the bot has just sent you." %}</p>
     <form method="post" action="{% url 'customers:telegram_verify' tg_token.token %}">
@@ -24,7 +24,7 @@
       <li>{% translate "Share your phone number in the bot." %}</li>
       <li>{% translate "Enter on this page the code that the bot sends you." %}</li>
     </ol>
-    <a class="btn btn-telegram btn-lg btn-block" href="{{ tg_link }}" target="_blank" rel="noopener"><svg class="icon"><use href="#i-telegram"/></svg>{% translate "Open Telegram" %}</a>
+    <a class="btn btn-telegram btn-lg btn-block" href="{{ tg_link }}" target="_blank" rel="noopener">{% icon "send" %}{% translate "Open Telegram" %}</a>
     <div hx-get="{% url 'customers:telegram_poll' tg_token.token %}" hx-trigger="every 2s" hx-swap="innerHTML" class="help text-center" style="margin-top:var(--space-3)" aria-live="polite">
       <span class="js-only"><span class="spinner" aria-hidden="true"></span> {% translate "Waiting for confirmation in Telegram…" %}</span>
     </div>

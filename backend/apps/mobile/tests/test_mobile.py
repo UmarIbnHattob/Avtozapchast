@@ -234,7 +234,7 @@ def test_manager_more_page_install_item(client, manager_user):
     assert "data-install-app" in client.get(reverse("manager:more")).content.decode()
     html = client.get(reverse("manager:more"), HTTP_USER_AGENT=APP_UA).content.decode()
     assert "data-install-app" not in html
-    assert 'class="in-app"' in html
+    assert 'class="no-js in-app"' in html  # menejer paneli ham no-js → js (bo'yashdan oldingi skript)
 
 
 # --- assetlinks.json: barmoq izlarini normallashtirish ----------------------------------

@@ -1,4 +1,4 @@
-{% load i18n zap %}
+{% load i18n zap ui %}
 {# To'lov kartasi: statik QR orqali to'lash va "To'ladim" (chek) shakli. Faqat to'lov kutilayotganda (due). #}
 <section class="card pay-card" id="pay" aria-labelledby="pay-title">
   <div class="pay-head">
@@ -47,7 +47,7 @@
         {% if qr.recipient_name %}<span class="small muted">{{ qr.recipient_name }}</span>{% endif %}
         {% if qr.card_number %}<span class="small mono">{{ qr.card_number }}</span>{% endif %}
         {% if qr.note %}<span class="small muted">{{ qr.note }}</span>{% endif %}
-        <a class="btn btn-sm btn-outline" href="{{ qr.image.url }}" download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>{% translate "Save QR" %}</a>
+        <a class="btn btn-sm btn-outline" href="{{ qr.image.url }}" download>{% icon "download" %}{% translate "Save QR" %}</a>
       </figcaption>
       <dialog class="qr-dialog" id="qr-dialog-{{ qr.pk }}" aria-label="{{ qr.title }}">
         <img src="{{ qr.image.url }}" alt="{% blocktranslate with t=qr.title %}{{ t }} QR code{% endblocktranslate %}">

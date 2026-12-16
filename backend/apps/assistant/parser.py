@@ -197,10 +197,12 @@ GLOBAL_CURRENCY_RE = re.compile(
 
 _DAY = (
     r"(?:business\s+days?|working\s+days?|рабочих\s+дн(?:ей|я)|раб\.?\s?дн(?:ей|я)?|ish\s+kun(?:i)?|"
-    r"days?|дн(?:ей|я)?\.?|день|kun(?:i|ga|da)?|кун(?:и|га)?|р\.?\s?д\.?|d)"
+    r"days?|дн(?:ей|я)?\.?|день|kun(?:i|ga|da)?|кун(?:и|га)?|р\.?\s?д\.?|"
+    # Lotin yozuvidagi ruscha (chatlarda ko'p): "7-10 dney", "5 dnei", "1 den", "3 dnya"
+    r"dn(?:ey|ei|ej|ya|ia|ja)|den|d)"
 )
-_WEEK = r"(?:weeks?|wks?|недел(?:ь|и|я|ю)|нед\.?|hafta|ҳафта|хафта)"
-_MONTH = r"(?:months?|месяц(?:а|ев)?|мес\.?|oy)"
+_WEEK = r"(?:weeks?|wks?|недел(?:ь|и|я|ю)|нед\.?|nedel(?:i|ya|ia|ja|yu|iu|ju|['’ь])?|ned\.?|hafta|ҳафта|хафта)"
+_MONTH = r"(?:months?|месяц(?:а|ев)?|мес\.?|mesyats(?:a|ev)?|oy)"
 _RANGE = r"(?P<a>\d{1,3})\s?(?:-|–|—|to|до|dan|\.\.)\s?(?P<b>\d{1,3})"
 LEAD_RANGE_RE = re.compile(
     rf"(?<![\w.,-]){_RANGE}\s?(?:(?P<day>{_DAY})|(?P<week>{_WEEK})|(?P<month>{_MONTH}))(?![{_L}])",
@@ -211,7 +213,8 @@ LEAD_SINGLE_RE = re.compile(
     re.IGNORECASE,
 )
 LEAD_KEYWORD_RE = re.compile(
-    rf"(?<![\w])(?:срок(?:\s+поставки)?|lead\s*time|eta|muddat(?:i)?|муддат(?:и)?|delivery\s+time)\s*[:\-–—]?\s*"
+    rf"(?<![\w])(?:срок(?:\s+поставки)?|srok(?:\s+postavki)?|lead\s*time|eta|muddat(?:i)?|муддат(?:и)?|"
+    rf"delivery\s+time)\s*[:\-–—]?\s*"
     rf"(?:{_RANGE}|(?P<single>\d{{1,3}}))(?![\d.,])",
     re.IGNORECASE,
 )
@@ -263,7 +266,7 @@ COUNTRY_PATTERNS = [
 ]
 # Izohdan olib tashlanadigan "bo'sh" so'zlar
 NOTE_STOPWORDS_RE = re.compile(
-    r"(?<![\w])(?:price|prices|for|from|each|per|pc|цена|цены|стоимость|за|по|срок|поставки|из|с|от|"
+    r"(?<![\w])(?:price|prices|for|from|each|per|pc|цена|цены|стоимость|за|по|срок|поставки|srok|postavki|из|с|от|"
     r"narx(?:i)?|нарх(?:и)?|muddat(?:i)?|dan|lead\s*time|eta|delivery|time|в|in|и|and|va|the|is|номер|"
     r"number|part|no|nr|№|каждый|each)(?![\w])",
     re.IGNORECASE,
@@ -982,7 +985,10 @@ def parse_supplier_message(text: str, brand_index: BrandIndex | None = None) -> 
             segments[-1].text += "\n" + line
 
     # Bir qatordagi bir nechta raqam, narx faqat bittasida ("48510-60320 / 48520-60320 по 85$") — hammasiga
-    result = [_candidate(seg, ctx, index) for seg in segments[:MAX_CANDIDATES]]
+    result = []
+    for seg in segments[:MAX_CANDIDATES]:
+        result.extend(_segment_candidates(seg, ctx, index))
+    result = result[:MAX_CANDIDATES]
     if len(result) > 1:
         priced = [c for c in result if c.price is not None]
         if len(priced) == 1:
@@ -990,13 +996,63 @@ def parse_supplier_message(text: str, brand_index: BrandIndex | None = None) -> 
                 if c.price is None and c.source and priced[0].source and _same_line(c, priced[0], rows):
                     c.price, c.currency = priced[0].price, priced[0].currency
                     c.confidence["price"] = 0.6
-    # Bir xil raqam takrorlangan bo'lsa — bittasi qoladi (eng ishonchlisi)
+    # Bir xil raqam takrorlangan bo'lsa — bittasi qoladi (eng ishonchlisi); bir raqamning turli holatdagi
+    # variantlari (original / analog) alohida qoladi
     unique: dict[str, Candidate] = {}
     for cand in result:
-        key = f"{cand.brand.lower()}|{cand.part_number_clean}" if cand.part_number_clean else id(cand)
+        key = (
+            f"{cand.brand.lower()}|{cand.part_number_clean}|{cand.kind}" if cand.part_number_clean else id(cand)
+        )
         if key not in unique or cand.overall > unique[key].overall:
             unique[key] = cand
     return list(unique.values())
+
+
+def _alternative_split(seg: _Segment):
+    """Bitta raqam, ikki narx va ikkinchi narx tomonida boshqa holat so'zi:
+    "LR051630 Land Rover 120$ / 90$ аналог", "48510-60320 оригинал 210$, аналог 95$" → ikki segment
+    (birinchi narx — o'z holati bilan, ikkinchisi — ikkinchi holat bilan). Qaytaradi: (seg1, seg2, holat2) yoki None.
+    """
+    text = seg.text
+    line_end = text.find("\n")
+    line, tail = (text, "") if line_end < 0 else (text[:line_end], text[line_end:])
+    prices = [p for p in _find_prices(line) if p.conf > 0.5 and p.value[1]]
+    if len(prices) != 2 or prices[0].value == prices[1].value:
+        return None
+    first, second = prices
+    if seg.pn is not None and seg.pn.end > first.start:
+        return None
+    sep = re.search(r"[/|;,]", line[first.end:second.start])
+    cut = first.end + sep.start() if sep else first.end
+    kind2 = _find_kind(line[cut:])
+    if kind2 is None:
+        return None
+    kind1 = _find_kind(line[:cut])
+    if kind1 is not None and kind1.value == kind2.value:
+        return None
+    head = line[:first.start]
+    if kind1 is not None and kind1.end <= len(head):
+        head = _mask(head, [(kind1.start, kind1.end)])  # birinchi holat so'zi ikkinchi nomzodga o'tmasin
+    return (
+        _Segment(line[:cut] + tail, seg.pn, seg.head),
+        _Segment(head + line[cut:] + tail, seg.pn, seg.head),
+        kind2.value,
+    )
+
+
+def _segment_candidates(seg: _Segment, ctx: _Context, index: BrandIndex) -> list[Candidate]:
+    split = _alternative_split(seg)
+    if split is None:
+        return [_candidate(seg, ctx, index)]
+    seg1, seg2, kind2 = split
+    first, second = _candidate(seg1, ctx, index), _candidate(seg2, ctx, index)
+    second.kind = kind2
+    second.confidence["kind"] = 0.9
+    if (not first.kind or first.kind == kind2) and kind2 in ("analog", "used"):
+        # Juftlikda ikkinchisi analog / b/u bo'lsa, birinchisi odatda original
+        first.kind = "original"
+        first.confidence["kind"] = 0.6
+    return [first, second]
 
 
 def _same_line(a: Candidate, b: Candidate, rows) -> bool:

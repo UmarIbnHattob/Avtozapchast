@@ -4,7 +4,7 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import Case, IntegerField, Q, Value, When
+from django.db.models import Case, IntegerField, Value, When
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
@@ -13,7 +13,7 @@ from apps.core.utils import clean_part_number
 from apps.vehicles.models import Make, VehicleModel, VehicleType
 
 from .models import Category, Part
-from .services import filter_for_vehicle, find_by_number, search_parts
+from .services import filter_for_vehicle, find_by_number, match_categories, search_parts
 
 PAGE_SIZE = 24
 
@@ -67,15 +67,16 @@ def vehicle_label(vehicle) -> str:
 
 def part_list(request):
     qs = catalog_queryset()
-    categories = Category.objects.filter(parent__isnull=True).prefetch_related("children")
+    categories = Category.objects.active().roots().prefetch_related("children")
     vehicle_types = VehicleType.objects.all()
 
     category = None
     category_slug = request.GET.get("category", "").strip()
     if category_slug:
-        category = Category.objects.filter(slug=category_slug).first()
+        category = Category.objects.select_related("parent__parent").filter(slug=category_slug).first()
         if category:
-            qs = qs.filter(Q(category=category) | Q(category__parent=category))
+            # Kategoriya va uning barcha ichki kategoriyalari (3 darajagacha)
+            qs = qs.filter(category_id__in=category.descendant_ids())
     vtype = None
     type_code = request.GET.get("type", "").strip()
     if type_code:
@@ -105,6 +106,7 @@ def part_list(request):
             "category": category,
             "vtype": vtype,
             "q": q,
+            "suggested_categories": match_categories(q) if q and not category else [],
             "vehicle": vehicle,
             "vehicle_label": vehicle_label(vehicle) if vehicle else "",
             "all_url": all_url,
@@ -189,6 +191,7 @@ def search(request):
             "q": q,
             "page_obj": page,
             "results": list(page.object_list) if page else [],
+            "suggested_categories": match_categories(q) if q and not by_number else [],
             "by_number": by_number,
             "vehicle": vehicle,
             "vehicle_label": vehicle_label(vehicle) if vehicle else "",

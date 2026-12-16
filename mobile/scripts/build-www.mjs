@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const origin = (process.env.CAP_SERVER_URL || 'https://autozapchast.uz').replace(/\/+$/, '');
 const flavors = {
-  customer: { url: `${origin}/`, color: '#111827' },
-  manager: { url: `${origin}/manager/`, color: '#0f2a4a' },
+  customer: { url: `${origin}/`, color: '#14213D' },
+  manager: { url: `${origin}/manager/`, color: '#14213D' },
 };
 const src = join(root, 'shared', 'www');
 for (const [name, f] of Object.entries(flavors)) {

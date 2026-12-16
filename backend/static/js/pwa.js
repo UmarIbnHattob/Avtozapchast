@@ -65,7 +65,7 @@
   // Fokusdagi maydon yuqori/pastki yopishqoq panel (pastki menyu, "Saqlash" tugmasi, narx paneli, banner) ostida
   // qolsa — ko'rinadigan joyga suriladi. Brauzer o'zi faqat ekrandan tashqaridagi maydonni suradi (scroll-padding
   // ni har doim ham hisobga olmaydi), panel ostidagisini emas. WCAG 2.2 SC 2.4.11.
-  var STICKY_BARS = ".bottomnav, .sticky-actions, .totals-bar, .pwa-banner, .pwa-toast, .topbar";
+  var STICKY_BARS = ".bottom-nav, .sticky-actions, .sticky-bar, .totals-bar, .pwa-banner, .pwa-toast, .topbar, .app-header, .offline-banner";
   function revealFocused() {
     var el = document.activeElement;
     if (!isTextField(el) || !el.getBoundingClientRect) return;
@@ -99,7 +99,7 @@
   (window.visualViewport || window).addEventListener("resize", function () { setTimeout(revealFocused, 60); });
   function measureStickyBars() {
     var root = document.documentElement;
-    var bar = document.querySelector(".totals-bar");
+    var bar = document.querySelector(".totals-bar, .sticky-bar");
     root.classList.toggle("has-totals-bar", !!bar);
     root.classList.toggle("has-sticky-actions", !!document.querySelector(".sticky-actions"));
     if (bar && bar.offsetHeight) root.style.setProperty("--sticky-bottom-h", bar.offsetHeight + "px");
@@ -385,8 +385,12 @@
     if (plugins.App && plugins.App.addListener) {
       plugins.App.addListener("backButton", function (ev) {
         var dlg = document.querySelector("dialog[open]");
-        if (dlg) { if (dlg.close) dlg.close(); else dlg.removeAttribute("open"); return; }
-        var det = document.querySelector("details[open].lang-switch, details[open].vin-hint, details[open][data-close-on-back]");
+        if (dlg) {
+          if (dlg.classList.contains("sheet") && window.zapSheet) window.zapSheet.close(dlg);
+          else if (dlg.close) dlg.close(); else dlg.removeAttribute("open");
+          return;
+        }
+        var det = document.querySelector("details[open].vin-hint, details[open][data-close-on-back]");
         if (det) { det.removeAttribute("open"); return; }
         var wizard = document.querySelector("[data-wizard]");
         var prev = wizard && wizard.querySelector("[data-prev]");

@@ -1,7 +1,8 @@
 {% extends "manager/base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block title %}{% translate "Home" %}{% endblock %}
 {% block heading %}{% translate "Today" %}{% endblock %}
+{% block topbar_sub %}<p class="topbar-sub">{% now "d.m.Y" %}</p>{% endblock %}
 {% block content %}
 {% if missing_rates %}
 <a class="banner banner-warn" href="{% url 'manager:rates' %}">{% translate "Today's currency rate is not entered — prices will use the last rate." %} ({{ missing_rates|join:", " }}) <b>{% translate "Enter rate" %} ›</b></a>
@@ -11,7 +12,7 @@
 <a class="banner banner-pay" href="{% url 'manager:payment_claims' %}">💳 {% blocktranslate count n=claims_pending %}{{ n }} payment to confirm{% plural %}{{ n }} payments to confirm{% endblocktranslate %} <b>{% translate "Check" %} ›</b></a>
 {% endif %}
 
-<a href="{% url 'manager:inquiry_add' %}" class="btn btn-primary btn-block btn-xl">＋ {% translate "Quick add request" %}</a>
+<a href="{% url 'manager:inquiry_add' %}" class="btn btn-primary btn-block btn-xl">{% icon "plus" %}{% translate "Quick add request" %}</a>
 
 <h2 class="section-title">{% translate "Requests" %}</h2>
 <div class="counters">

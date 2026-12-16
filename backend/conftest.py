@@ -2,8 +2,23 @@ import pytest
 from django.core.cache import cache
 
 
+def _private_file_fields():
+    """`storage=private_storage` (chaqiriladigan) maydonlar: Django uni model yuklanganda BIR MARTA chaqiradi,
+    shuning uchun `settings.STORAGES` ni almashtirish ularga ta'sir qilmaydi — test ichida qayta bog'lanadi."""
+    from django.apps import apps
+
+    from apps.core.utils import private_storage
+
+    return [
+        field
+        for model in apps.get_models()
+        for field in model._meta.concrete_fields
+        if getattr(field, "_storage_callable", None) is private_storage
+    ]
+
+
 @pytest.fixture(autouse=True)
-def _test_settings(settings, tmp_path):
+def _test_settings(settings, tmp_path, monkeypatch):
     """Testlarda: tashqi xizmatlarga murojaat yo'q, fayllar vaqtinchalik papkada."""
     settings.CELERY_TASK_ALWAYS_EAGER = True
     settings.TELEGRAM_BOT_TOKEN = ""
@@ -17,6 +32,11 @@ def _test_settings(settings, tmp_path):
         },
         "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
     }
+    # Shaxsiy fayllar (chek, texpasport, qaytarish rasmi) haqiqiy backend/private_media/ ga yozilmasin
+    from django.core.files.storage import storages
+
+    for field in _private_file_fields():
+        monkeypatch.setattr(field, "storage", storages["private"])
     settings.CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
     settings.SECURE_SSL_REDIRECT = False
     settings.ALLOWED_HOSTS = ["testserver", "autozapchast.uz"]

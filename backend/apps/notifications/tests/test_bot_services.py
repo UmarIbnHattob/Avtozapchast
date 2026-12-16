@@ -669,6 +669,7 @@ def test_handler_customer_reply_and_fallback(telegram, inquiry, manager_user, se
 
 
 def test_seed_reference_idempotent():
+    from apps.catalog.category_tree import iter_nodes
     from apps.catalog.models import Category
     from apps.core.models import Holiday
     from apps.vehicles.models import Make, VehicleModel
@@ -676,7 +677,7 @@ def test_seed_reference_idempotent():
     out = io.StringIO()
     call_command("seed_reference", stdout=out)
     counts = (Make.objects.count(), VehicleModel.objects.count(), Category.objects.count(), Holiday.objects.count())
-    assert counts[0] > 60 and counts[1] > 200 and counts[2] == 15 and counts[3] == 14
+    assert counts[0] > 60 and counts[1] > 200 and counts[2] == len(list(iter_nodes())) and counts[3] == 14
     assert "Ramazon" in out.getvalue()
     call_command("seed_reference", stdout=io.StringIO())
     assert counts == (Make.objects.count(), VehicleModel.objects.count(), Category.objects.count(),

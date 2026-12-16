@@ -1,0 +1,5 @@
+{% load i18n site_tags ui %}{# Garaj chipi (§3.2): tanlangan avtomobil yoki "Garajim". site.js mahalliy garajdan yangilaydi ([data-garage-chip]). #}
+{% primary_vehicle as pv %}
+<a class="garage-chip{% if pv %} is-active{% endif %}" href="{% url 'customers:garage' %}" data-garage-chip{% if request.customer %} data-server="1"{% endif %}>
+  {% icon "car" class="garage-chip-car" %}{% icon "plus" class="garage-chip-plus" %}<span class="chip-text">{% if pv %}{{ pv.display_name }}{% else %}{% translate "My garage" %}{% endif %}</span>{% icon "chevron-down" size=16 %}
+</a>

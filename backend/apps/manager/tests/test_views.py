@@ -589,9 +589,13 @@ def test_delivery_fee(staff_client, quoted_inquiry, manager_user):
     assert order.total == order.goods_total + 150_000
     order_services.record_payment(order, Payment.Kind.ADVANCE, order.advance_amount, Payment.Method.CASH)
     order_services.confirm_advance(order)
-    staff_client.post(url, {"delivery_fee": "1"})
+    # QA (2-tur): oldindan to'lov tasdiqlangandan keyin ham kiritiladi — jami o'zgaradi, oldindan to'lov emas
+    advance = (order.advance_percent, order.advance_amount)
+    staff_client.post(url, {"delivery_fee": "200000"})
     order.refresh_from_db()
-    assert order.delivery_fee == 150_000
+    assert order.delivery_fee == 200_000
+    assert order.total == order.goods_total + order.shipping_total + 200_000
+    assert (order.advance_percent, order.advance_amount) == advance
 
 
 def test_transitions(staff_client, quoted_inquiry, manager_user):

@@ -1,0 +1,42 @@
+"""Qism rasmlarining o'lchamlarini (thumb/card/large, WebP + JPEG) qayta yasaydi.
+
+    python manage.py rebuild_part_images              # barchasi
+    python manage.py rebuild_part_images --missing    # faqat ishlov berilmaganlari (eski yuklanganlar)
+    python manage.py rebuild_part_images --part 15    # bitta qism rasmlari
+    python manage.py rebuild_part_images --reencode   # master (asl nusxa) ham qayta yoziladi: EXIF/GPS tozalanadi
+
+Ishlov berilmagan (eski) rasmlarda master har doim qayta yoziladi — metama'lumot olib tashlanadi.
+"""
+
+from django.core.management.base import BaseCommand
+from django.db import transaction
+
+from apps.catalog.models import PartImage
+
+
+class Command(BaseCommand):
+    help = "Qism rasmlarini bir xil o'lchamlarga qayta ishlaydi (eski fayllar o'chiriladi)."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--missing", action="store_true", help="faqat o'lchamlari yo'q rasmlar")
+        parser.add_argument("--part", type=int, action="append", help="faqat shu qism (id), bir necha marta")
+        parser.add_argument("--reencode", action="store_true", help="master faylni ham qayta yozish")
+
+    def handle(self, *args, **options):
+        qs = PartImage.objects.select_related("part").order_by("part_id", "id")
+        if options["part"]:
+            qs = qs.filter(part_id__in=options["part"])
+        if options["missing"]:
+            qs = qs.filter(content_hash="")
+        ok = failed = 0
+        for image in qs.iterator(chunk_size=100):
+            if not image.image:
+                continue
+            with transaction.atomic():
+                done = image.build_renditions(reencode_master=options["reencode"] or not image.content_hash)
+            if done:
+                ok += 1
+            else:
+                failed += 1
+                self.stderr.write(f"Xato: PartImage #{image.pk} ({image.image.name})")
+        self.stdout.write(self.style.SUCCESS(f"Rasmlar qayta ishlandi: {ok}, xato: {failed}"))

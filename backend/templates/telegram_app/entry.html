@@ -1,9 +1,10 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block title %}{% translate "Log in" %}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 {% block seo_links %}{% endblock %}
 {% block body_attrs %}data-no-install-banner{% endblock %}
+{% block bottom_nav %}{# Kirish nuqtasi: pastki menyu yo'q #}{% endblock %}
 {% block content %}
 {# Telegram Mini App kirish nuqtasi. Holatlarni tgapp.js almashtiradi (data-tg-state); JS o'chiq bo'lsa CSS "outside" ni ko'rsatadi #}
 <div class="container tg-entry" data-tg-entry
@@ -16,6 +17,7 @@
      data-i18n-timeout="{% translate 'We have not received the confirmation from Telegram yet. Please try again.' %}"
      data-i18n-error="{% translate 'Something went wrong. Please try again.' %}"
      data-i18n-consent="{% translate 'Please confirm that you agree to the privacy policy.' %}">
+  <div class="tg-entry-mark" aria-hidden="true"><span class="tile-icon">{% icon "send" size=24 %}</span></div>
 
   <section class="card tg-card" data-tg-state="loading" aria-live="polite">
     <p class="tg-loading"><span class="spinner" aria-hidden="true"></span> {% translate "Opening the app…" %}</p>
@@ -24,7 +26,7 @@
   <section class="card tg-card" data-tg-state="outside" hidden>
     <h1 class="card-title">autozapchast.uz</h1>
     <p>{% translate "This page opens inside Telegram: use the “Open app” button in our bot." %}</p>
-    {% if bot_url %}<a class="btn btn-telegram btn-lg btn-block" href="{{ bot_url }}" rel="noopener"><svg class="icon"><use href="#i-telegram"/></svg>{% translate "Open Telegram" %}</a>{% endif %}
+    {% if bot_url %}<a class="btn btn-telegram btn-lg btn-block" href="{{ bot_url }}" rel="noopener">{% icon "send" %}{% translate "Open Telegram" %}</a>{% endif %}
     <p class="text-center tg-secondary"><a href="{{ continue_url }}">{% translate "Continue on the website" %}</a></p>
   </section>
 
@@ -35,8 +37,8 @@
       <label class="check" for="tg-consent"><input type="checkbox" id="tg-consent" data-tg-consent>
         <span>{% url 'pages:page' 'privacy' as privacy_url %}{% blocktranslate %}I agree to the processing of my personal data according to the <a href="{{ privacy_url }}" target="_blank">privacy policy</a>{% endblocktranslate %}</span></label>
     </div>
-    <p class="tg-message alert alert-warning" data-tg-message role="alert" hidden></p>
-    <button type="button" class="btn btn-accent btn-lg btn-block" data-tg-share>{% translate "📱 Share my phone number" %}</button>
+    <p class="tg-message banner banner-warning" data-tg-message role="alert" hidden></p>
+    <button type="button" class="btn btn-primary btn-lg btn-block" data-tg-share>{% icon "phone" %}{% translate "Share my phone number" %}</button>
     <p class="text-center tg-secondary"><a href="{{ continue_url }}" data-tg-skip>{% translate "Continue without logging in" %}</a></p>
   </section>
 
@@ -51,7 +53,7 @@
   </section>
 
   <section class="card tg-card" data-tg-state="error" hidden>
-    <p class="alert alert-error" data-tg-error role="alert"></p>
+    <p class="banner banner-danger" data-tg-error role="alert"></p>
     <button type="button" class="btn btn-primary btn-block" data-tg-retry>{% translate "Try again" %}</button>
     <p class="text-center tg-secondary"><a href="{{ continue_url }}">{% translate "Continue on the website" %}</a></p>
   </section>

@@ -23,7 +23,7 @@ from .parser import (
     MAX_CANDIDATES, BrandIndex, Candidate, default_brand_index, needs_ai, parse_supplier_message,
 )
 from .providers import OpenAICompatibleClient, ProviderError
-from .scrub import scrub_personal_data
+from .scrub import find_personal_data, scrub_personal_data
 
 logger = logging.getLogger(__name__)
 
@@ -205,15 +205,21 @@ def _log_usage(config: AIConfig, task: str, *, success: bool, input_tokens=0, ou
 
 
 def run_ai_task(task: str, system: str, text: str, schema: dict, validate, config: AIConfig | None = None,
-                *, max_tokens: int = 600):
+                *, max_tokens: int = 600, known_values=()):
     """Kesh → limitlar → provayder → tekshiruv → jurnal → kesh. Qaytaradi: (tekshirilgan natija, keshdanmi).
 
     `validate(data)` — tekshirilgan natija yoki None (noto'g'ri javob). Natija keshda JSON ko'rinishida saqlanadi.
     Xatoda `AIUnavailable(code)` ko'tariladi; sarflangan tokenlar baribir jurnalga yoziladi (byudjet uchun).
+    Oxirgi himoya: yuboriladigan matnda (mijozning ma'lum qiymatlari `known_values` yoki umumiy andozalar
+    bo'yicha) shaxsiy ma'lumot qolgan bo'lsa — provayder chaqirilmaydi (`AIUnavailable("personal_data")`).
     """
     config = config or get_config()
     if not config.is_configured:
         raise AIUnavailable("disabled")
+    leaked = find_personal_data(text, known_values)
+    if leaked:
+        logger.warning("assistant AI call refused: personal data left in the text (%s)", ", ".join(leaked))
+        raise AIUnavailable("personal_data")
     key = cache_key(task, text, config)
     cached = _cache_get(key)
     if cached is not None:
@@ -406,6 +412,7 @@ def parse_message(text: str, known_values=(), allow_ai: bool = True) -> ParseOut
             AITask.SUPPLIER_PARSE, SUPPLIER_SYSTEM_PROMPT, scrubbed_text, SUPPLIER_SCHEMA,
             lambda data: validate_supplier_items(data, scrubbed_text, index) or None,
             config,
+            known_values=known_values,
         )
     except AIUnavailable as exc:
         outcome.ai_error = exc.code
@@ -439,9 +446,11 @@ def _validate_normalize(data):
     return {"concepts": keys, "terms": clean_terms}
 
 
-def normalize_description(text: str, allow_ai: bool = False) -> NormalizedQuery:
-    """Qoidalar (doim) + ixtiyoriy AI (faqat qoidalar hech narsa topmasa va AI yoqilgan bo'lsa)."""
-    scrubbed_text, _found = scrub_personal_data((text or "")[:500])
+def normalize_description(text: str, allow_ai: bool = False, known_values=()) -> NormalizedQuery:
+    """Qoidalar (doim) + ixtiyoriy AI (faqat qoidalar hech narsa topmasa va AI yoqilgan bo'lsa).
+
+    `known_values` — so'rov egasining ma'lum qiymatlari (ism, telefon, VIN): AI'ga ketadigan matndan o'chiriladi."""
+    scrubbed_text, _found = scrub_personal_data((text or "")[:500], known_values)
     result = normalize_part_description(scrubbed_text)
     if not allow_ai or result.concepts or not scrubbed_text.strip():
         return result
@@ -451,7 +460,7 @@ def normalize_description(text: str, allow_ai: bool = False) -> NormalizedQuery:
     try:
         data, _cached = run_ai_task(
             AITask.PART_NORMALIZE, NORMALIZE_SYSTEM_PROMPT, scrubbed_text, NORMALIZE_SCHEMA, _validate_normalize,
-            config, max_tokens=150,
+            config, max_tokens=150, known_values=known_values,
         )
     except Exception:  # noqa: BLE001
         return result

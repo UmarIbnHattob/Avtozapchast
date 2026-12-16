@@ -1,6 +1,6 @@
 /* autozapchast.uz — Telegram Mini App ichida sayt.
    Faqat Telegram ichida ishlaydi (Telegram.WebApp.initData bo'sh bo'lmasa); oddiy brauzerda hech narsa qilmaydi.
-   - mavzu (colorScheme, themeParams) → sayt CSS o'zgaruvchilari; brend to'q sariq CTA tugmalari o'zgarmaydi;
+   - mavzu: colorScheme → <html data-theme>, themeParams → dizayn tokenlari; brend to'q sariq CTA va sarlavha o'zgarmaydi;
    - viewportStableHeight va xavfsiz hududlar (safeAreaInset + contentSafeAreaInset) → CSS o'zgaruvchilari;
    - Telegram "Orqaga" tugmasi (tarix bo'lsa), t.me havolalari — openTelegramLink, tashqi havolalar — openLink;
    - asosiy tugmalarda yengil tebranish (haptic), forma to'ldirilayotganda yopishdan oldin tasdiqlash;
@@ -47,19 +47,26 @@
   // --- Mavzu va o'lchamlar ---
   function applyTheme(wa) {
     var tp = wa.themeParams || {};
-    root.setAttribute("data-tg-scheme", wa.colorScheme === "dark" ? "dark" : "light");
+    var scheme = wa.colorScheme === "light" ? "light" : "dark";
+    root.setAttribute("data-tg-scheme", scheme);
+    // Dizayn tizimi mavzusi Telegram'nikiga teng (sayt tugmasi Mini App'da yashirin); ui.js boshqaruvlarni yangilaydi
+    if (window.zapApplyTheme) window.zapApplyTheme(scheme); else root.setAttribute("data-theme", scheme);
+    // Telegram ranglari → dizayn tokenlari (fon, sirtlar, matn, chiziqlar, havolalar, ikkilamchi ko'k tugmalar).
+    // Brend to'q sariq asosiy tugma (--color-primary), narx rangi va sarlavha rangi o'zgarmaydi.
     var map = [
       ["--color-bg", tp.secondary_bg_color || tp.bg_color],
+      ["--color-input-bg", tp.bg_color],
       ["--color-surface", tp.section_bg_color || tp.bg_color],
+      ["--color-glass", tp.section_bg_color || tp.bg_color],
       ["--color-surface-2", tp.secondary_bg_color],
       ["--color-text", tp.text_color],
       ["--color-text-muted", tp.subtitle_text_color || tp.hint_color],
       ["--color-border", tp.section_separator_color],
-      // Ikkinchi darajali tugmalar va havolalar — Telegram tugma rangi (matni bilan kontrast juftlik)
-      ["--color-primary", tp.button_color],
-      ["--color-primary-hover", tp.button_color],
-      ["--color-primary-contrast", tp.button_text_color],
-      ["--color-danger", tp.destructive_text_color]
+      ["--color-link", tp.link_color],
+      // Ko'k (tanlangan holat, chiplar) — Telegram tugma rangi va uning matni (kontrast juftlik)
+      ["--color-accent", tp.button_color],
+      ["--color-accent-contrast", tp.button_text_color],
+      ["--color-danger-text", tp.destructive_text_color]
     ];
     map.forEach(function (pair) {
       if (pair[1] && COLOR_RE.test(pair[1])) root.style.setProperty(pair[0], pair[1]);
@@ -71,7 +78,10 @@
     var bg = cs.getPropertyValue("--color-bg").trim();
     if (atLeast(wa, "6.9") && COLOR_RE.test(header)) safe(function () { wa.setHeaderColor(header); });
     if (atLeast(wa, "6.1") && COLOR_RE.test(bg)) safe(function () { wa.setBackgroundColor(bg); });
-    if (atLeast(wa, "7.10") && COLOR_RE.test(bg) && wa.setBottomBarColor) safe(function () { wa.setBottomBarColor(bg); });
+    if (atLeast(wa, "7.10") && wa.setBottomBarColor) {
+      var bar = cs.getPropertyValue("--color-surface").trim();
+      if (COLOR_RE.test(bar)) safe(function () { wa.setBottomBarColor(bar); });
+    }
   }
   function applyViewport(wa) {
     var height = wa.viewportStableHeight || wa.viewportHeight;
@@ -174,14 +184,14 @@
   }
   function setupHaptics(wa) {
     document.addEventListener("click", function (e) {
-      if (e.target.closest && e.target.closest(".btn-accent, .btn-primary, .btn-telegram, button[type=submit]")) haptic(wa, "impact");
+      if (e.target.closest && e.target.closest(".btn-accent, .btn-primary, .btn-telegram, .bottom-nav a, button[type=submit]")) haptic(wa, "impact");
     }, true);
     document.addEventListener("change", function (e) {
       var t = e.target;
       if (t && (t.type === "radio" || t.type === "checkbox")) haptic(wa, "select");
     });
-    if (document.querySelector(".messages .alert-success")) haptic(wa, "success");
-    else if (document.querySelector(".messages .alert-error, .errorlist")) haptic(wa, "error");
+    if (document.querySelector(".toast-region .toast-success")) haptic(wa, "success");
+    else if (document.querySelector(".toast-region .toast-error, .errorlist")) haptic(wa, "error");
   }
 
   // --- Forma to'ldirilayotganda Mini App'ni tasodifan yopib yubormaslik ---

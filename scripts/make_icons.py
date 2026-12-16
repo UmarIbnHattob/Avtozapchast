@@ -7,7 +7,7 @@ Ishlatish (repo ildizidan):
     python scripts/make_icons.py --source logo.png     # haqiqiy logotip (kvadrat PNG, >=1024px, shaffof fon)
 
     # Joriy logotip (design/logo/ — xarita belgisi + bolt), PNG manba SVG dan render qilinadi:
-    python scripts/make_icons.py --source mark-white.png --bg "#132C4A" --bg-manager "#F5631A" \
+    python scripts/make_icons.py --source mark-white.png --bg "#14213D" --bg-manager "#FF6B35" \
         --favicon-svg design/logo/autozapchast-app-icon.svg
 
 `--source` berilsa logotip markazga joylashtiriladi (fon rangi --bg / --bg-manager), berilmasa
@@ -33,11 +33,11 @@ REPO = Path(__file__).resolve().parent.parent
 STATIC_ICONS = REPO / "backend" / "static" / "img" / "icons"
 MOBILE = REPO / "mobile"
 
-# Brend ranglari (backend/static/css/site.css dagi o'zgaruvchilar bilan bir xil)
-CUSTOMER_BG = "#111827"  # --color-header-bg
-MANAGER_BG = "#0f2a4a"  # menejer paneli theme-color
+# Brend ranglari (backend/static/css/tokens.css dagi o'zgaruvchilar bilan bir xil)
+CUSTOMER_BG = "#14213D"  # tokens.css --color-header-bg
+MANAGER_BG = "#FF6B35"  # tokens.css --color-primary (menejer ilovasi ikonkasi mijoznikidan farqlansin)
 FG = "#ffffff"
-ACCENT = "#f59e0b"  # --color-accent
+ACCENT = "#FF6B35"  # tokens.css --color-primary
 
 SS = 4  # antialiasing uchun ichki kattalashtirish
 

@@ -1,0 +1,33 @@
+{% load i18n zap site_tags ui %}{% get_current_language as LANG %}
+{# Umumiy pastki varaqlar: til (telefonda varaq, desktopda menyu) va qidiruv. ui.js ochadi ([data-sheet-open]). #}
+<dialog class="sheet" id="lang-sheet" aria-labelledby="lang-sheet-title" data-menu-desktop>
+  <span class="sheet-grabber" aria-hidden="true"></span>
+  <div class="sheet-head">
+    <h2 class="sheet-title" id="lang-sheet-title">{% translate "Language" %}</h2>
+    <button type="button" class="icon-btn sheet-close" data-sheet-close aria-label="{% translate 'Close' %}">{% icon "x" %}</button>
+  </div>
+  <div class="sheet-body">
+    <ul class="choice-rows">
+      {% get_available_languages as languages %}
+      {% for code, name in languages %}{% get_language_info for code as info %}
+      <li><a href="{% switch_lang_url code %}" hreflang="{{ code|bcp47 }}" lang="{{ code|bcp47 }}"{% if code == LANG %} aria-current="true"{% endif %}>{{ info.name_local }}<span class="choice-code" aria-hidden="true">{{ LANGUAGE_SHORT_NAMES|get_item:code }}</span>{% if code == LANG %}{% icon "check" %}{% endif %}</a></li>
+      {% endfor %}
+    </ul>
+  </div>
+</dialog>
+<dialog class="sheet sheet-search" id="search-sheet" aria-labelledby="search-sheet-title">
+  <span class="sheet-grabber" aria-hidden="true"></span>
+  <div class="sheet-head">
+    <h2 class="sheet-title" id="search-sheet-title">{% translate "Search" %}</h2>
+    <button type="button" class="icon-btn sheet-close" data-sheet-close aria-label="{% translate 'Close' %}">{% icon "x" %}</button>
+  </div>
+  <div class="sheet-body">
+    <form class="search-field" action="{% url 'catalog:search' %}" method="get" role="search">
+      <label for="sheet-q" class="visually-hidden">{% translate "Part number or name" %}</label>
+      {% icon "search" class="search-field-icon" %}
+      <input id="sheet-q" type="search" name="q" value="{{ q|default:'' }}" placeholder="{% translate 'Part number or name' %}" autocomplete="off" spellcheck="false" enterkeyhint="search" autofocus>
+      <button class="btn btn-primary" type="submit">{% translate "Search" %}</button>
+    </form>
+    <div class="search-sheet-garage">{% include "includes/garage_chip.html" %}</div>
+  </div>
+</dialog>

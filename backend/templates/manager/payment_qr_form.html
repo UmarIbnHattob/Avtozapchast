@@ -1,9 +1,9 @@
 {% extends "manager/base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block body_class %}page-narrow{% endblock %}
 {% block title %}{{ qr.title }}{% endblock %}
 {% block heading %}{{ qr.title }}{% endblock %}
-{% block back %}<a class="back" href="{% url 'manager:payment_qrs' %}" aria-label="{% translate 'Back' %}">‹</a>{% endblock %}
+{% block back %}<a class="back" href="{% url 'manager:payment_qrs' %}" aria-label="{% translate 'Back' %}">{% icon "arrow-left" %}</a>{% endblock %}
 {% block content %}
 <a class="qr-preview" href="{{ qr.image.url }}" target="_blank" rel="noopener"><img src="{{ qr.image.url }}" alt="{{ qr.title }}"></a>
 {% include "manager/partials/payment_qr_fields.html" %}

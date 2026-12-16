@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block title %}{% translate "My garage" %}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
 {% block content %}
@@ -14,7 +14,7 @@
       <div class="vehicle-list">
         {% for v in vehicles %}
         <div class="vehicle-item{% if v.is_primary %} is-active{% endif %}">
-          <div><strong>{{ v.display_name }}</strong>{% if v.is_primary %} <span class="badge badge-quoted">{% translate "selected" %}</span>{% endif %}{% if v.vin %}<br><span class="small muted mono">{{ v.vin }}</span>{% endif %}</div>
+          <div><strong>{{ v.display_name }}</strong>{% if v.is_primary %} <span class="badge badge-soft-info">{% translate "selected" %}</span>{% endif %}{% if v.vin %}<br><span class="small muted mono">{{ v.vin }}</span>{% endif %}</div>
           <div class="actions">
             {% if not v.is_primary %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="select"><input type="hidden" name="vehicle" value="{{ v.pk }}"><button class="btn btn-sm btn-primary" type="submit">{% translate "Select" %}</button></form>{% endif %}
             <a class="btn btn-sm btn-outline" href="{% url 'inquiries:create' %}?{% if v.vin %}vin={{ v.vin }}&amp;{% endif %}{% if v.make_id %}make={{ v.make_id }}&amp;{% endif %}{% if v.model_id %}model={{ v.model_id }}&amp;{% endif %}{% if v.year %}year={{ v.year }}{% endif %}">{% translate "Request a part" %}</a>

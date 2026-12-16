@@ -1,52 +1,62 @@
-{% load static i18n site_tags %}<!DOCTYPE html>
+{% load static i18n site_tags ui manager_tags %}<!DOCTYPE html>
 {% get_current_language as LANGUAGE_CODE %}
-<html lang="{{ LANGUAGE_CODE|bcp47 }}" class="{% if IN_APP %}in-app{% endif %}" data-sw="{% url 'service_worker' %}">
+<html lang="{{ LANGUAGE_CODE|bcp47 }}" data-theme="dark" class="no-js{% if IN_APP %} in-app{% endif %}" data-sw="{% url 'service_worker' %}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f2a4a">
+  {% theme_script %}
+  {# Yuqori panel ikkala mavzuda ham to'q ko'k (§1) #}
+  <meta name="theme-color" content="#14213D">
+  <meta name="color-scheme" content="dark light">
   <meta name="robots" content="noindex, nofollow">
   <title>{% block title %}{% translate "Manager panel" %}{% endblock %} · {{ SITE_DOMAIN }}</title>
+  {% include "includes/font_preload.html" %}
+  <link rel="stylesheet" href="{% static 'fonts/inter/inter.css' %}">
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}">
   <link rel="stylesheet" href="{% static 'css/manager.css' %}">
   <script src="{% static 'js/htmx.min.js' %}" defer></script>
+  <script src="{% static 'js/ui.js' %}" defer></script>
   <script src="{% static 'js/manager.js' %}" defer></script>
   {% include "mobile/_head.html" with app="manager" %}
 </head>
-<body class="{% block body_class %}{% endblock %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<body class="manager {% block body_class %}{% endblock %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <a class="skip-link" href="#main">{% translate "Skip to content" %}</a>
+  <div class="banner offline-banner" data-offline-banner role="status" hidden>{% icon "wifi-off" %}<span>{% translate "No internet connection" %}</span></div>
+
+  {% block bottomnav %}
+  {# Telefonda pastki menyu (markazda tez qo'shish "+"); ≥1024px da 76px chap panel ("+" tepada, sozlamalar pastda) #}
+  <nav class="bottom-nav manager-nav" aria-label="{% translate 'Main menu' %}">
+    <a href="{% url 'manager:dashboard' %}"{% if nav == 'home' %} aria-current="page"{% endif %}>{% icon "layout-dashboard" %}<span class="bottom-nav-label">{% translate "Home" %}</span></a>
+    <a href="{% url 'manager:inquiry_list' %}"{% if nav == 'inquiries' %} aria-current="page"{% endif %}>{% icon "clipboard-list" %}<span class="bottom-nav-label">{% translate "Requests" %}</span></a>
+    <a class="bottom-nav-fab" href="{% url 'manager:inquiry_add' %}" aria-label="{% translate 'Quick add' %}"{% if nav == 'add' %} aria-current="page"{% endif %}><span class="fab">{% icon "plus" size=24 %}</span></a>
+    <a href="{% url 'manager:order_list' %}"{% if nav == 'orders' %} aria-current="page"{% endif %}>{% icon "package" %}<span class="bottom-nav-label">{% translate "Orders" %}</span></a>
+    <a href="{% url 'manager:more' %}"{% if nav == 'more' %} aria-current="page"{% endif %}>{% icon "menu" %}<span class="bottom-nav-label">{% translate "More" %}</span></a>
+    {% if request.user.is_admin_role %}<a class="manager-nav-settings" href="{% url 'manager:settings' %}"{% if nav == 'settings' %} aria-current="page"{% endif %}>{% icon "settings" %}<span class="bottom-nav-label">{% translate "Business settings" %}</span></a>{% endif %}
+  </nav>
+  {% endblock %}
+
   {% block topbar %}
-  <header class="topbar">
+  <header class="topbar" data-app-header>
     {% block back %}{% endblock %}
-    <h1 class="topbar-title">{% block heading %}{% translate "Manager panel" %}{% endblock %}</h1>
+    <div class="topbar-text">
+      <h1 class="topbar-title">{% block heading %}{% translate "Manager panel" %}{% endblock %}</h1>
+      {% block topbar_sub %}{% endblock %}
+    </div>
     {% block topbar_action %}{% endblock %}
+    <button class="icon-btn topbar-icon js-only" type="button" data-theme-toggle aria-pressed="true" aria-label="{% translate 'Dark theme' %}">{% icon "moon" class="theme-icon-dark" %}{% icon "sun" class="theme-icon-light" %}</button>
+    {% if request.user.is_authenticated %}{% manager_alerts as alerts %}
+    <a class="icon-btn topbar-icon topbar-bell" href="{% if alerts.claims and not alerts.new %}{% url 'manager:payment_claims' %}{% else %}{% url 'manager:inquiry_list' %}?status=new{% endif %}"
+       aria-label="{% translate 'Notifications' %}{% if alerts.total %}: {{ alerts.total }}{% endif %}">{% icon "bell" %}{% if alerts.total %}<span class="bell-dot" aria-hidden="true"></span>{% endif %}</a>
+    {% endif %}
   </header>
   {% endblock %}
 
-  {% if messages %}
-  <div class="messages" role="status">
-    {% for message in messages %}
-    <div class="msg msg-{{ message.tags|default:'info' }}">{{ message }}</div>
-    {% endfor %}
-  </div>
-  {% endif %}
-
-  <main class="page">
+  <main class="page" id="main" tabindex="-1">
     {% block content %}{% endblock %}
   </main>
 
-  {% block bottomnav %}
-  <nav class="bottomnav" aria-label="{% translate 'Main menu' %}">
-    <a href="{% url 'manager:dashboard' %}" class="{% if nav == 'home' %}active{% endif %}">
-      <span class="ico" aria-hidden="true">⌂</span><span>{% translate "Home" %}</span></a>
-    <a href="{% url 'manager:inquiry_list' %}" class="{% if nav == 'inquiries' %}active{% endif %}">
-      <span class="ico" aria-hidden="true">✉</span><span>{% translate "Requests" %}</span></a>
-    <a href="{% url 'manager:inquiry_add' %}" class="nav-add {% if nav == 'add' %}active{% endif %}" aria-label="{% translate 'Quick add' %}">
-      <span class="ico" aria-hidden="true">＋</span></a>
-    <a href="{% url 'manager:order_list' %}" class="{% if nav == 'orders' %}active{% endif %}">
-      <span class="ico" aria-hidden="true">▤</span><span>{% translate "Orders" %}</span></a>
-    <a href="{% url 'manager:more' %}" class="{% if nav == 'more' %}active{% endif %}">
-      <span class="ico" aria-hidden="true">☰</span><span>{% translate "More" %}</span></a>
-  </nav>
-  {% endblock %}
+  {% include "includes/messages.html" %}
   {% include "mobile/_ui.html" %}
 </body>
 </html>

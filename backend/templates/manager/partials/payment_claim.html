@@ -1,9 +1,9 @@
-{% load i18n zap %}
+{% load i18n zap ui %}
 {# Mijozning QR to'lov xabari: chek, summa va tasdiqlash / rad etish. Parametrlar: claim, next ("list" — ro'yxatga qaytish), show_order #}
 <div class="line claim claim-{{ claim.status }}" id="claim-{{ claim.pk }}">
   <div class="row-between">
     <b>{{ claim.amount|som }}</b>
-    <span class="badge claim-badge-{{ claim.status }}">{{ claim.get_status_display }}</span>
+    <span class="{{ claim|status_badge }}">{{ claim.get_status_display }}</span>
   </div>
   <div class="small">{% if show_order %}<a class="tap" href="{% url 'manager:order' claim.order_id %}#payments">{{ claim.order.number }}</a> · {{ claim.order.customer.name|default:claim.order.customer.phone }} · {% endif %}{{ claim.app_label }} · {{ claim.created_at|date:"d.m.Y H:i" }}</div>
   {% if claim.comment %}<div class="note-box mt">{{ claim.comment }}</div>{% endif %}
@@ -23,7 +23,7 @@
     {% if claim.order.status == 'awaiting_advance' %}
     <label class="check"><input type="checkbox" name="confirm_advance" checked><span>{% translate "Also confirm the advance payment if it is now paid in full" %}</span></label>
     {% endif %}
-    <button class="btn btn-primary btn-block">✅ {% translate "Confirm payment" %}</button>
+    <button class="btn btn-primary btn-block">{% icon "check" %}{% translate "Confirm payment" %}</button>
   </form>
   <details class="fold mt">
     <summary class="btn btn-sm btn-ghost-danger">{% translate "Reject" %}…</summary>
@@ -33,7 +33,7 @@
         <label class="label" for="claim-reason-{{ claim.pk }}">{% translate "Reason (the customer will see it)" %}</label>
         <input type="text" name="reason" id="claim-reason-{{ claim.pk }}" maxlength="300" required placeholder="{% translate 'For example: the money has not arrived' %}">
       </div>
-      <button class="btn btn-danger btn-block">✖ {% translate "Reject" %}</button>
+      <button class="btn btn-danger btn-block">{% icon "x" %}{% translate "Reject" %}</button>
     </form>
   </details>
   {% else %}

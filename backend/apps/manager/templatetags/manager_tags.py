@@ -51,3 +51,14 @@ def qs_with(querystring, **kwargs):
     params.pop("page", None)
     encoded = params.urlencode()
     return "?" + encoded if encoded else "?"
+
+
+@register.simple_tag
+def manager_alerts():
+    """Yuqori paneldagi bildirishnoma tugmasi uchun: yangi so'rovlar va tasdiqlanmagan to'lovlar soni."""
+    from apps.inquiries.models import Inquiry
+    from apps.orders.models import PaymentClaim
+
+    new = Inquiry.objects.filter(status=Inquiry.Status.NEW).count()
+    claims = PaymentClaim.objects.filter(status=PaymentClaim.Status.PENDING).count()
+    return {"new": new, "claims": claims, "total": new + claims}

@@ -73,7 +73,7 @@ def test_error_page_retries_failed_url(flavor):
     html = read(MOBILE / flavor / "www" / "error.html")
     assert html == read(MOBILE / "shared/www/error.html").replace(
         "__START_URL__", "https://autozapchast.uz" + ("/" if flavor == "customer" else "/manager/")
-    ).replace("__COLOR__", "#111827" if flavor == "customer" else "#0f2a4a"), "npm run www ishga tushirilmagan"
+    ).replace("__COLOR__", "#14213D"), "npm run www ishga tushirilmagan"
     assert "window.location.hash" in html
     assert "window.history.back()" in html
 

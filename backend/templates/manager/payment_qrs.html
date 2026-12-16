@@ -1,9 +1,9 @@
 {% extends "manager/base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block body_class %}page-narrow{% endblock %}
 {% block title %}{% translate "Payment QR codes" %}{% endblock %}
 {% block heading %}{% translate "Payment QR codes" %}{% endblock %}
-{% block back %}<a class="back" href="{% url 'manager:more' %}" aria-label="{% translate 'Back' %}">‹</a>{% endblock %}
+{% block back %}<a class="back" href="{% url 'manager:more' %}" aria-label="{% translate 'Back' %}">{% icon "arrow-left" %}</a>{% endblock %}
 {% block content %}
 <p class="small muted">{% translate "Static QR codes from Click, Payme, Uzum or a bank app. Active codes are shown to customers on the order page when a payment is due; the customer enters the amount and sends the receipt." %}</p>
 <div class="card">
@@ -21,7 +21,7 @@
 </div>
 
 <details class="fold mt" {% if form.is_bound or not qrs %}open{% endif %}>
-  <summary class="btn btn-block btn-outline">＋ {% translate "Add QR code" %}</summary>
+  <summary class="btn btn-block btn-outline">{% icon "plus" %}{% translate "Add QR code" %}</summary>
   {% include "manager/partials/payment_qr_fields.html" %}
 </details>
 <p class="small muted mt"><a href="{% url 'manager:settings' %}">{% translate "Payment instructions and receipt settings" %} ›</a></p>

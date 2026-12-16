@@ -1,9 +1,9 @@
 {% extends "manager/base.html" %}
-{% load i18n zap %}
+{% load i18n zap ui %}
 {% block body_class %}page-narrow{% endblock %}
 {% block title %}{% translate "Currency rates" %}{% endblock %}
 {% block heading %}{% translate "Currency rates" %}{% endblock %}
-{% block back %}<a class="back" href="{% url 'manager:more' %}" aria-label="{% translate 'Back' %}">‹</a>{% endblock %}
+{% block back %}<a class="back" href="{% url 'manager:more' %}" aria-label="{% translate 'Back' %}">{% icon "arrow-left" %}</a>{% endblock %}
 {% block content %}
 <div class="rates-grid">
   {% for row in latest %}
@@ -32,7 +32,7 @@
   <div class="line row-between small"><span>{{ rate.date|humandate }} · {{ rate.currency }}{% if rate.date > today %} · <span class="neg">{% translate "future date — not used yet" %}</span>{% endif %}</span>
     <span class="row-end"><span><b>{{ rate.rate|floatformat:"-4" }}</b> <span class="muted">{{ rate.get_source_display }}</span></span>
       <form method="post" action="{% url 'manager:rate_delete' rate.pk %}" data-confirm="{% translate 'Delete this rate?' %}">{% csrf_token %}
-        <button class="btn btn-sm btn-ghost-danger" aria-label="{% translate 'Delete' %}">✕</button></form></span></div>
+        <button class="btn btn-sm btn-ghost-danger" aria-label="{% translate 'Delete' %}">{% icon "trash-2" %}</button></form></span></div>
   {% empty %}<div class="small muted">{% translate "No rates yet." %}</div>{% endfor %}
 </div>
 {% endblock %}

@@ -90,6 +90,11 @@ class ReturnRequestForm(forms.Form):
 
 OTHER_APP = "other"
 
+# Summa: raqamlar, minglik ajratgich faqat bo'shliq (oddiy, U+00A0, U+2009, U+202F); oxirida ixtiyoriy "so'm"
+_AMOUNT_SPACES_RE = re.compile(r"[ \u00a0\u2009\u202f]+")
+_AMOUNT_RE = re.compile(r"\d+(?:[ \u00a0\u2009\u202f]+\d+)*")
+_AMOUNT_SUFFIX_RE = re.compile(r"\s*(?:so['‘’ʻ`]?m|сўм|сум|sum|uzs)\.?$", re.IGNORECASE)
+
 
 class PaymentClaimForm(forms.Form):
     """Mijoz: "To'ladim" — summa, ilova, chek skrinshoti (sozlamaga qarab majburiy), izoh."""
@@ -120,14 +125,21 @@ class PaymentClaimForm(forms.Form):
             receipt.label = _("Receipt screenshot (optional)")
 
     def clean_amount(self):
-        # "1 500 000", "1.500.000", "1,500,000", "1500000 so'm" → 1500000; tiyin ("…,00" / "….00") tashlanadi
-        raw = re.sub(r"\D+$", "", (self.cleaned_data.get("amount") or "").strip())
-        raw = re.sub(r"[.,]\d{1,2}$", "", raw)
-        digits = re.sub(r"\D", "", raw)
-        if not digits or int(digits) <= 0:
-            raise forms.ValidationError(_("Enter the amount you paid, digits only."))
+        """Butun so'm: "1 500 000", "1500000", "1 500 000 so'm". Minglik ajratgich sifatida faqat bo'shliq
+        (oddiy, ajralmas, ingichka) qabul qilinadi. Manfiy son, kasr ("1.5", "12,5"), nuqta / vergul va
+        boshqa belgilar — xato (avval "-5" jimgina 5 so'mga, "1,5" esa 1 so'mga aylanib qolardi)."""
+        raw = (self.cleaned_data.get("amount") or "").strip()
+        raw = _AMOUNT_SUFFIX_RE.sub("", raw).strip()
+        if not _AMOUNT_RE.fullmatch(raw):
+            raise forms.ValidationError(
+                _("Enter the amount in so'm as a whole number, digits only, for example 1 500 000."),
+                code="invalid",
+            )
+        digits = _AMOUNT_SPACES_RE.sub("", raw)
         if len(digits) > 13:
-            raise forms.ValidationError(_("The amount is too large."))
+            raise forms.ValidationError(_("The amount is too large."), code="too_large")
+        if int(digits) <= 0:
+            raise forms.ValidationError(_("The amount must be greater than zero."), code="zero")
         return int(digits)
 
     def clean_app(self):

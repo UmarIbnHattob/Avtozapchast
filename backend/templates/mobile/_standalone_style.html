@@ -1,0 +1,41 @@
+{# Mustaqil sahifalar (oflayn, 500) uchun ichki uslub: asosiy CSS yuklanmasligi mumkin. Tokenlar tokens.css dagi qiymatlar bilan bir xil. #}
+<style>
+  :root, [data-theme="dark"] { color-scheme: dark; --bg: #0B1426; --surface: #14213D; --surface-2: #1B2B4D; --text: #EAF0FA; --muted: #9AA8C2;
+    --border: rgba(255,255,255,.08); --info-soft: rgba(59,130,246,.14); --info-text: #93C5FD; --warn-soft: rgba(245,158,11,.14); --warn-text: #FBBF24; --focus: #3B82F6; --link: #60A5FA; }
+  [data-theme="light"] { color-scheme: light; --bg: #F4F6FA; --surface: #FFFFFF; --surface-2: #E8ECF3; --text: #14213D; --muted: #55627A;
+    --border: rgba(20,33,61,.12); --info-soft: #DBEAFE; --info-text: #1D4ED8; --warn-soft: #FEF3C7; --warn-text: #92400E; --focus: #2563EB; --link: #2563EB; }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); overflow-wrap: anywhere;
+    font: 15px/1.45 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  header { background: #14213D; color: #EAF0FA; border-bottom: 1px solid rgba(255,255,255,.08);
+    padding: calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 12px calc(16px + env(safe-area-inset-left)); }
+  .brand { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; font-weight: 700; font-size: 17px; letter-spacing: -.015em; color: #EAF0FA; text-decoration: none; }
+  .brand svg { width: 30px; height: 36px; flex: none; }
+  .brand b { font-weight: 700; color: #FF6B35; }
+  .banner { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px; font-size: 13px; font-weight: 600;
+    background: var(--warn-soft); color: var(--text); border-bottom: 1px solid rgba(245,158,11,.3); }
+  .banner svg { color: var(--warn-text); }
+  main { flex: 1; display: flex; align-items: center; justify-content: center;
+    padding: 32px calc(16px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
+  .box { width: 100%; max-width: 420px; text-align: center; }
+  .tile { width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: var(--info-soft); color: var(--info-text); }
+  svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .banner svg.i { width: 20px; height: 20px; }
+  .num { font-size: 56px; font-weight: 700; line-height: 1; letter-spacing: -.03em; color: var(--muted); margin: 0 0 12px; font-variant-numeric: tabular-nums; }
+  h1 { font-size: 22px; line-height: 1.3; margin: 0 0 8px; font-weight: 700; }
+  p { margin: 0 0 24px; color: var(--muted); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; max-width: 320px; min-height: 52px; padding: 12px 22px;
+    border: 1px solid #FF6B35; border-radius: 12px; background: #FF6B35; color: #0B1426; font: inherit; font-size: 16px; font-weight: 600; text-decoration: none; cursor: pointer;
+    transition: transform 120ms cubic-bezier(.2,.8,.2,1), background-color 120ms; }
+  .btn:hover { background: #F2551A; border-color: #F2551A; }
+  .btn:active { transform: scale(.98); background: #D9480F; }
+  .btn-secondary { margin-top: 12px; background: transparent; color: var(--text); border-color: rgba(127,140,170,.35); }
+  .btn-secondary:hover { background: var(--surface-2); border-color: rgba(127,140,170,.5); }
+  a { color: var(--link); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .box { animation: rise .32s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .box { animation: none; } .btn { transition: none; } .btn:active { transform: none; } }
+</style>
+<script>(function(){var t=null;try{t=localStorage.getItem("zap.theme")}catch(e){}if(t!=="dark"&&t!=="light"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}document.documentElement.setAttribute("data-theme",t)})();</script>

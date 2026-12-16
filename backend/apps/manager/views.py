@@ -5,6 +5,7 @@ Har bir POST amal: CSRF, huquq tekshiruvi, servisdagi ValidationError — xabar 
 
 import mimetypes
 import re
+from decimal import Decimal
 from urllib.parse import quote as urlquote
 
 from django.conf import settings
@@ -14,6 +15,7 @@ from django.contrib.auth import logout as auth_logout
 from django.core.cache import cache
 from django.core.exceptions import SuspiciousFileOperation, ValidationError
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import (
     BigIntegerField, Case, Count, IntegerField, OuterRef, Prefetch, Q, Subquery, Sum, Value, When,
 )
@@ -27,7 +29,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.core.models import BusinessSettings, Holiday
-from apps.core.utils import clean_part_number, format_amount, is_uzbek_phone, latin_to_cyrillic
+from apps.core.utils import clean_part_number, format_amount, is_uzbek_phone, latin_to_cyrillic, round_up_to
 from apps.customers.models import Customer
 from apps.customers.security import client_ip, hit, rate_limited
 from apps.inquiries import services as inquiry_services
@@ -544,22 +546,77 @@ def inquiry_send(request, pk):
     return redirect(reverse("manager:inquiry", kwargs={"pk": pk}) + "#send")
 
 
+def _rescale_quote_shipping(quotes, old_qty: int, new_qty: int) -> int:
+    """Variantlardagi olib kelish narxi va xarajati butun qator uchun yozilgan: son o'zgarganda ular
+    proporsional qayta hisoblanadi (mijoz narxi `price_rounding` ga yuqoriga yaxlitlanadi). Qaytaradi:
+    o'zgargan variantlar soni."""
+    rounding = BusinessSettings.get().price_rounding
+    changed = 0
+    for quote in quotes:
+        fields = []
+        if quote.shipping_price:
+            quote.shipping_price = round_up_to(Decimal(quote.shipping_price) * new_qty / old_qty, rounding)
+            fields.append("shipping_price")
+        if quote.shipping_cost:
+            quote.shipping_cost = round_up_to(Decimal(quote.shipping_cost) * new_qty / old_qty, 1)
+            fields.append("shipping_cost")
+        if fields:
+            quote.save(update_fields=fields)
+            changed += 1
+    return changed
+
+
 @staff_required
 @require_POST
 def item_quantity(request, pk):
-    """Qism sonini tuzatish (tez qo'shishda noto'g'ri o'qilgan bo'lsa). So'rov buyurtmaga aylanmagan bo'lishi kerak."""
+    """Qism sonini tuzatish (tez qo'shishda noto'g'ri o'qilgan bo'lsa). So'rov buyurtmaga aylanmagan bo'lishi kerak.
+
+    - Variantlardagi olib kelish narxi / xarajati (butun qator uchun) yangi songa proporsional moslanadi va
+      menejer ogohlantiriladi (variantlarni tekshirib chiqsin).
+    - Narxlar mijozga allaqachon yuborilgan bo'lsa ("narx yuborildi"), son faqat "yangilangan narxlarni mijozga
+      qayta yuborish" belgisi bilan o'zgaradi: o'zgarish va qayta yuborish bitta tranzaksiyada (yuborib
+      bo'lmasa — masalan, barcha variantlar muddati o'tgan — son ham o'zgarmaydi)."""
     item = get_object_or_404(InquiryItem.objects.select_related("inquiry"), pk=pk)
     url = reverse("manager:inquiry", kwargs={"pk": item.inquiry_id}) + f"#item-{item.pk}"
-    if item.inquiry.status == Inquiry.Status.ACCEPTED:
-        messages.error(request, _("The request has already become an order."))
-        return redirect(url)
     form = forms.ItemQuantityForm(request.POST)
     if not form.is_valid():
         _form_errors(request, form)
         return redirect(url)
-    item.quantity = form.cleaned_data["quantity"]
-    item.save(update_fields=["quantity"])
+    new_qty = form.cleaned_data["quantity"]
+    rescaled, resent = 0, False
+    try:
+        with transaction.atomic():
+            # So'rov qatori qulflanadi: mijoz shu paytda variantni qabul qilsa (`create_order_from_quotes` ham
+            # shu qatorni qulflaydi) son buyurtma yaratilgandan keyin o'zgarib qolmasin
+            inquiry = Inquiry.objects.select_for_update().get(pk=item.inquiry_id)
+            if inquiry.status == Inquiry.Status.ACCEPTED:
+                raise ValidationError(_("The request has already become an order."))
+            item = InquiryItem.objects.select_for_update().get(pk=item.pk)
+            old_qty = item.quantity
+            if new_qty != old_qty:
+                quotes = list(Quote.objects.select_for_update().filter(item=item))
+                if quotes and inquiry.status == Inquiry.Status.QUOTED:
+                    if not form.cleaned_data["confirm_resend"]:
+                        raise ValidationError(
+                            _("Prices have already been sent to the customer. To change the quantity, tick "
+                              "“Send the updated prices to the customer again”."),
+                            code="resend_required",
+                        )
+                    resent = True
+                item.quantity = new_qty
+                item.save(update_fields=["quantity"])
+                rescaled = _rescale_quote_shipping(quotes, old_qty, new_qty)
+                if resent:
+                    inquiry_services.send_quotes(inquiry, user=request.user)
+    except ValidationError as exc:
+        _error_messages(request, exc)
+        return redirect(url)
     messages.success(request, _("Quantity saved."))
+    if rescaled:
+        messages.warning(request, _("The shipping prices of the options were recalculated for the new quantity. "
+                                    "Check the options."))
+    if resent:
+        messages.success(request, _("Updated prices sent to the customer."))
     return redirect(url)
 
 
@@ -1050,19 +1107,24 @@ def order_confirm_advance(request, pk):
 @staff_required
 @require_POST
 def order_delivery_fee(request, pk):
+    """Viloyatga yetkazish narxi (docs/03 §3.6): har qanday faol buyurtmada kiritiladi (taksi / kuryer narxi
+    odatda qism kelganda ma'lum bo'ladi) — jami va qolgan qarz qayta hisoblanadi, oldindan to'lov o'zgarmaydi.
+    Buyurtma qatori servisda qulflanadi (parallel to'lov tasdig'i bilan to'qnashmasin)."""
     order = get_object_or_404(Order, pk=pk)
-    if order.status != Order.Status.AWAITING_ADVANCE:
-        messages.error(request, _("The delivery fee can only be changed before the advance payment."))
-        return _order_redirect(order)
     form = forms.DeliveryFeeForm(request.POST)
     if not form.is_valid():
         _form_errors(request, form)
         return _order_redirect(order)
-    order.delivery_fee = form.cleaned_data["delivery_fee"]
-    order.save(update_fields=["delivery_fee", "updated_at"])
-    order_services.recalculate_totals(order)
+    try:
+        order, advance_changed = order_services.set_delivery_fee(order, form.cleaned_data["delivery_fee"])
+    except ValidationError as exc:
+        _error_messages(request, exc)
+        return _order_redirect(order)
     messages.success(request, _("Delivery fee saved. Total: %(total)s so'm.") % {
-        "total": f"{order.total:,}".replace(",", " ")})
+        "total": format_amount(order.total)})
+    if advance_changed:
+        messages.warning(request, _("Advance payment recalculated: %(percent)s%% = %(amount)s so'm.") % {
+            "percent": order.advance_percent, "amount": format_amount(order.advance_amount)})
     return _order_redirect(order)
 
 

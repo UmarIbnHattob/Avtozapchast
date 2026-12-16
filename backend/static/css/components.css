@@ -236,8 +236,8 @@ fieldset.segmented { min-width: 0; }
 .segmented:not(.has-indicator) > a[aria-current] { background: var(--color-selected-fill); }
 .segmented > label:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .segmented-indicator {
-  position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 0; width: 1px; border-radius: var(--radius-xs);
-  background: var(--color-selected-fill); transform-origin: 0 50%; pointer-events: none;
+  position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 0; width: 0; border-radius: var(--radius-xs);
+  background: var(--color-selected-fill); pointer-events: none;
   transition: transform var(--duration-base) var(--ease-standard);
 }
 .segmented.is-5 > label, .segmented.is-5 > button { font-size: 12px; }

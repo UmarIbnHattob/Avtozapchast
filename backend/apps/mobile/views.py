@@ -26,20 +26,32 @@ from apps.pages.templatetags.site_tags import bcp47
 
 MANIFEST_CONTENT_TYPE = "application/manifest+json"
 
-CUSTOMER_THEME = "#111827"  # site.css --color-header-bg
-CUSTOMER_BACKGROUND = "#f5f6f8"  # site.css --color-bg
-MANAGER_THEME = "#0f2a4a"  # manager.css --primary-dark
-MANAGER_BACKGROUND = "#eef1f5"  # manager.css --bg
+CUSTOMER_THEME = "#14213D"  # tokens.css --color-header-bg (ikkala mavzuda bir xil)
+CUSTOMER_BACKGROUND = "#0B1426"  # tokens.css --color-bg (qorong'i — standart mavzu)
+MANAGER_THEME = "#14213D"  # tokens.css --color-header-bg (menejer yuqori paneli)
+MANAGER_BACKGROUND = "#0B1426"  # tokens.css --color-bg
 
 ICON_SIZES = (48, 72, 96, 128, 144, 152, 192, 256, 384, 512)
 MASKABLE_SIZES = (192, 512)
 
 # SW oldindan keshlaydigan statik fayllar (faqat ochiq, hamma uchun bir xil fayllar)
 PRECACHE_STATIC = (
+    # Dizayn tizimi (ikkala panel uchun umumiy)
+    "fonts/inter/inter.css",
+    "fonts/inter/inter-latin-400-normal.woff2",
+    "fonts/inter/inter-latin-600-normal.woff2",
+    "fonts/inter/inter-cyrillic-400-normal.woff2",
+    "fonts/inter/inter-cyrillic-600-normal.woff2",
+    "css/tokens.css",
+    "css/components.css",
+    "js/ui.js",
+    "img/icons.svg",
+    # Mijoz sayti
     "css/site.css",
     "js/site.js",
     "js/htmx.min.js",
     "js/pwa.js",
+    # Menejer paneli
     "css/manager.css",
     "js/manager.js",
     "img/icons/favicon.svg",

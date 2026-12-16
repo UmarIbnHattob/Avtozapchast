@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n zap %}
+{% load i18n zap ui %}
 {% block title %}{% if category %}{{ category.name }} — {% endif %}{% translate "Catalogue of spare parts" %}{% endblock %}
 {% block meta_description %}{% translate "Examples of rare spare parts for foreign cars and trucks that we have brought to order. Approximate prices and lead times." %}{% endblock %}
 {% block robots %}{% if request.GET.make or request.GET.q or request.GET.page or request.GET.all %}<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
@@ -11,7 +11,7 @@
 
   {% if vehicle %}
   <div class="vehicle-bar" role="status">
-    <span><svg class="icon" aria-hidden="true"><use href="#i-car"/></svg> {% blocktranslate with v=vehicle_label %}Showing parts for <strong>{{ v }}</strong>{% endblocktranslate %}</span>
+    <span>{% icon "car" %} {% blocktranslate with v=vehicle_label %}Showing parts for <strong>{{ v }}</strong>{% endblocktranslate %}</span>
     <a class="btn btn-sm btn-outline" href="{{ all_url }}" data-show-all>{% translate "All parts" %}</a>
   </div>
   {% endif %}

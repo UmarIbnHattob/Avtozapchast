@@ -110,7 +110,8 @@ def test_cancellation_formula_example_from_docs(quoted_inquiry):
     from apps.orders.models import OrderItem
 
     OrderItem.objects.create(order=order, name="Test", price=10_000_000, quantity=1)
-    services.recalculate_totals(order)
+    # Hali hech narsa to'lanmagan — oldindan to'lov buyurtma qoidalari bo'yicha aniq so'rov bilan qayta hisoblanadi
+    services.recalculate_totals(order, recompute_advance=True)
     assert order.advance_amount == 3_000_000
     services.record_payment(order, Payment.Kind.ADVANCE, 3_000_000, Payment.Method.CASH)
     calc = services.calculate_cancellation(order, 500_000)

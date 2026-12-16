@@ -75,23 +75,45 @@ def _arrive(order, user=None):
 # --- QR modeli -----------------------------------------------------------------------------
 
 
-def test_qr_image_validation_accepts_images_and_safe_svg():
+def _raster(name, fmt):
+    import io
+
+    from PIL import Image
+
+    buffer = io.BytesIO()
+    Image.new("RGB", (8, 8), (0, 0, 0)).save(buffer, format=fmt)
+    return SimpleUploadedFile(name, buffer.getvalue())
+
+
+def test_qr_image_validation_accepts_raster_images():
     validate_qr_image(make_png("qr.png"))
-    svg = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>'
-    validate_qr_image(SimpleUploadedFile("qr.svg", svg, content_type="image/svg+xml"))
+    validate_qr_image(_raster("qr.jpg", "JPEG"))
+    validate_qr_image(_raster("qr.jpeg", "JPEG"))
+    validate_qr_image(_raster("qr.webp", "WEBP"))
+
+
+SAFE_SVG = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>'
 
 
 @pytest.mark.parametrize("name,content", [
+    # SVG umuman qabul qilinmaydi — "xavfsiz" ko'ringani ham (QA: nom fazosi, entity, XHTML aylanib o'tishlari)
+    ("qr.svg", SAFE_SVG),
     ("qr.svg", b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'),
-    ("qr.svg", b'<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>'),
+    ("qr.svg", b'<svg xmlns="http://www.w3.org/2000/svg" xmlns:s="http://www.w3.org/2000/svg">'
+               b'<s:script>alert(document.domain)</s:script></svg>'),
+    ("qr.svg", b'<!DOCTYPE svg [<!ENTITY x "&#60;script&#62;alert(1)&#60;/script&#62;">]>'
+               b'<svg xmlns="http://www.w3.org/2000/svg">&x;</svg>'),
+    ("qr.png", SAFE_SVG),  # SVG ".png" nomi bilan
     ("qr.svg", b"<html>not svg</html>"),
     ("qr.png", b"not an image"),
     ("qr.gif", b"GIF89a"),
+    ("qr.png", None),  # haqiqiy GIF ".png" nomi bilan — format ham tekshiriladi
     ("qr.txt", b"hello"),
 ])
 def test_qr_image_validation_rejects_bad_files(name, content):
+    upload = _raster(name, "GIF") if content is None else SimpleUploadedFile(name, content)
     with pytest.raises(ValidationError):
-        validate_qr_image(SimpleUploadedFile(name, content))
+        validate_qr_image(upload)
 
 
 def test_qr_image_too_large(settings):

@@ -1,7 +1,10 @@
-{% if messages %}
-<div class="messages container" aria-live="polite">
-  {% for message in messages %}
-  <div class="alert alert-{{ message.tags|default:'info' }}" role="status">{{ message }}</div>
-  {% endfor %}
+{% load i18n ui %}{# Django xabarlari → toast (§3.9). JS o'chiq bo'lsa oddiy oqimda ko'rinadi. ui.js: 4 soniyada yopiladi (xato va ogohlantirish — qo'lda). #}
+<div class="toast-region" data-toast-region aria-live="polite" data-i18n-close="{% translate 'Close' %}">
+  {% for message in messages %}{% with tone=message.tags|default:'info' %}
+  <div class="toast toast-{{ tone }}" role="{% if 'error' in tone %}alert{% else %}status{% endif %}">
+    {% if 'success' in tone %}{% icon "circle-check" %}{% elif 'error' in tone %}{% icon "circle-alert" %}{% elif 'warning' in tone %}{% icon "triangle-alert" %}{% else %}{% icon "info" %}{% endif %}
+    <span class="toast-text">{{ message }}</span>
+    <button type="button" class="toast-close js-only" data-toast-close aria-label="{% translate 'Close' %}">{% icon "x" size=16 %}</button>
+  </div>
+  {% endwith %}{% endfor %}
 </div>
-{% endif %}

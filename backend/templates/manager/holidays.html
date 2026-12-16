@@ -1,9 +1,9 @@
 {% extends "manager/base.html" %}
-{% load i18n zap %}
+{% load i18n zap ui %}
 {% block body_class %}page-narrow{% endblock %}
 {% block title %}{% translate "Holidays" %}{% endblock %}
 {% block heading %}{% translate "Holidays" %}{% endblock %}
-{% block back %}<a class="back" href="{% url 'manager:more' %}" aria-label="{% translate 'Back' %}">‹</a>{% endblock %}
+{% block back %}<a class="back" href="{% url 'manager:more' %}" aria-label="{% translate 'Back' %}">{% icon "arrow-left" %}</a>{% endblock %}
 {% block content %}
 <p class="small muted">{% translate "Holidays are excluded from the delivery lead time (business days)." %}</p>
 <form method="post" class="card stack" novalidate>{% csrf_token %}
@@ -11,7 +11,7 @@
     {% include "manager/partials/field.html" with field=form.date %}
     {% include "manager/partials/field.html" with field=form.name %}
   </div>
-  <button class="btn btn-primary btn-block">＋ {% translate "Add holiday" %}</button>
+  <button class="btn btn-primary btn-block">{% icon "plus" %}{% translate "Add holiday" %}</button>
 </form>
 
 <h2 class="section-title">{% translate "Upcoming" %}</h2>
@@ -20,7 +20,7 @@
   <div class="line row-between">
     <span><b>{{ holiday.date|humandate }}</b> {{ holiday.date|date:"D" }} · {{ holiday.name }}</span>
     <form method="post" action="{% url 'manager:holiday_delete' holiday.pk %}" data-confirm="{% translate 'Delete this holiday?' %}">{% csrf_token %}
-      <button class="btn btn-sm btn-ghost-danger" aria-label="{% translate 'Delete' %}">✕</button></form>
+      <button class="btn btn-sm btn-ghost-danger" aria-label="{% translate 'Delete' %}">{% icon "trash-2" %}</button></form>
   </div>
   {% empty %}<div class="small muted">{% translate "No upcoming holidays." %}</div>{% endfor %}
 </div>
@@ -36,7 +36,7 @@
       <span class="small"><b>{{ holiday.date|humandate }}</b> · {{ holiday.name }}</span>
       <form method="post" action="{% url 'manager:holiday_delete' holiday.pk %}" data-confirm="{% translate 'Delete this holiday?' %}">{% csrf_token %}
         <input type="hidden" name="year" value="{{ year }}">
-        <button class="btn btn-sm btn-ghost-danger" aria-label="{% translate 'Delete' %}">✕</button></form>
+        <button class="btn btn-sm btn-ghost-danger" aria-label="{% translate 'Delete' %}">{% icon "trash-2" %}</button></form>
     </div>
     {% empty %}<div class="small muted">{% translate "No holidays." %}</div>{% endfor %}
   </div>

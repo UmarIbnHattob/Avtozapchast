@@ -129,9 +129,16 @@ def status_badge(value, kind=""):
 # --- Mavzu: bo'yashdan oldin <html data-theme> (localStorage "zap.theme": dark | light | system) ---
 THEME_STORAGE_KEY = "zap.theme"
 THEME_SCRIPT = (
-    "(function(){var d=document.documentElement,t=null;"
+    "(function(){var d=document.documentElement,t=null,m;"
     "try{t=localStorage.getItem('" + THEME_STORAGE_KEY + "')}catch(e){}"
-    "if(d.hasAttribute('data-tg')&&!t){}"
+    # Telegram Mini App: Telegram mavzusi ustun (tgapp.js keyin aniq qiymatni qo'yadi) — miltillamasligi uchun
+    # fon rangini manzil "hash"idan yoki Telegram sessiyasidan olamiz
+    "if(d.hasAttribute('data-tg')||/tgWebAppData=/.test(location.hash)){try{"
+    "m=/tgWebAppThemeParams=([^&]*)/.exec(location.hash);"
+    "m=m?decodeURIComponent(m[1]):JSON.parse(sessionStorage.getItem('__telegram__initParams')||'{}').tgWebAppThemeParams;"
+    "m=JSON.parse(m).bg_color.replace('#','');"
+    "t=(parseInt(m.substr(0,2),16)*299+parseInt(m.substr(2,2),16)*587+parseInt(m.substr(4,2),16)*114)/1000<128?'dark':'light'"
+    "}catch(e){}}"
     "if(t!=='dark'&&t!=='light'){t=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}"
     "d.setAttribute('data-theme',t);"
     "d.classList.remove('no-js');d.classList.add('js')})();"

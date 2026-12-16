@@ -1,4 +1,4 @@
-"""Ma'lumotnomalarni to'ldirish: mashhur markalar va modellar, qism kategoriyalari, bayram kunlari.
+"""Ma'lumotnomalarni to'ldirish: mashhur markalar va modellar, qism kategoriyalari (daraxt), bayram kunlari.
 
     python manage.py seed_reference
     python manage.py seed_reference --only holidays --year 2027
@@ -14,6 +14,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.catalog.models import Category
+from apps.catalog.seeding import seed_category_tree
 from apps.core.models import Holiday
 from apps.vehicles.models import Make, VehicleModel, VehicleType
 
@@ -115,24 +116,9 @@ MAKES = {
     "New Holland": {"special": []},
 }
 
-# (slug, uz, uz-cyrl, ru, en)
-CATEGORIES = [
-    ("engine", "Dvigatel", "Двигатель", "Двигатель", "Engine"),
-    ("transmission", "Transmissiya", "Трансмиссия", "Трансмиссия", "Transmission"),
-    ("suspension", "Osma (podveska)", "Осма (подвеска)", "Подвеска", "Suspension"),
-    ("brakes", "Tormoz tizimi", "Тормоз тизими", "Тормозная система", "Brakes"),
-    ("steering", "Rul boshqaruvi", "Руль бошқаруви", "Рулевое управление", "Steering"),
-    ("electrical", "Elektr jihozlari", "Электр жиҳозлари", "Электрооборудование", "Electrical"),
-    ("cooling", "Sovutish tizimi", "Совутиш тизими", "Система охлаждения", "Cooling"),
-    ("fuel-system", "Yonilg‘i tizimi", "Ёнилғи тизими", "Топливная система", "Fuel system"),
-    ("exhaust", "Chiqarish tizimi", "Чиқариш тизими", "Выхлопная система", "Exhaust"),
-    ("body", "Kuzov", "Кузов", "Кузов", "Body"),
-    ("lighting", "Yoritish (faralar)", "Ёритиш (фаралар)", "Освещение (фары)", "Lighting"),
-    ("filters", "Filtrlar", "Фильтрлар", "Фильтры", "Filters"),
-    ("interior", "Salon", "Салон", "Салон", "Interior"),
-    ("climate", "Konditsioner va isitish", "Кондиционер ва иситиш", "Климат и кондиционер", "Climate / AC"),
-    ("wheels", "G‘ildiraklar va disklar", "Ғилдираклар ва дисклар", "Колёса и диски", "Wheels"),
-]
+# Qism kategoriyalari endi to'liq daraxt (20 guruh, ~250 kategoriya, 4 tilda, kalit so'zlar bilan):
+# apps/catalog/category_tree.py. Bu buyruq `seed_categories --keep-edits` bilan bir xil ishlaydi (admin tahrirlari
+# saqlanadi); eski 15 ta kategoriya slug lari yangi daraxtga ko'chiriladi (category_tree.LEGACY_SLUGS).
 
 # O'zbekiston Mehnat kodeksidagi sanasi o'zgarmas bayramlar: (oy, kun, uz, uz-cyrl, ru, en).
 # Ramazon va Qurbon hayit sanalari har yili e'lon qilinadi — admin qo'lda qo'shadi.
@@ -212,16 +198,8 @@ class Command(BaseCommand):
         )
 
     def seed_categories(self):
-        created = 0
-        for index, (slug, uz, cyrl, ru, en) in enumerate(CATEGORIES, 1):
-            _obj, was_created = Category.objects.get_or_create(
-                slug=slug,
-                defaults=dict(
-                    name=uz, name_uz=uz, name_uz_cyrl=cyrl, name_ru=ru, name_en=en, sort_order=index * 10
-                ),
-            )
-            created += was_created
-        self.stdout.write(self.style.SUCCESS(f"Kategoriyalar: +{created} (jami {Category.objects.count()})"))
+        stats = seed_category_tree(keep_edits=True)
+        self.stdout.write(self.style.SUCCESS(f"Kategoriyalar: {stats} (jami {Category.objects.count()})"))
 
     def fix_spelling(self):
         fixed = 0

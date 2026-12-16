@@ -53,10 +53,11 @@ class OrderAdmin(admin.ModelAdmin):
 
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)
-        # Qatorlar (soni/narxi) yoki yetkazish narxi o'zgargan bo'lsa — summalar va oldindan to'lov qayta hisoblanadi
+        # Qatorlar (soni/narxi) yoki yetkazish narxi o'zgargan bo'lsa — summalar qayta hisoblanadi. Oldindan to'lov
+        # faqat hali hech narsa to'lanmagan bo'lsa va buyurtmadagi qoidalar surati bo'yicha (joriy sozlama emas)
         from .services import recalculate_totals
 
-        recalculate_totals(form.instance)
+        recalculate_totals(form.instance, recompute_advance=True)
 
 
 @admin.register(Payment)

@@ -7,6 +7,7 @@
 // Ishga tushirish:
 //   node scripts/responsive_audit.mjs --fixtures /tmp/audit.json [--base http://localhost:8000]
 //        [--only customer|manager] [--shots DIR] [--devices se,fold,...] [--langs uz,ru] [--json out.json]
+//        [--theme dark|light]  (dizayn tizimi mavzusi: localStorage "zap.theme"; berilmasa — brauzer sozlamasi, ya'ni qorong'i)
 //
 // Tekshiruvlar: gorizontal siljish (sahifa va viewport'dan chiqqan elementlar), matn o'z qutisidan chiqishi,
 // bosish maydoni < 44×44, input shrift < 16px (iOS zoom), dialog/modal ekranga sig'ishi, konsol xatolari,
@@ -249,6 +250,7 @@ for (const [group, pages] of groups) {
       // serviceWorkers: 'block' — SW so'rovlari page.route() ni chetlab o'tadi (404 sahifa almashtirilmay qoladi)
       const ctxOpts = { ...d, locale: lang === 'ru' ? 'ru-RU' : 'uz-UZ', serviceWorkers: 'block' };
       const ctx = await browser.newContext(ctxOpts);
+      if (args.theme) await ctx.addInitScript((t) => { try { localStorage.setItem('zap.theme', t); } catch (e) { /* */ } }, args.theme);
       const host = new URL(BASE).hostname;
       const cookies = [{ name: 'django_language', value: lang, domain: host, path: '/' }];
       await ctx.addCookies(cookies);

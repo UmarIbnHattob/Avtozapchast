@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n zap %}
+{% load i18n zap ui %}
 {% block content %}
 <section class="hero">
   <div class="container hero-grid">
@@ -7,9 +7,9 @@
       <h1>{% translate "We will find the part for you" %}</h1>
       <p class="hero-lead">{% translate "Rare spare parts for foreign cars and trucks that are hard to find in Uzbekistan. We bring them from abroad to order — send the VIN and the part name, the manager will check and give you the price." %}</p>
       <ul class="hero-facts">
-        <li><svg class="icon"><use href="#i-check"/></svg><span>{% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}Delivery in {{ min }}–{{ max }} business days{% endblocktranslate %}</span></li>
-        <li><svg class="icon"><use href="#i-check"/></svg><span>{% blocktranslate count n=regions_count %}Delivery to {{ n }} region by taxi or courier{% plural %}Delivery to {{ n }} regions by taxi or courier{% endblocktranslate %}</span></li>
-        <li><svg class="icon"><use href="#i-check"/></svg><span>{% translate "Original, analog or contract (used) — you choose" %}</span></li>
+        <li>{% icon "check" %}<span>{% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}Delivery in {{ min }}–{{ max }} business days{% endblocktranslate %}</span></li>
+        <li>{% icon "check" %}<span>{% blocktranslate count n=regions_count %}Delivery to {{ n }} region by taxi or courier{% plural %}Delivery to {{ n }} regions by taxi or courier{% endblocktranslate %}</span></li>
+        <li>{% icon "check" %}<span>{% translate "Original, analog or contract (used) — you choose" %}</span></li>
       </ul>
     </div>
     <form class="card quick-form" action="{% url 'inquiries:create' %}" method="get">
@@ -58,17 +58,17 @@
 <section class="section trust" aria-label="{% translate 'Terms' %}">
   <div class="container grid grid-3">
     <div class="card">
-      <h3><svg class="icon"><use href="#i-wallet"/></svg>{% translate "Transparent advance payment" %}</h3>
+      <h3>{% icon "wallet" %}{% translate "Transparent advance payment" %}</h3>
       <p>{% blocktranslate with low=biz.advance_percent_low high=biz.advance_percent_high threshold=biz.advance_threshold|som %}You pay only part of the price in advance: {{ low }}% for orders up to {{ threshold }}, {{ high }}% for larger orders. The rest — when the part arrives.{% endblocktranslate %}</p>
       <a href="{% url 'pages:payment' %}">{% translate "Payment terms" %}</a>
     </div>
     <div class="card">
-      <h3><svg class="icon"><use href="#i-return"/></svg>{% translate "Returns" %}</h3>
+      <h3>{% icon "rotate-ccw" %}{% translate "Returns" %}</h3>
       <p>{% blocktranslate count days=biz.return_period_days %}A defective part can be returned within {{ days }} day of receipt.{% plural %}A defective part can be returned within {{ days }} days of receipt.{% endblocktranslate %}</p>
       <a href="{% url 'pages:returns' %}">{% translate "Return rules" %}</a>
     </div>
     <div class="card">
-      <h3><svg class="icon"><use href="#i-truck"/></svg>{% translate "Delivery to the regions" %}</h3>
+      <h3>{% icon "truck" %}{% translate "Delivery to the regions" %}</h3>
       <p>{% translate "We send the part by trusted taxi drivers or couriers and tell you who is bringing it." %}</p>
       <a href="{% url 'pages:delivery' %}">{% translate "About delivery" %}</a>
     </div>

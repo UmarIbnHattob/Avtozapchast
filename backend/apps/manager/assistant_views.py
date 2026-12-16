@@ -35,8 +35,20 @@ def _item(pk):
     )
 
 
+def _known_values(inquiry) -> list[str]:
+    """So'rov egasining ma'lum shaxsiy qiymatlari — AI'ga ketadigan har qanday matndan o'chiriladi."""
+    customer = inquiry.customer
+    values = [getattr(customer, "name", ""), getattr(customer, "phone", ""), inquiry.vin or ""]
+    for attr in ("telegram_username", "instagram_username"):
+        username = (getattr(customer, attr, "") or "").strip().lstrip("@")
+        if username:
+            values.append("@" + username)
+    return [value for value in values if value]
+
+
 def _ai_error_label(code: str) -> str:
     labels = {
+        "personal_data": _("personal data was found in the text, so it was not sent to AI"),
         "budget": _("the monthly AI budget is used up"),
         "daily_limit": _("the daily AI limit is reached"),
         "timeout": _("the AI service did not answer in time"),
@@ -70,10 +82,7 @@ def assistant_parse(request, item_pk):
     if not text:
         context["error"] = _("Paste the supplier message first.")
         return render(request, "manager/partials/assistant_candidates.html", context)
-    inquiry = item.inquiry
-    customer = inquiry.customer
-    known = [getattr(customer, "name", ""), getattr(customer, "phone", ""), inquiry.vin or ""]
-    outcome = assistant.parse_message(text, known_values=known)
+    outcome = assistant.parse_message(text, known_values=_known_values(item.inquiry))
     kinds = dict(Quote.Kind.choices)
     countries = dict(Country.choices)
     rows = []
@@ -104,7 +113,7 @@ def assistant_catalog(request, item_pk):
     item = _item(item_pk)
     prefix = _prefix(request, item)
     query = (request.GET.get("q") or "").strip()[:200] or " ".join(filter(None, [item.name, item.part_number]))
-    normalized = assistant.normalize_description(query, allow_ai=True)
+    normalized = assistant.normalize_description(query, allow_ai=True, known_values=_known_values(item.inquiry))
     normalized, parts = catalog_suggestions(query, normalized=normalized)
     rows = []
     for part in parts:

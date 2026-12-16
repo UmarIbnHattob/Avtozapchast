@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n zap %}
+{% load i18n zap ui %}
 {% block title %}{% translate "My account" %}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 {% block seo_links %}{% endblock %}
@@ -19,20 +19,20 @@
       <ul class="list-plain">
         {% for inq in inquiries %}
         <li>
-          <div class="row-between"><a href="{{ inq.get_public_url }}"><strong>{{ inq.number }}</strong></a><span class="badge badge-{{ inq.status }}">{{ inq.get_status_display }}</span></div>
+          <div class="row-between"><a href="{{ inq.get_public_url }}"><strong>{{ inq.number }}</strong></a><span class="{{ inq|status_badge }}">{{ inq.get_status_display }}</span></div>
           <div class="small muted">{{ inq.created_at|date:"d.m.Y" }}{% if inq.vehicle_label %} · {{ inq.vehicle_label }}{% endif %} · {% for item in inq.items.all %}{{ item.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
         </li>
         {% endfor %}
       </ul>
       {% else %}<p class="muted" style="margin-top:var(--space-3)">{% translate "You have no requests yet." %}</p>{% endif %}
     </section>
-    <section class="card">
+    <section class="card" id="orders">
       <h2 class="card-title">{% translate "My orders" %}</h2>
       {% if orders %}
       <ul class="list-plain">
         {% for order in orders %}
         <li>
-          <div class="row-between"><a href="{{ order.get_public_url }}"><strong>{{ order.number }}</strong></a><span class="badge badge-{{ order.status }}">{{ order.get_status_display }}</span></div>
+          <div class="row-between"><a href="{{ order.get_public_url }}"><strong>{{ order.number }}</strong></a><span class="{{ order|status_badge }}">{{ order.get_status_display }}</span></div>
           <div class="small muted">{{ order.created_at|date:"d.m.Y" }} · {% translate "Total" %}: {{ order.total|som }}{% if order.expected_to and order.is_active %} · {% blocktranslate with d=order.expected_to|humandate %}expected by {{ d }}{% endblocktranslate %}{% endif %}</div>
           <div class="small muted">{% translate "Goods" %} {{ order.goods_total|som }} · {% translate "Shipping from abroad" %} {{ order.shipping_total|som }}{% if order.delivery_fee %} · {% translate "Delivery to the region" %} {{ order.delivery_fee|som }}{% endif %}</div>
           <div class="small muted">{% translate "Advance payment" %} {{ order.advance_amount|som }} · {% translate "Paid" %} {{ order.paid_sum|som }}{% if order.due_now %} · <strong>{% translate "Left to pay" %} {{ order.due_now|som }}</strong>{% endif %}</div>

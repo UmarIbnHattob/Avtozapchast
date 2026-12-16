@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n zap %}
+{% load i18n zap ui %}
 {% block title %}{{ part.name }} {{ part.brand.name }} {{ part.number }}{% endblock %}
 {% block meta_description %}{{ part.name }} {{ part.brand.name }} {{ part.number }}. {% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}Brought to order in {{ min }}–{{ max }} business days, delivery to all regions of Uzbekistan.{% endblocktranslate %}{% endblock %}
 {% block og_title %}{{ part.name }} {{ part.brand.name }} {{ part.number }}{% endblock %}
@@ -14,7 +14,7 @@
   <div class="part-detail">
     <div class="part-gallery">
       {% for img in images %}<img src="{{ img.image.url }}" alt="{{ part.name }} {{ part.brand.name }} {{ part.number }}" loading="{% if forloop.first %}eager{% else %}lazy{% endif %}">{% empty %}
-      <div class="part-card-img" style="border-radius:var(--radius-lg)"><svg class="icon"><use href="#i-gear"/></svg></div>{% endfor %}
+      <div class="part-card-img" style="border-radius:var(--radius-lg)">{% icon "image" %}</div>{% endfor %}
     </div>
     <div class="stack">
       <div class="card">

@@ -1,0 +1,7 @@
+{% load static i18n %}{% get_current_language as LANG %}{# Inter: faqat eng ko'p kerak bo'ladigan fayllar oldindan yuklanadi (lotin 400/600; kirill 400/600 — faqat ru va uz-cyrl sahifalarida). Qolganlari unicode-range bo'yicha, kerak bo'lganda #}
+  <link rel="preload" href="{% static 'fonts/inter/inter-latin-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'fonts/inter/inter-latin-600-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+{% if LANG == "ru" or LANG == "uz-cyrl" %}
+  <link rel="preload" href="{% static 'fonts/inter/inter-cyrillic-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'fonts/inter/inter-cyrillic-600-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+{% endif %}

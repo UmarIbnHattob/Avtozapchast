@@ -1,11 +1,15 @@
-"""Katalog qidiruvi va garaj bo'yicha filtr."""
+"""Katalog qidiruvi (raqam, nom, kategoriya nomlari va kalit so'zlari) va garaj bo'yicha filtr."""
 
+import re
+from difflib import SequenceMatcher
+
+from django.core.cache import cache
 from django.db.models import Q, QuerySet
 from django.utils.translation import get_language
 
 from apps.core.utils import clean_part_number
 
-from .models import Part, PartCross
+from .models import Category, Part, PartCross
 
 
 def name_field_lookup(prefix: str = "name") -> list[str]:
@@ -45,6 +49,10 @@ def search_parts(query: str, qs: QuerySet | None = None) -> QuerySet:
     for field in name_field_lookup():
         cond |= Q(**{f"{field}__icontains": query})
     cond |= Q(brand__name__iexact=query)
+    category_ids = matched_category_ids(query)
+    if category_ids:
+        # "balon" → Shinalar guruhidagi barcha qismlar; "kolodka" → Tormoz kolodkalari
+        cond |= Q(category_id__in=category_ids)
     return qs.filter(cond).distinct()
 
 
@@ -73,3 +81,165 @@ def link_analogs(part: Part, analog: Part, source=PartCross.Source.MANUAL, confi
     if exists:
         return exists
     return PartCross.objects.create(part=part, analog=analog, source=source, confidence=confidence)
+
+
+# --- Kategoriyalar bo'yicha qidiruv (nomlar 4 tilda + kalit so'zlar) ------------------------------------
+
+CATEGORY_INDEX_KEY = "catalog:category-search-index:v1"
+CATEGORY_INDEX_TTL = 60 * 60
+CATEGORY_LANGS = ("uz", "uz_cyrl", "ru", "en")
+# Ma'nosiz bog'lovchilar (lotinga o'girilgan holda)
+_STOP_TOKENS = {"va", "bilan", "uchun", "yoki", "i", "ili", "dlya", "na", "s", "v", "and", "or", "for", "the", "of",
+                "with", "a"}
+# O'zbekcha qo'shimchalar (uzunidan qisqasiga) — "kolodkasi" va "kolodkalari" bir xil o'zak "kolodka"
+_UZ_SUFFIXES = ("larining", "larini", "lariga", "laridan", "larida", "lari", "lar", "ning", "dan", "ga", "ni",
+                "si", "i")
+_FRAGMENT_SPLIT = re.compile(r"[(),:;/]")
+
+
+def fold_text(text: str) -> str:
+    """Taqqoslash uchun: kichik harf, kirill → lotin, tutuq belgilarisiz, faqat harf/raqam va bo'shliq."""
+    from apps.assistant.normalize import fold_text as _fold
+
+    return _fold(text or "")
+
+
+def _tokens(folded: str) -> list[str]:
+    return [t for t in folded.split() if t not in _STOP_TOKENS and (len(t) >= 2 or t.isdigit())]
+
+
+def _stem(token: str) -> str:
+    for suffix in _UZ_SUFFIXES:
+        if token.endswith(suffix) and len(token) - len(suffix) >= 3:
+            return token[: -len(suffix)]
+    return token
+
+
+def _token_quality(query_token: str, term_token: str) -> int:
+    """2 — aniq (yoki o'zagi bir xil), 1 — taxminiy (boshlanishi, xato yozilish), 0 — mos emas."""
+    if query_token == term_token:
+        return 2
+    qs, ts = _stem(query_token), _stem(term_token)
+    if qs == ts and len(qs) >= 3:
+        return 2
+    short, long = sorted((qs, ts), key=len)
+    if len(short) >= 5 and long.startswith(short):
+        return 1
+    if len(query_token) >= 4 and term_token.startswith(query_token):
+        return 1  # yozish davomida: "amort" → "amortizator"
+    if min(len(qs), len(ts)) >= 5 and SequenceMatcher(None, qs, ts).ratio() >= 0.84:
+        return 1
+    return 0
+
+
+def _terms_for(row: dict) -> list[tuple[str, ...]]:
+    """Kategoriya uchun qidiruv atamalari (har biri — so'zlar korteji)."""
+    raw: list[str] = []
+    for lang in CATEGORY_LANGS:
+        name = row.get(f"name_{lang}") or ""
+        raw.append(name)
+        raw.extend(_FRAGMENT_SPLIT.split(name))  # "Svechalar (shamlar)" → "Svechalar", "shamlar"
+        raw.extend((row.get(f"keywords_{lang}") or "").split(","))
+    terms: list[tuple[str, ...]] = []
+    for value in raw:
+        tokens = tuple(_tokens(fold_text(value)))
+        if tokens and tokens not in terms:
+            terms.append(tokens)
+    return terms
+
+
+def category_search_index() -> list[tuple[int, int, list[tuple[str, ...]]]]:
+    """[(id, level, [atamalar])] — faol kategoriyalar. Keshda; kategoriya o'zgarsa signal tozalaydi."""
+    index = cache.get(CATEGORY_INDEX_KEY)
+    if index is not None:
+        return index
+    fields = [f"{base}_{lang}" for base in ("name", "keywords") for lang in CATEGORY_LANGS]
+    index = [
+        (row["pk"], row["level"], _terms_for(row))
+        for row in Category.objects.filter(is_active=True).values("pk", "level", *fields)
+    ]
+    cache.set(CATEGORY_INDEX_KEY, index, CATEGORY_INDEX_TTL)
+    return index
+
+
+def clear_category_search_index() -> None:
+    cache.delete(CATEGORY_INDEX_KEY)
+
+
+def _score_term(query_tokens: list[str], query_folded: str, term: tuple[str, ...]) -> tuple[bool, int, int]:
+    """(kuchlimi, qamrab olingan so'rov so'zlari soni, ball). Kuchli moslik — atamaning BARCHA so'zlari so'rovda bor."""
+    best_for_term = []
+    for t in term:
+        quality = max((_token_quality(q, t) for q in query_tokens), default=0)
+        if not quality:
+            break
+        best_for_term.append(quality)
+    else:
+        covered = sum(1 for q in query_tokens if any(_token_quality(q, t) for t in term))
+        score = 30 + 10 * sum(best_for_term) + 5 * len(term) + (50 if " ".join(term) == query_folded else 0)
+        return True, covered, score
+    # Zaif moslik: so'rovning barcha so'zlari atamada bor ("tormoz" → "Tormoz disklari")
+    qualities = [max((_token_quality(q, t) for t in term), default=0) for q in query_tokens]
+    if qualities and all(qualities):
+        return False, len(query_tokens), 5 * sum(qualities)
+    return False, 0, 0
+
+
+def _ranked_categories(query: str) -> list[tuple[int, int, int, bool]]:
+    """[(id, ball, qamrov, kuchli)] — ball bo'yicha kamayish tartibida."""
+    query_folded = fold_text(query)
+    query_tokens = _tokens(query_folded)
+    if not query_tokens or len(query_folded.replace(" ", "")) < 3:
+        return []
+    query_folded = " ".join(query_tokens)
+    ranked = []
+    for pk, level, terms in category_search_index():
+        best = (0, 0, False)
+        for term in terms:
+            strong, covered, score = _score_term(query_tokens, query_folded, term)
+            if (strong, covered, score) > (best[2], best[0], best[1]):
+                best = (covered, score, strong)
+        if best[1]:
+            ranked.append((pk, best[1], best[0], best[2], level))
+    ranked.sort(key=lambda r: (not r[3], -r[2], -r[1], r[4]))
+    return [(pk, score, covered, strong) for pk, score, covered, strong, _level in ranked]
+
+
+# Kuchli mosliklardan eng yaxshisiga nisbatan shu ulushdan past ballilar tashlanadi
+# ("balon" → Shinalar; "balonnik" (kalit) kabi tasodifiy boshlanish mosliklari emas)
+RELATIVE_SCORE = 0.6
+
+
+def _best_matches(query: str) -> list[tuple[int, int, int, bool]]:
+    """Kuchli mosliklardan: so'rovning eng ko'p so'zini qamraganlari va balli eng yaxshisiga yaqinlari.
+    Zaif mosliklar ("zapchast" → "Tirkama qismlari") ishlatilmaydi — noto'g'ri taklif bermaslik uchun."""
+    strong = [r for r in _ranked_categories(query) if r[3]]
+    if not strong:
+        return []
+    top_cover = max(r[2] for r in strong)
+    pool = [r for r in strong if r[2] == top_cover]
+    best = max(r[1] for r in pool)
+    return [r for r in pool if r[1] >= best * RELATIVE_SCORE]
+
+
+def match_categories(query: str, limit: int = 3) -> list[Category]:
+    """"Balki siz X kategoriyasini qidiryapsiz?" taklifi uchun eng mos kategoriyalar (faol)."""
+    chosen = _best_matches(query)[:limit]
+    if not chosen:
+        return []
+    by_id = Category.objects.select_related("parent__parent").in_bulk([r[0] for r in chosen])
+    return [by_id[r[0]] for r in chosen if r[0] in by_id]
+
+
+def matched_category_ids(query: str) -> set[int]:
+    """Qidiruv uchun: eng aniq mos kelgan kategoriyalar va ularning barcha ichki kategoriyalari id lari.
+
+    Faqat kuchli mosliklar (kategoriya nomi/kalit so'zi to'liq so'rovda bor); ulardan so'rovning eng ko'p
+    so'zini qamraganlari olinadi ("tormoz kolodkasi" → faqat "Tormoz kolodkalari", butun "Tormoz tizimi" emas)."""
+    best = _best_matches(query)
+    if not best:
+        return set()
+    ids: set[int] = set()
+    for category in Category.objects.filter(pk__in=[r[0] for r in best]):
+        ids |= category.descendant_ids()
+    return ids

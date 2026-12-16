@@ -1,6 +1,5 @@
 """Buyurtmalar, to'lovlar, jo'natish, bekor qilish va qaytarish."""
 
-import re
 import secrets
 
 from django.conf import settings
@@ -90,6 +89,9 @@ class Order(models.Model):
     total = models.BigIntegerField(_("total, so'm"), default=0)
     advance_percent = models.PositiveSmallIntegerField(_("advance payment, %"), default=0)
     advance_amount = models.BigIntegerField(_("advance payment, so'm"), default=0)
+    # Buyurtma yaratilgan paytdagi oldindan to'lov qoidalari (chegara, foizlar, ikki belgi). Oldindan to'lov
+    # keyin sozlama o'zgarsa ham o'zgarmaydi; qayta hisoblash kerak bo'lsa — faqat shu qoidalar bo'yicha.
+    advance_rules = models.JSONField(_("advance payment rules at order time"), default=dict, blank=True, editable=False)
 
     advance_paid_at = models.DateField(_("advance payment received on"), null=True, blank=True)
     expected_from = models.DateField(_("expected from"), null=True, blank=True)
@@ -427,48 +429,40 @@ class ReturnRequest(models.Model):
 # ilovasida statik QR ni skanerlaydi, summani o'zi kiritadi va to'laydi; so'ng chekni saytga yuklaydi.
 # Menejer chekni tekshirib to'lovni tasdiqlaydi — shundan keyingina u `Payment` (CONFIRMED) bo'ladi.
 
-QR_IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "webp", "svg"]
-# SVG ichida skript bo'lmasligi kerak (fayl ochiq /media/ orqali beriladi)
-_SVG_FORBIDDEN = ("<script", "javascript:", "<foreignobject", "<iframe", "<embed", "<object")
-_SVG_EVENT_ATTR = re.compile(r"\son[a-z]+\s*=")
+# Click / Payme / Uzum va bank ilovalari statik QR ni PNG / JPG ko'rinishida beradi. SVG qabul qilinmaydi:
+# u skript tashiy oladigan XML hujjat (ochiq /media/ orqali beriladi — saqlangan XSS xavfi).
+QR_IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "webp"]
+QR_IMAGE_FORMATS = {"PNG", "JPEG", "WEBP"}
 
 
 def validate_qr_image(file):
-    """QR rasmi: PNG, JPG, WEBP (Pillow bilan tekshiriladi) yoki xavfsiz SVG. Hajmi — UPLOAD_MAX_IMAGE_MB gacha."""
+    """QR rasmi: faqat PNG, JPG yoki WEBP — kengaytma va haqiqiy tarkib Pillow bilan tekshiriladi.
+    Hajmi — UPLOAD_MAX_IMAGE_MB gacha."""
+    import io
     from pathlib import PurePath
 
     from django.core.exceptions import ValidationError
+    from PIL import Image
 
     validate_image_size(file)
+    message = _("Upload the QR code as a PNG, JPG or WEBP image.")
     ext = PurePath(file.name or "").suffix.lower().lstrip(".")
     if ext not in QR_IMAGE_EXTENSIONS:
-        raise ValidationError(_("Upload the QR code as PNG, JPG, WEBP or SVG."))
+        raise ValidationError(message)
     position = file.tell() if hasattr(file, "tell") else 0
     try:
         file.seek(0)
         data = file.read()
     finally:
         file.seek(position)
-    if ext == "svg":
-        text = data[:2_000_000].decode("utf-8", "ignore").lower()
-        if "<svg" not in text:
-            raise ValidationError(_("The file is not a valid SVG image."))
-        # Hodisa atributlari (onload=, onclick=) ham taqiqlanadi
-        if any(token in text for token in _SVG_FORBIDDEN) or _SVG_EVENT_ATTR.search(text):
-            raise ValidationError(_("The SVG file must not contain scripts."))
-        return
-    import io
-
-    from PIL import Image
-
     try:
         with Image.open(io.BytesIO(data)) as image:
             image.verify()
             fmt = (image.format or "").upper()
     except Exception:  # noqa: BLE001 — har qanday o'qish xatosi = yaroqsiz rasm
-        raise ValidationError(_("Upload the QR code as PNG, JPG, WEBP or SVG.")) from None
-    if fmt not in ("PNG", "JPEG", "WEBP"):
-        raise ValidationError(_("Upload the QR code as PNG, JPG, WEBP or SVG."))
+        raise ValidationError(message) from None
+    if fmt not in QR_IMAGE_FORMATS:
+        raise ValidationError(message)
 
 
 class PaymentQR(models.Model):
@@ -494,7 +488,7 @@ class PaymentQR(models.Model):
     provider = models.CharField(_("payment app"), max_length=16, choices=Provider.choices, default=Provider.CLICK)
     image = models.FileField(
         _("QR code image"), upload_to="payment_qr/", validators=[validate_qr_image],
-        help_text=_("PNG, JPG, WEBP or SVG. The static QR code from the payment app or bank."),
+        help_text=_("PNG, JPG or WEBP. The static QR code from the payment app or bank."),
     )
     recipient_name = models.CharField(_("recipient"), max_length=120, blank=True)
     card_number = models.CharField(
@@ -521,10 +515,6 @@ class PaymentQR(models.Model):
     @property
     def payment_method(self) -> str:
         return self.PAYMENT_METHODS.get(self.provider, Payment.Method.CARD_TRANSFER)
-
-    @property
-    def is_svg(self) -> bool:
-        return (self.image.name or "").lower().endswith(".svg")
 
 
 class PaymentClaim(models.Model):

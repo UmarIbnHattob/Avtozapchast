@@ -22,7 +22,7 @@ const FLAVORS = {
   customer: {
     pkg: 'uz.autozapchast.app',
     name: 'Autozapchast',
-    color: '#111827',
+    color: '#14213D',
     // Android intent-filter "exclude" bilmaydi — mijoz ilovasi faqat mijoz bo'limlarini oladi (menejer panelini emas)
     links: LANG_PREFIXES.flatMap((l) => [
       { attr: 'android:path', value: `${l}/` },
@@ -32,7 +32,7 @@ const FLAVORS = {
   manager: {
     pkg: 'uz.autozapchast.manager',
     name: 'AZ Menejer',
-    color: '#0f2a4a',
+    color: '#14213D',
     links: LANG_PREFIXES.map((l) => ({ attr: 'android:pathPrefix', value: `${l}/manager` })),
   },
 };

@@ -1,7 +1,7 @@
-{% load i18n zap %}
+{% load i18n zap ui %}
 <article class="part-card">
   <a href="{{ part.get_absolute_url }}" class="part-card-img" tabindex="-1" aria-hidden="true">
-    {% with img=part.main_image %}{% if img %}<img src="{{ img.image.url }}" alt="" loading="lazy" width="320" height="240">{% else %}<svg class="icon"><use href="#i-gear"/></svg>{% endif %}{% endwith %}
+    {% with img=part.main_image %}{% if img %}<img src="{{ img.image.url }}" alt="" loading="lazy" width="320" height="240">{% else %}{% icon "image" %}{% endif %}{% endwith %}
   </a>
   <div class="part-card-body">
     <div class="part-card-brand">{{ part.brand.name }} · <span class="mono">{{ part.number }}</span></div>

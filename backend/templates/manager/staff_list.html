@@ -1,11 +1,11 @@
 {% extends "manager/base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block body_class %}page-narrow{% endblock %}
 {% block title %}{% translate "Staff" %}{% endblock %}
 {% block heading %}{% translate "Staff" %}{% endblock %}
-{% block back %}<a class="back" href="{% url 'manager:more' %}" aria-label="{% translate 'Back' %}">‹</a>{% endblock %}
+{% block back %}<a class="back" href="{% url 'manager:more' %}" aria-label="{% translate 'Back' %}">{% icon "arrow-left" %}</a>{% endblock %}
 {% block content %}
-<a class="btn btn-primary btn-block" href="{% url 'manager:staff_add' %}">＋ {% translate "Add staff member" %}</a>
+<a class="btn btn-primary btn-block" href="{% url 'manager:staff_add' %}">{% icon "plus" %}{% translate "Add staff member" %}</a>
 <p class="small muted">{% translate "Only the owner can add staff, change roles and block access. Administrators manage settings, the catalog and suppliers; managers work with requests and orders." %}</p>
 <div class="list">
   {% for member in staff %}

@@ -1,9 +1,9 @@
 {% extends "manager/base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block body_class %}page-narrow{% endblock %}
 {% block title %}{% translate "Payments to confirm" %}{% endblock %}
 {% block heading %}{% translate "Payments to confirm" %}{% endblock %}
-{% block back %}<a class="back" href="{% url 'manager:dashboard' %}" aria-label="{% translate 'Back' %}">‹</a>{% endblock %}
+{% block back %}<a class="back" href="{% url 'manager:dashboard' %}" aria-label="{% translate 'Back' %}">{% icon "arrow-left" %}</a>{% endblock %}
 {% block content %}
 <p class="small muted">{% translate "Customers paid by QR code and sent a receipt. Check that the money has arrived in the bank or payment app, then confirm. Unconfirmed payments are not counted as paid." %}</p>
 <div class="card">

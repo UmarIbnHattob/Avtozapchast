@@ -1,7 +1,8 @@
 {% extends "base.html" %}
-{% load i18n zap %}
+{% load i18n zap ui %}
 {% block title %}{% translate "Request a part" %}{% endblock %}
 {% block meta_description %}{% translate "Send a request by VIN: the manager will find a rare spare part for your foreign car and send prices with lead times." %}{% endblock %}
+{% block bottom_nav %}{# So'rov ustasida pastki menyu yo'q (§3.8) #}{% endblock %}
 {% block content %}
 <div class="page-header container" style="max-width:820px">
   <h1>{% translate "Request a part" %}</h1>
@@ -102,8 +103,8 @@
     </section>
 
     <div class="wizard-nav js-only" data-wizard-nav>
-      <button type="button" class="btn btn-outline" data-prev>← {% translate "Back" %}</button>
-      <button type="button" class="btn btn-primary" data-next>{% translate "Next" %} →</button>
+      <button type="button" class="btn btn-outline" data-prev>{% icon "arrow-left" %}{% translate "Back" %}</button>
+      <button type="button" class="btn btn-primary" data-next>{% translate "Next" %}{% icon "arrow-right" %}</button>
     </div>
   </form>
 </div>

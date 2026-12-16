@@ -1,12 +1,12 @@
-{% load i18n manager_tags %}
+{% load i18n manager_tags ui %}
 <a class="card card-link{% if inquiry.status == 'new' and inquiry.created_at|is_old:2 %} card-late{% endif %}" href="{% url 'manager:inquiry' inquiry.pk %}">
   <div class="row-between">
     <span class="num">{{ inquiry.number }}</span>
     <span class="age" title="{{ inquiry.created_at }}">{{ inquiry.created_at|age }}</span>
   </div>
   <div class="row-wrap">
-    <span class="badge s-{{ inquiry.status }}">{{ inquiry.get_status_display }}</span>
-    <span class="ch ch-{{ inquiry.channel }}">{{ inquiry.get_channel_display }}</span>
+    <span class="{{ inquiry|status_badge }}">{{ inquiry.get_status_display }}</span>
+    <span class="badge badge-neutral">{{ inquiry.get_channel_display }}</span>
     {% if inquiry.manager %}<span class="muted small">· {{ inquiry.manager }}</span>{% endif %}
   </div>
   <div class="card-main">{{ inquiry.customer.name|default:inquiry.customer.phone|default:inquiry.customer.instagram_username|default:"—" }}{% if inquiry.customer.name and inquiry.customer.phone %} <span class="muted">{{ inquiry.customer.phone }}</span>{% endif %}</div>
