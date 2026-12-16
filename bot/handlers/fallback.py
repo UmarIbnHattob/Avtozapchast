@@ -1,11 +1,15 @@
 """Tanilmagan xabarlar: menyuga yo'naltirish."""
 
-from aiogram import Router
+from aiogram import F, Router
 from aiogram.filters import StateFilter
+from aiogram.fsm.context import FSMContext
 from aiogram.types import Message
 from django.utils.translation import gettext as _
 
+from apps.core.utils import is_standard_vin
+
 from .. import keyboards as kb
+from .. import services
 
 router = Router(name="fallback")
 
@@ -18,6 +22,18 @@ async def hint(message: Message) -> None:
         ),
         reply_markup=kb.main_menu(),
     )
+
+
+@router.message(StateFilter(None), F.text)
+async def unknown_text(message: Message, state: FSMContext):
+    # Mijoz menyusiz to'g'ridan-to'g'ri 17 belgili VIN yuborsa — so'rovni shu VIN bilan boshlaymiz
+    vin = services.validate_vin(message.text)
+    if vin and is_standard_vin(vin):
+        from .request import begin_with_vin
+
+        await begin_with_vin(message, state, vin)
+        return
+    await hint(message)
 
 
 @router.message(StateFilter(None))

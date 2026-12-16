@@ -63,10 +63,10 @@ async def inquiry_action(callback: CallbackQuery, state: FSMContext):
         card = await db(services.inquiry_card, inquiry_id)
         await callback.answer()
         if card is None:
-            await callback.message.answer(_("Request not found."))
+            await callback.bot.send_message(user_id, _("Request not found."))
             return
         text, buttons = card
-        await callback.message.answer(text[:4096], reply_markup=kb.from_dicts(buttons))
+        await callback.bot.send_message(user_id, text[:4096], reply_markup=kb.from_dicts(buttons))
         return
 
     if action == "needs_info":
@@ -77,7 +77,8 @@ async def inquiry_action(callback: CallbackQuery, state: FSMContext):
         await state.set_state(ManagerForm.needs_info)
         await state.update_data(inquiry_id=inquiry_id)
         await callback.answer()
-        await callback.message.answer(
+        await callback.bot.send_message(
+            user_id,
             _("%(number)s: write what the customer needs to clarify. The text will be sent to the customer.")
             % {"number": esc(info)},
             reply_markup=kb.cancel_kb(),

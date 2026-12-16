@@ -12,7 +12,8 @@ pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture
-def sent(monkeypatch):
+def sent(monkeypatch, settings):
+    settings.SITE_URL = "https://autozapchast.uz"
     calls = {"telegram": [], "sms": []}
     monkeypatch.setattr(notify, "_enqueue_telegram", lambda chat, text, buttons=None: calls["telegram"].append((chat, text, buttons)))
     monkeypatch.setattr(notify, "_enqueue_sms", lambda phone, text: calls["sms"].append((phone, text)))
@@ -49,7 +50,7 @@ def test_customer_gets_telegram_or_sms(quoted_inquiry, sent, django_capture_on_c
         notify.inquiry_status_changed(quoted_inquiry)
     chat, text, buttons = sent["telegram"][0]
     assert chat == 555
-    assert buttons[0][0]["url"].startswith("https://autozapchast.uz/ru/") or "/ru/" in buttons[0][0]["url"]
+    assert buttons[0][0]["url"] == f"https://autozapchast.uz/ru/sorov/{quoted_inquiry.token}/"
 
 
 def test_order_flow_sends_messages(quoted_inquiry, manager_user, sent, django_capture_on_commit_callbacks):

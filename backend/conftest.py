@@ -126,3 +126,44 @@ def quoted_inquiry(inquiry):
     add_quote(items[1], 200_000, brand="Toyota", number="04152-YZZA1")
     inquiry.set_status(Inquiry.Status.QUOTED)
     return inquiry
+
+
+# --- Ommaviy sayt testlari uchun fixture'lar ---------------------------------------------
+
+
+def make_png(name="photo.png", size=(4, 4)):
+    """Kichik haqiqiy PNG fayl (Pillow bilan yaratiladi)."""
+    import io
+
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from PIL import Image
+
+    buffer = io.BytesIO()
+    Image.new("RGB", size, (200, 30, 30)).save(buffer, format="PNG")
+    return SimpleUploadedFile(name, buffer.getvalue(), content_type="image/png")
+
+
+@pytest.fixture
+def catalog_part(db, make_model):
+    """Katalogda ko'rinadigan qism, Toyota Land Cruiser 200 ga mos (2010–2020)."""
+    from apps.catalog.models import Brand, Part, PartFitment
+
+    make, model = make_model
+    brand = Brand.objects.create(name="Toyota", is_original=True)
+    part = Part.objects.create(
+        brand=brand, number="04465-60320", name="Old tormoz kolodkasi", show_in_catalog=True, approx_price=1_200_000
+    )
+    PartFitment.objects.create(part=part, make=make, model=model, year_from=2010, year_to=2020)
+    return part
+
+
+@pytest.fixture
+def other_part(db):
+    """Katalogdagi, boshqa markaga mos qism."""
+    from apps.catalog.models import Brand, Part, PartFitment
+    from apps.vehicles.models import Make
+
+    brand = Brand.objects.create(name="Bosch")
+    part = Part.objects.create(brand=brand, number="0986494123", name="Brake pads Bosch", show_in_catalog=True)
+    PartFitment.objects.create(part=part, make=Make.objects.create(name="Hyundai"))
+    return part

@@ -11,7 +11,7 @@
   <form method="post" enctype="multipart/form-data" class="wizard" data-wizard
         data-i18n-required="{% translate 'Please fill in the required fields.' %}"
         data-i18n-vehicle="{% translate 'Enter the VIN (or frame number), or choose the make and model, or write the vehicle in text.' %}"
-        data-i18n-empty="—">
+        data-i18n-vin="{% translate 'Check the VIN: 5–20 Latin letters and digits (a frame number may contain a hyphen).' %}">
     {% csrf_token %}
     <ol class="wizard-progress js-only" aria-hidden="true">
       <li data-progress="1"><span class="num">1</span><span class="step-name">{% translate "Vehicle" %}</span></li>

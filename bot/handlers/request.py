@@ -59,6 +59,13 @@ async def start_request(message: Message, state: FSMContext):
     )
 
 
+async def begin_with_vin(message: Message, state: FSMContext, vin: str):
+    """Menyusiz yuborilgan VIN bilan so'rovni boshlash."""
+    await state.clear()
+    await state.update_data(items=[], vin=vin, vehicle_text="", reg_photo="", pending_photo="")
+    await _ask_parts(message, state, _("✅ VIN: <code>%(vin)s</code>") % {"vin": esc(vin)} + "\n\n")
+
+
 async def _ask_vehicle(message: Message, state: FSMContext):
     await state.set_state(RequestForm.vehicle)
     await message.answer(

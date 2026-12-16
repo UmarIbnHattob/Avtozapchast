@@ -162,15 +162,19 @@ def _send_inquiry_status(inquiry_id):
 
     inquiry = Inquiry.objects.select_related("customer").get(pk=inquiry_id)
     status = inquiry.status
-    link = inquiry.get_public_url()
+
+    def link():
+        # Havola mijoz tilida bo'lishi uchun translation.override ichida chaqiriladi
+        return inquiry.get_public_url()
+
     if status == Inquiry.Status.QUOTED:
         notify_customer(
             inquiry.customer,
             lambda: _("Prices for request %(number)s are ready. Open the link, choose an option and confirm the order.")
             % {"number": inquiry.number},
-            lambda: _open_button(_("View prices"), link),
+            lambda: _open_button(_("View prices"), link()),
             lambda: _("autozapchast.uz: prices for %(number)s are ready: %(url)s")
-            % {"number": inquiry.number, "url": _url(link)},
+            % {"number": inquiry.number, "url": _url(link())},
         )
     elif status == Inquiry.Status.NEEDS_INFO:
         notify_customer(
@@ -178,9 +182,9 @@ def _send_inquiry_status(inquiry_id):
             lambda: _("Request %(number)s: the manager needs more information.") % {"number": inquiry.number}
             + ("\n\n" + _esc(inquiry.clarification_message) if inquiry.clarification_message else "")
             + "\n\n" + _("Reply to this message or call us."),
-            lambda: _open_button(_("Request status"), link),
+            lambda: _open_button(_("Request status"), link()),
             lambda: _("autozapchast.uz: more information is needed for %(number)s: %(url)s")
-            % {"number": inquiry.number, "url": _url(link)},
+            % {"number": inquiry.number, "url": _url(link())},
         )
     elif status == Inquiry.Status.NOT_FOUND:
         notify_customer(

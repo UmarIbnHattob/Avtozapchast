@@ -72,3 +72,108 @@ zapchast-sayt/
 ├── backend/             # Django loyihasi
 ├── bot/                 # Telegram bot
 ```
+
+## Ishga tushirish (deploy)
+
+Hamma narsa Docker Compose orqali ishlaydi: `db` (PostgreSQL 16), `redis`, `web` (Django + Gunicorn),
+`worker` va `beat` (Celery), `bot` (Telegram bot), `caddy` (HTTPS, statik fayllar), `backup` (kunlik zaxira).
+
+### 1. Server
+
+- Chet eldagi Linux server (masalan, Ubuntu 24.04), kamida 2 GB RAM, 20 GB disk.
+- Docker o'rnatish: `curl -fsSL https://get.docker.com | sh`
+- Faqat 22 (SSH), 80 va 443 portlari ochiq bo'lsin (masalan, `ufw allow 22,80,443/tcp && ufw allow 443/udp && ufw enable`).
+
+### 2. DNS
+
+Domen panelida ikkita `A` yozuv: `autozapchast.uz` va `www.autozapchast.uz` → server IP manzili.
+DNS yangilangandan keyin Caddy Let's Encrypt sertifikatini o'zi oladi va yangilab turadi; `www` asosiy domenga yo'naltiriladi.
+
+### 3. Kod va `.env`
+
+```bash
+git clone <repozitoriy> /opt/autozapchast && cd /opt/autozapchast
+cp .env.example .env && nano .env
+```
+
+Albatta to'ldiring: `DJANGO_SECRET_KEY` (uzun tasodifiy satr: `python3 -c "import secrets; print(secrets.token_urlsafe(50))"`),
+`POSTGRES_PASSWORD` (faqat harf va raqam), `DJANGO_DEBUG=0`, `SITE_URL=https://autozapchast.uz`,
+`TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`. Docker ichida `DATABASE_URL`, `REDIS_URL` avtomatik o'rnatiladi.
+
+### 4. Telegram bot (BotFather)
+
+1. Telegram'da @BotFather → `/newbot` → nom va username (masalan, `autozapchast_bot`).
+2. Berilgan tokenni `.env` ga: `TELEGRAM_BOT_TOKEN=...`, username'ni (@ siz): `TELEGRAM_BOT_USERNAME=autozapchast_bot`.
+3. Ixtiyoriy: `/setdescription`, `/setuserpic`. Buyruqlar ro'yxatini bot o'zi o'rnatadi.
+
+Bot havolalari (sayt yaratadi): `https://t.me/<bot>?start=login_<token>` — saytga Telegram orqali kirish,
+`?start=inq_<token>` — so'rov holati, `?start=ord_<token>` — buyurtma holati (chat mijozga bog'lanadi).
+
+### 5. Ishga tushirish
+
+```bash
+docker compose up -d --build
+docker compose ps                  # hammasi "running"/"healthy" bo'lishi kerak
+docker compose logs -f web bot     # loglar
+```
+
+`web` birinchi ishga tushganda migratsiya, `compilemessages` va `collectstatic` ni o'zi bajaradi.
+
+### 6. Boshlang'ich ma'lumotlar va hisoblar
+
+```bash
+# Ma'lumotnomalar: markalar va modellar, qism kategoriyalari, bayramlar (qayta ishga tushirish xavfsiz)
+docker compose exec web python manage.py seed_reference
+# Sahifalar (oferta, maxfiylik siyosati va h.k.)
+docker compose exec web python manage.py seed_pages
+# Admin va menejer (parol so'raladi). Telegram ID ni @userinfobot dan bilib oling
+docker compose exec web python manage.py create_manager admin --admin
+docker compose exec web python manage.py create_manager menejer --telegram-id 123456789
+```
+
+Keyin admin panelda (`/admin/`) **Biznes sozlamalari** (telefon, Telegram, to'lov ko'rsatmasi, ustama) ni to'ldiring.
+Muhim: `seed_reference` faqat sanasi o'zgarmas bayramlarni qo'shadi — **Ramazon va Qurbon hayit** sanalari va hukumat
+qarori bilan ko'chiriladigan dam olish kunlarini har yili admin panelda (Bayram kunlari) qo'lda qo'shing.
+
+Menejer botda `/start` bosadi: yangi so'rovlar xabari va tezkor tugmalar shu chatga keladi; `/new` — ochiq so'rovlar, `/panel` — panel havolasi.
+
+### 7. Yangilash
+
+```bash
+cd /opt/autozapchast && git pull
+docker compose up -d --build
+```
+
+### 8. Zaxira nusxa va tiklash
+
+`backup` xizmati har kuni (konteyner ishga tushgan vaqtdan boshlab 24 soatda bir) `./backups` papkasiga
+`db-YYYY-MM-DD_HHMM.dump` (baza) va `media-....tar.gz` (ochiq rasmlar) yozadi; 14 kundan eskilari o'chiriladi
+(`BACKUP_KEEP_DAYS`). `./backups` ni vaqti-vaqti bilan boshqa joyga (boshqa server yoki bulut) ko'chirib turing.
+Mijozlarning shaxsiy rasmlari (texpasport) ataylab zaxiralanmaydi — ular muddat o'tgach baribir o'chiriladi.
+
+Bazani tiklash:
+
+```bash
+docker compose stop web worker beat bot
+docker compose exec -T db pg_restore --clean --if-exists --no-owner -U zapchast -d zapchast < backups/db-2026-12-16_0300.dump
+docker compose start web worker beat bot
+```
+
+Media fayllarni tiklash:
+
+```bash
+docker compose run --rm --no-deps -v "$PWD/backups:/backups:ro" --entrypoint sh web \
+  -c "tar -xzf /backups/media-2026-12-16_0300.tar.gz -C /app/data/media"
+```
+
+### Ishlab chiqish (lokal)
+
+```bash
+cd backend && python manage.py runserver      # sayt
+python -m bot.main --check                    # repozitoriy ildizidan: bot sozlamalarini tekshirish
+python -m bot.main                            # botni ishga tushirish (TELEGRAM_BOT_TOKEN kerak)
+```
+
+Tarjima satrlarini yig'ishda bot matnlari ham kirishi uchun `makemessages` ni **repozitoriy ildizidan** ishga tushiring:
+`python backend/manage.py makemessages -l uz -l uz_Cyrl -l ru -l en --ignore=docs --ignore=design --ignore=backups`
+(`backend/` dan ishga tushirilsa, `bot/` dagi satrlar tushib qoladi).

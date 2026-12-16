@@ -495,6 +495,10 @@ def create_bot_inquiry(telegram_id: int, username: str, language: str, data: dic
             "year": data.get("year") or None,
             "customer_comment": (data.get("comment") or "")[:2000],
         }
+        if customer.phone != phone:
+            # Mijoz yozuvidagi raqamdan farqli raqam yozilgan — menejer ko'rishi uchun izohga qo'shamiz
+            note = _("Contact phone for this request: %(phone)s") % {"phone": phone}
+            fields["customer_comment"] = "\n".join(x for x in (note, fields["customer_comment"]) if x)
         if region:
             fields["region"] = region
         if data.get("make_id"):

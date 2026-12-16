@@ -242,6 +242,7 @@ def test_existing_telegram_customer_is_reused(customer, region):
     customer.save()
     inquiry = services.create_bot_inquiry(TG_ID, "", "en", _request_data(region, phone="+998907777777"), notify=False)
     assert inquiry.customer == customer
+    assert "+998907777777" in inquiry.customer_comment
     assert services.known_contact(TG_ID)["phone"] == "+998901234567"
 
 
@@ -591,3 +592,17 @@ def test_create_manager_command(django_user_model):
     call_command("create_manager", "ali", "--telegram-id", "456", "--no-input", stdout=io.StringIO())
     user.refresh_from_db()
     assert user.telegram_id == 456 and user.check_password("Kuchli-Parol-2026")
+
+
+def test_handler_plain_vin_starts_request(telegram):
+    services.set_language(TG_ID, "en")
+    out = telegram("JTMHV05J604123456")
+    assert "Step 2" in _texts(out) and "JTMHV05J604123456" in _texts(out)
+    assert "Parts in the request: 1" in _texts(telegram("Fara chap"))
+
+
+def test_handler_manager_show_card(telegram, inquiry, manager_user):
+    out = telegram(callback=f"inq:{inquiry.pk}:show", user_id=111)
+    assert inquiry.number in _texts(out)
+    markup = [getattr(r, "reply_markup", None) for r in out if getattr(r, "text", None)]
+    assert f"inq:{inquiry.pk}:in_review" in str(markup)
