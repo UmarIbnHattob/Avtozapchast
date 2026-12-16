@@ -552,6 +552,11 @@
     });
   });
 
+  // Mobil ekranda katalog filtrlari yopiq holda ko'rsatiladi (qismlar birinchi ko'rinsin)
+  if (window.matchMedia && window.matchMedia("(max-width: 899px)").matches) {
+    document.querySelectorAll("details.filters[open]").forEach(function (d) { d.removeAttribute("open"); });
+  }
+
   renderChip();
   catalogRedirect();
   syncGarage();

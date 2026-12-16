@@ -364,7 +364,7 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 /* --- Matnli sahifalar --- */
 .prose { max-width: 75ch; }
 .prose h2 { margin-top: var(--space-5); }
-.page-header { padding: var(--space-5) 0 var(--space-3); }
+.page-header { padding-top: var(--space-5); padding-bottom: var(--space-3); }
 .breadcrumbs { font-size: var(--font-size-sm); color: var(--color-text-muted); margin-bottom: var(--space-2); }
 .breadcrumbs a { color: inherit; }
 
