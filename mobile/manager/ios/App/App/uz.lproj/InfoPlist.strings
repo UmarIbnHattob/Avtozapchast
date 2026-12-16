@@ -1,0 +1,3 @@
+/* scripts/configure-native.mjs yaratadi */
+"NSCameraUsageDescription" = "Kamera texpasport yoki eski qism rasmini olish uchun kerak.";
+"NSPhotoLibraryUsageDescription" = "Galereyaga ruxsat texpasport yoki qism rasmini tanlash uchun kerak.";

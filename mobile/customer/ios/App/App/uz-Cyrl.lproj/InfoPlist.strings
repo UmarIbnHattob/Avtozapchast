@@ -1,0 +1,3 @@
+/* scripts/configure-native.mjs yaratadi */
+"NSCameraUsageDescription" = "Камера техпаспорт ёки эски қисм расмини олиш учун керак.";
+"NSPhotoLibraryUsageDescription" = "Галереяга рухсат техпаспорт ёки қисм расмини танлаш учун керак.";

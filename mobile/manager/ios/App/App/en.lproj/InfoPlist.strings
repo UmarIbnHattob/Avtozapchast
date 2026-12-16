@@ -1,0 +1,3 @@
+/* scripts/configure-native.mjs yaratadi */
+"NSCameraUsageDescription" = "The camera is used to take a photo of your vehicle registration certificate or the old part.";
+"NSPhotoLibraryUsageDescription" = "Photo library access lets you choose a photo of your vehicle registration certificate or the part.";

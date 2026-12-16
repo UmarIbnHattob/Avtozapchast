@@ -6,6 +6,8 @@
   var DISMISS_KEY = "zap.install.dismissed";
   var VISITS_KEY = "zap.install.visits";
   var DISMISS_DAYS = 60;
+  var UPDATE_DISMISS_KEY = "zap.update.dismissed";
+  var LAUNCH_KEY = "zap.app.launch-checked";
   var ua = navigator.userAgent || "";
   var cap = window.Capacitor;
   var inNativeApp = /AutozapchastApp\//.test(ua) || !!(cap && cap.isNativePlatform && cap.isNativePlatform());
@@ -24,15 +26,47 @@
   function load(key) {
     try { return window.localStorage.getItem(key); } catch (e) { return null; }
   }
+  function sessionLoad(key) {
+    try { return window.sessionStorage.getItem(key); } catch (e) { return null; }
+  }
+  function sessionStore(key, value) {
+    try { window.sessionStorage.setItem(key, String(value)); return true; } catch (e) { return false; }
+  }
+  function i18n(name, fallback) {
+    var box = document.getElementById("pwa-i18n");
+    return (box && box.getAttribute("data-" + name)) || fallback;
+  }
+  // Ma'lumot kiritiladigan sahifa: forma (qidiruvdan tashqari), so'rov ustasi, narx tanlash paneli, fayl yuklash.
+  // Bunday sahifalarda pastdan chiqadigan banner/xabarlar ko'rsatilmaydi — tugma va maydonlarni yopmasin.
+  function isBusyPage() {
+    return !!document.querySelector(
+      'main form:not([role="search"]), form[method="post" i] input[type=file], .totals-bar, [data-wizard], [data-no-install-banner]'
+    );
+  }
   function all(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
 
   if (inNativeApp) document.documentElement.classList.add("in-app");
   if (standalone) document.documentElement.classList.add("is-standalone");
 
   // --- Service worker: ro'yxatdan o'tkazish va "yangi versiya" xabari ---
+  // Yangi versiyani "jim" qo'llash: sahifadan chiqishda kutayotgan SW faollashadi (qayta yuklashsiz) —
+  // keyingi sahifa yangi versiyada ochiladi, kiritilgan ma'lumot yo'qolmaydi.
+  var applyOnLeaveBound = false;
+  function applyUpdateOnLeave(reg) {
+    if (applyOnLeaveBound) return;
+    applyOnLeaveBound = true;
+    window.addEventListener("pagehide", function () {
+      if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
+    });
+  }
   function showUpdate(reg) {
     var toast = document.getElementById("pwa-update");
     if (!toast || !reg.waiting) return;
+    // Yopilgan bo'lsa (shu sessiyada) yoki forma to'ldirilayotgan sahifada — xabar chiqmaydi
+    if (sessionLoad(UPDATE_DISMISS_KEY) || isBusyPage()) {
+      applyUpdateOnLeave(reg);
+      return;
+    }
     toast.hidden = false;
     var btn = toast.querySelector("[data-pwa-reload]");
     if (btn) {
@@ -41,6 +75,14 @@
         updateRequested = true;
         if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
         else window.location.reload();
+      };
+    }
+    var close = toast.querySelector("[data-pwa-update-dismiss]");
+    if (close) {
+      close.onclick = function () {
+        toast.hidden = true;
+        sessionStore(UPDATE_DISMISS_KEY, "1");
+        applyUpdateOnLeave(reg);
       };
     }
   }
@@ -84,18 +126,33 @@
     return t && Date.now() - t < DISMISS_DAYS * 864e5;
   }
   function hideInstallUi() {
+    installUiActive = false;
     all("[data-install-app]").forEach(function (el) { el.hidden = true; });
     var banner = document.getElementById("pwa-install-banner");
     if (banner) banner.hidden = true;
   }
-  function showInstallUi() {
-    all("[data-install-app]").forEach(function (el) { el.hidden = false; });
-    var banner = document.getElementById("pwa-install-banner");
-    // Banner faqat qaytib kelgan foydalanuvchiga (2-tashrifdan) va yopilmagan bo'lsa
+  var installUiActive = false;
+  function keyboardLikelyOpen() {
+    var a = document.activeElement;
+    if (a && (/^(TEXTAREA|SELECT)$/.test(a.tagName) || (a.tagName === "INPUT" && !/^(button|submit|reset|checkbox|radio|file|image|range|color)$/i.test(a.type)))) return true;
+    // Ekran klaviaturasi ochilganda ko'rinadigan balandlik kichrayadi
+    var vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    return vh < 560;
+  }
+  function bannerAllowed() {
+    // Banner faqat qaytib kelgan foydalanuvchiga (2-tashrifdan), yopilmagan bo'lsa, formasiz sahifada
+    // va klaviatura ochiq bo'lmaganda (past ekranda tugmalarni yopib qo'ymasin)
     var visits = parseInt(load(VISITS_KEY) || "0", 10);
-    // Pastki yopishqoq panelli (narx tanlash, so'rov ustasi) yoki shaklli sahifalarda banner chiqmaydi — tugmalarni yopmasin
-    var busyPage = document.querySelector(".totals-bar, [data-wizard], form[method=post] input[type=file], [data-no-install-banner]");
-    if (banner && visits >= 2 && !busyPage && !dismissedRecently()) banner.hidden = false;
+    return installUiActive && visits >= 2 && !isBusyPage() && !dismissedRecently() && !keyboardLikelyOpen();
+  }
+  function updateBanner() {
+    var banner = document.getElementById("pwa-install-banner");
+    if (banner) banner.hidden = !bannerAllowed();
+  }
+  function showInstallUi() {
+    installUiActive = true;
+    all("[data-install-app]").forEach(function (el) { el.hidden = false; });
+    updateBanner();
   }
   function openIosHelp() {
     var dlg = document.getElementById("pwa-ios-help");
@@ -126,6 +183,10 @@
       document.addEventListener("DOMContentLoaded", showInstallUi);
       if (document.readyState !== "loading") showInstallUi();
     }
+    // Maydon tanlanganda / klaviatura ochilganda banner yashiriladi, yopilganda qaytadi
+    document.addEventListener("focusin", updateBanner);
+    document.addEventListener("focusout", function () { setTimeout(updateBanner, 50); });
+    (window.visualViewport || window).addEventListener("resize", updateBanner);
 
     document.addEventListener("click", function (e) {
       var btn = e.target.closest && e.target.closest("[data-install-app]");
@@ -134,14 +195,17 @@
         if (deferredPrompt) {
           deferredPrompt.prompt();
           deferredPrompt.userChoice.then(function (choice) {
-            if (choice && choice.outcome === "accepted") hideInstallUi();
-            else store(DISMISS_KEY, Date.now());
-            var banner = document.getElementById("pwa-install-banner");
-            if (banner) banner.hidden = true;
+            if (!choice || choice.outcome !== "accepted") store(DISMISS_KEY, Date.now());
           });
           deferredPrompt = null;
+          // Taklif bir marta ishlatiladi: tugmalar yashiriladi (Chrome keyinroq yangi beforeinstallprompt beradi —
+          // shunda qayta ko'rinadi)
+          hideInstallUi();
         } else if (isIOS) {
           openIosHelp();
+        } else {
+          // O'rnatish imkoni yo'q (brauzer qo'llamaydi yoki taklif allaqachon ishlatilgan)
+          hideInstallUi();
         }
         return;
       }
@@ -166,14 +230,65 @@
     var plugins = cap.Plugins || {};
     var origin = window.location.origin;
 
+    // Ilova o'rnatilmagan bo'lsa — veb muqobil (Telegram, WhatsApp, xarita); bo'lmasa — xabar
+    function webFallback(url) {
+      if (/^https?:/i.test(url)) return url;
+      var m = /^tg:\/\/resolve\?domain=([A-Za-z0-9_]+)/i.exec(url);
+      if (m) return "https://t.me/" + m[1];
+      m = /^whatsapp:\/\/send\?phone=\+?(\d+)/i.exec(url);
+      if (m) return "https://wa.me/" + m[1];
+      m = /^geo:([^?]*)(?:\?q=(.*))?$/i.exec(url);
+      if (m) return "https://maps.google.com/?q=" + (m[2] || encodeURIComponent(m[1]));
+      return "";
+    }
+    function externalFallback(url) {
+      var web = webFallback(url);
+      if (web && plugins.Browser && plugins.Browser.open) {
+        plugins.Browser.open({ url: web }).catch(function () { window.alert(i18n("no-app", "No app on this device can open this link.")); });
+      } else {
+        window.alert(i18n("no-app", "No app on this device can open this link."));
+      }
+    }
     function openExternal(url) {
       if (plugins.AppLauncher && plugins.AppLauncher.openUrl) {
-        return plugins.AppLauncher.openUrl({ url: url }).catch(function () {
-          if (plugins.Browser) plugins.Browser.open({ url: url });
-        });
+        // Android plagini xato bermaydi — ilova topilmasa {completed: false} qaytaradi
+        plugins.AppLauncher.openUrl({ url: url }).then(function (res) {
+          if (!res || !res.completed) externalFallback(url);
+        }).catch(function () { externalFallback(url); });
+        return;
       }
-      if (plugins.Browser && /^https?:/.test(url)) return plugins.Browser.open({ url: url });
-      window.location.href = url;
+      externalFallback(url);
+    }
+
+    // App Links / Universal Links: https://autozapchast.uz/... havolasi ilovani ochganda shu sahifaga o'tamiz.
+    // Faqat o'z domenimiz (https); boshqa manzillar e'tiborsiz.
+    function appLinkTarget(raw) {
+      var u;
+      try { u = new URL(raw); } catch (e) { return ""; }
+      var host = window.location.host.replace(/^www\./, "");
+      if (u.protocol !== "https:" || (u.host !== host && u.host !== "www." + host)) return "";
+      if (u.username || u.password) return "";
+      return u.href;
+    }
+    function openAppLink(raw) {
+      var target = appLinkTarget(raw);
+      if (target && target !== window.location.href) window.location.href = target;
+    }
+    if (plugins.App && plugins.App.addListener) {
+      // Ilova ochiq turganda bosilgan havola
+      plugins.App.addListener("appUrlOpen", function (data) {
+        if (data && data.url) {
+          sessionStore(LAUNCH_KEY, "1");
+          openAppLink(data.url);
+        }
+      });
+    }
+    // Ilova havola orqali ishga tushgan (sovuq start): bir sessiyada faqat bir marta, aks holda har sahifada
+    // o'sha havolaga qaytib ketaverardi. sessionStorage ishlamasa — tekshirmaymiz (cheksiz qayta yo'naltirish xavfi).
+    if (plugins.App && plugins.App.getLaunchUrl && !sessionLoad(LAUNCH_KEY) && sessionStore(LAUNCH_KEY, "1")) {
+      plugins.App.getLaunchUrl().then(function (res) {
+        if (res && res.url) openAppLink(res.url);
+      }).catch(function () {});
     }
 
     // Tashqi havolalar (Telegram, Instagram, xarita, tel:) — tizim ilovasida/brauzerda ochiladi
@@ -195,13 +310,29 @@
       }
     }, false);
 
-    // Android "orqaga" tugmasi: ochiq oyna/menyuni yopish → tarix bo'yicha orqaga → ilovadan chiqish
+    // To'ldirilayotgan forma: biror maydon o'zgargan, lekin hali yuborilmagan
+    var formDirty = false;
+    var markDirty = function (e) {
+      var f = e.target && e.target.form;
+      if (f && !/^get$/i.test(f.getAttribute("method") || "get") && e.target.type !== "hidden") formDirty = true;
+    };
+    document.addEventListener("input", markDirty, true);
+    document.addEventListener("change", markDirty, true);
+    document.addEventListener("submit", function () { formDirty = false; }, true);
+
+    // Android "orqaga" tugmasi: ochiq oyna/menyuni yopish → so'rov ustasining oldingi qadami →
+    // (to'ldirilgan forma bo'lsa — tasdiqlash) → tarix bo'yicha orqaga → ilovadan chiqish
     if (plugins.App && plugins.App.addListener) {
       plugins.App.addListener("backButton", function (ev) {
         var dlg = document.querySelector("dialog[open]");
         if (dlg) { if (dlg.close) dlg.close(); else dlg.removeAttribute("open"); return; }
-        var det = document.querySelector("details[open].lang-switch, details[open][data-close-on-back]");
+        var det = document.querySelector("details[open].lang-switch, details[open].vin-hint, details[open][data-close-on-back]");
         if (det) { det.removeAttribute("open"); return; }
+        var wizard = document.querySelector("[data-wizard]");
+        var prev = wizard && wizard.querySelector("[data-prev]");
+        if (prev && !prev.hidden && !prev.disabled) { prev.click(); return; }
+        if (formDirty && !window.confirm(i18n("leave-form", "Leave this page? The data you entered will be lost."))) return;
+        formDirty = false;
         if (ev && ev.canGoBack) window.history.back();
         else plugins.App.exitApp();
       });

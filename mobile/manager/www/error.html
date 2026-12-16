@@ -76,10 +76,27 @@
         var btns = document.querySelectorAll("[data-lang]");
         for (var i = 0; i < btns.length; i++) btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-lang") === lang ? "true" : "false");
       }
+      // Qaysi sahifa ochilmadi: Android ilovasi uni "#" dan keyin beradi (MainActivity). Faqat o'z domenimiz.
+      function failedUrl() {
+        var raw = "";
+        try { raw = decodeURIComponent((window.location.hash || "").slice(1)); } catch (e) { return ""; }
+        try {
+          var u = new URL(raw);
+          var home = new URL(START_URL);
+          var host = home.host.replace(/^www\./, "");
+          if (u.protocol === "https:" && (u.host === host || u.host === "www." + host) && !/\/error\.html$/.test(u.pathname)) return u.href;
+        } catch (e) { /* noto'g'ri manzil */ }
+        return "";
+      }
+      // "Qayta urinish": ochilmagan sahifaning o'zi; noma'lum bo'lsa — tarixda orqaga; tarix bo'sh bo'lsa — bosh sahifa
       function retry() {
         var b = document.getElementById("retry");
+        if (b.disabled) return;
         b.disabled = true;
-        window.location.replace(START_URL);
+        var target = failedUrl();
+        if (target) window.location.replace(target);
+        else if (window.history.length > 1) window.history.back();
+        else window.location.replace(START_URL);
         setTimeout(function () { b.disabled = false; }, 3000);
       }
       apply(pick());

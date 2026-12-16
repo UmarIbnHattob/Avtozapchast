@@ -36,9 +36,9 @@
 	<key>CFBundleDisplayName</key>
 	<string>Autozapchast</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Kamera texpasport yoki eski qism rasmini olish uchun kerak. / Камера нужна, чтобы сфотографировать техпаспорт или старую деталь.</string>
+	<string>The camera is used to take a photo of your vehicle registration certificate or the old part.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Galereyadan texpasport yoki qism rasmini tanlash uchun. / Доступ к галерее нужен, чтобы выбрать фото техпаспорта или детали.</string>
+	<string>Photo library access lets you choose a photo of your vehicle registration certificate or the part.</string>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
