@@ -61,7 +61,7 @@ h1, h2 { margin: 0; }
 
 /* --- Xabarlar --- */
 .messages { max-width: 640px; margin: 0 auto; padding: 10px 12px 0; display: flex; flex-direction: column; gap: 6px; }
-.msg { padding: 12px 14px; border-radius: 12px; background: #e8f0fe; font-size: 15px; }
+.msg { padding: 12px 14px; border-radius: 12px; background: #e8f0fe; font-size: 15px; overflow-wrap: anywhere; user-select: text; }
 .msg-success { background: #e3f5e9; color: #0f5a2a; }
 .msg-error { background: #fdecea; color: #8a1c1c; }
 .msg-warning { background: #fff4e0; color: #7a4a00; }
