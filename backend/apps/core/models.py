@@ -39,7 +39,7 @@ class BusinessSettings(models.Model):
 
     # Bekor qilish va qaytarish
     cancellation_commission_percent = models.PositiveSmallIntegerField(
-        _("cancellation commission, % of goods total"), default=20, validators=PERCENT_VALIDATORS
+        _("cancellation commission (percent of goods total)"), default=20, validators=PERCENT_VALIDATORS
     )
     return_commission_percent = models.PositiveSmallIntegerField(
         _("return commission for a customer mistake, %"), default=20, validators=PERCENT_VALIDATORS
@@ -155,7 +155,7 @@ class Region(models.Model):
     """Viloyatlar (yetkazish hududi)."""
 
     name = models.CharField(_("name"), max_length=100)
-    sort_order = models.PositiveSmallIntegerField(_("order"), default=0)
+    sort_order = models.PositiveSmallIntegerField(_("sort order"), default=0)
     is_active = models.BooleanField(_("delivery available"), default=True)
 
     class Meta:
