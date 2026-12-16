@@ -31,7 +31,7 @@
     <section class="card" style="border-color:var(--color-accent)">
       <h2 class="card-title">{% translate "Advance payment" %}</h2>
       <p class="quote-price">{% translate "To pay" %}: {{ order.advance_due|som }}</p>
-      <p class="muted">{% blocktranslate with p=order.advance_percent %}Advance payment is {{ p }}% of the goods total.{% endblocktranslate %}
+      <p class="muted">{% if biz.advance_includes_shipping %}{% blocktranslate with p=order.advance_percent %}Advance payment is {{ p }}% of the goods and shipping total.{% endblocktranslate %}{% else %}{% blocktranslate with p=order.advance_percent %}Advance payment is {{ p }}% of the goods total.{% endblocktranslate %} {% translate "Shipping from abroad and delivery to the region are paid with the remaining amount." %}{% endif %}
         {% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}After the advance payment is received the part arrives in {{ min }}–{{ max }} business days.{% endblocktranslate %}</p>
       {% if biz.payment_instructions %}
       <div class="notice">{{ biz.payment_instructions|linebreaks }}</div>
@@ -74,14 +74,15 @@
       <h2 class="card-title">{% translate "Parts" %}</h2>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>{% translate "Part" %}</th><th class="num">{% translate "Qty" %}</th><th class="num">{% translate "Price" %}</th><th class="num">{% translate "Total" %}</th></tr></thead>
+          <thead><tr><th>{% translate "Part" %}</th><th class="num">{% translate "Qty" %}</th><th class="num">{% translate "Price" %}</th><th class="num">{% translate "Goods" %}</th><th class="num">{% translate "Shipping" %}</th></tr></thead>
           <tbody>
           {% for item in items %}
           <tr>
-            <td><strong>{{ item.name }}</strong><br><span class="small muted">{{ item.brand_name }} <span class="mono">{{ item.part_number }}</span> · {{ item.get_kind_display }}</span></td>
+            <td><strong>{{ item.name }}</strong><br><span class="small muted">{{ item.brand_name }} <span class="mono">{{ item.part_number }}</span> · {{ item.get_kind_display }}</span>{% if item.shipping_label %}<br><span class="small muted">✈ {{ item.shipping_label }}</span>{% endif %}</td>
             <td class="num">{{ item.quantity }}</td>
             <td class="num">{{ item.price|som }}</td>
             <td class="num">{{ item.line_total|som }}</td>
+            <td class="num">{{ item.shipping_price|som }}</td>
           </tr>
           {% endfor %}
           </tbody>
@@ -89,7 +90,8 @@
       </div>
       <dl class="kv" style="margin-top:var(--space-4)">
         <dt>{% translate "Goods total" %}</dt><dd>{{ order.goods_total|som }}</dd>
-        {% if order.delivery_fee %}<dt>{% translate "Delivery to the region" %}</dt><dd>{{ order.delivery_fee|som }}</dd>{% endif %}
+        <dt>{% translate "Shipping from abroad" %}</dt><dd>{{ order.shipping_total|som }}</dd>
+        <dt>{% translate "Delivery to the region" %}</dt><dd>{% if order.delivery_fee %}{{ order.delivery_fee|som }}{% elif order.delivery_method == "pickup" %}—{% else %}<span class="muted">{% translate "agreed with the manager" %}</span>{% endif %}</dd>
         <dt>{% translate "Total" %}</dt><dd class="total">{{ order.total|som }}</dd>
         <dt>{% translate "Advance payment" %} ({{ order.advance_percent }}%)</dt><dd>{{ order.advance_amount|som }}</dd>
         <dt>{% translate "Paid" %}</dt><dd>{{ order.amount_paid|som }}</dd>

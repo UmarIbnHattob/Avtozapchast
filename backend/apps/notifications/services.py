@@ -252,6 +252,14 @@ def _send_order_created(order_id):
                 _("Request: %(number)s") % {"number": _esc(order.inquiry.number if order.inquiry else "—")},
                 _("Customer: %(customer)s") % {"customer": _esc(order.customer)},
                 _("Goods total: %(amount)s") % {"amount": _som(order.goods_total)},
+                _("Shipping from abroad: %(amount)s") % {"amount": _som(order.shipping_total)},
+            ]
+            + (
+                [_("Delivery to the region: %(amount)s") % {"amount": _som(order.delivery_fee)}]
+                if order.delivery_fee else []
+            )
+            + [
+                _("Total: %(amount)s") % {"amount": _som(order.total)},
                 _("Advance payment: %(percent)s%% — %(amount)s")
                 % {"percent": order.advance_percent, "amount": _som(order.advance_amount)},
             ]
@@ -259,9 +267,11 @@ def _send_order_created(order_id):
         notify_managers(text, _open_button(_("Open in panel"), order.get_manager_url()))
     notify_customer(
         order.customer,
-        lambda: _("Order %(number)s has been created. Advance payment: %(amount)s. "
-                  "The part is ordered after the advance payment is received.")
-        % {"number": order.number, "amount": _som(order.advance_amount)},
+        lambda: _("Order %(number)s has been created.") % {"number": order.number}
+        + "\n" + _("Goods: %(goods)s, shipping from abroad: %(shipping)s, total: %(total)s.")
+        % {"goods": _som(order.goods_total), "shipping": _som(order.shipping_total), "total": _som(order.total)}
+        + "\n" + _("Advance payment: %(amount)s. The part is ordered after the advance payment is received.")
+        % {"amount": _som(order.advance_amount)},
         lambda: _open_button(_("Order status"), order.get_public_url()),
         lambda: _("autozapchast.uz: order %(number)s created, advance payment %(amount)s: %(url)s")
         % {"number": order.number, "amount": _som(order.advance_amount), "url": _url(order.get_public_url())},

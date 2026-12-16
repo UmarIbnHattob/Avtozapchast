@@ -298,6 +298,12 @@ def _order_info(order: Order, language: str) -> RecordInfo:
 
     with translation.override(language or settings.LANGUAGE_CODE):
         extra = [_("Total: %(amount)s so'm") % {"amount": format_amount(order.total or order.goods_total)}]
+        if order.shipping_total:
+            # Tovar va chet eldan olib kelish alohida summalar
+            extra.append(
+                _("Goods: %(goods)s so'm, shipping from abroad: %(shipping)s so'm")
+                % {"goods": format_amount(order.goods_total), "shipping": format_amount(order.shipping_total)}
+            )
         if order.expected_to and order.status not in ORDER_FINAL_STATUSES:
             extra.append(
                 _("Expected by: %(date)s") % {"date": order.expected_to.strftime("%d.%m.%Y")}

@@ -29,7 +29,10 @@ class StatusLogInline(admin.TabularInline):
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ("number", "customer", "status", "goods_total", "advance_amount", "expected_to", "created_at")
+    list_display = (
+        "number", "customer", "status", "goods_total", "shipping_total", "delivery_fee", "total", "advance_amount",
+        "expected_to", "created_at",
+    )
     list_filter = ("status", "delivery_method", "region")
     search_fields = ("number", "customer__phone", "customer__name", "inquiry__number")
     readonly_fields = ("number", "token", "created_at", "updated_at", "closed_at")
@@ -73,7 +76,7 @@ class OrderCancellationAdmin(admin.ModelAdmin):
 
 @admin.register(ReturnRequest)
 class ReturnRequestAdmin(admin.ModelAdmin):
-    list_display = ("order_item", "quantity", "reason", "status", "refund_amount", "created_at")
+    list_display = ("order_item", "quantity", "reason", "status", "shipping_amount", "refund_amount", "created_at")
     list_filter = ("reason", "status")
     raw_id_fields = ("order_item",)
 

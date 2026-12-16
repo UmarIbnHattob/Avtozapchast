@@ -56,11 +56,13 @@
   {% if inquiry.can_customer_choose %}
   <form method="post" data-quote-form
         data-threshold="{{ biz.advance_threshold }}" data-low="{{ biz.advance_percent_low }}" data-high="{{ biz.advance_percent_high }}"
+        data-threshold-shipping="{% if biz.threshold_includes_delivery %}1{% else %}0{% endif %}"
+        data-advance-shipping="{% if biz.advance_includes_shipping %}1{% else %}0{% endif %}"
         data-currency="{% translate "so'm" %}">
     {% csrf_token %}
     {% if errors %}<ul class="errorlist nonfield" role="alert">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
     <h2>{% translate "Choose options" %}</h2>
-    <p class="muted">{% translate "For each part choose one option, or “Not needed”. Prices are per piece; the total takes the quantity into account." %}</p>
+    <p class="muted">{% translate "For each part choose one option, or “Not needed”. The part price and the shipping from abroad are shown separately: the shipping price depends on the shipping method (air, road cargo…) and is given for all pieces." %}</p>
     {% for item in items %}
     <section class="card" style="margin-bottom:var(--space-4)">
       <h3 class="card-title">{{ item.name }} <span class="muted">× {{ item.quantity }}</span></h3>
@@ -71,14 +73,18 @@
         <div class="quote-list">
           {% for quote in item.quotes.all %}
           <label class="quote{% if quote.is_expired %} is-expired{% endif %}">
-            <input type="radio" name="item_{{ item.pk }}" value="{{ quote.pk }}" data-line-total="{{ quote.line_total }}"
+            <input type="radio" name="item_{{ item.pk }}" value="{{ quote.pk }}" data-goods="{{ quote.line_total }}" data-shipping="{{ quote.shipping_price }}"
                    {% if quote.is_expired %}disabled{% endif %}{% if current == quote.pk|stringformat:"s" %} checked{% endif %}>
-            <span>
+            <span class="quote-body">
               <span class="quote-head">
                 <span class="badge badge-{{ quote.kind }}">{{ quote.get_kind_display }}</span>
                 <strong>{{ quote.brand_name }}</strong> <span class="mono small">{{ quote.part_number }}</span>
               </span>
-              <span class="quote-price">{{ quote.sale_price|som }}</span>{% if item.quantity > 1 %} <span class="muted small">× {{ item.quantity }} = {{ quote.line_total|som }}</span>{% endif %}
+              <span class="quote-lines">
+                <span class="quote-line"><span>{% translate "Part" %}</span><span>{{ quote.sale_price|som }}{% if item.quantity > 1 %} × {{ item.quantity }} = {{ quote.line_total|som }}{% endif %}</span></span>
+                <span class="quote-line"><span>{% translate "Shipping from abroad" %}{% if quote.shipping_label %}: <strong>{{ quote.shipping_label }}</strong>{% endif %}</span><span>{% if quote.shipping_price %}{{ quote.shipping_price|som }}{% elif quote.shipping_method %}{% translate "free" %}{% else %}—{% endif %}</span></span>
+                <span class="quote-line quote-line-total"><span>{% translate "Total for this option" %}</span><span class="quote-price">{{ quote.customer_total|som }}</span></span>
+              </span>
               <span class="quote-meta" style="display:block">
                 {% blocktranslate with min=quote.lead_time_min max=quote.lead_time_max %}Lead time: {{ min }}–{{ max }} business days{% endblocktranslate %}
                 · {% if quote.is_expired %}<strong>{% translate "Price expired — contact the manager" %}</strong>{% else %}{% blocktranslate with d=quote.valid_until|humandate %}Price valid until {{ d }}{% endblocktranslate %}{% endif %}
@@ -90,7 +96,7 @@
           <p class="muted">{% translate "No options for this part." %}</p>
           {% endfor %}
           <label class="quote">
-            <input type="radio" name="item_{{ item.pk }}" value="none" data-line-total="0"{% if current == "none" %} checked{% endif %}>
+            <input type="radio" name="item_{{ item.pk }}" value="none" data-goods="0" data-shipping="0"{% if current == "none" %} checked{% endif %}>
             <span>{% translate "Not needed" %}</span>
           </label>
         </div>
@@ -109,7 +115,7 @@
       </div>
       {% include "includes/form_field.html" with field=delivery_form.address %}
       {% include "includes/form_field.html" with field=delivery_form.comment %}
-      <p class="help">{% translate "The cost of delivery to the region is agreed with the manager." %}</p>
+      <p class="help">{% translate "Delivery to the region (taxi or courier) is charged separately from the goods and the shipping from abroad; the manager will tell you the price." %}</p>
       <div class="form-field{% if delivery_form.consent.errors %} field-error{% endif %}">
         <label class="check" for="{{ delivery_form.consent.id_for_label }}">{{ delivery_form.consent }}
           <span>{% url 'pages:page' 'oferta' as offer_url %}{% url 'pages:page' 'privacy' as privacy_url %}{% blocktranslate %}I agree to the <a href="{{ offer_url }}" target="_blank">public offer</a> and to the processing of my personal data according to the <a href="{{ privacy_url }}" target="_blank">privacy policy</a>{% endblocktranslate %} <span class="required-mark" aria-hidden="true">*</span></span>
@@ -119,15 +125,18 @@
     </section>
 
     <div class="notice">
-      {% blocktranslate with low=biz.advance_percent_low high=biz.advance_percent_high threshold=biz.advance_threshold|som %}After confirmation an advance payment is required: {{ low }}% for orders up to {{ threshold }}, {{ high }}% above that.{% endblocktranslate %}
+      {% blocktranslate with low=biz.advance_percent_low high=biz.advance_percent_high threshold=biz.advance_threshold|som %}After confirmation an advance payment is required: {{ low }}% of the goods total if it is up to {{ threshold }}, {{ high }}% above that.{% endblocktranslate %}
+      {% if biz.advance_includes_shipping %}{% translate "The advance is taken from the goods and the shipping from abroad; delivery to the region is paid with the remaining amount." %}{% else %}{% translate "Shipping from abroad and delivery to the region are not included in the advance — they are paid with the remaining amount." %}{% endif %}
       {% blocktranslate with p=biz.cancellation_commission_percent %}If you cancel after paying the advance, the travel expenses and {{ p }}% of the goods total are withheld.{% endblocktranslate %}
     </div>
 
     <div class="totals-bar">
       <div class="row-between">
-        <div class="totals" aria-live="polite">
-          <span>{% translate "Goods total" %}: <strong data-total>0</strong></span>
-          <span>{% translate "Advance payment" %} <span data-advance-percent>{{ biz.advance_percent_low }}</span>%: <strong data-advance>0</strong></span>
+        <div class="totals totals-grid" aria-live="polite">
+          <span class="t-cell"><span class="t-label">{% translate "Goods" %}</span><strong data-goods-total>{{ totals.goods|som }}</strong></span>
+          <span class="t-cell"><span class="t-label">{% translate "Shipping" %}</span><strong data-shipping-total>{{ totals.shipping|som }}</strong></span>
+          <span class="t-cell"><span class="t-label">{% translate "Total" %}</span><strong data-total>{{ totals.total|som }}</strong></span>
+          <span class="t-cell"><span class="t-label">{% translate "Advance payment" %} <span data-advance-percent>{{ totals.advance_percent }}</span>%</span><strong data-advance>{{ totals.advance|som }}</strong></span>
         </div>
         <button type="submit" class="btn btn-primary btn-lg">{% translate "Confirm the order" %}</button>
       </div>

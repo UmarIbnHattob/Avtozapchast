@@ -334,6 +334,22 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .quote-head { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .quote-price { font-weight: 700; font-size: var(--font-size-lg); }
 .quote-meta { font-size: var(--font-size-sm); color: var(--color-text-muted); }
+/* Variant kartasi: qism narxi, chet eldan olib kelish va variant jami alohida qatorlarda */
+.quote-body { display: block; min-width: 0; }
+.quote-lines { display: grid; gap: 2px; margin: var(--space-2) 0; font-size: var(--font-size-sm); }
+.quote-line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--space-2); }
+.quote-line > :last-child { margin-left: auto; text-align: right; }
+.quote-line-total { border-top: 1px dashed var(--color-border); padding-top: var(--space-1); font-weight: 600; }
+/* Pastki panel: tovar / olib kelish / jami / oldindan to'lov — telefonda 2×2, kengroq ekranda bir qatorda */
+.totals-bar .totals-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1) var(--space-3); flex: 1 1 100%; }
+.totals-grid .t-cell { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.totals-grid .t-label { color: var(--color-text-muted); }
+.totals-bar .totals-grid strong { font-size: var(--font-size-base); }
+@media (max-width: 639px) { .totals-bar .row-between > .btn { width: 100%; } }
+@media (min-width: 640px) {
+  .totals-bar .totals-grid { grid-template-columns: repeat(4, auto); flex: 1 1 auto; justify-content: start; }
+  .totals-bar .totals-grid [data-total], .totals-bar .totals-grid [data-advance] { font-size: var(--font-size-lg); }
+}
 /* Fokusdagi maydon pastki yopishqoq narx paneli ostida qolmasin (Tab / klaviaturadagi "Keyingi");
    --sticky-bottom-h — panelning haqiqiy balandligi (pwa.js o'lchaydi) */
 html:has(.totals-bar), html.has-totals-bar { scroll-padding-bottom: calc(var(--sticky-bottom-h, 10rem) + var(--space-4)); }

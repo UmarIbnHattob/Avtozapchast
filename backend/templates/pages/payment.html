@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n zap %}
 {% block title %}{% translate "Payment and cancellation" %}{% endblock %}
-{% block meta_description %}{% blocktranslate with low=biz.advance_percent_low high=biz.advance_percent_high %}Advance payment {{ low }}% or {{ high }}% of the order amount, payment methods and cancellation terms.{% endblocktranslate %}{% endblock %}
+{% block meta_description %}{% blocktranslate with low=biz.advance_percent_low high=biz.advance_percent_high %}Advance payment {{ low }}% or {{ high }}% of the goods amount, payment methods and cancellation terms.{% endblocktranslate %}{% endblock %}
 {% block content %}
 {% translate "Payment and cancellation" as title %}{% include "pages/_page_header.html" %}
 <div class="container prose">
@@ -16,6 +16,8 @@
       </tbody>
     </table>
   </div>
+  <p>{% if biz.advance_includes_shipping %}{% translate "The advance percent is taken from the goods total and the shipping from abroad. Delivery to the region is not included." %}{% else %}{% translate "The advance percent is taken from the goods total only. Shipping from abroad and delivery to the region are separate amounts and are not included in the advance." %}{% endif %}{% if biz.threshold_includes_delivery %} {% translate "When choosing the percent, shipping and delivery to the region are added to the goods total." %}{% endif %}</p>
+  <p>{% translate "The order total = goods + shipping from abroad + delivery to the region." %}</p>
   <p>{% translate "The remaining amount is paid when the part arrives, before it is handed over or sent to your region." %}</p>
 
   <h2>{% translate "How to pay" %}</h2>

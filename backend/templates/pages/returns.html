@@ -11,7 +11,7 @@
     <table>
       <thead><tr><th>{% translate "Case" %}</th><th>{% translate "Decision" %}</th></tr></thead>
       <tbody>
-        <tr><td>{% translate "The part is defective" %}</td><td>{% translate "We take it back and refund the full price." %}</td></tr>
+        <tr><td>{% translate "The part is defective" %}</td><td>{% translate "We take it back and refund the full price." %}{% if biz.refund_shipping_on_defect %} {% translate "The shipping from abroad paid for this part is refunded too." %}{% endif %}</td></tr>
         <tr><td>{% translate "The part was ordered by mistake at the customer's request" %}</td><td>{% include "includes/return_commission_rule.html" with p=biz.return_commission_percent %}</td></tr>
         <tr><td>{% translate "The part does not fit because of the manager's mistake" %}</td><td>{% include "includes/return_commission_rule.html" with p=biz.manager_error_return_commission_percent %}</td></tr>
       </tbody>
@@ -36,6 +36,7 @@
   </div>
   {% if example.by_goods_total %}<p class="muted">{% translate "If several parts of one order are returned, the commission is withheld only once in total." %}</p>{% endif %}
   {% endif %}
+  <p class="muted">{% translate "If the part was ordered by mistake, the shipping from abroad is not refunded." %}{% if biz.refund_shipping_on_defect %} {% translate "If the manager made a mistake, the shipping from abroad for the part is refunded too." %}{% endif %}</p>
   <h2>{% translate "How to return a part" %}</h2>
   <ol>
     <li>{% translate "Open your order page (the link from the message, or find the order by number and phone)." %}</li>

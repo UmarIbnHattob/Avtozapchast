@@ -52,7 +52,8 @@ def _completed_order(quoted_inquiry, user):
 def _quote_data(item, **overrides):
     data = {
         "kind": "original", "brand_name": "Toyota", "part_number": "48510-60320", "supplier": "",
-        "cost": "100", "currency": "USD", "delivery_cost": "50000", "markup_percent": "20", "sale_price": "",
+        "cost": "100", "currency": "USD", "markup_percent": "20", "sale_price": "",
+        "shipping_method": "air", "shipping_note": "", "weight_kg": "", "shipping_cost": "", "shipping_price": "",
         "lead_time_min": "5", "lead_time_max": "21",
         "valid_until": (timezone.localdate() + dt.timedelta(days=7)).isoformat(), "note": "",
     }
@@ -118,8 +119,12 @@ def test_normalize_number():
 def test_price_preview_accepts_decimal_comma_and_spaces(staff_client, inquiry, usd_rate):
     item = inquiry.items.first()
     url = reverse("manager:price_preview", kwargs={"item_pk": item.pk})
-    response = staff_client.post(url, _quote_data(item, cost="100,0", delivery_cost="50 000", markup_percent="20,0"))
-    assert response.context["sale_price"] == 1_560_000
+    response = staff_client.post(
+        url, _quote_data(item, cost="100,0", shipping_cost="50 000", shipping_price="60 000", markup_percent="20,0")
+    )
+    assert response.context["sale_price"] == 1_500_000
+    assert response.context["shipping"].cost == 50_000
+    assert response.context["shipping"].price == 60_000
     response = staff_client.post(url, _quote_data(item, sale_price="1 600 000"))
     assert response.context["sale_price"] == 1_600_000
     assert response.context["overridden"]

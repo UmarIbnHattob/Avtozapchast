@@ -33,7 +33,9 @@
         {% for order in orders %}
         <li>
           <div class="row-between"><a href="{{ order.get_public_url }}"><strong>{{ order.number }}</strong></a><span class="badge badge-{{ order.status }}">{{ order.get_status_display }}</span></div>
-          <div class="small muted">{{ order.created_at|date:"d.m.Y" }} · {{ order.total|som }}{% if order.expected_to and order.is_active %} · {% blocktranslate with d=order.expected_to|humandate %}expected by {{ d }}{% endblocktranslate %}{% endif %}</div>
+          <div class="small muted">{{ order.created_at|date:"d.m.Y" }} · {% translate "Total" %}: {{ order.total|som }}{% if order.expected_to and order.is_active %} · {% blocktranslate with d=order.expected_to|humandate %}expected by {{ d }}{% endblocktranslate %}{% endif %}</div>
+          <div class="small muted">{% translate "Goods" %} {{ order.goods_total|som }} · {% translate "Shipping from abroad" %} {{ order.shipping_total|som }}{% if order.delivery_fee %} · {% translate "Delivery to the region" %} {{ order.delivery_fee|som }}{% endif %}</div>
+          <div class="small muted">{% translate "Advance payment" %} {{ order.advance_amount|som }} · {% translate "Paid" %} {{ order.paid_sum|som }}{% if order.due_now %} · <strong>{% translate "Left to pay" %} {{ order.due_now|som }}</strong>{% endif %}</div>
         </li>
         {% endfor %}
       </ul>

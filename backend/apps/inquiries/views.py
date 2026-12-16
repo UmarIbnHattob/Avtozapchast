@@ -12,7 +12,7 @@ from apps.catalog.models import Part
 from apps.core.utils import normalize_vin
 from apps.customers.models import Customer, GarageVehicle
 from apps.customers.security import client_ip, current_customer, hit, rate_limited
-from apps.orders.services import create_order_from_quotes
+from apps.orders.services import create_order_from_quotes, selection_totals
 from apps.vehicles.models import Make, VehicleModel
 
 from .forms import ChooseDeliveryForm, InquiryForm, InquiryItemFormSet
@@ -278,6 +278,12 @@ def public(request, token):
         delivery_form = ChooseDeliveryForm(initial=delivery_initial)
         # Birinchi amal qiladigan variant oldindan tanlanmaydi — mijoz o'zi tanlaydi
     show_telegram = bool(request.GET.get("new")) and not customer.telegram_id
+    # Jami summalar serverda ham hisoblanadi (JS o'chiq bo'lsa yoki xato bilan qaytganda tanlov saqlanadi);
+    # sahifadagi JS shu qoidalar bilan jonli yangilaydi
+    chosen_now = [
+        quote for item in items for quote in item.quotes.all()
+        if selected.get(item.pk) == str(quote.pk) and not quote.is_expired
+    ]
     return render(
         request,
         "inquiries/public.html",
@@ -285,6 +291,7 @@ def public(request, token):
             "inquiry": inquiry,
             "items": items,
             "selected": selected,
+            "totals": selection_totals(chosen_now),
             "errors": errors,
             "delivery_form": delivery_form,
             "is_new": bool(request.GET.get("new")),

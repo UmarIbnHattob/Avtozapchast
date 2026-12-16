@@ -96,7 +96,9 @@ def inquiry(db, customer, make_model):
     )
 
 
-def add_quote(item, sale_price, kind="original", brand="Toyota", number="48510-60320", valid_days=7):
+def add_quote(item, sale_price, kind="original", brand="Toyota", number="48510-60320", valid_days=7,
+              shipping_price=0, shipping_cost=0, shipping_method="air", lead_time=(5, 21)):
+    """Variant: qism narxi (1 dona) va chet eldan olib kelish narxi (butun qator) alohida."""
     from apps.inquiries.models import Quote
 
     return Quote.objects.create(
@@ -107,11 +109,13 @@ def add_quote(item, sale_price, kind="original", brand="Toyota", number="48510-6
         cost=100,
         currency="USD",
         rate=12500,
-        delivery_cost=50_000,
         markup_percent=20,
         sale_price=sale_price,
-        lead_time_min=5,
-        lead_time_max=21,
+        shipping_method=shipping_method,
+        shipping_price=shipping_price,
+        shipping_cost=shipping_cost,
+        lead_time_min=lead_time[0],
+        lead_time_max=lead_time[1],
         valid_until=timezone.localdate() + dt.timedelta(days=valid_days),
     )
 

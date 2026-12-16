@@ -167,10 +167,11 @@ SETTINGS_GROUPS = (
     (_("Prices"), ("default_markup_percent", "price_rounding", "quote_valid_days")),
     (_("Advance payment"), (
         "advance_threshold", "advance_percent_low", "advance_percent_high", "threshold_includes_delivery",
+        "advance_includes_shipping",
     )),
     (_("Cancellation and returns"), (
         "cancellation_commission_percent", "return_commission_percent", "return_commission_base",
-        "manager_error_return_commission_percent",
+        "manager_error_return_commission_percent", "refund_shipping_on_defect",
         "return_period_days", "return_period_business_days",
     )),
     (_("Lead time"), ("lead_time_min_days", "lead_time_max_days", "saturday_is_workday")),

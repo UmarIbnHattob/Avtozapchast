@@ -534,9 +534,11 @@
     box.appendChild(dl);
   }
 
-  // --- Variant tanlash: jami va oldindan to'lov ---
+  // --- Variant tanlash: tovar, chet eldan olib kelish, jami va oldindan to'lov ---
+  // Qoidalar serverdagi `orders.services.advance_terms` bilan bir xil (sozlamalar data-атрибутларда):
+  // chegara tovar summasidan (sozlamada yoqilsa + olib kelish), foiz tovar summasidan (yoqilsa + olib kelish).
   function formatAmount(n, currency) {
-    return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " " + currency;
+    return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " " + currency;
   }
   function initQuoteForm() {
     var form = document.querySelector("[data-quote-form]");
@@ -544,15 +546,28 @@
     var threshold = Number(form.getAttribute("data-threshold"));
     var low = Number(form.getAttribute("data-low"));
     var high = Number(form.getAttribute("data-high"));
+    var thresholdShipping = form.getAttribute("data-threshold-shipping") === "1";
+    var advanceShipping = form.getAttribute("data-advance-shipping") === "1";
     var currency = form.getAttribute("data-currency") || "";
+    function setText(selector, text) {
+      var node = form.querySelector(selector);
+      if (node) node.textContent = text;
+    }
     function update() {
-      var sum = 0;
-      form.querySelectorAll("input[type=radio][data-line-total]:checked").forEach(function (r) { sum += Number(r.getAttribute("data-line-total")) || 0; });
-      var percent = sum <= threshold ? low : high;
-      var advance = Math.round(sum * percent / 100);
-      form.querySelector("[data-total]").textContent = formatAmount(sum, currency);
-      form.querySelector("[data-advance]").textContent = formatAmount(advance, currency);
-      form.querySelector("[data-advance-percent]").textContent = percent;
+      var goods = 0, shipping = 0;
+      form.querySelectorAll("input[type=radio][data-goods]:checked").forEach(function (r) {
+        goods += Number(r.getAttribute("data-goods")) || 0;
+        shipping += Number(r.getAttribute("data-shipping")) || 0;
+      });
+      var percent = (goods + (thresholdShipping ? shipping : 0)) <= threshold ? low : high;
+      var base = goods + (advanceShipping ? shipping : 0);
+      // Serverdagi percent_of bilan bir xil: 0,5 va undan yuqori — yuqoriga
+      var advance = Math.floor(base * percent / 100 + 0.5);
+      setText("[data-goods-total]", formatAmount(goods, currency));
+      setText("[data-shipping-total]", formatAmount(shipping, currency));
+      setText("[data-total]", formatAmount(goods + shipping, currency));
+      setText("[data-advance]", formatAmount(advance, currency));
+      setText("[data-advance-percent]", percent);
     }
     form.addEventListener("change", update);
     update();

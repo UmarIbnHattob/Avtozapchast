@@ -17,7 +17,7 @@
     {% include "includes/form_field.html" with field=form.quantity %}
     {% include "includes/form_field.html" with field=form.reason %}
     <div class="notice small" style="margin-bottom:var(--space-4)">
-      <p>{% translate "Defective part — we take it back and refund the full price." %}</p>
+      <p>{% translate "Defective part — we take it back and refund the full price." %}{% if biz.refund_shipping_on_defect %} {% translate "The shipping from abroad paid for this part is refunded too." %}{% endif %}</p>
       <p><strong>{% translate "Ordered by mistake at your request" %}:</strong> {% include "includes/return_commission_rule.html" with p=biz.return_commission_percent %}</p>
       {% if preview.percent %}
       {% if preview.by_goods_total %}
@@ -37,6 +37,7 @@
       </div>
       {% if preview.by_goods_total %}<p class="small muted">{% translate "Returning fewer pieces lowers the amount, but the commission stays the same." %}</p>{% endif %}
       {% endif %}
+      <p class="small muted">{% translate "If the part was ordered by mistake, the shipping from abroad is not refunded." %}</p>
       <p style="margin:0" class="muted">{% translate "The final decision is made by the manager after checking the part." %}</p>
     </div>
     {% include "includes/form_field.html" with field=form.description %}

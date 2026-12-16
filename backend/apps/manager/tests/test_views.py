@@ -383,7 +383,8 @@ def _quote_data(item, **overrides):
     prefix = f"q{item.pk}"
     data = {
         "kind": "original", "brand_name": "Toyota", "part_number": "48510-60320", "supplier": "",
-        "cost": "100", "currency": "USD", "delivery_cost": "50000", "markup_percent": "20", "sale_price": "",
+        "cost": "100", "currency": "USD", "markup_percent": "20", "sale_price": "",
+        "shipping_method": "air", "shipping_note": "", "weight_kg": "", "shipping_cost": "", "shipping_price": "",
         "lead_time_min": "5", "lead_time_max": "21",
         "valid_until": (timezone.localdate() + dt.timedelta(days=7)).isoformat(), "note": "",
     }
@@ -398,13 +399,13 @@ def test_price_preview(staff_client, inquiry, usd_rate):
     )
     assert response.status_code == 200
     calc = response.context["calc"]
-    # 100 × 12 500 = 1 250 000 + 50 000 = 1 300 000; +20% = 1 560 000
-    assert calc.landed_uzs == 1_300_000
-    assert response.context["sale_price"] == 1_560_000
-    assert response.context["unit_profit"] == 260_000
-    assert response.context["line_total"] == 3_120_000
+    # Qism narxi olib kelishsiz: 100 × 12 500 = 1 250 000; +20% = 1 500 000
+    assert calc.cost_uzs == 1_250_000
+    assert response.context["sale_price"] == 1_500_000
+    assert response.context["unit_profit"] == 250_000
+    assert response.context["line_total"] == 3_000_000
     assert response.context["advance_percent"] == 30
-    assert response.context["advance_amount"] == 936_000
+    assert response.context["advance_amount"] == 900_000
     # qo'lda narx
     response = staff_client.post(
         reverse("manager:price_preview", kwargs={"item_pk": item.pk}), _quote_data(item, sale_price="1400000")
@@ -432,7 +433,9 @@ def test_quote_add(staff_client, inquiry, usd_rate, manager_user):
     )
     assert response.status_code == 302
     quote = Quote.objects.get()
-    assert quote.sale_price == 1_560_000
+    assert quote.sale_price == 1_500_000
+    assert quote.shipping_method == Quote.ShippingMethod.AIR
+    assert quote.shipping_price == 0
     assert quote.rate == 12500
     assert quote.supplier == supplier
     assert quote.created_by == manager_user
@@ -480,7 +483,7 @@ def test_quote_edit_and_delete(staff_client, quoted_inquiry, usd_rate):
     assert response.status_code == 302
     quote.refresh_from_db()
     assert quote.cost == 200
-    assert quote.sale_price == 3_060_000  # (2 500 000 + 50 000) × 1.2
+    assert quote.sale_price == 3_000_000  # 2 500 000 × 1.2 (olib kelish narxi alohida)
     staff_client.post(reverse("manager:quote_delete", kwargs={"pk": quote.pk}))
     assert not Quote.objects.filter(pk=quote.pk).exists()
 
@@ -534,7 +537,7 @@ def test_order_detail_renders(staff_client, quoted_inquiry):
     assert response.status_code == 200
     assert Order.Status.ADVANCE_RECEIVED not in response.context["transitions"]
     assert response.context["payment_form"].initial["amount"] == order.advance_amount
-    assert response.context["profit"] == (5_000_000 - 1_300_000) * 2 + (200_000 - 1_300_000)
+    assert response.context["profit"] == (5_000_000 - 1_250_000) * 2 + (200_000 - 1_250_000)
 
 
 def test_payment_and_confirm_advance(staff_client, quoted_inquiry):

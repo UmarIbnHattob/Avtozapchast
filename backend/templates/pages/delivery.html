@@ -6,7 +6,7 @@
 {% translate "Delivery" as title %}{% include "pages/_page_header.html" %}
 <div class="container prose">
   <h2>{% translate "How long it takes" %}</h2>
-  <p>{% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}We bring parts from abroad (mostly the UAE, China and Russia) in <strong>{{ min }}–{{ max }} business days</strong>. The same lead time applies to all countries.{% endblocktranslate %}</p>
+  <p>{% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}We bring parts from abroad (mostly the UAE, China and Russia) in <strong>{{ min }}–{{ max }} business days</strong>, depending on the shipping method.{% endblocktranslate %}</p>
   <ul>
     <li>{% translate "The period is counted from the day the advance payment is received." %}</li>
     <li>{% if biz.saturday_is_workday %}{% translate "Sundays and public holidays are not business days." %}{% else %}{% translate "Weekends and public holidays are not business days." %}{% endif %}</li>
@@ -14,11 +14,20 @@
   </ul>
   <p class="notice">{% blocktranslate with from=example_from|humandate to=example_to|humandate %}Example: if you pay the advance today, the part is expected between {{ from }} and {{ to }}.{% endblocktranslate %}</p>
 
+  <h2>{% translate "Shipping from abroad" %}</h2>
+  <p>{% translate "The price of a part and the price of shipping it from abroad are separate amounts, as in most international shops." %}</p>
+  <ul>
+    <li>{% translate "The shipping price depends on the shipping method: air cargo is faster but more expensive, road or rail cargo is cheaper but takes longer." %}</li>
+    <li>{% translate "For one part the manager may offer several shipping methods — you choose the one that suits you. Each option shows the lead time and the shipping price." %}</li>
+    <li>{% translate "The order total = goods + shipping from abroad + delivery to the region." %}</li>
+    <li>{% if biz.advance_includes_shipping %}{% translate "The advance payment is calculated from the goods and the shipping from abroad." %}{% else %}{% translate "The advance payment is calculated from the goods total only; shipping is paid with the remaining amount." %}{% endif %}</li>
+  </ul>
+
   <h2>{% translate "Delivery to the regions" %}</h2>
   <p>{% translate "When the part arrives in Uzbekistan, we send it to your region by trusted taxi drivers or couriers. We tell you who is bringing the part: the driver's name, phone and car number, and the sending time. You can also pick the part up yourself." %}</p>
   <h3>{% translate "Regions we deliver to" %}</h3>
   <ul>{% for region in regions %}<li>{{ region.name }}</li>{% endfor %}</ul>
-  <p>{% translate "The cost of delivery to the region is agreed with the manager when the order is confirmed." %}</p>
+  <p>{% translate "Delivery to the region is charged separately from the goods and the shipping from abroad. Its cost is agreed with the manager when the order is confirmed." %}</p>
   <p><a class="btn btn-primary" href="{% url 'inquiries:create' %}">{% translate "Send a request" %}</a></p>
 </div>
 {% endblock %}

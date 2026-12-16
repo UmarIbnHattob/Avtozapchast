@@ -321,7 +321,7 @@ def test_expired_quote_rejected(client, quoted_inquiry, region):
     item = quoted_inquiry.items.first()
     expired = add_quote(item, 1_000_000, brand="Old", valid_days=-1)
     html = client.get(quoted_inquiry.get_public_url()).content.decode()
-    assert f'value="{expired.pk}" data-line-total' in html
+    assert f'value="{expired.pk}" data-goods' in html
     response = client.post(quoted_inquiry.get_public_url(), choose_data(quoted_inquiry, [expired], region))
     assert response.status_code == 400
     assert not Order.objects.exists()

@@ -266,6 +266,29 @@ def logout(request):
     return redirect("pages:home")
 
 
+def _cabinet_orders(customer):
+    """Kabinetdagi buyurtmalar: summa tarkibi (tovar / olib kelish / viloyatga yetkazish) va to'langan / qolgan
+    summa — to'lovlar bitta so'rovda (har bir buyurtma uchun alohida so'rovsiz)."""
+    from django.db.models import BigIntegerField, OuterRef, Subquery, Sum, Value
+    from django.db.models.functions import Coalesce
+
+    from apps.orders.models import Order, Payment
+
+    paid = (
+        Payment.objects.filter(
+            order=OuterRef("pk"), status=Payment.Status.CONFIRMED,
+            kind__in=[Payment.Kind.ADVANCE, Payment.Kind.REMAINING],
+        ).values("order").annotate(s=Sum("amount")).values("s")
+    )
+    orders = list(
+        customer.orders.annotate(paid_sum=Coalesce(Subquery(paid), Value(0), output_field=BigIntegerField()))[:50]
+    )
+    for order in orders:
+        active = order.status not in (Order.Status.COMPLETED, Order.Status.CANCELLED, Order.Status.RETURNED)
+        order.due_now = max(0, order.total - order.paid_sum) if active else 0
+    return orders
+
+
 @never_cache
 @customer_required
 def cabinet(request):
@@ -285,7 +308,7 @@ def cabinet(request):
             "form": form,
             "customer": customer,
             "inquiries": customer.inquiries.select_related("make", "model").prefetch_related("items")[:50],
-            "orders": customer.orders.all()[:50],
+            "orders": _cabinet_orders(customer),
             "garage_count": customer.garage.count(),
         },
         status=400 if form.is_bound and form.errors else 200,
