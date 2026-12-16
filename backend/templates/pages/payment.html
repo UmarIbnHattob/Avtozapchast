@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n zap %}
 {% block title %}{% translate "Payment and cancellation" %}{% endblock %}
-{% block meta_description %}{% blocktranslate with low=biz.advance_percent_low high=biz.advance_percent_high %}Advance payment {{ low }}% or {{ high }}% of the goods amount, payment methods and cancellation terms.{% endblocktranslate %}{% endblock %}
+{% block meta_description %}{% blocktranslate with low=biz.advance_percent_low high=biz.advance_percent_high %}Advance payment {{ low }}% or {{ high }}% of the goods amount, payment by QR code (Click, Payme, Uzum) and cancellation terms.{% endblocktranslate %}{% endblock %}
 {% block content %}
 {% translate "Payment and cancellation" as title %}{% include "pages/_page_header.html" %}
 <div class="container prose">
@@ -21,11 +21,18 @@
   <p>{% translate "The remaining amount is paid when the part arrives, before it is handed over or sent to your region." %}</p>
 
   <h2>{% translate "How to pay" %}</h2>
-  <ul>
-    <li>{% translate "Transfer to a bank card — the details are shown on the order page after you confirm the order." %}</li>
-    <li>{% translate "Cash — by agreement with the manager." %}</li>
-    <li>{% translate "Online payment (Payme, Click, Uzum) will be available later." %}</li>
-  </ul>
+  <p>{% translate "We accept payment by QR code: Click, Payme, Uzum or your bank app. When a payment is due, the order page shows the exact amount, the QR codes and the order number to write in the payment comment." %}</p>
+  <ol>
+    <li>{% translate "Open the order page (the link is in the message from us, or find the order by number and phone)." %}</li>
+    <li>{% translate "Scan the QR code in your payment app. Paying from the same phone? Save the QR code and choose it from the gallery in the app." %}</li>
+    <li>{% translate "Enter the amount shown on the order page and write the order number in the payment comment." %}</li>
+    <li>{% translate "Pay and take a screenshot of the receipt." %}</li>
+    <li>{% translate "On the order page press “I have paid”, enter the amount and attach the receipt." %}</li>
+  </ol>
+  <p>{% translate "The manager checks that the money has arrived and confirms the payment — you get a notification in Telegram or by SMS. Until then the payment is shown as “Waiting for confirmation”." %}</p>
+  <p>{% translate "Cash payment is possible by agreement with the manager." %}</p>
+  <p class="muted">{% translate "Payment receipts are used only to check the payment and are deleted automatically after the order is closed." %}</p>
+  <p class="muted">{% translate "Online payment on the website (without scanning a QR code) may be added later." %}</p>
 
   <h2>{% translate "If you cancel the order" %}</h2>
   <p>{% blocktranslate with p=biz.cancellation_commission_percent %}If you cancel after paying the advance, the advance is refunded minus the travel expenses already incurred and a commission of {{ p }}% of the total goods amount.{% endblocktranslate %}</p>

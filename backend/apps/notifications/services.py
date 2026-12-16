@@ -368,3 +368,78 @@ def _send_return_decided(return_id):
 
 def return_decided(ret):
     _defer(_send_return_decided, ret.pk)
+
+
+# --- Statik QR orqali to'lov ------------------------------------------------------------
+
+
+def _send_payment_claim_created(claim_id):
+    from django.urls import reverse
+
+    from apps.orders.models import PaymentClaim
+
+    claim = PaymentClaim.objects.select_related("order__customer", "qr").get(pk=claim_id)
+    order = claim.order
+    with translation.override(settings.LANGUAGE_CODE):
+        lines = [
+            f"<b>{_esc(_('💳 Payment to confirm'))}: {_esc(order.number)}</b>",
+            _("Amount: %(amount)s") % {"amount": _som(claim.amount)},
+            _("App: %(app)s") % {"app": _esc(claim.app_label)},
+            _("Customer: %(customer)s") % {"customer": _esc(order.customer)},
+        ]
+        if claim.comment:
+            lines.append(_esc(_short(claim.comment, COMMENT_LIMIT)))
+        if not claim.receipt:
+            lines.append(_("No receipt attached."))
+        buttons = [[{"text": _("Open in panel"), "url": _url(order.get_manager_url() + "#payments")}]]
+        if claim.receipt:
+            receipt_url = reverse("manager:private_file", kwargs={"kind": "receipt", "pk": claim.pk})
+            buttons.append([{"text": _("Receipt"), "url": _url(receipt_url)}])
+        notify_managers("\n".join(lines), buttons)
+
+
+def payment_claim_created(claim):
+    _defer(_send_payment_claim_created, claim.pk)
+
+
+def _send_payment_claim_decided(claim_id):
+    from apps.orders.models import PaymentClaim
+
+    claim = PaymentClaim.objects.select_related("order__customer", "payment").get(pk=claim_id)
+    order = claim.order
+    if claim.status == PaymentClaim.Status.CONFIRMED:
+        amount = claim.payment.amount if claim.payment else claim.amount
+
+        def text():
+            message = _("Payment of %(amount)s for order %(number)s is confirmed. Thank you!") % {
+                "amount": _som(amount), "number": order.number}
+            if order.is_active and order.balance_due:
+                message += "\n" + _("Left to pay: %(amount)s") % {"amount": _som(order.balance_due)}
+            return message
+
+        def sms():
+            return _("autozapchast.uz: payment of %(amount)s for %(number)s is confirmed.") % {
+                "amount": _som(amount), "number": order.number}
+    elif claim.status == PaymentClaim.Status.REJECTED:
+        def text():
+            return _("The payment of %(amount)s for order %(number)s was not confirmed.") % {
+                "amount": _som(claim.amount), "number": order.number} + (
+                "\n" + _esc(_short(claim.reject_reason, COMMENT_LIMIT)) if claim.reject_reason else "")
+
+        def sms():
+            return _("autozapchast.uz: the payment for %(number)s was not confirmed. Details: %(url)s") % {
+                "number": order.number, "url": _url(order.get_public_url())}
+    else:
+        return
+    notify_customer(
+        order.customer, text, lambda: _open_button(_("Order status"), order.get_public_url()), sms,
+        extra_chat_id=order.notify_chat_id,
+    )
+
+
+def payment_claim_confirmed(claim):
+    _defer(_send_payment_claim_decided, claim.pk)
+
+
+def payment_claim_rejected(claim):
+    _defer(_send_payment_claim_decided, claim.pk)

@@ -26,7 +26,7 @@ ADMIN_GROUP_PERMISSIONS = {
     "inquiries": {"inquiry": _WORK, "inquiryitem": _WORK, "quote": _WORK},
     "orders": {
         "order": _WORK, "orderitem": _WORK, "orderstatuslog": _VIEW, "payment": _WORK, "shipment": _WORK,
-        "ordercancellation": _WORK, "returnrequest": _WORK,
+        "ordercancellation": _WORK, "returnrequest": _WORK, "paymentqr": _FULL, "paymentclaim": _VIEW,
     },
 }
 

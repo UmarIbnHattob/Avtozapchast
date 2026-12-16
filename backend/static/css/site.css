@@ -531,3 +531,48 @@ html.no-js .tg-entry [data-tg-state="outside"] { display: block !important; }
 }
 [data-tg-scheme="dark"] .alert { border-color: transparent; }
 [data-tg-scheme="dark"] .search-form input { background: var(--color-surface); }
+
+/* --- Statik QR orqali to'lov (buyurtma sahifasi; payment.js) ---------------------------------------- */
+.pay-card { border-color: var(--color-accent); }
+.pay-head .card-title { margin-bottom: var(--space-2); }
+.pay-amount { display: grid; gap: var(--space-1); margin: var(--space-3) 0; padding: var(--space-4); border-radius: var(--radius); background: var(--color-surface-2); }
+.pay-label { font-size: var(--font-size-sm); color: var(--color-text-muted); }
+.pay-copy-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-2); }
+.pay-copy-row:last-child { margin-bottom: 0; }
+.pay-sum { font-size: clamp(1.6rem, 5vw + 0.6rem, 2.2rem); font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.pay-ref { font-family: var(--font-mono); font-size: var(--font-size-lg); font-weight: 700; background: none; padding: 0; }
+.pay-copy { flex: none; transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
+.pay-copy.is-copied { background: var(--color-success-soft); color: var(--color-success); border-color: transparent; }
+.pay-qrs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: var(--space-3); margin: var(--space-3) 0 var(--space-2); }
+.pay-qr { margin: 0; display: grid; gap: var(--space-2); justify-items: center; text-align: center; padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
+.pay-qr figcaption { display: grid; gap: 2px; justify-items: center; }
+.pay-qr figcaption .btn { margin-top: var(--space-2); }
+.pay-qr-open { display: block; padding: var(--space-2); border: 0; border-radius: var(--radius-sm); background: #fff; cursor: zoom-in; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.pay-qr-open:hover, .pay-qr-open:focus-visible { transform: scale(1.02); box-shadow: var(--shadow-lg); }
+.pay-qr-open img { display: block; width: 100%; max-width: 220px; height: auto; aspect-ratio: 1; object-fit: contain; }
+.qr-dialog { border: 0; border-radius: var(--radius-lg); padding: var(--space-4); width: min(420px, calc(100vw - 2rem)); background: #fff; color: #1a1f29; text-align: center; box-shadow: var(--shadow-lg); }
+.qr-dialog[open] { animation: qr-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.qr-dialog::backdrop { background: rgba(17, 24, 39, 0.6); }
+.qr-dialog img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
+@keyframes qr-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }
+.pay-hint { margin-bottom: var(--space-3); }
+.pay-steps { display: grid; gap: var(--space-2); padding-left: 1.4rem; margin: var(--space-3) 0; }
+.pay-pending { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3) var(--space-4); margin: var(--space-3) 0; border-radius: var(--radius); background: var(--color-info-soft); color: var(--color-info); }
+.pay-pending-dot { flex: none; width: 0.65rem; height: 0.65rem; margin-top: 0.45rem; border-radius: 50%; background: currentColor; animation: pay-pulse 1.6s ease-in-out infinite; }
+@keyframes pay-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.pay-form-wrap { margin-top: var(--space-3); }
+.pay-form-wrap > summary { list-style: none; cursor: pointer; }
+.pay-form-wrap > summary::-webkit-details-marker { display: none; }
+.pay-form-wrap[open] > summary { margin-bottom: var(--space-3); }
+.pay-form-wrap[open] .pay-form { animation: pay-reveal 0.25s ease-out; }
+@keyframes pay-reveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.pay-form button.is-sending { opacity: 0.75; cursor: progress; }
+.pay-claims li + li { border-top: 1px solid var(--color-border); padding-top: var(--space-2); margin-top: var(--space-2); }
+.badge-claim-pending { background: var(--color-info-soft); color: var(--color-info); }
+.badge-claim-confirmed { background: var(--color-success-soft); color: var(--color-success); }
+.badge-claim-rejected { background: var(--color-danger-soft); color: var(--color-danger); }
+@media (prefers-reduced-motion: reduce) {
+  .qr-dialog[open], .pay-form-wrap[open] .pay-form, .pay-pending-dot { animation: none; }
+  .pay-qr-open, .pay-copy { transition: none; }
+}
+@media print { .pay-form-wrap, .pay-qr figcaption .btn, .pay-copy { display: none !important; } }

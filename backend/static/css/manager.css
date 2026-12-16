@@ -395,3 +395,79 @@ html:has(.sticky-actions), html.has-sticky-actions { scroll-padding-bottom: calc
 .staff-off { opacity: .6; }
 .role-owner { background: #0f2a4a; color: #fff; }
 .role-admin { background: #e3ecf8; color: #0f2a4a; }
+
+/* --- QR orqali to'lov: mijoz xabarlari va QR kodlar --- */
+.banner-pay { background: var(--primary); color: #fff; margin-bottom: 4px; }
+.banner-pay b { color: #fff; }
+.small-title { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 4px; }
+.claims-box { background: #f6f8fb; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+.claims-box .line:first-of-type { border-top: 0; }
+.claim-pending { border-left: 3px solid var(--primary); padding-left: 10px; }
+.claim-badge-pending { background: #e3ecf8; color: #0f2a4a; }
+.claim-badge-confirmed { background: #e3f6ea; color: #17613a; }
+.claim-badge-rejected { background: #fdecec; color: var(--danger); }
+.qr-row { display: flex; align-items: center; gap: 12px; }
+.qr-info { flex: 1; min-width: 0; }
+.qr-thumb img { display: block; width: 64px; height: 64px; object-fit: contain; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+.qr-preview { display: block; max-width: 260px; margin: 0 auto 4px; }
+.qr-preview img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); background: #fff; }
+
+/* --- AI yordamchi: yetkazib beruvchi xabarini joylash → nomzodlar → shaklni to'ldirish --- */
+.assist { border: 1px solid #cfe0fb; border-radius: 12px; background: linear-gradient(180deg, #f5f9ff 0%, #fff 100%); margin-top: 10px; overflow: hidden; }
+.assist-summary { list-style: none; display: flex; align-items: center; gap: 8px; min-height: var(--tap); padding: 8px 12px; cursor: pointer; font-weight: 700; color: var(--primary-dark); -webkit-tap-highlight-color: transparent; }
+.assist-summary::-webkit-details-marker { display: none; }
+.assist-summary::after { content: "›"; margin-left: auto; font-size: 22px; line-height: 1; color: var(--muted); transition: transform .2s ease; }
+.assist[open] > .assist-summary::after { transform: rotate(90deg); }
+.assist-ico { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--primary); color: #fff; font-size: 14px; flex: none; }
+.assist-title { min-width: 0; }
+.assist-hint { font-weight: 400; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.assist-body { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px; }
+.assist[open] .assist-body { animation: assist-in .22s ease-out both; }
+.assist-form { display: flex; flex-direction: column; gap: 6px; }
+.assist-form textarea { min-height: 96px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; }
+.assist-go { align-self: stretch; position: relative; gap: 8px; }
+.assist-spinner { display: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255,255,255,.45); border-top-color: #fff; animation: assist-spin .7s linear infinite; }
+.assist-form.htmx-request .assist-spinner, .assist-go[disabled] .assist-spinner { display: inline-block; }
+.assist-catalog-btn { align-self: flex-start; }
+.assist-result:empty { display: none; }
+.assist-meta { font-size: 13px; color: #3a4654; display: flex; flex-direction: column; gap: 2px; }
+.assist-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #e9edf2; color: #33404d; font-size: 12px; font-weight: 700; margin: 1px 0; }
+.assist-tag.tag-ai { background: var(--primary-dark); color: #fff; }
+.assist-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.assist-cand { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); border-left: 4px solid #b9c6d6; background: #fff;
+  box-shadow: 0 1px 2px rgba(15,42,74,.06); -webkit-tap-highlight-color: transparent;
+  transition: transform .15s ease, box-shadow .2s ease, border-color .2s ease, background-color .2s ease;
+  animation: assist-in .28s ease-out both; animation-delay: calc(var(--i, 0) * 45ms); }
+.assist-cand:active { transform: scale(.985); }
+.assist-cand:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.assist-cand.conf-high { border-left-color: var(--ok); }
+.assist-cand.conf-medium { border-left-color: var(--warn); }
+.assist-cand.conf-low { border-left-color: var(--danger); }
+.assist-cand.is-suspicious { background: #fffaf0; }
+.assist-cand.is-picked { border-color: var(--primary); background: #f1f6ff; box-shadow: 0 0 0 3px rgba(21,87,192,.15); }
+.assist-cand-top { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.assist-pn { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 700; font-size: 16px; overflow-wrap: anywhere; }
+.assist-brand { font-weight: 600; color: var(--primary-dark); }
+.assist-conf { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.assist-cand-price { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.assist-facts { display: flex; flex-wrap: wrap; gap: 4px; }
+.assist-fact { padding: 1px 8px; border-radius: 6px; background: #f2f4f7; font-size: 13px; color: #33404d; }
+.assist-notes { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.assist-cta { align-self: flex-end; font-size: 13px; font-weight: 700; color: var(--primary); }
+.assist-in { animation: assist-in .22s ease-out both; }
+.assist-filled { animation: assist-flash 1.6s ease-out; border-radius: 10px; }
+.chip.assist-filled { animation: assist-flash 1.6s ease-out; }
+@keyframes assist-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes assist-spin { to { transform: rotate(360deg); } }
+@keyframes assist-flash { 0%, 30% { box-shadow: 0 0 0 3px rgba(27,127,59,.35); background-color: #eaf7ef; } 100% { box-shadow: 0 0 0 0 rgba(27,127,59,0); background-color: transparent; } }
+
+/* AI holati (sozlamalar) */
+.badge.ai-on { background: #dff3e6; color: #0f5a2a; }
+.ai-meter { height: 8px; border-radius: 999px; background: #e9edf2; overflow: hidden; }
+.ai-meter > span { display: block; height: 100%; border-radius: inherit; background: var(--primary); transition: width .4s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .assist[open] .assist-body, .assist-cand, .assist-in, .assist-filled, .chip.assist-filled { animation: none; }
+  .assist-cand, .ai-meter > span, .assist-summary::after { transition: none; }
+}

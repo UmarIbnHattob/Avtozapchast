@@ -1,6 +1,12 @@
 from django.contrib import admin
+from django.urls import reverse
+from django.utils.html import format_html
+from django.utils.translation import gettext_lazy as _
+from modeltranslation.admin import TranslationAdmin
 
-from .models import Order, OrderCancellation, OrderItem, OrderStatusLog, Payment, ReturnRequest, Shipment
+from .models import (
+    Order, OrderCancellation, OrderItem, OrderStatusLog, Payment, PaymentClaim, PaymentQR, ReturnRequest, Shipment,
+)
 
 
 class OrderItemInline(admin.TabularInline):
@@ -85,3 +91,43 @@ class ReturnRequestAdmin(admin.ModelAdmin):
 class ShipmentAdmin(admin.ModelAdmin):
     list_display = ("order", "method", "carrier_name", "carrier_phone", "vehicle_plate", "sent_at")
     raw_id_fields = ("order",)
+
+
+@admin.register(PaymentQR)
+class PaymentQRAdmin(TranslationAdmin):
+    list_display = ("title", "provider", "recipient_name", "card_number", "sort_order", "is_active")
+    list_editable = ("sort_order", "is_active")
+    list_filter = ("provider", "is_active")
+
+
+@admin.register(PaymentClaim)
+class PaymentClaimAdmin(admin.ModelAdmin):
+    """Mijozning QR to'lov xabarlari. Tasdiqlash / rad etish — menejer panelida (to'lov qoidalari servisda)."""
+
+    list_display = ("order", "amount", "method", "status", "created_at", "decided_by")
+    list_filter = ("status", "method")
+    search_fields = ("order__number", "order__customer__phone")
+    date_hierarchy = "created_at"
+    raw_id_fields = ("order", "payment")
+    fields = (
+        "order", "amount", "qr", "method", "receipt_link", "comment", "status", "reject_reason", "payment",
+        "decided_by", "decided_at", "created_at", "receipt_purged_at",
+    )
+    readonly_fields = (
+        "order", "amount", "qr", "method", "receipt_link", "comment", "status", "reject_reason", "payment",
+        "decided_by", "decided_at", "created_at", "receipt_purged_at",
+    )
+
+    @admin.display(description=_("receipt"))
+    def receipt_link(self, obj):
+        # Chek shaxsiy saqlash joyida — faqat xodimlar uchun ko'rinish orqali ochiladi
+        if not obj.receipt:
+            return "—"
+        url = reverse("manager:private_file", kwargs={"kind": "receipt", "pk": obj.pk})
+        return format_html('<a href="{}" target="_blank" rel="noopener">{}</a>', url, _("Open"))
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

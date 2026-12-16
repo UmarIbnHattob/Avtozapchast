@@ -1,5 +1,6 @@
 """Buyurtmalar, to'lovlar, jo'natish, bekor qilish va qaytarish."""
 
+import re
 import secrets
 
 from django.conf import settings
@@ -419,3 +420,157 @@ class ReturnRequest(models.Model):
             (value, label, calculate_return(self.order_item, self.quantity, value, ret=self))
             for value, label in self.Reason.choices
         ]
+
+
+# --- Statik QR orqali to'lov ------------------------------------------------------------
+# Egasi qarori (2026-12-16): onlayn to'lov integratsiyasi hozircha yo'q. Mijoz Click / Payme / Uzum yoki bank
+# ilovasida statik QR ni skanerlaydi, summani o'zi kiritadi va to'laydi; so'ng chekni saytga yuklaydi.
+# Menejer chekni tekshirib to'lovni tasdiqlaydi — shundan keyingina u `Payment` (CONFIRMED) bo'ladi.
+
+QR_IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "webp", "svg"]
+# SVG ichida skript bo'lmasligi kerak (fayl ochiq /media/ orqali beriladi)
+_SVG_FORBIDDEN = ("<script", "javascript:", "<foreignobject", "<iframe", "<embed", "<object")
+_SVG_EVENT_ATTR = re.compile(r"\son[a-z]+\s*=")
+
+
+def validate_qr_image(file):
+    """QR rasmi: PNG, JPG, WEBP (Pillow bilan tekshiriladi) yoki xavfsiz SVG. Hajmi — UPLOAD_MAX_IMAGE_MB gacha."""
+    from pathlib import PurePath
+
+    from django.core.exceptions import ValidationError
+
+    validate_image_size(file)
+    ext = PurePath(file.name or "").suffix.lower().lstrip(".")
+    if ext not in QR_IMAGE_EXTENSIONS:
+        raise ValidationError(_("Upload the QR code as PNG, JPG, WEBP or SVG."))
+    position = file.tell() if hasattr(file, "tell") else 0
+    try:
+        file.seek(0)
+        data = file.read()
+    finally:
+        file.seek(position)
+    if ext == "svg":
+        text = data[:2_000_000].decode("utf-8", "ignore").lower()
+        if "<svg" not in text:
+            raise ValidationError(_("The file is not a valid SVG image."))
+        # Hodisa atributlari (onload=, onclick=) ham taqiqlanadi
+        if any(token in text for token in _SVG_FORBIDDEN) or _SVG_EVENT_ATTR.search(text):
+            raise ValidationError(_("The SVG file must not contain scripts."))
+        return
+    import io
+
+    from PIL import Image
+
+    try:
+        with Image.open(io.BytesIO(data)) as image:
+            image.verify()
+            fmt = (image.format or "").upper()
+    except Exception:  # noqa: BLE001 — har qanday o'qish xatosi = yaroqsiz rasm
+        raise ValidationError(_("Upload the QR code as PNG, JPG, WEBP or SVG.")) from None
+    if fmt not in ("PNG", "JPEG", "WEBP"):
+        raise ValidationError(_("Upload the QR code as PNG, JPG, WEBP or SVG."))
+
+
+class PaymentQR(models.Model):
+    """To'lov uchun statik QR kod (Click, Payme, Uzum, bank ilovasi). Ega yoki admin yuklaydi."""
+
+    class Provider(models.TextChoices):
+        CLICK = "click", "Click"
+        PAYME = "payme", "Payme"
+        UZUM = "uzum", "Uzum"
+        BANK = "bank", _("Bank app / card")
+        OTHER = "other", _("Other")
+
+    # Provayder → to'lov yozuvidagi usul (Payment.Method)
+    PAYMENT_METHODS = {
+        Provider.CLICK: "click",
+        Provider.PAYME: "payme",
+        Provider.UZUM: "uzum",
+        Provider.BANK: "card",
+        Provider.OTHER: "card",
+    }
+
+    title = models.CharField(_("title"), max_length=60, help_text=_("For example: Click, Payme, Uzum, Bank card."))
+    provider = models.CharField(_("payment app"), max_length=16, choices=Provider.choices, default=Provider.CLICK)
+    image = models.FileField(
+        _("QR code image"), upload_to="payment_qr/", validators=[validate_qr_image],
+        help_text=_("PNG, JPG, WEBP or SVG. The static QR code from the payment app or bank."),
+    )
+    recipient_name = models.CharField(_("recipient"), max_length=120, blank=True)
+    card_number = models.CharField(
+        _("card / account number (as shown)"), max_length=40, blank=True,
+        help_text=_("Shown to customers as is. You can mask it, for example 8600 **** **** 1234."),
+    )
+    note = models.CharField(
+        _("note for the customer"), max_length=255, blank=True,
+        help_text=_("For example: “Shop name in the app: AUTOZAPCHAST”."),
+    )
+    sort_order = models.PositiveSmallIntegerField(_("order"), default=0)
+    is_active = models.BooleanField(_("active"), default=True)
+    created_at = models.DateTimeField(_("created"), auto_now_add=True)
+    updated_at = models.DateTimeField(_("updated"), auto_now=True)
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+        verbose_name = _("payment QR code")
+        verbose_name_plural = _("payment QR codes")
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def payment_method(self) -> str:
+        return self.PAYMENT_METHODS.get(self.provider, Payment.Method.CARD_TRANSFER)
+
+    @property
+    def is_svg(self) -> bool:
+        return (self.image.name or "").lower().endswith(".svg")
+
+
+class PaymentClaim(models.Model):
+    """Mijozning "To'ladim" xabari (chek bilan). Tasdiqlanmaguncha to'langan summaga qo'shilmaydi."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", _("Waiting for confirmation")
+        CONFIRMED = "confirmed", _("Confirmed")
+        REJECTED = "rejected", _("Rejected")
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="payment_claims")
+    amount = models.BigIntegerField(_("amount, so'm"))
+    qr = models.ForeignKey(
+        PaymentQR, verbose_name=_("QR code"), on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="claims",
+    )
+    method = models.CharField(
+        _("payment app"), max_length=16, choices=Payment.Method.choices, default=Payment.Method.CARD_TRANSFER
+    )
+    receipt = models.ImageField(
+        _("receipt"), storage=private_storage, upload_to=PrivateUploadPath("receipts"), blank=True,
+        validators=[validate_image_size],
+    )
+    comment = models.CharField(_("customer comment"), max_length=300, blank=True)
+    status = models.CharField(
+        _("status"), max_length=16, choices=Status.choices, default=Status.PENDING, db_index=True
+    )
+    reject_reason = models.CharField(_("rejection reason"), max_length=300, blank=True)
+    payment = models.OneToOneField(
+        Payment, verbose_name=_("payment"), on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="claim",
+    )
+    decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    decided_at = models.DateTimeField(_("decided at"), null=True, blank=True)
+    created_at = models.DateTimeField(_("created"), default=timezone.now, db_index=True)
+    receipt_purged_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        verbose_name = _("payment report")
+        verbose_name_plural = _("payment reports")
+
+    def __str__(self):
+        return f"{self.order.number}: {self.amount} ({self.get_status_display()})"
+
+    @property
+    def app_label(self) -> str:
+        """Mijoz tanlagan ilova nomi (QR nomi, QR o'chirilgan bo'lsa — usul nomi)."""
+        return self.qr.title if self.qr_id and self.qr else str(self.get_method_display())

@@ -123,6 +123,12 @@
 {# --- To'lovlar --- #}
 <section class="card" id="payments">
   <h2 class="card-title">{% translate "Payments" %}</h2>
+  {% with claims=order.payment_claims.all %}{% if claims %}
+  <div class="claims-box">
+    <h3 class="small-title">{% translate "Customer payment reports (QR)" %}</h3>
+    {% for claim in claims %}{% include "manager/partials/payment_claim.html" %}{% endfor %}
+  </div>
+  {% endif %}{% endwith %}
   {% for payment in order.payments.all %}
   <div class="line">
     <div class="row-between"><span>{{ payment.get_kind_display }} · {{ payment.get_method_display }}</span><b class="{% if payment.kind == 'refund' %}neg{% endif %}">{% if payment.kind == 'refund' %}−{% endif %}{{ payment.amount|som }}</b></div>

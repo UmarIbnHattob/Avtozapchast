@@ -7,4 +7,5 @@ urlpatterns = [
     path("", views.lookup, name="lookup"),
     path("<str:token>/", views.public, name="public"),
     path("<str:token>/qaytarish/", views.return_request, name="return"),
+    path("<str:token>/tolov/", views.payment_claim, name="payment_claim"),
 ]

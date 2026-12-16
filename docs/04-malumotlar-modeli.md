@@ -68,6 +68,8 @@ So'rov ── qismlar ro'yxati ── variantlar (yetkazib beruvchi, tannarx, qi
 | `order_item` | id, order_id, quote_id, soni, narx (1 dona, olib kelishsiz), tannarx (1 dona; eski buyurtmalarda yetkazish ham ichida), olib kelish usuli va izohi, olib kelish narxi (butun qator), olib kelish xarajati (ichki, butun qator) |
 | `order_status_log` | id, order_id, holat, kim, vaqt, izoh |
 | `payment` | id, order_id, turi (oldindan / qolgan / qaytarish), usul (naqd / karta o'tkazmasi / payme / click / uzum), summa, holat, tranzaksiya_id, fiskal chek ma'lumoti |
+| `payment_qr` | id, nomi (4 tilda), ilova (click / payme / uzum / bank / boshqa), QR rasmi (ochiq media; PNG/JPG/WEBP/SVG), qabul qiluvchi, karta raqami (ko'rsatiladigan matn), izoh (4 tilda), tartib, faol |
+| `payment_claim` | id, order_id, summa (mijoz yozgan), payment_qr_id, usul, chek rasmi (yopiq saqlash, muddat o'tgach o'chiriladi), izoh, holat (tasdiqlash kutilmoqda / tasdiqlandi / rad etildi), rad sababi, payment_id (tasdiqlanganda), kim, qachon. Tasdiqlanmaguncha to'langan summaga qo'shilmaydi |
 | `return_request` | id, order_item_id, sabab (nuqson / mijoz_xatosi / menejer_xatosi), rasmlar, qaytarilayotgan tovar summasi, qaytariladigan olib kelish ulushi `shipping_amount` (nuqson / menejer xatosida, sozlama yoqiq bo'lsa), komissiya_foizi (nuqson: 0, mijoz xatosi: 20), komissiya asosi, qaytariladigan summa, holat |
 
 ## 4.2. Muhim qoidalar

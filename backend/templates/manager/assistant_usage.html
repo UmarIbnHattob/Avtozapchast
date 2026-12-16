@@ -1,0 +1,47 @@
+{% extends "manager/base.html" %}
+{% load i18n %}
+{% block body_class %}page-narrow{% endblock %}
+{% block title %}{% translate "AI calls and costs" %}{% endblock %}
+{% block heading %}{% translate "AI calls and costs" %}{% endblock %}
+{% block back %}<a class="back" href="{% url 'manager:settings' %}" aria-label="{% translate 'Back' %}">‹</a>{% endblock %}
+{% block content %}
+<section class="card">
+  <dl class="kv">
+    <dt>{% translate "Status" %}</dt><dd>{% if ai.configured %}{% translate "On" %}{% elif ai.enabled %}{% translate "Enabled, not configured" %}{% else %}{% translate "Off" %}{% endif %}</dd>
+    {% if ai.model %}<dt>{% translate "Model" %}</dt><dd>{{ ai.model }}</dd>{% endif %}
+    {% if ai.provider %}<dt>{% translate "Provider" %}</dt><dd>{{ ai.provider }}</dd>{% endif %}
+    <dt>{% translate "Price per 1M tokens (input / output)" %}</dt><dd class="money">${{ ai.price_input_per_m|floatformat:"-4" }} / ${{ ai.price_output_per_m|floatformat:"-4" }}</dd>
+    <dt>{% translate "Monthly budget" %}</dt><dd class="money">${{ ai.budget|floatformat:2 }}</dd>
+    <dt>{% translate "Spent this month" %}</dt><dd class="money {% if ai.budget_exceeded %}neg{% endif %}">${{ ai.spent|floatformat:4 }}</dd>
+    <dt>{% translate "Remaining" %}</dt><dd class="money">${{ ai.remaining|floatformat:4 }}</dd>
+    <dt>{% translate "Tokens this month (input / output)" %}</dt><dd>{{ ai.input_tokens }} / {{ ai.output_tokens }}</dd>
+    <dt>{% translate "Calls today / daily limit" %}</dt><dd>{{ ai.today_calls }} / {{ ai.daily_limit|default:"∞" }}</dd>
+  </dl>
+  {% if ai.budget %}<div class="ai-meter" role="img" aria-label="{{ ai.percent }}%"><span style="width: {{ ai.percent }}%"></span></div>{% endif %}
+</section>
+
+{% if by_task %}
+<section class="card">
+  <h2 class="card-title">{% translate "By task this month" %}</h2>
+  <dl class="kv">
+    {% for row in by_task %}<dt>{{ row.label }}</dt><dd>{{ row.calls }}{% if row.failed %} <span class="neg">({% blocktranslate count n=row.failed %}{{ n }} failed{% plural %}{{ n }} failed{% endblocktranslate %})</span>{% endif %} · ${{ row.cost|floatformat:4 }}</dd>{% endfor %}
+  </dl>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2 class="card-title">{% translate "Calls this month" %}</h2>
+  {% for call in calls %}
+  <div class="line small">
+    <div class="row-between">
+      <span>{{ call.created_at|date:"d.m H:i" }} · {{ call.get_task_display }}</span>
+      <span class="money {% if not call.success %}neg{% endif %}">${{ call.estimated_cost_usd|floatformat:5 }}</span>
+    </div>
+    <div class="muted">{{ call.model }} · {{ call.input_tokens }}/{{ call.output_tokens }} {% translate "tokens" %} · {{ call.latency_ms }} ms{% if not call.success %} · <span class="neg">{{ call.error }}</span>{% endif %}</div>
+  </div>
+  {% empty %}
+  <div class="small muted">{% translate "No AI calls this month." %}</div>
+  {% endfor %}
+</section>
+<p class="small muted">{% translate "Only numbers are stored: the message text and the AI answer are not saved." %}</p>
+{% endblock %}

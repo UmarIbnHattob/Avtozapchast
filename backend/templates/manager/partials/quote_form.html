@@ -1,4 +1,5 @@
 {% load i18n %}
+{% if item %}{% include "manager/partials/assistant_box.html" %}{% endif %}
 <form method="post" action="{{ action }}" class="stack quote-form mt" novalidate
       hx-post="{{ preview_url }}" hx-trigger="{% if load_preview %}load, {% endif %}input delay:500ms, change"
       hx-target="#preview-{{ prefix }}" hx-swap="innerHTML" hx-sync="this:queue last" data-quote-form>

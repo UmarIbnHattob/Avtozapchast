@@ -86,3 +86,50 @@ class ReturnRequestForm(forms.Form):
                 self.add_error("quantity", _("You can return at most %(n)s pcs.") % {"n": available})
         data["order_item"] = item
         return data
+
+
+OTHER_APP = "other"
+
+
+class PaymentClaimForm(forms.Form):
+    """Mijoz: "To'ladim" — summa, ilova, chek skrinshoti (sozlamaga qarab majburiy), izoh."""
+
+    amount = forms.CharField(
+        label=_("Amount paid, so'm"),
+        max_length=20,
+        widget=forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "off", "placeholder": "1 500 000"}),
+    )
+    app = forms.ChoiceField(label=_("Paid with"), widget=forms.RadioSelect)
+    receipt = image_field(_("Receipt screenshot"))
+    comment = forms.CharField(
+        label=_("Comment"), max_length=300, required=False,
+        widget=forms.TextInput(attrs={"placeholder": _("For example: paid from my wife's card")}),
+    )
+
+    def __init__(self, *args, qrs=(), receipt_required=True, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.qrs = {str(qr.pk): qr for qr in qrs}
+        self.fields["app"].choices = [(str(qr.pk), qr.title) for qr in qrs] + [(OTHER_APP, _("Other"))]
+        if len(self.qrs) == 1:
+            self.fields["app"].initial = next(iter(self.qrs))
+        receipt = self.fields["receipt"]
+        receipt.required = receipt_required
+        if receipt_required:
+            receipt.error_messages["required"] = _("Attach a screenshot of the payment receipt.")
+        else:
+            receipt.label = _("Receipt screenshot (optional)")
+
+    def clean_amount(self):
+        # "1 500 000", "1.500.000", "1,500,000", "1500000 so'm" → 1500000; tiyin ("…,00" / "….00") tashlanadi
+        raw = re.sub(r"\D+$", "", (self.cleaned_data.get("amount") or "").strip())
+        raw = re.sub(r"[.,]\d{1,2}$", "", raw)
+        digits = re.sub(r"\D", "", raw)
+        if not digits or int(digits) <= 0:
+            raise forms.ValidationError(_("Enter the amount you paid, digits only."))
+        if len(digits) > 13:
+            raise forms.ValidationError(_("The amount is too large."))
+        return int(digits)
+
+    def clean_app(self):
+        value = self.cleaned_data.get("app")
+        return self.qrs.get(value)  # "Boshqa" → None

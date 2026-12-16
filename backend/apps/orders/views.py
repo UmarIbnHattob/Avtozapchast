@@ -1,32 +1,53 @@
-"""Mijoz uchun buyurtma sahifalari: holat (maxfiy havola), raqam + telefon orqali topish, qaytarish so'rovi."""
+"""Mijoz uchun buyurtma sahifalari: holat (maxfiy havola), raqam + telefon orqali topish, qaytarish so'rovi,
+statik QR orqali to'lov haqida xabar ("To'ladim" + chek)."""
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
 
+from apps.core.models import BusinessSettings
 from apps.customers.security import client_ip, hit, rate_limited
 from apps.inquiries.models import Inquiry
 
-from .forms import OrderLookupForm, ReturnRequestForm
-from .models import Order, ReturnRequest
+from .forms import OrderLookupForm, PaymentClaimForm, ReturnRequestForm
+from .models import Order, PaymentClaim, ReturnRequest
+from .payments import active_qrs, create_payment_claim, payment_due
 from .services import can_request_return, create_return_request, return_deadline_for, return_preview
 
 LOOKUP_RATE_LIMIT = 10
 LOOKUP_WINDOW = 60 * 60
+# "To'ladim" xabarlari: bitta buyurtma + IP bo'yicha va faqat IP bo'yicha (soatiga)
+CLAIM_RATE_LIMIT = 6
+CLAIM_IP_RATE_LIMIT = 20
+CLAIM_WINDOW = 60 * 60
+# Mijoz sahifasida ko'rsatiladigan oxirgi to'lov xabarlari
+CLAIMS_SHOWN = 5
 
 
 def _get_order(token):
     return get_object_or_404(Order.objects.select_related("customer", "region", "inquiry"), token=token)
 
 
-@never_cache
-def public(request, token):
-    order = _get_order(token)
+def _claim_form(order, data=None, files=None, qrs=None):
+    return PaymentClaimForm(
+        data, files, qrs=active_qrs() if qrs is None else qrs,
+        receipt_required=BusinessSettings.get().payment_receipt_required,
+    )
+
+
+def _render_public(request, order, claim_form=None, status=200):
     items = list(order.items.all())
     returns = list(ReturnRequest.objects.filter(order_item__order=order).select_related("order_item"))
     cancellation = getattr(order, "cancellation", None) if order.status == Order.Status.CANCELLED else None
+    due = payment_due(order)
+    qrs = active_qrs() if due else []
+    if due and claim_form is None:
+        claim_form = _claim_form(order, qrs=qrs)
+        claim_form.fields["amount"].initial = due.to_pay or None
+    claims = list(order.payment_claims.select_related("qr", "payment")[:CLAIMS_SHOWN])
     return render(
         request,
         "orders/public.html",
@@ -42,8 +63,58 @@ def public(request, token):
             "is_new": bool(request.GET.get("new")),
             "show_telegram": not order.customer.telegram_id,
             "awaiting_advance": order.status == Order.Status.AWAITING_ADVANCE,
+            "due": due,
+            "qrs": qrs,
+            "claim_form": claim_form if due else None,
+            "claims": claims,
+            "pending_claims": [c for c in claims if c.status == PaymentClaim.Status.PENDING],
         },
+        status=status,
     )
+
+
+@never_cache
+def public(request, token):
+    return _render_public(request, _get_order(token))
+
+
+@never_cache
+@require_POST
+def payment_claim(request, token):
+    """Mijoz: "To'ladim" — summa, ilova va chek. To'lov menejer tasdiqlagandan keyin hisobga olinadi."""
+    order = _get_order(token)
+    if payment_due(order) is None:
+        messages.info(request, _("No payment is expected for this order right now."))
+        return redirect(order.get_public_url())
+    ip = client_ip(request)
+    order_key, ip_key = f"payclaim:{order.pk}:{ip}", f"payclaim-ip:{ip}"
+    form = _claim_form(order, request.POST, request.FILES)
+    if rate_limited(order_key, CLAIM_RATE_LIMIT, CLAIM_WINDOW, increment=False) or rate_limited(
+        ip_key, CLAIM_IP_RATE_LIMIT, CLAIM_WINDOW, increment=False
+    ):
+        form.is_valid()
+        form.add_error(None, _("Too many attempts. Please try again later."))
+        return _render_public(request, order, form, status=429)
+    if not form.is_valid():
+        return _render_public(request, order, form, status=400)
+    hit(order_key, CLAIM_WINDOW)
+    hit(ip_key, CLAIM_WINDOW)
+    cd = form.cleaned_data
+    try:
+        create_payment_claim(order, cd["amount"], qr=cd["app"], receipt=cd.get("receipt"), comment=cd["comment"])
+    except ValidationError as exc:
+        if any(e.code == "duplicate" for e in exc.error_list):
+            # Ikki marta bosilgan / sahifa qayta yuborilgan — birinchi xabar allaqachon qabul qilingan
+            messages.info(request, exc.messages[0])
+            return redirect(order.get_public_url() + "#pay")
+        for msg in exc.messages:
+            form.add_error(None, msg)
+        return _render_public(request, order, form, status=400)
+    messages.success(
+        request,
+        _("Thank you! We have received your payment report. The manager will check it and confirm the payment."),
+    )
+    return redirect(order.get_public_url() + "#pay")
 
 
 def _lookup_target(number: str, phone: str) -> str | None:

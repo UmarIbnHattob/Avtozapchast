@@ -73,6 +73,8 @@ Barchasi admin paneldagi **Biznes sozlamalari** (`/admin/core/businesssettings/`
 | — | Standart ustama (narx qoidasi bo'lmasa) | 0% — menejerga ogohlantirish chiqadi | "Standart ustama" yoki Admin → Narx qoidalari |
 | — | Narx varianti amal qilish muddati | 7 kun | "Narx taklifi amal qiladi, kun" |
 | — | Mijoz rasmlari o'chirilishi | So'rov/buyurtma yopilgandan 30 kun keyin | "Mijoz rasmlari o'chiriladi, kun" |
+| — | To'lov usuli | **Statik QR (Click / Payme / Uzum / bank) — biznes egasi qarori (2026-12-16).** Onlayn to'lov integratsiyasi hozircha yo'q | Menejer paneli → "To'lov QR kodlari" |
+| — | To'lov chekini yuklash majburiymi | Ha (menejer chekni ko'rib tasdiqlaydi). To'lov cheklari ham buyurtma yopilgandan shu muddat o'tgach o'chiriladi | "QR to'lovda chek skrinshoti majburiy" belgisi (`payment_receipt_required`, yoqiq) |
 | — | Ramazon va Qurbon hayit, ko'chirilgan dam olish kunlari | Avtomatik qo'shilmaydi | Menejer paneli → Bayramlar |
 | — | SMS provayder | Tanlanmagan (Telegram ishlaydi; SMS o'chiq) | `.env`: `SMS_BACKEND=eskiz` + kalitlar |
 | — | Valyuta kursi manbasi | Menejer qo'lda kiritadi | "Kurslarni Markaziy bankdan avtomatik yangilash" belgisi |

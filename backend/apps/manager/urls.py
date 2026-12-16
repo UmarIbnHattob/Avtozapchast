@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import staff_views, views
+from . import assistant_views, payment_views, staff_views, views
 
 app_name = "manager"
 urlpatterns = [
@@ -20,6 +20,10 @@ urlpatterns = [
     path("qism/<int:pk>/soni/", views.item_quantity, name="item_quantity"),
     path("qism/<int:item_pk>/narx/", views.price_preview, name="price_preview"),
     path("variant/<int:pk>/", views.quote_edit, name="quote_edit"),
+    # AI yordamchi: yetkazib beruvchi xabarini ajratish va katalogdan taklif (hech narsa saqlanmaydi)
+    path("qism/<int:item_pk>/yordamchi/", assistant_views.assistant_parse, name="assistant_parse"),
+    path("qism/<int:item_pk>/katalogdan/", assistant_views.assistant_catalog, name="assistant_catalog"),
+    path("ai-xarajat/", assistant_views.assistant_usage, name="assistant_usage"),
     path("variant/<int:pk>/ochirish/", views.quote_delete, name="quote_delete"),
     path("fayl/<str:kind>/<int:pk>/", views.private_file, name="private_file"),
     # Buyurtmalar
@@ -28,6 +32,13 @@ urlpatterns = [
     path("buyurtmalar/<int:pk>/holat/", views.order_transition, name="order_transition"),
     path("buyurtmalar/<int:pk>/tolov/", views.order_payment, name="order_payment"),
     path("tolov/<int:pk>/bekor/", views.payment_void, name="payment_void"),
+    # Statik QR orqali to'lov: mijoz xabarlari (chek) va QR kodlar
+    path("tolov-xabarlari/", payment_views.claim_list, name="payment_claims"),
+    path("tolov-xabarlari/<int:pk>/tasdiqlash/", payment_views.claim_confirm, name="payment_claim_confirm"),
+    path("tolov-xabarlari/<int:pk>/rad/", payment_views.claim_reject, name="payment_claim_reject"),
+    path("qr-kodlar/", payment_views.qr_list, name="payment_qrs"),
+    path("qr-kodlar/<int:pk>/", payment_views.qr_edit, name="payment_qr_edit"),
+    path("qr-kodlar/<int:pk>/ochirish/", payment_views.qr_delete, name="payment_qr_delete"),
     path("buyurtmalar/<int:pk>/oldindan-tolov/", views.order_confirm_advance, name="order_confirm_advance"),
     path("buyurtmalar/<int:pk>/yetkazish-narxi/", views.order_delivery_fee, name="order_delivery_fee"),
     path("buyurtmalar/<int:pk>/jonatish/", views.order_shipment, name="order_shipment"),

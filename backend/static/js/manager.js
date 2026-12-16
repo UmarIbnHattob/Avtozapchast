@@ -43,6 +43,8 @@
       event.preventDefault();
       return;
     }
+    // HTMX shakllari (masalan, yordamchi) sahifani almashtirmaydi — tugmani htmx o'zi vaqtincha o'chiradi
+    if (form.hasAttribute("data-no-lock")) return;
     // Ikki marta bosilishidan himoya (tugma qiymati yuborilgandan keyin o'chiriladi)
     setTimeout(function () {
       form.querySelectorAll("button[type=submit], button:not([type])").forEach(function (b) { b.disabled = true; });
@@ -90,4 +92,66 @@
       markup.value = option.markup;
     }
   }, true);
+
+  // --- AI yordamchi: nomzodni tanlash → variant shaklini to'ldirish --------------------------
+  // Hech narsa saqlanmaydi: maydonlar to'ldiriladi, narx hisobi (HTMX preview) yangilanadi, menejer tekshirib saqlaydi.
+  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function quoteFormFor(prefix) {
+    var forms = document.querySelectorAll("form[data-quote-form]");
+    for (var i = 0; i < forms.length; i++) {
+      var marker = forms[i].querySelector('input[name="_prefix"]');
+      if (marker && marker.value === prefix) return forms[i];
+    }
+    return null;
+  }
+
+  function flashField(input) {
+    var box = input.closest(".chip") || input.closest(".field") || input;
+    box.classList.remove("assist-filled");
+    void box.offsetWidth; // animatsiyani qayta boshlash
+    box.classList.add("assist-filled");
+    setTimeout(function () { box.classList.remove("assist-filled"); }, 1800);
+  }
+
+  document.addEventListener("click", function (event) {
+    var card = event.target.closest("[data-fill][data-prefix]");
+    if (!card) return;
+    var form = quoteFormFor(card.getAttribute("data-prefix"));
+    if (!form) return;
+    var values;
+    try { values = JSON.parse(card.getAttribute("data-fill")); } catch (e) { return; }
+    var last = null;
+    Object.keys(values).forEach(function (name) {
+      var fields = form.querySelectorAll('[name="' + name + '"]');
+      if (!fields.length) return;
+      var value = String(values[name]);
+      if (fields[0].type === "radio") {
+        fields.forEach(function (radio) {
+          radio.checked = radio.value === value;
+          if (radio.checked) { last = radio; flashField(radio); }
+        });
+        return;
+      }
+      var field = fields[0];
+      if (field.tagName === "SELECT" && !Array.prototype.some.call(field.options, function (o) { return o.value === value; })) {
+        return;
+      }
+      field.value = value;
+      last = field;
+      flashField(field);
+    });
+    var list = card.parentNode;
+    if (list) list.querySelectorAll(".is-picked").forEach(function (c) { c.classList.remove("is-picked"); });
+    card.classList.add("is-picked");
+    if (last) {
+      // Narx hisobini yangilash (shakldagi hx-trigger: input / change)
+      last.dispatchEvent(new Event("input", { bubbles: true }));
+      last.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    var anchor = form.querySelector(".form-group") || form;
+    setTimeout(function () {
+      anchor.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+    }, reducedMotion ? 0 : 220);
+  });
 })();

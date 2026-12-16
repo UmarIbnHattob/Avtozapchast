@@ -74,6 +74,7 @@ INSTALLED_APPS = [
     "apps.manager",
     "apps.mobile",
     "apps.telegram_app",
+    "apps.assistant",
 ]
 
 MIDDLEWARE = [

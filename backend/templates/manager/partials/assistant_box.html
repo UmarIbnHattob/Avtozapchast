@@ -1,0 +1,29 @@
+{% load i18n %}{# Yordamchi: yetkazib beruvchi xabarini joylash → nomzodlar → shaklni to'ldirish. Hech narsa saqlanmaydi. #}
+<details class="assist" data-assist="{{ prefix }}">
+  <summary class="assist-summary">
+    <span class="assist-ico" aria-hidden="true">✦</span>
+    <span class="assist-title">{% translate "Paste supplier message" %}</span>
+    <span class="assist-hint">{% translate "fills the form" %}</span>
+  </summary>
+  <div class="assist-body">
+    <form class="assist-form" method="post" action="{% url 'manager:assistant_parse' item.pk %}"
+          hx-post="{% url 'manager:assistant_parse' item.pk %}" hx-target="#assist-result-{{ prefix }}" hx-swap="innerHTML"
+          hx-disabled-elt="find button" data-no-lock>
+      {% csrf_token %}
+      <input type="hidden" name="prefix" value="{{ prefix }}">
+      <label class="label" for="assist-text-{{ prefix }}">{% translate "Supplier message" %}</label>
+      <textarea id="assist-text-{{ prefix }}" name="text" rows="4" maxlength="4000" autocomplete="off" spellcheck="false"
+                placeholder="48510-60320 Toyota 85$ 7-10 days"></textarea>
+      <small class="help">{% translate "Nothing is saved automatically: choose a line, check the form and save." %}</small>
+      <button type="submit" class="btn btn-sm btn-primary assist-go">
+        <span class="assist-spinner" aria-hidden="true"></span>{% translate "Recognize" %}
+      </button>
+    </form>
+    <button type="button" class="btn btn-sm assist-catalog-btn"
+            hx-get="{% url 'manager:assistant_catalog' item.pk %}?prefix={{ prefix }}"
+            hx-target="#assist-result-{{ prefix }}" hx-swap="innerHTML" hx-disabled-elt="this">
+      ⌕ {% translate "Find in catalog" %}
+    </button>
+    <div class="assist-result" id="assist-result-{{ prefix }}" aria-live="polite"></div>
+  </div>
+</details>

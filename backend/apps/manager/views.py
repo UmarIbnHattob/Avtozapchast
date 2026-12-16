@@ -34,7 +34,7 @@ from apps.inquiries import services as inquiry_services
 from apps.inquiries.models import Channel, Inquiry, InquiryItem, Quote
 from apps.orders import services as order_services
 from apps.orders.models import (
-    Order, OrderCancellation, OrderItem, OrderStatusLog, Payment, ReturnRequest, Shipment,
+    Order, OrderCancellation, OrderItem, OrderStatusLog, Payment, PaymentClaim, ReturnRequest, Shipment,
 )
 from apps.suppliers.models import Currency, CurrencyRate, Supplier
 from apps.suppliers.pricing import default_shipping_price
@@ -179,6 +179,8 @@ def dashboard(request):
         status__in=[ReturnRequest.Status.REQUESTED, ReturnRequest.Status.APPROVED]
     ).count()
     refunds_due = OrderCancellation.objects.filter(refunded_at__isnull=True, refund_amount__gt=0).count()
+    # Mijozlar QR orqali to'lab, chek yuborgan — tasdiqlash kutilmoqda
+    claims_pending = PaymentClaim.objects.filter(status=PaymentClaim.Status.PENDING).count()
     missing_rates = _missing_rate_currencies()
     latest = (
         Inquiry.objects.filter(status__in=[S.NEW, S.NEEDS_INFO])
@@ -201,6 +203,7 @@ def dashboard(request):
         "order_cards": order_cards,
         "returns_pending": returns,
         "refunds_due": refunds_due,
+        "claims_pending": claims_pending,
         "missing_rates": missing_rates,
         "latest": latest,
         "nav": "home",
@@ -778,6 +781,7 @@ PRIVATE_FILES = {
     "registration": (Inquiry, "registration_photo"),
     "item": (InquiryItem, "photo"),
     "return": (ReturnRequest, "photo"),
+    "receipt": (PaymentClaim, "receipt"),  # QR to'lov cheki
 }
 
 

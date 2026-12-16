@@ -1,0 +1,24 @@
+{% load i18n %}
+{% if show %}
+<section class="card stack ai-status">
+  <div class="row-between">
+    <h2 class="card-title">{% translate "AI assistant" %}</h2>
+    {% if ai.configured %}<span class="badge ai-on">{% translate "On" %}</span>{% else %}<span class="badge">{% translate "Off" %}</span>{% endif %}
+  </div>
+  {% if not ai.enabled %}
+    <p class="small muted">{% translate "AI is disabled. Supplier messages are recognized by free rules; the manager checks every field. AI is turned on in the server .env file after the costs are agreed." %}</p>
+  {% elif not ai.configured %}
+    <p class="small neg">{% translate "AI is enabled, but the address, key or model is missing in .env — rules are used." %}</p>
+  {% endif %}
+  <dl class="kv">
+    {% if ai.model %}<dt>{% translate "Model" %}</dt><dd>{{ ai.model }}{% if ai.provider %} <span class="muted">({{ ai.provider }})</span>{% endif %}</dd>{% endif %}
+    <dt>{% translate "Monthly budget" %}</dt><dd class="money">${{ ai.budget|floatformat:2 }}</dd>
+    <dt>{% translate "Spent this month" %}</dt><dd class="money {% if ai.budget_exceeded %}neg{% endif %}">${{ ai.spent|floatformat:4 }}</dd>
+    <dt>{% translate "Calls this month" %}</dt><dd>{{ ai.calls }}</dd>
+  </dl>
+  {% if ai.budget %}<div class="ai-meter" role="img" aria-label="{{ ai.percent }}%"><span style="width: {{ ai.percent }}%"></span></div>{% endif %}
+  {% if ai.budget_exceeded %}<div class="preview-error">{% translate "The monthly budget is used up — AI is paused until next month." %}</div>{% endif %}
+  {% if ai.configured and not ai.has_prices %}<p class="small muted">{% translate "Token prices are not set (AI_PRICE_INPUT_PER_M / AI_PRICE_OUTPUT_PER_M) — the cost is counted as $0." %}</p>{% endif %}
+  <a class="btn btn-sm" href="{% url 'manager:assistant_usage' %}">{% translate "AI calls and costs" %} ›</a>
+</section>
+{% endif %}

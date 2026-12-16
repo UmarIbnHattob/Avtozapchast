@@ -12,7 +12,8 @@
    avtokargo 15–21 kun) alohida variant sifatida beriladi. Oldindan to'lov: tovar summasi 50 mln so'mgacha 30%, undan oshsa 50%
 5. Mijoz havolani oladi (SMS / Telegram) → har bir qism uchun bitta variantni (olib kelish usuli bilan) tanlaydi
    → buyurtma yaratiladi
-6. Mijoz oldindan to'lov qiladi → menejer tasdiqlaydi
+6. Mijoz oldindan to'lov qiladi (buyurtma sahifasidagi statik QR orqali — Click / Payme / Uzum / bank ilovasi) va
+   chek skrinshotini yuboradi → menejer pul tushganini tekshirib tasdiqlaydi (5.3-bo'lim, [05-texnik-arxitektura.md](05-texnik-arxitektura.md))
 7. Menejer yetkazib beruvchiga buyurtma beradi → holatlar bo'yicha xabarlar
 8. Qism O'zbekistonga keladi → qolgan to'lov → viloyatga jo'natiladi yoki olib ketiladi
 9. Yakunlandi

@@ -7,6 +7,10 @@
 <a class="banner banner-warn" href="{% url 'manager:rates' %}">{% translate "Today's currency rate is not entered — prices will use the last rate." %} ({{ missing_rates|join:", " }}) <b>{% translate "Enter rate" %} ›</b></a>
 {% endif %}
 
+{% if claims_pending %}
+<a class="banner banner-pay" href="{% url 'manager:payment_claims' %}">💳 {% blocktranslate count n=claims_pending %}{{ n }} payment to confirm{% plural %}{{ n }} payments to confirm{% endblocktranslate %} <b>{% translate "Check" %} ›</b></a>
+{% endif %}
+
 <a href="{% url 'manager:inquiry_add' %}" class="btn btn-primary btn-block btn-xl">＋ {% translate "Quick add request" %}</a>
 
 <h2 class="section-title">{% translate "Requests" %}</h2>
@@ -27,6 +31,9 @@
   {% endfor %}
   <a class="counter {% if returns_pending or refunds_due %}tone-warn{% endif %}" href="{% url 'manager:order_list' %}?status=all&amp;returns=1">
     <b>{{ returns_pending }}{% if refunds_due %}<small> +{{ refunds_due }}</small>{% endif %}</b><span>{% translate "Returns and refunds" %}</span>
+  </a>
+  <a class="counter {% if claims_pending %}tone-hot{% endif %}" href="{% url 'manager:payment_claims' %}">
+    <b>{{ claims_pending }}</b><span>{% translate "Payments to confirm" %}</span>
   </a>
 </div>
 

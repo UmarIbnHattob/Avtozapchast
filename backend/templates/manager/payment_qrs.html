@@ -1,0 +1,28 @@
+{% extends "manager/base.html" %}
+{% load i18n %}
+{% block body_class %}page-narrow{% endblock %}
+{% block title %}{% translate "Payment QR codes" %}{% endblock %}
+{% block heading %}{% translate "Payment QR codes" %}{% endblock %}
+{% block back %}<a class="back" href="{% url 'manager:more' %}" aria-label="{% translate 'Back' %}">‹</a>{% endblock %}
+{% block content %}
+<p class="small muted">{% translate "Static QR codes from Click, Payme, Uzum or a bank app. Active codes are shown to customers on the order page when a payment is due; the customer enters the amount and sends the receipt." %}</p>
+<div class="card">
+  {% for qr in qrs %}
+  <div class="line qr-row">
+    <a class="qr-thumb" href="{{ qr.image.url }}" target="_blank" rel="noopener"><img src="{{ qr.image.url }}" alt="" loading="lazy"></a>
+    <div class="qr-info">
+      <b>{{ qr.title }}</b> <span class="small muted">· {{ qr.get_provider_display }}</span>
+      {% if qr.recipient_name or qr.card_number %}<div class="small">{{ qr.recipient_name }}{% if qr.recipient_name and qr.card_number %} · {% endif %}{{ qr.card_number }}</div>{% endif %}
+      <div class="small {% if qr.is_active %}pos{% else %}muted{% endif %}">{% if qr.is_active %}{% translate "Shown to customers" %}{% else %}{% translate "Hidden" %}{% endif %}</div>
+    </div>
+    <a class="btn btn-sm" href="{% url 'manager:payment_qr_edit' qr.pk %}">{% translate "Edit" %}</a>
+  </div>
+  {% empty %}<div class="small muted">{% translate "No QR codes yet. Customers see only the payment instructions from the settings." %}</div>{% endfor %}
+</div>
+
+<details class="fold mt" {% if form.is_bound or not qrs %}open{% endif %}>
+  <summary class="btn btn-block btn-outline">＋ {% translate "Add QR code" %}</summary>
+  {% include "manager/partials/payment_qr_fields.html" %}
+</details>
+<p class="small muted mt"><a href="{% url 'manager:settings' %}">{% translate "Payment instructions and receipt settings" %} ›</a></p>
+{% endblock %}

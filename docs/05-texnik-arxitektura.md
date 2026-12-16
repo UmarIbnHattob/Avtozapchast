@@ -63,8 +63,35 @@ Qo'shimcha:
 
 ## 5.3. To'lov tizimlari
 
-**MVP:** oldindan to'lov (50 mln so'mgacha 30%, undan oshsa 50%) karta o'tkazmasi yoki naqd orqali; menejer qabul qilinganini qo'lda belgilaydi.
-**2-bosqich:** oldindan to'lov va qolgan summani onlayn qabul qilish:
+**Hozir (egasi qarori, 2026-12-16): statik QR orqali to'lov.** Onlayn to'lov integratsiyasi (merchant API) hozircha
+qilinmaydi. To'lov Click / Payme / Uzum yoki bank ilovasining **statik QR kodi** orqali qabul qilinadi:
+
+1. Ega yoki admin QR rasmlarini yuklaydi: menejer paneli → "Yana" → "To'lov QR kodlari" (yoki admin →
+   "Payment QR codes", model `orders.PaymentQR`: nomi 4 tilda, ilova turi, rasm — PNG/JPG/WEBP yoki skriptsiz SVG,
+   qabul qiluvchi, karta raqami (niqoblangan holda yozish mumkin), izoh, tartib, faol). Rasm ochiq `/media/` da
+   (Caddy u yerda SVG uchun `sandbox` CSP qo'yadi).
+2. To'lov kutilganda (oldindan to'lov tasdiqlanmagan — `advance_due`; qism yetib kelgan / jo'natilgan / olib
+   ketishga tayyor — `balance_due`) mijozning buyurtma sahifasida **to'lov kartasi** chiqadi: aniq summa (nusxalash
+   tugmasi — faqat raqamlar), izohga yoziladigan buyurtma raqami, faol QR kodlar (bosilsa kattalashadi, "QR ni
+   saqlash" — telefonda galereyadan skanerlash uchun), qadamma-qadam yo'riqnoma va sozlamadagi to'lov ma'lumotlari.
+3. Mijoz to'lab, **"To'ladim"** shaklini yuboradi: summa, qaysi ilova, chek skrinshoti (sozlama
+   `payment_receipt_required`, standart — majburiy; yopiq saqlash joyida, nomi tasodifiy), izoh → `PaymentClaim`
+   (holat "tasdiqlash kutilmoqda"). Cheklovlar: buyurtma + IP bo'yicha soatiga 6 ta, IP bo'yicha 20 ta; bir vaqtda
+   3 tagacha kutilayotgan xabar; 10 daqiqa ichida aynan shu summa qayta yuborilsa — takroriy deb qabul qilinmaydi;
+   summa qolgan qarz − kutilayotgan xabarlardan oshmaydi.
+4. Menejerlarga Telegram xabari (summa, raqam, ilova, panel va chek havolalari); bosh sahifada "Tasdiqlanishi
+   kerak bo'lgan to'lovlar" hisoblagichi, alohida ro'yxat va buyurtma sahifasida chek rasmi.
+5. Menejer chekni va pul tushganini tekshiradi: **Tasdiqlash** — `record_payment` qoidalari bilan
+   (yopiq buyurtma, ortiqcha to'lovdan himoya, qatorni qulflash) `Payment` (CONFIRMED) yoziladi: oldindan to'lov
+   tasdiqlanmagan bo'lsa — "oldindan", aks holda — "qolgan"; usul — tanlangan ilova; summani chekka qarab tuzatish
+   mumkin. Oldindan to'lov to'liq qoplansa, "oldindan to'lovni ham tasdiqlash" belgisi bilan `confirm_advance`
+   ham bajariladi. **Rad etish** — sabab bilan. Ikkala holatda mijozga xabar (Telegram, bo'lmasa SMS).
+6. **Tasdiqlanmagan xabar hech qayerda to'langan hisoblanmaydi** (`amount_paid`, `balance_due`, kabinet va
+   menejer ro'yxati faqat CONFIRMED `Payment` ni sanaydi).
+7. Cheklar shaxsiy ma'lumot: buyurtma yopilgandan `photo_retention_days` kun o'tgach `purge_expired_photos`
+   ularni o'chiradi.
+
+**Keyinroq (ehtimol):** oldindan to'lov va qolgan summani saytning o'zida onlayn qabul qilish:
 
 | Provayder | Integratsiya | Izoh | Manba |
 |---|---|---|---|

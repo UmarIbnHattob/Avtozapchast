@@ -42,13 +42,13 @@ STALE_INQUIRY_MULTIPLIER = 3
 
 @shared_task
 def purge_expired_photos():
-    """Texpasport va qism rasmlarini o'chiradi (docs/06: rasmlar muddat o'tgach avtomatik o'chiriladi):
+    """Texpasport, qism, qaytarish rasmlari va to'lov cheklarini o'chiradi (docs/06: rasmlar muddat o'tgach avtomatik o'chiriladi):
     - so'rov/buyurtma yopilgandan keyin `BusinessSettings.photo_retention_days` kun o'tgach;
     - yopilmagan, lekin harakatsiz qolgan so'rovlar (yangi, ko'rib chiqilmoqda, aniqlik kerak, narx
       yuborilgan) — oxirgi o'zgarishdan `photo_retention_days × STALE_INQUIRY_MULTIPLIER` kun o'tgach."""
     from apps.core.models import BusinessSettings
     from apps.inquiries.models import Inquiry
-    from apps.orders.models import Order, ReturnRequest
+    from apps.orders.models import Order, PaymentClaim, ReturnRequest
 
     days = BusinessSettings.get().photo_retention_days
     cutoff = timezone.now() - dt.timedelta(days=days)
@@ -83,6 +83,15 @@ def purge_expired_photos():
         ret.photo = ""
         ret.photos_purged_at = timezone.now()
         ret.save(update_fields=["photo", "photos_purged_at"])
+
+    # QR to'lov cheklari (shaxsiy ma'lumot): buyurtma yopilgandan keyin shu muddat o'tgach
+    claims = PaymentClaim.objects.filter(
+        receipt_purged_at__isnull=True, order__closed_at__isnull=False, order__closed_at__lte=cutoff
+    )
+    for claim in claims:
+        if _delete_file(claim.receipt):
+            purged += 1
+        PaymentClaim.objects.filter(pk=claim.pk).update(receipt="", receipt_purged_at=timezone.now())
     logger.info("O'chirilgan rasmlar: %s", purged)
     return purged
 

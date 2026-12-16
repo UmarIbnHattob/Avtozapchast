@@ -1,0 +1,27 @@
+{% load i18n zap %}
+<div class="assist-meta assist-in">
+  {% if normalized.concepts %}
+    {% translate "Understood as:" %}
+    {% for concept in normalized.concepts %}<span class="assist-tag">{{ concept.uz }} · {{ concept.ru }} · {{ concept.en }}</span> {% endfor %}
+  {% else %}
+    {% blocktranslate with query=query %}Search in catalog: “{{ query }}”{% endblocktranslate %}
+  {% endif %}
+  {% if normalized.vehicles %}<div class="muted">🚗 {{ normalized.vehicles|join:", " }}</div>{% endif %}
+</div>
+{% if rows %}
+<div class="assist-list">
+  {% for row in rows %}{% with part=row.part %}
+  <button type="button" class="assist-cand conf-high" data-fill="{{ row.fill }}" data-prefix="{{ prefix }}" style="--i: {{ forloop.counter0 }}">
+    <span class="assist-cand-top">
+      <span class="assist-pn">{{ part.number }}</span>
+      <span class="assist-brand">{{ part.brand.name }}</span>
+    </span>
+    <span class="assist-notes">{{ part.name }}</span>
+    {% if part.approx_price %}<span class="assist-facts"><span class="assist-fact">≈ {{ part.approx_price|som }}</span></span>{% endif %}
+    <span class="assist-cta">{% translate "Fill brand and number" %} ›</span>
+  </button>
+  {% endwith %}{% endfor %}
+</div>
+{% else %}
+<div class="note-box assist-in">{% translate "Nothing similar in the catalog yet." %}</div>
+{% endif %}

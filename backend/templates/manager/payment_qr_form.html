@@ -1,0 +1,13 @@
+{% extends "manager/base.html" %}
+{% load i18n %}
+{% block body_class %}page-narrow{% endblock %}
+{% block title %}{{ qr.title }}{% endblock %}
+{% block heading %}{{ qr.title }}{% endblock %}
+{% block back %}<a class="back" href="{% url 'manager:payment_qrs' %}" aria-label="{% translate 'Back' %}">‹</a>{% endblock %}
+{% block content %}
+<a class="qr-preview" href="{{ qr.image.url }}" target="_blank" rel="noopener"><img src="{{ qr.image.url }}" alt="{{ qr.title }}"></a>
+{% include "manager/partials/payment_qr_fields.html" %}
+<form method="post" action="{% url 'manager:payment_qr_delete' qr.pk %}" class="mt" data-confirm="{% translate 'Delete this QR code? Customers will no longer see it.' %}">{% csrf_token %}
+  <button class="btn btn-block btn-ghost-danger">{% translate "Delete QR code" %}</button>
+</form>
+{% endblock %}

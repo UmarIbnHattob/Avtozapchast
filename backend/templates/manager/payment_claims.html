@@ -1,0 +1,14 @@
+{% extends "manager/base.html" %}
+{% load i18n %}
+{% block body_class %}page-narrow{% endblock %}
+{% block title %}{% translate "Payments to confirm" %}{% endblock %}
+{% block heading %}{% translate "Payments to confirm" %}{% endblock %}
+{% block back %}<a class="back" href="{% url 'manager:dashboard' %}" aria-label="{% translate 'Back' %}">‹</a>{% endblock %}
+{% block content %}
+<p class="small muted">{% translate "Customers paid by QR code and sent a receipt. Check that the money has arrived in the bank or payment app, then confirm. Unconfirmed payments are not counted as paid." %}</p>
+<div class="card">
+  {% for claim in claims %}
+    {% include "manager/partials/payment_claim.html" with next="list" show_order=True %}
+  {% empty %}<div class="small muted">{% translate "No payments are waiting for confirmation." %}</div>{% endfor %}
+</div>
+{% endblock %}

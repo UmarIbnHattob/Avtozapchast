@@ -1,5 +1,5 @@
 {% extends "manager/base.html" %}
-{% load i18n %}
+{% load i18n assistant_tags %}
 {% block body_class %}page-narrow{% endblock %}
 {% block title %}{% translate "Business settings" %}{% endblock %}
 {% block heading %}{% translate "Business settings" %}{% endblock %}
@@ -15,5 +15,7 @@
   {% endfor %}
   <div class="sticky-actions"><button class="btn btn-primary btn-block btn-lg">{% translate "Save settings" %}</button></div>
 </form>
+{% ai_status_card %}
+<p class="small muted mt"><a href="{% url 'manager:payment_qrs' %}">{% translate "Payment QR codes" %} ›</a></p>
 {% if request.user.is_admin_role %}<p class="small muted mt"><a href="{% url 'admin:core_businesssettings_changelist' %}">{% translate "All settings in the full admin panel" %} ›</a></p>{% endif %}
 {% endblock %}

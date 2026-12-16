@@ -1,0 +1,98 @@
+{% load i18n zap %}
+{# To'lov kartasi: statik QR orqali to'lash va "To'ladim" (chek) shakli. Faqat to'lov kutilayotganda (due). #}
+<section class="card pay-card" id="pay" aria-labelledby="pay-title">
+  <div class="pay-head">
+    <h2 class="card-title" id="pay-title">{% if due.is_advance %}{% translate "Pay the advance payment" %}{% else %}{% translate "Pay the remaining amount" %}{% endif %}</h2>
+    {% if due.is_advance %}
+    <p class="muted small">{% if biz.advance_includes_shipping %}{% blocktranslate with p=order.advance_percent %}Advance payment is {{ p }}% of the goods and shipping total.{% endblocktranslate %}{% else %}{% blocktranslate with p=order.advance_percent %}Advance payment is {{ p }}% of the goods total.{% endblocktranslate %} {% translate "Shipping from abroad and delivery to the region are paid with the remaining amount." %}{% endif %}
+      {% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}After the advance payment is received the part arrives in {{ min }}–{{ max }} business days.{% endblocktranslate %}</p>
+    {% endif %}
+  </div>
+
+  {% if pending_claims %}
+  <div class="pay-pending" role="status">
+    <span class="pay-pending-dot" aria-hidden="true"></span>
+    <div>
+      <strong>{% translate "Waiting for confirmation" %}: {{ due.pending|som }}</strong>
+      <p class="small" style="margin:0">{% translate "We have received your payment report. The manager will check the receipt and confirm the payment. Until then it is not counted as paid." %}</p>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if due.to_pay %}
+  <div class="pay-amount">
+    <span class="pay-label">{% translate "Amount to pay" %}</span>
+    <div class="pay-copy-row">
+      <strong class="pay-sum" data-amount>{{ due.to_pay|som }}</strong>
+      <button type="button" class="btn btn-sm btn-outline pay-copy" data-copy-text="{{ due.to_pay }}" data-copied="{% translate 'Copied' %}"
+        aria-label="{% translate 'Copy the amount' %}">{% translate "Copy" %}</button>
+    </div>
+    <span class="pay-label">{% translate "Payment comment (order number)" %}</span>
+    <div class="pay-copy-row">
+      <code class="pay-ref">{{ order.number }}</code>
+      <button type="button" class="btn btn-sm btn-outline pay-copy" data-copy-text="{{ order.number }}" data-copied="{% translate 'Copied' %}"
+        aria-label="{% translate 'Copy the order number' %}">{% translate "Copy" %}</button>
+    </div>
+  </div>
+
+  {% if qrs %}
+  <div class="pay-qrs">
+    {% for qr in qrs %}
+    <figure class="pay-qr">
+      <button type="button" class="pay-qr-open" data-qr-open="qr-dialog-{{ qr.pk }}" aria-label="{% blocktranslate with t=qr.title %}Enlarge the {{ t }} QR code{% endblocktranslate %}">
+        <img src="{{ qr.image.url }}" alt="{% blocktranslate with t=qr.title %}{{ t }} QR code{% endblocktranslate %}" loading="lazy" width="220" height="220">
+      </button>
+      <figcaption>
+        <strong>{{ qr.title }}</strong>
+        {% if qr.recipient_name %}<span class="small muted">{{ qr.recipient_name }}</span>{% endif %}
+        {% if qr.card_number %}<span class="small mono">{{ qr.card_number }}</span>{% endif %}
+        {% if qr.note %}<span class="small muted">{{ qr.note }}</span>{% endif %}
+        <a class="btn btn-sm btn-outline" href="{{ qr.image.url }}" download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>{% translate "Save QR" %}</a>
+      </figcaption>
+      <dialog class="qr-dialog" id="qr-dialog-{{ qr.pk }}" aria-label="{{ qr.title }}">
+        <img src="{{ qr.image.url }}" alt="{% blocktranslate with t=qr.title %}{{ t }} QR code{% endblocktranslate %}">
+        <p><strong>{{ qr.title }}</strong> · {{ due.to_pay|som }}</p>
+        <form method="dialog"><button class="btn btn-primary btn-block">{% translate "Close" %}</button></form>
+      </dialog>
+    </figure>
+    {% endfor %}
+  </div>
+  <p class="small muted pay-hint">{% translate "Paying from this phone? Save the QR code (or take a screenshot), then in Click, Payme, Uzum or your bank app choose “Scan QR” and pick the image from the gallery." %}</p>
+  {% endif %}
+
+  <ol class="pay-steps">
+    {% if qrs %}<li>{% translate "Scan the QR code in your payment app (or open the saved image from the gallery)." %}</li>
+    {% else %}<li>{% translate "Transfer the money using the payment details below." %}</li>{% endif %}
+    <li>{% blocktranslate with a=due.to_pay|som %}Enter the amount yourself: {{ a }}.{% endblocktranslate %}</li>
+    <li>{% blocktranslate with n=order.number %}In the payment comment write the order number {{ n }}.{% endblocktranslate %}</li>
+    <li>{% translate "Pay and take a screenshot of the receipt." %}</li>
+    <li>{% translate "Send the receipt with the form below — the manager confirms the payment." %}</li>
+  </ol>
+  {% endif %}
+
+  {% if biz.payment_instructions %}
+  <div class="notice">{{ biz.payment_instructions|linebreaks }}</div>
+  {% elif not qrs and due.to_pay %}
+  <p>{% translate "The manager will contact you and send the payment details." %}</p>
+  {% endif %}
+
+  {% if claim_form %}
+  <details class="pay-form-wrap" {% if claim_form.is_bound or due.to_pay and not pending_claims %}open{% endif %}>
+    <summary class="btn btn-block {% if due.to_pay and not pending_claims %}btn-primary{% else %}btn-outline{% endif %}">{% if due.to_pay %}{% translate "I have paid" %}{% else %}{% translate "Report another payment" %}{% endif %}</summary>
+    <form method="post" action="{% url 'orders:payment_claim' order.token %}" enctype="multipart/form-data" class="pay-form" data-once novalidate>
+      {% csrf_token %}
+      {% if claim_form.non_field_errors %}<ul class="errorlist nonfield" role="alert">{% for e in claim_form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      {% include "includes/form_field.html" with field=claim_form.amount %}
+      {% include "includes/form_field.html" with field=claim_form.app %}
+      {% translate "A screenshot from the payment app where the amount, date and recipient are visible." as receipt_help %}
+      {% include "includes/form_field.html" with field=claim_form.receipt help=receipt_help %}
+      {% include "includes/form_field.html" with field=claim_form.comment %}
+      {% if claim_form.is_bound and claim_form.errors %}<p class="small muted">{% translate "If you attached a receipt, please attach it again." %}</p>{% endif %}
+      <button class="btn btn-primary btn-block btn-lg" type="submit" data-sending="{% translate 'Sending…' %}">{% translate "Send the payment report" %}</button>
+      <p class="small muted" style="margin:var(--space-2) 0 0">{% translate "The payment is counted after the manager checks the receipt. You will get a notification." %}</p>
+    </form>
+  </details>
+  {% endif %}
+
+  <div style="margin-top:var(--space-3)">{% translate "Questions about payment" as contact_label %}{% include "includes/contact_line.html" with label=contact_label p_class="small" %}</div>
+</section>

@@ -1,0 +1,41 @@
+{% load i18n %}
+{% if error %}
+  <div class="form-error assist-in">{{ error }}</div>
+{% else %}
+  <div class="assist-meta assist-in">
+    {% if source == "ai" %}<span class="assist-tag tag-ai">AI</span> {% translate "Recognized with AI — check every field." %}
+    {% elif source == "cache" %}<span class="assist-tag tag-ai">AI</span> {% translate "Recognized with AI (saved result) — check every field." %}
+    {% else %}<span class="assist-tag">{% translate "Rules" %}</span> {% translate "Recognized automatically (free). Check before saving." %}{% endif %}
+    {% if ai_error %}<div class="muted">{% blocktranslate with reason=ai_error %}AI was not used: {{ reason }}.{% endblocktranslate %}</div>{% endif %}
+    {% if scrubbed %}<div class="muted">🔒 {% translate "Removed from the text before processing:" %} {{ scrubbed|join:", " }}</div>{% endif %}
+    {% if truncated %}<div class="muted">{% translate "The message is long — only the beginning was processed." %}</div>{% endif %}
+  </div>
+  {% if rows %}
+  <div class="assist-list">
+    {% for row in rows %}{% with c=row.c %}
+    <button type="button" class="assist-cand conf-{{ row.level }}{% if c.suspicious %} is-suspicious{% endif %}"
+            data-fill="{{ row.fill }}" data-prefix="{{ prefix }}" style="--i: {{ forloop.counter0 }}">
+      <span class="assist-cand-top">
+        <span class="assist-pn">{{ c.part_number|default:"—" }}</span>
+        {% if c.brand %}<span class="assist-brand">{{ c.brand }}</span>{% endif %}
+        <span class="assist-conf" title="{% translate 'Confidence' %}">{{ row.percent }}%</span>
+      </span>
+      <span class="assist-cand-price">
+        {% if row.price %}{{ row.price }} {{ c.currency|default:"?" }}{% else %}<span class="neg">{% translate "No price" %}</span>{% endif %}
+        {% if c.quantity %}<span class="muted">× {{ c.quantity }}</span>{% endif %}
+      </span>
+      <span class="assist-facts">
+        {% if row.kind_label %}<span class="assist-fact">{{ row.kind_label }}</span>{% endif %}
+        {% if c.lead_time_min %}<span class="assist-fact">{% if c.lead_time_min == c.lead_time_max %}{{ c.lead_time_min }}{% else %}{{ c.lead_time_min }}–{{ c.lead_time_max }}{% endif %} {% translate "days" %}</span>{% endif %}
+        {% if row.country_label %}<span class="assist-fact">{{ row.country_label }}</span>{% endif %}
+      </span>
+      {% if c.notes %}<span class="assist-notes">{{ c.notes|join:" · " }}</span>{% endif %}
+      {% if c.suspicious %}<span class="assist-notes neg">{% translate "Suspicious: part of the AI answer was not found in the message." %}</span>{% endif %}
+      <span class="assist-cta">{% translate "Fill the form" %} ›</span>
+    </button>
+    {% endwith %}{% endfor %}
+  </div>
+  {% else %}
+  <div class="note-box assist-in">{% translate "Nothing recognized. Enter the fields manually." %}</div>
+  {% endif %}
+{% endif %}
