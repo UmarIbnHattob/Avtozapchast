@@ -59,6 +59,7 @@ Katalog yordamchi vazifani bajaradi: ilgari olib kelingan va tez-tez so'raladiga
 | 7 | [Yo'l xaritasi](docs/07-yol-xaritasi.md) | Bosqichlar va GitHub vazifalari |
 | 8 | [Ochiq savollar](docs/08-ochiq-savollar.md) | Javoblar va hali ochiq savollar |
 | 9 | [Nom va domen](docs/09-nom-va-domen.md) | Tanlangan domen va keyingi qadamlar |
+| 10 | [AI yordamchi xarajatlari](docs/10-ai-yordamchi-xarajatlar.md) | Arzon va bepul modellar taqqoslash, tavsiya |
 | — | [Manbalar](docs/manbalar.md) | Barcha havolalar |
 
 ## Repozitoriy tuzilmasi
@@ -305,6 +306,18 @@ Media fayllarni tiklash:
 docker compose run --rm --no-deps -v "$PWD/backups:/backups:ro" --entrypoint sh web \
   -c "tar -xzf /backups/media-2026-12-16_0300.tar.gz -C /app/data/media"
 ```
+
+### AI yordamchi (hozircha o'chiq)
+
+Menejer narx varianti shaklida yetkazib beruvchi xabarini joylaydi → "Ajratish" → nomzodni tanlaydi → shakl to'ldiriladi
+(raqam, brend, tannarx, valyuta, muddat, tur). Hech narsa avtomatik saqlanmaydi. Bu **bepul qoidalar** asosida ishlaydi.
+
+AI (OpenAI-mos: OpenAI, Gemini, DeepSeek, OpenRouter, Groq, Cloudflare) faqat `.env` da `AI_ENABLED=1`,
+`AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` berilganda va qoidalar natijasi ishonchsiz bo'lganda chaqiriladi.
+Oylik chegara: `AI_MONTHLY_BUDGET_USD` (standart $5), kunlik limit: `AI_DAILY_LIMIT`. Xarajat hisobi uchun
+`AI_PRICE_INPUT_PER_M` / `AI_PRICE_OUTPUT_PER_M` (1M token narxi, USD). AI'ga mijozning shaxsiy ma'lumoti
+yuborilmaydi. Xarajatni ega va adminlar "Biznes sozlamalari → AI chaqiruvlari va xarajati" sahifasida ko'radi.
+Batafsil: [docs/10-ai-yordamchi-xarajatlar.md](docs/10-ai-yordamchi-xarajatlar.md).
 
 ### Shaxsiy kompyuterda ishga tushirish (domensiz)
 

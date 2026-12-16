@@ -360,3 +360,73 @@ Self-hosting tezligi (uchinchi tomon, taxminiy):
 Uchinchi tomon (faqat ma'lumot uchun, rasmiy emas):
 - Gemini bepul tarif limitlari haqida: https://fast.io/resources/gemini-daily-limit/
 - Mistral Experiment tarifi (eski): https://techcrunch.com/2024/09/17/mistral-launches-a-free-tier-for-developers-to-test-its-ai-models
+
+---
+
+## 10. Amalga oshirilgan asos (2026-12-16)
+
+Holat: **AI o'chiq** (`AI_ENABLED=0`). Bepul qoida asosidagi parser hozirdan ishlaydi. AI xarajatlari kelishilgach,
+faqat `.env` to'ldiriladi — kod o'zgarmaydi.
+
+### 10.1. Menejer uchun (telefonda)
+- So'rov sahifasida har bir qismning "＋ Variant qo'shish" shaklida (va variantni tahrirlashda) **"Yetkazib beruvchi
+  xabarini joylash"** bloki bor. Menejer xabarni joylaydi → "Ajratish" → nomzodlar ro'yxati chiqadi (raqam, brend,
+  narx va valyuta, muddat, holat, davlat, ishonch foizi). Nomzodga bosilsa — shakl to'ldiriladi (raqam, brend, tannarx,
+  valyuta, muddat, tur), narx hisobi darhol yangilanadi. **Hech narsa avtomatik saqlanmaydi**: menejer tekshirib
+  "Saqlash" ni bosadi.
+- Izoh (`note`) maydoni to'ldirilmaydi — u mijozga ko'rinadi, yetkazib beruvchi haqidagi ma'lumot (davlat, ombor)
+  mijozga ketmasligi kerak. Izohlar nomzod kartasida menejerga ko'rsatiladi.
+- "Katalogdan topish" tugmasi: mijoz yozgan qism nomi (masalan, "amortizatr", "колодки") sinonimlar va kirill↔lotin
+  orqali tushuniladi va katalogdagi mos qismlar taklif qilinadi; bosilsa brend va raqam to'ldiriladi.
+- Ega va adminlar "Biznes sozlamalari" sahifasida AI holatini (o'chiq / yoqilgan, model, byudjet, shu oydagi xarajat)
+  va "AI chaqiruvlari va xarajati" sahifasini ko'radi.
+
+### 10.2. Qoida asosidagi parser (`backend/apps/assistant/parser.py`)
+- Rus / ingliz / o'zbek aralash matn; bir xabarda bir nechta qism (har qatorda yoki bir qatorda `,` `;` `/` `и` bilan).
+- Narx: `85$`, `$85`, `85 usd`, `85.50`, `1 250`, `1,250.00`, `1.250`, `85 дол`, `AED 300`, `300 dhs`, `¥450`,
+  `1500₽`/`руб`/`р.`, `45 евро`, `120 000 so'm`/`сум`. Valyuta `suppliers.Currency` ga moslanadi; `¥` — CNY.
+  Yetkazish/cargo narxi ("доставка 10$", "cargo 5$/kg") qism narxi deb olinmaydi.
+- Muddat: `7-10 days`, `7–10 дней`, `2 weeks`, `1-2 недели`, `10 kun`, `12-15 ish kuni`, `срок 7-10`.
+- Holat: OEM/original/оригинал/asl → original; аналог/aftermarket → analog; б/у/контракт/used → used.
+  Yozilmagan bo'lsa — brend bo'yicha (Toyota → original, KYB → analog).
+- Brend: `catalog.Brand` jadvali + ichki ro'yxat (OEM va aftermarket, kirill yozilishlari bilan). "for Toyota",
+  "для Тойота", "Toyota uchun" — avtomobil markasi, qism brendi emas.
+- Davlat belgisi: DXB/Dubai/ОАЭ → AE, Китай/China/GZ → CN, Москва/RU → RU va h.k.
+- Sarlavha va oxirgi qatorlar umumiy hisoblanadi ("Цены в AED", "срок 5-7 дней, оригинал" — barcha qismlarga).
+- Qism raqami faqat `apps.core.utils.clean_part_number` orqali tozalanadi. Sana, yil, VIN, model/dvigatel kodlari
+  (LC200, 1GR-FE) qism raqami deb olinmaydi.
+- Har bir maydon uchun ishonch (0..1) va umumiy baho; 0.6 dan past yoki narx/raqam yo'q bo'lsa — "AI kerak".
+
+### 10.3. AI qatlami (o'chiq)
+- `backend/apps/assistant/providers.py` — bitta OpenAI-mos klient (standart `urllib`, yangi kutubxona yo'q):
+  OpenAI, Gemini (OpenAI-mos endpoint), DeepSeek, OpenRouter, Groq, Cloudflare Workers AI, Mistral, Qwen.
+  `response_format: json_schema` (strict), qo'llanmasa — `json_object`. `temperature=0`.
+- `backend/apps/assistant/services.py` oqimi: shaxsiy ma'lumotni tozalash → qoidalar → (ishonch past bo'lsa) kesh →
+  oylik byudjet → kunlik limit → provayder → qat'iy tekshiruv (raqam asl matnda bo'lishi, narx musbat, valyuta
+  ro'yxatda) → `AIUsage` jurnali → kesh (Redis, `AI_CACHE_DAYS`). Har qanday xato, timeout, 429, byudjet tugashi —
+  qoidalar natijasi ko'rsatiladi va menejerga sababi yoziladi.
+- Shaxsiy ma'lumot (`scrub.py`): telefon, email, @username / t.me, havola, karta raqami, VIN, "Ism: ..." va mijozning
+  aniq ismi/telefoni/VIN'i AI'ga yuborilishidan oldin olib tashlanadi.
+- 2-vazifa — mijoz yozgan qism nomini normallashtirish (`normalize.py`): sinonimlar lug'ati (uz/ru/en, ~40 tushuncha),
+  kirill↔lotin, avtomobil nomlari (lend kruzer → Toyota Land Cruiser). AI faqat qoidalar hech narsa topmasa ishlaydi.
+  Ommaviy qidiruv uchun tayyor funksiyalar: `expand_search_terms(query)`, `catalog_suggestions(text, qs=...)`
+  (ommaviy sahifalar hali o'zgartirilmagan).
+- `AIUsage` modeli: sana, vazifa, provayder, model, kirish/chiqish token, taxminiy narx (USD), muvaffaqiyat,
+  kechikish, xato. Matn va javob **saqlanmaydi**. Admin panelda faqat ko'rish.
+- Hozircha AI chaqiruvi so'rov ichida (sinxron, `AI_TIMEOUT` soniya). Zaxira provayder (`AI_FALLBACK_*`) va Celery
+  vazifasi — AI yoqilgandan keyin kerak bo'lsa qo'shiladi.
+
+### 10.4. `.env` kalitlari
+```
+AI_ENABLED=0                 # 1 — yoqish (xarajat kelishilgandan keyin)
+AI_BASE_URL=                 # masalan https://api.openai.com/v1
+AI_API_KEY=                  # faqat .env da
+AI_MODEL=                    # masalan gpt-6-luna yoki @cf/google/gemma-4-26b-a4b-it
+AI_TIMEOUT=15                # soniya
+AI_MONTHLY_BUDGET_USD=5      # oylik chegara; 0 va narxlar 0 bo'lsa — chegarasiz (bepul provayder)
+AI_DAILY_LIMIT=300           # kunlik chaqiruvlar soni
+AI_PRICE_INPUT_PER_M=0       # 1M kirish token narxi, USD (xarajat hisobi uchun)
+AI_PRICE_OUTPUT_PER_M=0      # 1M chiqish token narxi, USD
+AI_CACHE_DAYS=30             # bir xil matn uchun natija keshi
+```
+Narxlar provayder sahifasidan olinadi (3-bo'lim) va o'zgarsa faqat `.env` yangilanadi ⚠️ Tekshirilsin.

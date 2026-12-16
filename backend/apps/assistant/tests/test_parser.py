@@ -218,3 +218,35 @@ def test_form_values_and_roundtrip():
         "q7-lead_time_min": "5", "q7-lead_time_max": "7", "q7-kind": "analog",
     }
     assert Candidate.from_dict(cand.to_dict()).form_values("q7") == values
+
+
+def test_model_and_engine_codes_are_not_part_numbers():
+    text = "Добрый день! На LC200 1VD-FTV есть 48510-69655 оригинал 210$ и аналог KYB 341482 — 95$. Срок 10-14 дней."
+    result = parse(text)
+    assert [(c.part_number, c.price, c.kind) for c in result] == [
+        ("48510-69655", Decimal("210"), "original"), ("341482", Decimal("95"), "analog"),
+    ]
+    assert result[1].brand == "KYB" and result[0].brand == ""
+
+
+def test_slash_separated_parts_keep_own_prices():
+    result = parse("GRJ200 1GR-FE: 17801-31120 filter 8$ / 23300-31100 fuel filter 25$ ; dubai stock")
+    assert [(c.part_number, c.price) for c in result] == [
+        ("17801-31120", Decimal("8")), ("23300-31100", Decimal("25")),
+    ]
+
+
+def test_footer_with_cargo_price_is_shared_and_not_a_part_price():
+    text = (
+        "Total: 2 items\n1. 48510-60320 Toyota — 1 250,00 AED\n2. 48520-60320 Toyota — 1 300,00 AED\n"
+        "Delivery to Tashkent 7-10 days by air, cargo 5$/kg"
+    )
+    result = parse(text)
+    assert [(c.price, c.currency) for c in result] == [(Decimal("1250.00"), "AED"), (Decimal("1300.00"), "AED")]
+    assert all((c.lead_time_min, c.lead_time_max) == (7, 10) for c in result)
+
+
+def test_quantities_with_units():
+    result = parse("Price list\n04152-YZZA1 x 10pcs — $6.20\n90915-YZZD4 x 5pcs — $7.10")
+    assert [(c.quantity, c.price) for c in result] == [(10, Decimal("6.20")), (5, Decimal("7.10"))]
+    assert all(not c.notes for c in result)

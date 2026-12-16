@@ -217,7 +217,7 @@ LEAD_KEYWORD_RE = re.compile(
 )
 QTY_RE = re.compile(
     rf"(?<![\w.,])(?P<n>\d{{1,4}})\s?(?:шт(?:ук[аи]?)?|pcs|pc|pieces?|dona|ta|ед|units?|компл(?:ект)?|sets?)\.?(?![{_L}])"
-    rf"|(?<![\w])[xх×*]\s?(?P<x>\d{{1,3}})(?![\d.,])"
+    rf"|(?<![\w])[xх×*]\s?(?P<x>\d{{1,3}})(?:\s?(?:pcs|pc|шт|dona|ta)\.?)?(?![\d.,{_L}])"
     rf"|(?<![\w.,])(?P<y>\d{{1,3}})\s?[xх×](?![\w])"
     rf"|(?:qty|кол-?во|soni|miqdor(?:i)?)\s*[:\-]?\s*(?P<k>\d{{1,4}})",
     re.IGNORECASE,
@@ -682,6 +682,8 @@ def _part_numbers(masked: str) -> list[_Found]:
             continue  # summa ko'rinishidagi son (1.250.000)
         if letters and len(clean) == 17:
             continue  # VIN
+        if letters and digits <= 3 and not has_sep:
+            continue  # model yoki dvigatel kodi (LC200, GRJ200, W211)
         if has_sep and digits >= 4:
             conf = 0.95
         elif letters and digits >= 4:
@@ -689,7 +691,7 @@ def _part_numbers(masked: str) -> list[_Found]:
         elif letters == 0:
             conf = 0.85 if len(clean) >= 7 else 0.75
         else:
-            conf = 0.55
+            conf = 0.6
         found.append(_Found(m.start(), m.end(), token, conf))
     found.sort(key=lambda f: f.start)
     return found
@@ -717,7 +719,8 @@ def _split_line(line: str, masked: str, pns: list[_Found]) -> list[_Segment]:
     if len(pns) == 1:
         return [_Segment(line, pns[0])]
     pieces = []
-    for sep in (r";|\|", r",\s+|\s+/\s+|\s+и\s+|\s+and\s+|\s+va\s+"):
+    # Ajratgich faqat o'zi (atrofidagi bo'shliqsiz): niqoblangan narx bo'shliqlari bo'lakdan chiqib ketmasin
+    for sep in (r";|\|", r",(?=\s)|(?<=\s)/(?=\s)|(?<=\s)(?:и|and|va)(?=\s)|(?<=\S)\.(?=\s+\S)"):
         bounds, last = [], 0
         for m in re.finditer(sep, masked):
             bounds.append((last, m.start()))
@@ -740,10 +743,19 @@ def _split_line(line: str, masked: str, pns: list[_Found]) -> list[_Segment]:
             for s, e, p in merged:
                 pieces.append(_Segment(line[s:e], _Found(p.start - s, p.end - s, p.value, p.conf)))
             return pieces
-    # Ajratgich yo'q: raqam pozitsiyalari bo'yicha (birinchi bo'lak qator boshidan)
+    # Ajratgich yo'q: raqam pozitsiyalari bo'yicha. Ikki raqam orasida narx bo'lsa — chegara narxdan keyin
+    # ("48510-69655 оригинал 210$ и аналог KYB 341482 — 95$": "и аналог KYB" ikkinchi qismga tegishli)
+    bounds = [0]
+    for i in range(1, len(pns)):
+        between_start, between_end = pns[i - 1].end, pns[i].start
+        cut = between_end
+        for price in _find_prices(line[between_start:between_end]):
+            cut = between_start + price.end
+            break
+        bounds.append(cut)
+    bounds.append(len(line))
     for i, p in enumerate(pns):
-        s = 0 if i == 0 else p.start
-        e = pns[i + 1].start if i + 1 < len(pns) else len(line)
+        s, e = bounds[i], bounds[i + 1]
         pieces.append(_Segment(line[s:e], _Found(p.start - s, p.end - s, p.value, p.conf)))
     return pieces
 
@@ -953,7 +965,9 @@ def parse_supplier_message(text: str, brand_index: BrandIndex | None = None) -> 
     first, last = pn_rows[0], pn_rows[-1]
     header = "\n".join(line for line, _segs in rows[:first])
     # Oxirgi raqamli qatordan keyingi, narxsiz qatorlar — umumiy izoh ("срок 7-10 дней на все")
-    footer_lines = [line for line, _segs in rows[last + 1:] if not _find_prices(line)]
+    footer_lines = [
+        line for line, _segs in rows[last + 1:] if all(p.conf <= 0.5 for p in _find_prices(line))
+    ]
     multi = sum(len(segs) for _line, segs in rows) > 1
     ctx = _context_from(header + ("\n" + "\n".join(footer_lines) if multi else ""), index)
 

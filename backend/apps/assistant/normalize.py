@@ -179,7 +179,9 @@ PART_SYNONYMS = {
 
 # O'zbekistonda keng tarqalgan avtomobillar (qidiruv uchun ishora)
 VEHICLE_SYNONYMS = {
-    "Toyota Land Cruiser": ["land cruiser", "lend kruzer", "lend kruiser", "lend krizer", "land kruzer", "крузер", "ленд крузер"],
+    "Toyota Land Cruiser": [
+        "land cruiser", "lend kruzer", "lend kruiser", "lend krizer", "land kruzer", "крузер", "ленд крузер",
+    ],
     "Toyota Camry": ["camry", "kamri"],
     "Chevrolet Cobalt": ["cobalt", "kobalt"],
     "Chevrolet Gentra": ["gentra", "jentra", "dzhentra"],
