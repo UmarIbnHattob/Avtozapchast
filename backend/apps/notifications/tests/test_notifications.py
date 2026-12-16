@@ -160,3 +160,27 @@ def test_seed_next_year_holidays_task():
     assert year == timezone.localdate().year + 1
     assert Holiday.objects.filter(date=dt.date(year, 1, 1)).exists()
     assert Holiday.objects.filter(date__year=year).count() == 7
+
+
+def test_order_created_messages_show_goods_and_shipping(inquiry, manager_user, sent, django_capture_on_commit_callbacks):
+    """Buyurtma xabarlarida tovar, chet eldan olib kelish va jami alohida ko'rsatiladi."""
+    from django.utils import translation
+
+    from conftest import add_quote
+
+    customer = inquiry.customer
+    customer.telegram_id = 777
+    customer.language = "en"
+    customer.save()
+    item = inquiry.items.first()
+    quote = add_quote(item, 5_000_000, shipping_price=600_000, shipping_cost=500_000)
+    inquiry.set_status(Inquiry.Status.QUOTED)
+    with translation.override("en"), django_capture_on_commit_callbacks(execute=True):
+        order = order_services.create_order_from_quotes(inquiry, [quote])
+    texts = {chat: text for chat, text, _ in sent["telegram"]}
+    # Menejer xabari: tovar 10 000 000, olib kelish 600 000, jami 10 600 000, oldindan to'lov faqat tovardan
+    assert "10\xa0000\xa0000" in texts[111] and "600\xa0000" in texts[111] and "10\xa0600\xa0000" in texts[111]
+    assert "3\xa0000\xa0000" in texts[111]
+    # Mijoz xabari ham summa tarkibini ko'rsatadi
+    assert order.number in texts[777]
+    assert "600\xa0000" in texts[777] and "10\xa0600\xa0000" in texts[777] and "3\xa0000\xa0000" in texts[777]

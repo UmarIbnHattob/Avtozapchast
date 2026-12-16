@@ -16,8 +16,14 @@ Orqaga qaytarishda: delivery_cost = shipping_cost // soni.
 from django.db import migrations, models
 
 
+def _has_field(model, name) -> bool:
+    return any(field.name == name for field in model._meta.get_fields())
+
+
 def forwards(apps, schema_editor):
     Quote = apps.get_model("inquiries", "Quote")
+    if not _has_field(Quote, "delivery_cost"):
+        return  # joriy (migratsiyadan keyingi) modellar bilan chaqirilgan — ko'chiriladigan maydon yo'q
     for quote in Quote.objects.select_related("item").exclude(delivery_cost=0).iterator():
         quantity = max(quote.item.quantity or 1, 1)
         quote.shipping_cost = quote.delivery_cost * quantity
@@ -27,6 +33,8 @@ def forwards(apps, schema_editor):
 
 def backwards(apps, schema_editor):
     Quote = apps.get_model("inquiries", "Quote")
+    if not _has_field(Quote, "delivery_cost"):
+        return
     for quote in Quote.objects.select_related("item").exclude(shipping_cost=0).iterator():
         quantity = max(quote.item.quantity or 1, 1)
         quote.delivery_cost = quote.shipping_cost // quantity

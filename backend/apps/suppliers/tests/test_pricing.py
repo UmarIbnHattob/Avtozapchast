@@ -59,3 +59,36 @@ def test_price_preview_requires_rate(customer):
     assert error is None
     assert result["calc"].sale_price == 356_000  # 340 000 × 1.1 = 374 000 − 5% = 355 300 → 356 000
     assert CurrencyRate.latest("UZS") == 1
+
+
+@pytest.mark.django_db
+def test_calculate_shipping_manual_auto_and_by_weight():
+    from apps.suppliers.models import CountryLogistics
+    from apps.suppliers.pricing import calculate_shipping, default_shipping_price
+
+    # Qo'lda kiritilgan narx va xarajat (0 ham qiymat — "bepul olib kelish")
+    shipping = calculate_shipping(450_000, 0, rounding=1000)
+    assert (shipping.cost, shipping.price, shipping.profit) == (450_000, 0, -450_000)
+    assert not shipping.cost_auto and not shipping.price_auto
+    # Narx bo'sh — xarajatga teng, yuqoriga yaxlitlangan
+    shipping = calculate_shipping(450_300, None, rounding=1000)
+    assert shipping.price == 451_000 and shipping.price_auto
+    assert default_shipping_price(0, rounding=1000) == 0
+    # Og'irlik bo'yicha: 2 kg × 3 dona × 5 USD × 12 500 = 375 000
+    CurrencyRate.objects.create(date="2026-12-16", currency="USD", rate="12500")
+    CountryLogistics.objects.create(country="AE", cost_per_kg="5", currency="USD")
+    shipping = calculate_shipping(None, None, weight_kg="2", country="AE", quantity=3, rounding=1000)
+    assert shipping.suggested_cost == 375_000 and shipping.cost == 375_000 and shipping.cost_auto
+    assert shipping.price == 375_000
+    # Davlat uchun 1 kg narxi yo'q — taklif yo'q, sababi ko'rsatiladi
+    shipping = calculate_shipping(None, None, weight_kg="2", country="CN", quantity=1, rounding=1000)
+    assert shipping.suggested_cost is None and shipping.cost == 0 and shipping.logistics_error
+
+
+@pytest.mark.django_db
+def test_price_preview_returns_part_and_shipping_separately(customer):
+    CurrencyRate.objects.create(date="2026-12-16", currency="USD", rate="12500")
+    result, error = price_preview(100, "USD", 20, shipping_cost=100_000, shipping_price=150_000, quantity=2)
+    assert error is None
+    assert result["calc"].sale_price == 1_500_000  # olib kelish qism narxiga qo'shilmaydi
+    assert result["shipping"].price == 150_000 and result["shipping"].profit == 50_000

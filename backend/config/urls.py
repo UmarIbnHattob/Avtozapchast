@@ -15,6 +15,7 @@ urlpatterns += i18n_patterns(
     path("sorov/", include("apps.inquiries.urls")),
     path("buyurtma/", include("apps.orders.urls")),
     path("katalog/", include("apps.catalog.urls")),
+    path("tg/", include("apps.telegram_app.urls")),  # Telegram Mini App
     path("", include("apps.customers.urls")),
     path("", include("apps.pages.urls")),
     prefix_default_language=False,

@@ -73,11 +73,14 @@ INSTALLED_APPS = [
     "apps.pages",
     "apps.manager",
     "apps.mobile",
+    "apps.telegram_app",
 ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
+    # Mini App (Telegram Web iframe): sessiya/CSRF cookie'lari SameSite=None — Session/Csrf dan oldin turishi shart
+    "apps.telegram_app.middleware.MiniAppCookieMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -85,6 +88,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    # CSP frame-ancestors: mijoz sahifalari faqat Telegram iframe'ida; /manager/ va /admin/ — DENY
+    "apps.telegram_app.middleware.FrameAncestorsMiddleware",
     "apps.customers.middleware.CustomerMiddleware",
 ]
 
@@ -103,6 +108,7 @@ TEMPLATES = [
                 "django.template.context_processors.i18n",
                 "apps.core.context_processors.site",
                 "apps.mobile.context_processors.mobile",
+                "apps.telegram_app.context_processors.mini_app",
             ],
         },
     },
@@ -256,6 +262,10 @@ SMS_BACKEND = env("SMS_BACKEND", default="console")
 ESKIZ_EMAIL = env("ESKIZ_EMAIL", default="")
 ESKIZ_PASSWORD = env("ESKIZ_PASSWORD", default="")
 ESKIZ_FROM = env("ESKIZ_FROM", default="4546")
+# Telegram Mini App: bot menyusi va "🛒 Ilovani ochish" tugmasi ochadigan manzil (faqat HTTPS domen; localhost emas)
+MINI_APP_URL = env("MINI_APP_URL", default=SITE_URL + "/tg/")
+# initData necha soniyagacha qabul qilinadi (auth_date dan; standart 24 soat)
+TELEGRAM_INITDATA_MAX_AGE = env.int("TELEGRAM_INITDATA_MAX_AGE", default=60 * 60 * 24)
 
 # --- Xavfsizlik (production) -----------------------------------------------------------
 if not DEBUG:
@@ -267,6 +277,7 @@ if not DEBUG:
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
     SECURE_REFERRER_POLICY = "same-origin"
+# Standart: DENY. Mijoz sahifalarida apps.telegram_app.middleware CSP frame-ancestors (faqat Telegram) qo'yadi
 X_FRAME_OPTIONS = "DENY"
 
 LOGGING = {

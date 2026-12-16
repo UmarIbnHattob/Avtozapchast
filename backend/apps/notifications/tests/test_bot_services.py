@@ -920,3 +920,18 @@ def test_seed_pages_privacy_has_retention_from_settings():
     page = Page.objects.get(slug="privacy")
     assert "45" in page.body_en and "135" in page.body_en and "Instagram" in page.body_en
     assert "{photo_days}" not in page.body_ru and "Telegram" in page.body_uz_cyrl
+
+
+def test_order_info_shows_goods_and_shipping(quoted_inquiry):
+    from apps.orders.models import Order
+
+    order = Order.objects.create(customer=quoted_inquiry.customer, inquiry=quoted_inquiry, goods_total=1_000_000,
+                                 shipping_total=200_000, total=1_200_000)
+    info, _subscribed = services.subscribe_by_token("order", order.token, TG_ID, "en")
+    assert any("1\xa0200\xa0000" in line for line in info.extra)
+    assert any("1\xa0000\xa0000" in line and "200\xa0000" in line for line in info.extra)
+    # Olib kelish narxi bo'lmasa — qo'shimcha qator yo'q
+    order.shipping_total = 0
+    order.save(update_fields=["shipping_total"])
+    info, _subscribed = services.subscribe_by_token("order", order.token, TG_ID, "en")
+    assert len(info.extra) == 1
