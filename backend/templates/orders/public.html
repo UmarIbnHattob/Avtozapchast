@@ -8,7 +8,13 @@
   {% if is_new %}
   <div class="alert alert-success" role="status" style="margin-top:var(--space-4)">
     <p><strong>{% blocktranslate with n=order.number %}Order {{ n }} has been created!{% endblocktranslate %}</strong></p>
-    <p style="margin:0">{% translate "Pay the advance payment to start the order. Save the link to this page to follow the order status." %}</p>
+    <p{% if not show_telegram or not TELEGRAM_BOT_USERNAME %} style="margin:0"{% endif %}>{% translate "Pay the advance payment to start the order. Save the link to this page to follow the order status." %}</p>
+  </div>
+  {% endif %}
+  {% if show_telegram and TELEGRAM_BOT_USERNAME and order.is_active %}
+  <div class="alert alert-info" style="margin-top:var(--space-4)">
+    <p>{% translate "Get the order status in Telegram instantly." %}</p>
+    <p style="margin:0"><a class="btn btn-telegram" href="https://t.me/{{ TELEGRAM_BOT_USERNAME }}?start=ord_{{ order.token }}" target="_blank" rel="noopener"><svg class="icon"><use href="#i-telegram"/></svg>{% translate "Follow in Telegram" %}</a></p>
   </div>
   {% endif %}
 

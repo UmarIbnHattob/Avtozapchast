@@ -150,3 +150,12 @@ def test_return_period_over(client, completed_order):
 
 def test_timeline_log(order):
     assert OrderStatusLog.objects.filter(order=order).exists()
+
+
+def test_order_page_telegram_follow_link(client, order, settings):
+    settings.TELEGRAM_BOT_USERNAME = "zap_test_bot"
+    html = client.get(order.get_public_url()).content.decode()
+    assert f"https://t.me/zap_test_bot?start=ord_{order.token}" in html
+    order.customer.telegram_id = 777
+    order.customer.save()
+    assert "start=ord_" not in client.get(order.get_public_url()).content.decode()
