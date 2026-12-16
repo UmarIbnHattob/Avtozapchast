@@ -417,3 +417,14 @@ def test_login_success_resets_counter(client, manager_user):
         client.post(url, {"username": "menejer", "password": "xato"})
     response = client.post(url, {"username": "menejer", "password": "Parol-12345"})
     assert response.status_code == 302
+
+
+def test_item_quantity_can_be_fixed(staff_client, inquiry):
+    item = inquiry.items.first()
+    url = reverse("manager:item_quantity", kwargs={"pk": item.pk})
+    staff_client.post(url, {"quantity": "0"})
+    item.refresh_from_db()
+    assert item.quantity == 2
+    staff_client.post(url, {"quantity": "5"})
+    item.refresh_from_db()
+    assert item.quantity == 5

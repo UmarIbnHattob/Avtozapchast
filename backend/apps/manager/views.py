@@ -497,6 +497,25 @@ def inquiry_send(request, pk):
     return redirect(reverse("manager:inquiry", kwargs={"pk": pk}) + "#send")
 
 
+@staff_required
+@require_POST
+def item_quantity(request, pk):
+    """Qism sonini tuzatish (tez qo'shishda noto'g'ri o'qilgan bo'lsa). So'rov buyurtmaga aylanmagan bo'lishi kerak."""
+    item = get_object_or_404(InquiryItem.objects.select_related("inquiry"), pk=pk)
+    url = reverse("manager:inquiry", kwargs={"pk": item.inquiry_id}) + f"#item-{item.pk}"
+    if item.inquiry.status == Inquiry.Status.ACCEPTED:
+        messages.error(request, _("The request has already become an order."))
+        return redirect(url)
+    form = forms.ItemQuantityForm(request.POST)
+    if not form.is_valid():
+        _form_errors(request, form)
+        return redirect(url)
+    item.quantity = form.cleaned_data["quantity"]
+    item.save(update_fields=["quantity"])
+    messages.success(request, _("Quantity saved."))
+    return redirect(url)
+
+
 # --- Variantlar (narx takliflari) ---------------------------------------------------------
 
 

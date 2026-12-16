@@ -102,6 +102,15 @@
     <h2 class="card-title">{{ forloop.counter }}. {{ item.name }}</h2>
     <span class="qty">× {{ item.quantity }}</span>
   </div>
+  {% if editable %}
+  <details class="fold">
+    <summary class="btn btn-sm">{% translate "Change quantity" %}</summary>
+    <form method="post" action="{% url 'manager:item_quantity' item.pk %}" class="copy-row mt">{% csrf_token %}
+      <input type="text" name="quantity" value="{{ item.quantity }}" inputmode="numeric" autocomplete="off" aria-label="{% translate 'Quantity' %}">
+      <button class="btn btn-sm btn-primary">{% translate "Save" %}</button>
+    </form>
+  </details>
+  {% endif %}
   {% if item.part_number %}<div class="copy-row"><code>{{ item.part_number }}</code><button type="button" class="btn btn-sm" data-copy="{{ item.part_number }}">{% translate "Copy" %}</button></div>{% endif %}
   {% if item.note %}<div class="small">{{ item.note }}</div>{% endif %}
   {% if item.photo %}<a class="photo mt" href="{% url 'manager:private_file' 'item' item.pk %}" target="_blank"><img src="{% url 'manager:private_file' 'item' item.pk %}" alt="{% translate 'Photo of the old part' %}" loading="lazy"></a>{% endif %}

@@ -250,6 +250,10 @@ class InquiryStatusForm(forms.Form):
         return data
 
 
+class ItemQuantityForm(forms.Form):
+    quantity = forms.IntegerField(label=_("Quantity"), min_value=1, max_value=999, widget=forms.TextInput(attrs=NUM))
+
+
 class NoteForm(forms.Form):
     manager_note = forms.CharField(
         label=_("Internal note"), required=False, widget=forms.Textarea(attrs={"rows": 3})

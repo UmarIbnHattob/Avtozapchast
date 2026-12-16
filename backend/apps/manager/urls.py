@@ -17,6 +17,7 @@ urlpatterns = [
     path("sorovlar/<int:pk>/izoh/", views.inquiry_note, name="inquiry_note"),
     path("sorovlar/<int:pk>/yuborish/", views.inquiry_send, name="inquiry_send"),
     path("qism/<int:item_pk>/variant/", views.quote_add, name="quote_add"),
+    path("qism/<int:pk>/soni/", views.item_quantity, name="item_quantity"),
     path("qism/<int:item_pk>/narx/", views.price_preview, name="price_preview"),
     path("variant/<int:pk>/", views.quote_edit, name="quote_edit"),
     path("variant/<int:pk>/ochirish/", views.quote_delete, name="quote_delete"),
