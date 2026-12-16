@@ -13,7 +13,13 @@ from django.views.decorators.http import require_POST
 from apps.core.models import BusinessSettings
 
 from .permissions import admin_required, owner_required
-from .staff_forms import BusinessSettingsForm, PasswordSetForm, StaffCreateForm, StaffEditForm, generate_password
+from .staff_forms import (
+    BusinessSettingsForm,
+    PasswordSetForm,
+    StaffCreateForm,
+    StaffEditForm,
+    generate_password,
+)
 
 User = get_user_model()
 
