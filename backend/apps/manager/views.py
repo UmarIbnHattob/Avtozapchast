@@ -300,6 +300,7 @@ def _quick_add_customer(data) -> Customer:
         region=data["region"],
         telegram_username=telegram_username,
         instagram_username=instagram_username,
+        trusted=True,  # menejer kiritgan ma'lumot — mavjud mijozning bo'sh maydonlari to'ldiriladi
     )
 
 

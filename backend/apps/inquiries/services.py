@@ -26,19 +26,33 @@ def get_or_create_customer(
     telegram_username: str = "",
     instagram_username: str = "",
     consent: bool = False,
+    trusted: bool = False,
 ) -> Customer:
-    """Telefon (yoki Telegram ID, Instagram) bo'yicha mijozni topadi yoki yaratadi.
-    Mavjud mijozning bo'sh maydonlari to'ldiriladi, mavjud ma'lumot ustidan yozilmaydi."""
+    """Telefon (yoki Instagram) bo'yicha mijozni topadi yoki yaratadi.
+
+    `trusted=False` (standart) — ma'lumot tasdiqlanmagan manbadan (saytdagi shakl, botda qo'lda yozilgan
+    telefon): MAVJUD mijoz yozuviga umuman tegilmaydi (til, ism, rozilik va h.k. begona odam tomonidan
+    o'zgartirilmasligi kerak), Telegram ID hech qachon bog'lanmaydi.
+
+    `trusted=True` — telefon egasi tasdiqlangan (Telegram kontakti, SMS kod) yoki menejer kiritgan:
+    mavjud mijozning bo'sh maydonlari to'ldiriladi, til yangilanadi. `telegram_id` faqat shu holda
+    bog'lanadi (tasdiqlangan kontakt): bu ID boshqa mijozda bo'lsa, o'sha yerdan olib tashlanadi.
+    """
     customer = None
     if phone:
         customer = Customer.objects.filter(phone=phone).first()
-    if customer is None and telegram_id:
-        customer = Customer.objects.filter(telegram_id=telegram_id).first()
+    if customer is None and trusted and telegram_id:
+        bound = Customer.objects.filter(telegram_id=telegram_id).first()
+        # Telefonsiz (eski) yozuvga tasdiqlangan telefon qo'shiladi; boshqa telefonli yozuv — boshqa mijoz
+        if bound is not None and (not phone or not bound.phone):
+            customer = bound
     if customer is None and instagram_username and not phone:
         customer = Customer.objects.filter(instagram_username__iexact=instagram_username).first()
     created = customer is None
     if created:
         customer = Customer(phone=phone or None)
+    elif not trusted:
+        return customer
 
     def fill(field, value):
         if value and not getattr(customer, field):
@@ -50,16 +64,22 @@ def get_or_create_customer(
     fill("workshop_name", workshop_name)
     fill("telegram_username", telegram_username)
     fill("instagram_username", instagram_username)
-    if telegram_id and not customer.telegram_id:
-        # Bu Telegram akkaunt boshqa mijozga bog'langan bo'lsa, qayta bog'lamaymiz
-        if not Customer.objects.filter(telegram_id=telegram_id).exclude(pk=customer.pk).exists():
-            customer.telegram_id = telegram_id
     if customer_type and (created or customer_type == Customer.Type.WORKSHOP):
         customer.customer_type = customer_type
     if language:
         customer.language = language
     if consent and not customer.consent_at:
         customer.consent_at = timezone.now()
+    if trusted and telegram_id:
+        if customer.telegram_id != telegram_id:
+            # Tasdiqlangan kontakt: eskirgan/begona bog'lanish almashtiriladi, ID boshqa mijozdan olinadi
+            Customer.objects.filter(telegram_id=telegram_id).exclude(pk=customer.pk).update(
+                telegram_id=None, telegram_verified_at=None
+            )
+            customer.telegram_id = telegram_id
+            if telegram_username:
+                customer.telegram_username = telegram_username
+        customer.telegram_verified_at = timezone.now()
     customer.save()
     return customer
 

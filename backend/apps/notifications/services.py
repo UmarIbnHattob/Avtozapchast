@@ -70,23 +70,44 @@ def notify_managers(text: str, buttons=None):
         _enqueue_telegram(chat_id, text, buttons)
 
 
-def notify_customer(customer, text_builder, buttons_builder=None, sms_text_builder=None):
-    """Mijozga uning tilida xabar. Telegram ulangan bo'lsa — Telegram, aks holda (yoqilgan bo'lsa) SMS."""
-    language = customer.language or settings.LANGUAGE_CODE
-    with translation.override(language):
-        if customer.telegram_id:
-            buttons = buttons_builder() if buttons_builder else None
-            _enqueue_telegram(customer.telegram_id, text_builder(), buttons)
-            return "telegram"
-        if (
-            sms_text_builder
-            and customer.phone
-            and is_uzbek_phone(customer.phone)
-            and BusinessSettings.get().sms_notifications_enabled
-        ):
-            _enqueue_sms(customer.phone, sms_text_builder())
-            return "sms"
+def customer_chat_ids(customer, extra_chat_id=None) -> list[int]:
+    """Mijozga Telegram xabari boradigan chatlar: tasdiqlangan mijoz akkaunti va yozuvga obuna bo'lgan chat
+    (takrorlanmasdan)."""
+    chats = []
+    for chat_id in (customer.telegram_id if customer else None, extra_chat_id):
+        if chat_id and chat_id not in chats:
+            chats.append(chat_id)
+    return chats
+
+
+def customer_channel(customer, extra_chat_id=None, with_sms: bool = True) -> str | None:
+    """Xabar qaysi kanal orqali yuboriladi: "telegram", "sms" yoki None (hech qayerga)."""
+    if customer_chat_ids(customer, extra_chat_id):
+        return "telegram"
+    if (
+        with_sms
+        and customer.phone
+        and is_uzbek_phone(customer.phone)
+        and BusinessSettings.get().sms_notifications_enabled
+    ):
+        return "sms"
     return None
+
+
+def notify_customer(customer, text_builder, buttons_builder=None, sms_text_builder=None, extra_chat_id=None):
+    """Mijozga uning tilida xabar: Telegram (mijoz akkaunti va/yoki yozuvga obuna chat), aks holda
+    (yoqilgan bo'lsa) SMS. Qaytaradi: "telegram", "sms" yoki None — xabar yuborilmadi."""
+    language = customer.language or settings.LANGUAGE_CODE
+    channel = customer_channel(customer, extra_chat_id, with_sms=bool(sms_text_builder))
+    with translation.override(language):
+        if channel == "telegram":
+            text = text_builder()
+            buttons = buttons_builder() if buttons_builder else None
+            for chat_id in customer_chat_ids(customer, extra_chat_id):
+                _enqueue_telegram(chat_id, text, buttons)
+        elif channel == "sms":
+            _enqueue_sms(customer.phone, sms_text_builder())
+    return channel
 
 
 def _open_button(label, path):
@@ -96,7 +117,20 @@ def _open_button(label, path):
 # --- So'rovlar ----------------------------------------------------------------------
 
 
+# Menejer xabaridagi qism nomi va izoh uzunligi (to'liq matn panelda ko'rinadi)
+ITEM_NAME_LIMIT = 100
+COMMENT_LIMIT = 1000
+
+
+def _short(value, limit) -> str:
+    value = str(value or "")
+    return value if len(value) <= limit else value[: limit - 1].rstrip() + "…"
+
+
 def _inquiry_manager_text(inquiry, title):
+    """Menejer uchun so'rov kartasi. Telegram chegarasiga sig'diriladi (HTML buzilmaydi)."""
+    from .telegram import truncate_html
+
     lines = [f"<b>{_esc(title)}: {_esc(inquiry.number)}</b>"]
     lines.append(_("Channel: %(channel)s") % {"channel": _esc(inquiry.get_channel_display())})
     if inquiry.vehicle_label:
@@ -107,7 +141,7 @@ def _inquiry_manager_text(inquiry, title):
         lines.append(_("Registration photo attached"))
     lines.append(_("Parts:"))
     for index, item in enumerate(inquiry.items.all(), 1):
-        line = f"{index}. {_esc(item.name)} × {item.quantity}"
+        line = f"{index}. {_esc(_short(item.name, ITEM_NAME_LIMIT))} × {item.quantity}"
         if item.part_number:
             line += f" — <code>{_esc(item.part_number)}</code>"
         lines.append(line)
@@ -120,8 +154,8 @@ def _inquiry_manager_text(inquiry, title):
         lines.append(_("Region: %(region)s") % {"region": _esc(inquiry.region.name)})
     lines.append(_("Preferred contact: %(method)s") % {"method": _esc(inquiry.get_contact_method_display())})
     if inquiry.customer_comment:
-        lines.append(_("Comment: %(text)s") % {"text": _esc(inquiry.customer_comment)})
-    return "\n".join(lines)
+        lines.append(_("Comment: %(text)s") % {"text": _esc(_short(inquiry.customer_comment, COMMENT_LIMIT))})
+    return truncate_html("\n".join(lines))
 
 
 def inquiry_manager_buttons(inquiry):

@@ -85,6 +85,9 @@ class Inquiry(models.Model):
         _("preferred contact"), max_length=16, choices=ContactMethod.choices, default=ContactMethod.CALL
     )
     customer_comment = models.TextField(_("customer comment"), blank=True)
+    # Shu so'rov holati yuboriladigan Telegram chat (bot havolasi yoki botdagi so'rov orqali obuna).
+    # Mijoz yozuviga Telegram bog'lanmaydi — chat faqat SHU so'rov xabarlarini oladi.
+    notify_chat_id = models.BigIntegerField(_("Telegram chat for updates"), null=True, blank=True, editable=False)
 
     # Menejer
     manager = models.ForeignKey(

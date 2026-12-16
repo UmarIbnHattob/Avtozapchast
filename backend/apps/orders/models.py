@@ -97,6 +97,8 @@ class Order(models.Model):
     address = models.CharField(_("address"), max_length=255, blank=True)
     customer_comment = models.CharField(_("customer comment"), max_length=500, blank=True)
     manager_note = models.TextField(_("internal note"), blank=True)
+    # Shu buyurtma holati yuboriladigan Telegram chat (so'rovdan meros yoki ord_ havolasi orqali obuna)
+    notify_chat_id = models.BigIntegerField(_("Telegram chat for updates"), null=True, blank=True, editable=False)
 
     handed_over_at = models.DateField(_("handed over to the customer on"), null=True, blank=True)
     created_at = models.DateTimeField(_("created"), default=timezone.now, db_index=True)
@@ -114,6 +116,11 @@ class Order(models.Model):
     def save(self, *args, **kwargs):
         if not self.number:
             self.number = Counter.next_number("B")
+        if self._state.adding and self.notify_chat_id is None and self.inquiry_id:
+            # So'rovdan yaratilgan buyurtma: so'rovga obuna bo'lgan chat buyurtma xabarlarini ham oladi
+            self.notify_chat_id = Inquiry.objects.filter(pk=self.inquiry_id).values_list(
+                "notify_chat_id", flat=True
+            ).first()
         super().save(*args, **kwargs)
 
     def get_public_url(self):

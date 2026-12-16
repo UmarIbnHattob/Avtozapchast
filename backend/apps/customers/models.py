@@ -25,6 +25,8 @@ class Customer(models.Model):
     name = models.CharField(_("name"), max_length=150, blank=True)
     language = models.CharField(_("language"), max_length=8, default="uz")
     telegram_id = models.BigIntegerField(_("Telegram ID"), unique=True, null=True, blank=True)
+    # Telegram ID faqat tasdiqlangan kontakt (Telegram o'zi tasdiqlagan telefon) orqali bog'lanadi
+    telegram_verified_at = models.DateTimeField(_("Telegram verified"), null=True, blank=True, editable=False)
     telegram_username = models.CharField(_("Telegram username"), max_length=64, blank=True)
     instagram_username = models.CharField(_("Instagram username"), max_length=64, blank=True)
     customer_type = models.CharField(_("customer type"), max_length=16, choices=Type.choices, default=Type.DRIVER)
@@ -152,10 +154,34 @@ class TelegramLoginToken(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     confirmed_at = models.DateTimeField(null=True, blank=True)
     used_at = models.DateTimeField(null=True, blank=True)
+    # Fishingdan himoya: bot kontakt tasdiqlangach bir martalik kod beradi, u sayt sahifasida kiritiladi.
+    # Begona brauzerdagi havolani bosgan odam kodni o'zi yubormasa, hujumchi kira olmaydi.
+    code_hash = models.CharField(max_length=128, blank=True)
+    code_attempts = models.PositiveSmallIntegerField(default=0)
+
+    MAX_CODE_ATTEMPTS = 5
 
     @classmethod
     def issue(cls) -> "TelegramLoginToken":
         return cls.objects.create(token=secrets.token_urlsafe(24))
+
+    def set_code(self) -> str:
+        """Yangi 6 xonali kod (xeshi saqlanadi). Chaqiruvchi `save()` qiladi."""
+        code = f"{secrets.randbelow(1_000_000):06d}"
+        self.code_hash = make_password(code)
+        self.code_attempts = 0
+        return code
+
+    def verify_code(self, code: str) -> bool:
+        """Kodni tekshiradi (urinishlar soni cheklangan). To'g'ri bo'lsa token ishlatilgan deb belgilanadi."""
+        if self.used_at or self.is_expired or not self.code_hash or self.code_attempts >= self.MAX_CODE_ATTEMPTS:
+            return False
+        self.code_attempts += 1
+        ok = check_password((code or "").strip(), self.code_hash)
+        if ok:
+            self.used_at = timezone.now()
+        self.save(update_fields=["code_attempts", "used_at"])
+        return ok
 
     @property
     def is_expired(self) -> bool:

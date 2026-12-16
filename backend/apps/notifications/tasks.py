@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 @shared_task(bind=True, autoretry_for=(telegram.TelegramError,), retry_backoff=30, max_retries=5)
 def send_telegram(self, chat_id, text, buttons=None):
-    return bool(telegram.send_message(chat_id, text, buttons))
+    return bool(telegram.send_message(chat_id, text, buttons).get("ok"))
 
 
 @shared_task(bind=True, autoretry_for=(sms.SmsError,), retry_backoff=60, max_retries=3)
