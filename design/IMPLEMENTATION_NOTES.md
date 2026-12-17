@@ -344,3 +344,73 @@ bekor qilingan/qaytarilgan buyurtmada jurnalda bor bosqichlar "o'tgan" va oxirid
 `Delivery to all regions of Uzbekistan by taxi or courier`, `The manager will contact you with prices.`,
 `Check the request before sending.`, `Recipient`, `Card number`, `Maybe you are looking for`, `Settings`, `Theme`, `Dark`,
 `Light`, `System`. 3-bosqich bilan umumiy (u yerda ham yangi): `Nothing will be refunded`, `Decrease`, `Increase`.
+
+## Yakuniy tuzatishlar (yakuniy QA, 2026-12-17)
+
+Yakuniy ko'rikdagi 19 ta nuqson tuzatildi. Biznes mantiqi o'zgarmadi.
+
+**Yuqori**
+1. **Server o'chirgan tugmalar** (`manager.js`): `pageshow` endi barcha `button[disabled]` larni yoqmaydi. Ikki marta
+   yuborishdan himoya faqat hozir faol tugmalarni o'chiradi va ularga `data-locked` qo'yadi. Yuborish to'xtatilgan
+   bo'lsa (`defaultPrevented`) hech narsa o'chirilmaydi. Belgilangan tugmalarni faqat `ui.js` qayta yoqadi, faqat bfcache'dan
+   qaytganda (`event.persisted`). `payment.js` va `site.js` ham `data-locked` ishlatadi. Server tomonidagi rad etish saqlangan.
+2. **Telegram Mini App kontrasti**: yangi `static/js/contrast.js` (WCAG formulasi, `pick`/`adjust`, `telegramTheme`).
+   Mini App'da Telegram rangi sirtlar (fon, karta, maydon) uchun olinadi. Matn, havola, ko'k tanlov va holat matnlari
+   shu sirtlarning barchasida (surface-3 va glass bilan) AA darajasiga yetishi shart: matn 4.5:1, UI 3:1.
+   Yetmasa token qiymati olinadi. Token ham yetmasa, yorqinligi to'g'rilangan rang olinadi. Asosiy matn umuman o'qilmaydigan
+   mavzuda sirtlar ham tokenlardan olinadi. Tanlangan chipda Telegram tugma juftligi
+   faqat ikkala shart bajarilsa olinadi (masalan, standart yorug' `#2481cc` + oq = 4.13 — olinmaydi). Test:
+   `node scripts/contrast_test.mjs` (201 tekshiruv, pytest'dan ham chaqiriladi).
+3. **"Men to'ladim" xatolari**: shakl manzili `…#pay-form`, shuning uchun JS'siz ham sahifa shaklga tushadi. Shakl boshida
+   `role="alert"` xulosa banneri chiqadi. Xato toasti `messages.error` orqali keladi. `payment.js` birinchi xato maydonga
+   fokus beradi. Mijoz tomonidagi tekshiruv `data-validate` (`ui.js` `zapForm`) orqali ishlaydi va server qoidalari bilan bir xil:
+   summa majburiy va noldan katta (`pattern`), ilova majburiy, chek majburiy (`data-msg-required` — formadagi matn).
+
+**O'rta**
+4. Yopishqoq panel: chap forma `flex: none`, faqat asosiy tugma torayadi (2 qator, so'z bo'linmaydi). <390px da asosiy
+   tugma ikonkasiz, ikkilamchi tugma ≥96px. 280–390px oralig'ida 4 tilda kesishish yo'q.
+5. Kurs toasti: `core.utils.format_decimal` (`12 650`, `12 650.5`), eksponent yo'q.
+6. **Maydon ostidagi xatolar** (brauzer pufakchasi o'rniga): `ui.js` → `window.zapForm` (`validate`, `focus`, `setError`,
+   `clearError`). Xatoda maydon qizil chegara (`.has-error`) va `aria-invalid` oladi, ostida xabar chiqadi. Xabar `aria-describedby`
+   bilan bog'lanadi. Matnlar `<html data-i18n-*>` dan olinadi (`includes/form_i18n.html` — Django'ning o'z msgid'lari, server
+   xatolari bilan bir xil). Yozish yoki tanlash xatoni tozalaydi. Xato maydon ekran o'rtasiga darhol suriladi (silliq aylantirish
+   `pwa.js revealFocused` bilan to'qnashib, yorliqni sarlavha ostida qoldirardi). Radio guruhi, rasm yuklash va katakcha ham
+   qizil chegara oladi. Ishlatilgan joylar: so'rov ustasi (qadamlar: VIN, telefon, ustaxona — `site.js customCheck`),
+   garaj (VIN `pattern`), qaytarish, kabinet profili, kirish (telefon), "To'ladim".
+7. `.form-grid`: maydonlar orasidagi masofani `row-gap` beradi, grid ichidagi maydonning pastki chekkasi 0, grid ostida 16px.
+8. Kontrast: `.note` ichidagi havola `--color-accent-text` oladi (yorug'da 5.66:1). Yangi token `--color-price-strong`:
+   yorug'da `#B43C0B` (oqda 5.85, surface-2 da 4.93), qorong'ida `#FF6B35`. U surface-2 va yumshoq fondagi narxlar uchun:
+   qaytarish kartasi jami, `.amount-row.is-highlight`. `--color-price` (#C2410C) spetsifikatsiyadagidek qoldi.
+   `.preview-error` qattiq sirtda, qizil chegara bilan turadi. Kirish sahifasidagi ".uz" `--color-text-muted` oladi
+   (to'q sariq — faqat CTA va narx).
+9. **403**: `handler403 = apps.core.views.permission_denied`. Menejer panelida panel qobig'i ishlatiladi: `manager/403.html`,
+   "Faqat egasi" yoki "Ega va administratorlar" belgisi (`PermissionDenied("owner"|"admin")`), rol va "Bosh sahifaga" havolasi.
+   Saytda `403.html` (404 tuzilishida). CSRF xatosi `403_csrf.html` — mustaqil sahifa (500 kabi), ikkala mavzuda.
+10. Pastki menyu yorlig'i so'z o'rtasidan bo'linmaydi: `word-break: keep-all; hyphens: none`. Shrift <390px da 10.5px,
+    <360px da 10px, <310px da 9px. Chap panel ichki kengligi 68px (eng uzun "Буюртмалар" 64px, "созламалари" 66px).
+    Tavsiya: ru tarjimada "More" → "Ещё" ("Подробнее" ma'nosi boshqa).
+
+**Past**
+11. Raqam-identifikatorlar (`.pay-ref`, `.part-number`, `.option-card-number`, `.part-card-meta`, `.part-sub`, `.page-meta`,
+    ichki sarlavha meta) oddiy raqamlarda yoziladi, shuning uchun chiziqcha cho'zilmaydi. Matn o'zgarmaydi. VIN tabular qoldi.
+12. Olib kelish usuli ikonkasi: `manager/partials/ship_icon.html` (`size` parametri bilan). Havo — `plane`, avto — `truck`,
+    temir yo'l — `train-front`, dengiz — `ship`, kuryer va boshqa — `package`. Mijoz buyurtma sahifasida ham ishlatiladi.
+    Spraytga `train-front` va `ship` qo'shildi (97 ikonka).
+13. Ko'plik: bosh sahifa KPI, "N kun", "N so'rov", AI nomzod muddati va variant kartasidagi muddat `blocktranslate count` bilan
+    yoziladi (to'liq ibora).
+14. Django'ning o'z xato matnlari (uz_Cyrl katalogi yo'q) `apps/core/django_messages.py` da (`gettext_noop`/`ngettext_lazy`)
+    yig'ildi. `makemessages` ularni oladi, tarjimasi `locale/uz_Cyrl` da bo'ladi. Test: msgid'lar Django'nikiga harfma-harf teng.
+15. Menejer buyurtmasida bitta to'q sariq tugma (`primary_action`) bor. Ustuvorlik: kutilayotgan to'lov xabari (faqat birinchisi),
+    keyin "To'lovni saqlash" (avans to'lanmagan bo'lsa), keyin "Avansni tasdiqlash", keyin keyingi holat. Qolganlari ikkilamchi.
+16. **View Transitions xatosi**: sababi — `@view-transition` qoidasi faqat tashqi CSS'da edi. Chromium yangi sahifaning uslubini
+    CSS yuklanmasdan oldin bir marta hisoblaganda o'tishni "ViewTransition opt-in disabled" bilan bekor qilardi.
+    Endi `<head>` boshida `<style>@view-transition{navigation:auto}</style>` turadi (ikkala qobiqda). 30+ o'tishda 0 xato
+    (oldin ~80%).
+17. Footer havolalari va `.section-link` `min-width: 44px` oldi.
+18. Fold 280: `.pay-card` `grid-template-columns: minmax(0,1fr)`, buyurtma raqami <300px kartada 16px. Ortiqcha 2px yo'qoldi.
+19. Ro'yxatdan o'tmagan mijoz garajida JS'siz "Avtomobil qo'shish" bloki ko'rinmaydi (`js-only`).
+- "Rasmsiz analog kartasi": `catalog/part.html` → `includes/part_card.html` → `part_picture` → `_placeholder` yo'li
+  qayta tekshirildi. Rasmsiz qism ikkala o'lchamda (thumb, card) kategoriya ikonkali plitka oladi. O'zgartirish kerak emas.
+
+**Testlar**: `apps/core/tests/test_final_fixes.py`, `test_django_messages.py`, `test_design_system.py` (kontrast skripti,
+`tg_head` tartibi). `scripts/responsive_audit.mjs` ga `i390` (iPhone 13, 390×844) qo'shildi.
