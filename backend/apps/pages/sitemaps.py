@@ -28,6 +28,7 @@ class StaticViewSitemap(I18nSitemap):
             "pages:payment",
             "pages:returns",
             "pages:contacts",
+            "mobile:app",
         ]
 
     def location(self, item):

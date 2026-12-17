@@ -1301,6 +1301,7 @@ dialog.lightbox[open] .lightbox-slide img { animation: lb-zoom var(--duration-sl
 .pwa-banner-text { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: var(--font-size-sm); line-height: 1.35; overflow-wrap: anywhere; }
 .pwa-banner-text strong { font-weight: 600; }
 .pwa-banner-text span { color: var(--color-text-muted); }
+.pwa-banner-link { display: inline-flex; align-items: center; min-height: 32px; font-weight: 600; color: var(--color-link); text-decoration: underline; }
 .pwa-banner-close { margin-left: calc(-1 * var(--space-2)); }
 @media (max-width: 379px) { .pwa-banner img { display: none; } }
 /* Tor ekranda banner ixcham: faqat sarlavha (2 qatordan oshmaydi) */

@@ -103,6 +103,7 @@ def robots_txt(request):
         "Disallow: /kabinet/",
         "Disallow: /garaj/",
         "Disallow: /kirish/",
+        "Disallow: /ilova/yuklab-olish/",  # APK fayli: botlar yuklab olishlar sonini oshirmasin
     ]
     # Til prefiksli manzillar ham (masalan, /ru/sorov/<token>/)
     for code, _name in settings.LANGUAGES:
@@ -116,6 +117,7 @@ def robots_txt(request):
             f"Disallow: /{code}/kabinet/",
             f"Disallow: /{code}/garaj/",
             f"Disallow: /{code}/kirish/",
+            f"Disallow: /{code}/ilova/yuklab-olish/",
         ]
     lines += ["", f"Sitemap: {settings.SITE_URL}/sitemap.xml", ""]
     return HttpResponse("\n".join(lines), content_type="text/plain; charset=utf-8")

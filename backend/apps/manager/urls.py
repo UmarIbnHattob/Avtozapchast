@@ -1,5 +1,7 @@
 from django.urls import path
 
+from apps.mobile import views as mobile_views
+
 from . import assistant_views, payment_views, staff_views, views
 
 app_name = "manager"
@@ -8,6 +10,9 @@ urlpatterns = [
     path("kirish/", views.login_view, name="login"),
     path("chiqish/", views.logout_view, name="logout"),
     path("menyu/", views.more, name="more"),
+    # Menejer Android ilovasi (APK, yopiq joydan — faqat xodimlarga)
+    path("ilova/", mobile_views.manager_app_page, name="app"),
+    path("ilova/yuklab-olish/", mobile_views.manager_app_download, name="app_download"),
     # So'rovlar
     path("sorovlar/", views.inquiry_list, name="inquiry_list"),
     path("sorovlar/yangi/", views.inquiry_add, name="inquiry_add"),

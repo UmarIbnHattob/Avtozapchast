@@ -20,6 +20,7 @@
           <li><a href="{% url 'catalog:list' %}">{% translate "Catalogue" %}</a></li>
           <li><a href="{% url 'orders:lookup' %}">{% translate "Order status" %}</a></li>
           <li><a href="{% url 'customers:garage' %}">{% translate "My garage" %}</a></li>
+          {% if not IN_APP %}<li><a href="{% url 'mobile:app' %}">{% translate "Android app" %}</a></li>{% endif %}
         </ul>
       </div>
       <div>

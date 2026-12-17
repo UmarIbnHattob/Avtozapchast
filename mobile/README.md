@@ -30,7 +30,10 @@ Ilova — saytning o'zi (WebView), lekin native imkoniyatlar bilan:
 - Sayt ilova ichida ochilganini biladi (User-Agent oxirida `AutozapchastApp/1.0`) va "Ilovani o'rnatish"
   tugmasini yashiradi.
 
-> **Google Play / App Store siyosati haqida.** "Saytni o'rab qo'yilgan ilova" (wrapper) "minimal funksionallik"
+> **Tarqatish:** hozircha ilova do'konlariga chiqarilmaydi — Android ilovalar saytdan **imzolangan APK** sifatida
+> yuklab olinadi (`/ilova/`, pastda "Imzolash va saytdan tarqatish"). iPhone'da — "Bosh ekranga qo'shish" (PWA).
+>
+> **Google Play / App Store siyosati haqida (keyinchalik do'konga chiqilsa).** "Saytni o'rab qo'yilgan ilova" (wrapper) "minimal funksionallik"
 > sababli rad etilishi mumkin (Google Play: *Minimum functionality*, Apple: *Guideline 4.2*). Yuqoridagi native
 > imkoniyatlar (kamera, offline sahifa, deep link'lar, orqaga tugmasi) shu xavfni kamaytiradi. Tavsiya: keyingi
 > bosqichda **push-bildirishnomalar** (Firebase Cloud Messaging + APNs; "narx tayyor", "buyurtma yo'lda") qo'shing —
@@ -50,6 +53,7 @@ mobile/
   scripts/build-www.mjs           shared/www → customer/www, manager/www
   scripts/configure-native.mjs    native loyihalarni sozlaydi (ruxsatlar, yo'nalishlar, App Links, imzo, MainActivity,
                                   zaxira qoidalari, iOS ruxsat matnlari tarjimalari...)
+  scripts/create-keystore.sh      Android imzo kaliti (bir marta, egasining kompyuterida; repozitoriydan tashqarida)
   scripts/check-config.mjs        `npm run check`: ilova ↔ server sozlamalari izchilligi, native fayllar yangilanganmi,
                                   offline sahifa va pwa.js mantiqining kichik testlari (CI'da ham ishlaydi)
 ```
@@ -86,33 +90,72 @@ cd customer && npx cap open android          # menejer: cd manager
 Android Studio'da ▶ Run (telefon USB orqali yoki emulyator). Buyruq qatoridan:
 `cd customer/android && ./gradlew assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk`.
 
-### Imzolash va Google Play'ga chiqarish
+### Imzolash va saytdan tarqatish (APK, do'konlarsiz)
 
-1. **Google Play Console** akkaunti (bir martalik $25): https://play.google.com/console — loyiha egasi nomidan.
-2. **Yuklash kaliti (upload key)** yaratish — bir marta, kalitni va parollarni xavfsiz saqlang (yo'qolsa tiklash qiyin):
-   ```bash
-   keytool -genkeypair -v -keystore autozapchast-upload.keystore -alias upload \
-     -keyalg RSA -keysize 4096 -validity 10000
-   ```
-   Bitta kalit ikkala ilova uchun ishlatilishi mumkin.
-3. GitHub → Settings → Secrets and variables → Actions → quyidagi **secrets**:
-   - `ANDROID_KEYSTORE_BASE64` — `base64 -w0 autozapchast-upload.keystore` natijasi
-   - `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`upload`), `ANDROID_KEY_PASSWORD`
-4. Actions → "Mobile Android" → **Run workflow** → `release` ✔ → Artifacts'da imzolangan **.aab** (Google Play uchun)
-   va .apk. Lokal: muhit o'zgaruvchilari `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
-   `ANDROID_KEY_PASSWORD` bilan `./gradlew bundleRelease`.
-5. Play Console → ilova yaratish (har biri alohida: "Autozapchast" va "AZ Menejer") → **Play App Signing** yoqilgan
-   holda .aab ni avval **Internal testing** ga yuklang → sinovdan so'ng Production.
-   Menejer ilovasini ommaga chiqarish shart emas: **Internal testing** yoki "Managed Google Play" (yopiq) yetarli.
-6. Do'kon sahifasi uchun: ikonka 512×512 (`backend/static/img/icons/icon-512.png`), feature graphic 1024×500,
-   telefon va planshet skrinshotlari, maxfiylik siyosati havolasi (`https://autozapchast.uz/sahifa/privacy/`),
-   "Data safety" anketasi (telefon raqami, ism, rasm — buyurtma uchun yig'iladi).
-7. **App Links** ishlashi uchun: Play Console → Setup → **App integrity** → "App signing key certificate" va
-   "Upload key certificate" dagi **SHA-256** barmoq izlarini serverdagi `.env` ga yozing:
-   ```
-   MOBILE_ANDROID_SHA256_FINGERPRINTS=AA:BB:...,CC:DD:...
-   ```
-   Tekshirish: `https://autozapchast.uz/.well-known/assetlinks.json`.
+Loyiha egasining qarori: hozircha Google Play / App Store'ga chiqarilmaydi. Ilovalar **imzolangan APK** ko'rinishida
+saytdan yuklab olinadi: mijozlar — `https://autozapchast.uz/ilova/`, menejerlar — menejer paneli → **Yana** →
+**Menejer ilovasi (APK)** (fayl yopiq joyda, faqat kirgan xodimga beriladi). iPhone uchun APK yo'q — `/ilova/`
+sahifasida "Bosh ekranga qo'shish" (PWA) qo'llanmasi bor.
+
+#### A. Imzo kaliti — bir marta (loyiha egasining kompyuterida)
+
+Kerak: **Java JDK** (masalan, [Temurin 21](https://adoptium.net); `keytool` shu bilan keladi). Windows'da buyruqni
+**Git Bash** ichida ishga tushiring.
+
+```bash
+bash mobile/scripts/create-keystore.sh          # kalit: ~/autozapchast-keys/autozapchast-release.jks (repozitoriydan tashqarida)
+```
+
+Skript parol so'raydi (kamida 8 belgi), kalitni yaratadi va quyidagilarni chiqaradi:
+- **SHA-256 barmoq izi** → serverdagi `.env` ga: `MOBILE_ANDROID_SHA256_FINGERPRINTS=AA:BB:...` va
+  `docker compose up -d` (Android App Links: `https://autozapchast.uz/...` havolalari ilovada ochiladi;
+  tekshirish — `https://autozapchast.uz/.well-known/assetlinks.json`);
+- **GitHub secrets** uchun qiymatlar.
+
+> **Kalitni zaxiralang** (fleshka + parollar menejeri). Kalit yo'qolsa, yangi versiyani eski ilova ustiga o'rnatib
+> bo'lmaydi — har bir foydalanuvchi ilovani o'chirib, qaytadan o'rnatishi kerak bo'ladi. Bitta kalit ikkala ilova
+> uchun ishlatiladi. Kalit faylini hech qachon repozitoriyga qo'shmang.
+
+#### B. GitHub secrets — bir marta
+
+GitHub → repozitoriy → **Settings → Secrets and variables → Actions → New repository secret** — 4 ta:
+
+| Secret | Qiymat |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | skript chiqargan uzun qator (yoki `base64 < kalit.jks \| tr -d '\n' \| gh secret set ANDROID_KEYSTORE_BASE64`) |
+| `ANDROID_KEYSTORE_PASSWORD` | kalit paroli |
+| `ANDROID_KEY_ALIAS` | `autozapchast` |
+| `ANDROID_KEY_PASSWORD` | o'sha parol (PKCS12 kalitda ikkalasi bir xil) |
+
+#### C. Har yangi versiyada (5 qadam)
+
+1. GitHub → **Actions** → **Mobile Android** → **Run workflow**: `release` ✔; `version_name` — masalan `1.1.0`
+   (bo'sh qolsa `mobile/package.json` dagi version); `version_code` — odatda **bo'sh** qoldiring (run raqami olinadi,
+   u har safar o'sadi).
+2. Run tugagach (~15–25 daqiqa) — run sahifasi → **Artifacts**: `autozapchast-release-1.1.0-<kod>` (mijoz) va
+   `az-menejer-release-1.1.0-<kod>` (menejer). Zip ichida imzolangan `autozapchast-1.1.0-<kod>.apk`
+   (imzo CI'da `apksigner verify` bilan tekshiriladi) va `.aab` (keyinchalik Google Play uchun; saytga kerak emas).
+   Run'ning **Summary** sahifasida admin uchun versiya, kod va APK SHA-256 jadvali bor.
+3. Saytning admin paneli → **Mobil ilova → App releases → Add**: ilova (mijoz / menejer), *version name*,
+   *version code* (Summary'dagi qiymatlar), APK fayli, ixtiyoriy "Nima yangi" (4 tilda). Katta fayl yuklanayotganda
+   foiz ko'rsatiladi — sahifani yopmang. Server faylni tekshiradi (haqiqiy APK, 150 MB gacha, versiya kodi
+   oldingisidan katta) va SHA-256 ni o'zi hisoblaydi — Summary'dagi bilan bir xil bo'lishi kerak.
+4. **Published** belgisini qo'yib saqlang — `/ilova/` sahifasida darhol yangi versiya (eski versiya avtomatik
+   almashadi; kerak bo'lsa eski yozuvdan belgini olib tashlash shart emas — eng katta *version code* beriladi).
+5. Telefonda tekshiring: `/ilova/` → **APK yuklab olish** → o'rnatish (yangilash — eski ilova ustiga, ma'lumotlar
+   saqlanadi). Yuklab olishlar soni admin ro'yxatida ko'rinadi.
+
+Qo'shish va e'lon qilish — ega va adminlar ("Admins" guruhi); o'chirish — faqat ega; menejerlar admin panelga kirmaydi.
+Lokal yig'ish (kompyuterda): `APP_VERSION_NAME=1.1.0 APP_VERSION_CODE=12 ANDROID_KEYSTORE_FILE=~/autozapchast-keys/autozapchast-release.jks
+ANDROID_KEYSTORE_PASSWORD=... ANDROID_KEY_ALIAS=autozapchast ANDROID_KEY_PASSWORD=... ./gradlew assembleRelease`
+→ `app/build/outputs/apk/release/app-release.apk`.
+
+#### Keyinchalik Google Play (ixtiyoriy)
+
+Play Console ($25) → ilova yaratish → **Play App Signing** → `.aab` ni Internal testing'ga. Shu kalitni "upload
+key" sifatida ishlatish mumkin. Play o'z imzo kaliti bilan qayta imzolaydi: uning SHA-256 barmoq izini (Setup →
+App integrity) ham `.env` dagi `MOBILE_ANDROID_SHA256_FINGERPRINTS` ga vergul bilan qo'shing. Diqqat: saytdan
+o'rnatilgan APK va Play'dagi ilova imzosi har xil bo'lsa, biri ikkinchisining ustiga o'rnatilmaydi.
 
 ---
 
@@ -168,8 +211,10 @@ Domen `shared/config.ts` va `scripts/configure-native.mjs` da `CAP_SERVER_URL` d
 ## Versiyani oshirish
 
 - **versionName / MARKETING_VERSION**: `mobile/package.json` dagi `"version"` (masalan `1.1.0`) → `npm run native`.
-- **versionCode** (Android, har yuklashda oshishi shart): CI'da avtomatik — GitHub run raqami
-  (`APP_VERSION_CODE`). Lokal: `APP_VERSION_CODE=12 ./gradlew bundleRelease`.
+  Android'da `APP_VERSION_NAME` muhit o'zgaruvchisi (CI: `version_name` kiritmasi) ustun turadi.
+- **versionCode** (Android, har yangi APK da oshishi shart — aks holda telefon yangilanishni o'rnatmaydi va admin
+  panel faylni qabul qilmaydi): CI'da avtomatik — GitHub run raqami (`APP_VERSION_CODE`) yoki `version_code`
+  kiritmasi. Lokal: `APP_VERSION_CODE=12 ./gradlew assembleRelease`.
 - **Build** raqami (iOS): Xcode → target → General → Build (har yuklashda oshiring).
 
 Sayt (HTML/CSS/JS) o'zgarishlari uchun ilovani qayta chiqarish **shart emas** — ilova saytni to'g'ridan-to'g'ri
@@ -201,9 +246,10 @@ npm run sync
 
 | Nima | Qayerda kerak |
 |---|---|
-| Google Play Console akkaunti | Android ilovalarni chiqarish |
-| Upload keystore + parollar → GitHub secrets | Imzolangan release AAB |
-| Play App Signing SHA-256 → `.env` `MOBILE_ANDROID_SHA256_FINGERPRINTS` | Android App Links |
+| Java JDK (kompyuterda) → `mobile/scripts/create-keystore.sh` | Imzo kaliti (bir marta, zaxiralanadi) |
+| Kalit + parollar → 4 ta GitHub secret | Imzolangan release APK (saytdan tarqatish) |
+| Kalit SHA-256 → `.env` `MOBILE_ANDROID_SHA256_FINGERPRINTS` | Android App Links |
+| Google Play Console akkaunti (keyinchalik, ixtiyoriy) | Do'konga chiqarish |
 | Apple Developer Program, Mac + Xcode | iOS ilovalarni yig'ish va chiqarish |
 | Apple Team ID → `.env` `MOBILE_APPLE_TEAM_ID` | iOS Universal Links |
 | Haqiqiy logotip (PNG 1024+) | `scripts/make_icons.py --source` |

@@ -1,0 +1,22 @@
+{% load i18n ui %}{% comment %}Android'da APK o'rnatish va yangilash qo'llanmasi. Parametr: app_name.{% endcomment %}
+<section class="card app-section" aria-labelledby="android-steps-title">
+  <h2 id="android-steps-title">{% icon "smartphone" %}<span>{% translate "How to install on Android" %}</span></h2>
+  <ol class="install-steps">
+    <li><div><strong>{% translate "Download the file" %}</strong>
+      <p>{% translate "Tap “Download APK”. If the browser warns that this type of file can be harmful, tap “Download anyway” — the file comes from our official site." %}</p></div></li>
+    <li><div><strong>{% translate "Open the downloaded file" %}</strong>
+      <p>{% translate "Tap the download notification, or open the “Downloads” folder (the “Files” app) and tap the file." %}</p></div></li>
+    <li><div><strong>{% translate "Allow installation from the browser" %}</strong>
+      <p>{% translate "The first time, Android asks for permission: tap “Settings” → turn on “Allow from this source” (the “Install unknown apps” setting for your browser, for example Chrome) → go back." %}</p></div></li>
+    <li><div><strong>{% translate "Install and open" %}</strong>
+      <p>{% blocktranslate %}Tap “Install”, then “Open”. The {{ app_name }} icon appears on your home screen.{% endblocktranslate %}</p></div></li>
+  </ol>
+  <div class="banner banner-info">{% icon "shield" %}<div><p>{% translate "If Google Play Protect says the app is unknown, tap “More details” → “Install anyway”. This is normal for apps installed from a website rather than from Google Play." %}</p></div></div>
+
+  <h3>{% translate "How to update" %}</h3>
+  <ol class="install-steps">
+    <li><div>{% translate "When a new version is released, download it from this page in the same way." %}</div></li>
+    <li><div>{% translate "Open the file and tap “Update” — the new version installs over the old one. There is no need to remove the old app." %}</div></li>
+  </ol>
+  <p class="app-tip">{% translate "Your data and sign-in are kept: every version is signed with the same key." %}</p>
+</section>

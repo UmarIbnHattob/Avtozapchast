@@ -1,0 +1,10 @@
+{% load i18n ui %}{% comment %}iPhone / iPad: APK yo'q — "Bosh ekranga qo'shish" (PWA).{% endcomment %}
+<section class="card app-section" id="iphone" aria-labelledby="iphone-title">
+  <h2 id="iphone-title">{% icon "smartphone" %}<span>{% translate "iPhone and iPad" %}</span></h2>
+  <p>{% translate "An APK file cannot be installed on iPhone or iPad: iOS installs apps only from the App Store. Add the site to your home screen instead — it opens full screen, like an app." %}</p>
+  <ol class="install-steps">
+    <li><div>{% translate "Open this site in Safari and tap the Share button" %} {% icon "upload" size=20 %}</div></li>
+    <li><div>{% translate "Choose “Add to Home Screen”." %}</div></li>
+    <li><div>{% translate "Tap “Add” — the app icon appears on your home screen." %}</div></li>
+  </ol>
+</section>

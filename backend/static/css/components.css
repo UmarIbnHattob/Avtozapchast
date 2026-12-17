@@ -872,3 +872,53 @@ a.banner:hover { color: var(--color-text); text-decoration: none; border-color: 
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
   .hx-fade > .htmx-added { transform: none; }
 }
+
+/* ============================== Android ilova (APK): mijoz /ilova/ va menejer paneli ==============================
+   Sarlavha/matn qoidalari .app-page bilan — manager.css dagi ".page h2 { margin: 0 }" ustidan o‘tishi uchun. */
+.app-page > * + * { margin-top: var(--space-4); }
+.app-page > .page-head { margin-bottom: var(--space-5); }
+.app-release { display: grid; gap: var(--space-4); }
+.app-release > * { margin: 0; min-width: 0; }
+.app-release-head { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: var(--space-4); align-items: center; }
+.app-release-icon { display: block; width: 64px; height: 64px; border-radius: 16px; }
+.app-page .app-release-name { margin: 0; font-size: var(--font-size-lg); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.app-page .app-release-meta { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 4px 0 0; padding: 0; list-style: none;
+  font-size: 14px; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.app-release-hint { margin: calc(-1 * var(--space-2)) 0 0 !important; font-size: 13px; color: var(--color-text-muted); text-align: center; }
+.app-page .app-release-notes h3 { margin: 0 0 var(--space-1); font-size: 15px; }
+.app-page .app-release-notes p { margin: 0 0 var(--space-1); font-size: 14px; line-height: 1.5; color: var(--color-text-muted); }
+.app-hash { border-radius: var(--radius-sm); background: var(--color-surface-2); }
+.app-hash summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; cursor: pointer; list-style: none;
+  font-size: 14px; font-weight: 600; color: var(--color-accent-text); }
+.app-hash summary::-webkit-details-marker { display: none; }
+.app-hash summary > span { flex: 1; }
+.app-hash-chevron { transition: transform var(--duration-base) var(--ease-standard); }
+.app-hash[open] .app-hash-chevron { transform: rotate(180deg); }
+.app-hash-body { display: grid; gap: var(--space-2); padding: 0 12px 12px; font-size: 14px; }
+.app-hash-body p { margin: 0; color: var(--color-text-muted); }
+.app-hash-body code { display: block; padding: 8px 10px; border-radius: var(--radius-xs); background: var(--color-surface);
+  color: var(--color-text); font-size: 13px; line-height: 1.5; word-break: break-all; user-select: all; }
+.app-page .app-section > h2 { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-4); font-size: var(--font-size-lg); line-height: 1.35; }
+.app-page .app-section > h2 .icon { flex: none; color: var(--color-accent-text); }
+.app-page .app-section > p { margin: 0 0 var(--space-3); line-height: 1.5; }
+.app-page .app-section > * + h3 { margin-top: var(--space-5); }
+.app-page .app-section h3 { margin: 0 0 var(--space-3); font-size: 16px; }
+.app-page .app-section .banner { margin-top: var(--space-4); }
+.app-page .app-section > .app-tip { margin: var(--space-3) 0 0; font-size: 14px; line-height: 1.5; color: var(--color-text-muted); }
+.install-steps { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; counter-reset: inst; }
+.install-steps li { counter-increment: inst; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: var(--space-3); align-items: start; line-height: 1.5; }
+.install-steps li::before { content: counter(inst); display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-top: -2px;
+  border-radius: 50%; background: var(--color-info-soft); color: var(--color-accent-text); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.install-steps li > div { min-width: 0; }
+.install-steps p { margin: 2px 0 0; font-size: 14px; color: var(--color-text-muted); }
+.install-steps .icon { vertical-align: -4px; }
+.feature-list { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.feature-list li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: var(--space-3); align-items: start; }
+.feature-icon { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: var(--radius-sm);
+  background: var(--color-info-soft); color: var(--color-accent-text); }
+.feature-list strong { display: block; font-weight: 600; line-height: 1.4; }
+.feature-list p { margin: 2px 0 0; font-size: 14px; line-height: 1.5; color: var(--color-text-muted); }
+@media (min-width: 768px) { .feature-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5) var(--space-4); } }
+@media (prefers-reduced-motion: reduce) { .app-hash-chevron { transition: none; } }
+.app-lead { margin: 0; font-size: 15px; line-height: 1.5; color: var(--color-text-muted); }
+.app-page .banner p { font-weight: 400; }

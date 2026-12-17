@@ -1,0 +1,44 @@
+{% load i18n static ui zap %}{% comment %}
+Oxirgi e'lon qilingan APK kartasi (mijoz /ilova/ va menejer paneli uchun umumiy).
+Parametrlar: release (AppRelease yoki None), app_name, icon (static yo'l), download_url, in_app, android_min_version.
+{% endcomment %}
+{% if release %}
+<section class="card app-release" aria-labelledby="app-release-title">
+  <div class="app-release-head">
+    <img class="app-release-icon" src="{% static icon %}" width="64" height="64" alt="">
+    <div>
+      <h2 class="app-release-name" id="app-release-title">{{ app_name }}</h2>
+      <ul class="app-release-meta">
+        <li>{% blocktranslate with version=release.version_name %}Version {{ version }}{% endblocktranslate %}</li>
+        <li>{% blocktranslate with size=release.size_mb %}{{ size }} MB{% endblocktranslate %}</li>
+        <li><time datetime="{{ release.published_at|default:release.created_at|date:'Y-m-d' }}">{{ release.published_at|default:release.created_at|humandate }}</time></li>
+      </ul>
+    </div>
+  </div>
+  {% if in_app %}
+  <div class="banner banner-info">{% icon "info" %}<div><p>{% translate "You are already using the app. To update it, open this page in your phone’s browser (for example, Chrome) and download the new version there." %}</p></div></div>
+  {% else %}
+  <a class="btn btn-primary btn-lg btn-block" href="{{ download_url }}" download="{{ release.download_filename }}">{% icon "download" %}<span>{% translate "Download APK" %}</span></a>
+  <p class="app-release-hint">{% blocktranslate with version=android_min_version %}For Android {{ version }} or newer. Free, no app store needed.{% endblocktranslate %}</p>
+  {% endif %}
+  {% if release.notes %}
+  <div class="app-release-notes">
+    <h3>{% translate "What’s new" %}</h3>
+    {{ release.notes|linebreaks }}
+  </div>
+  {% endif %}
+  <details class="app-hash">
+    <summary>{% icon "shield" %}<span>{% translate "Checksum (SHA-256)" %}</span>{% icon "chevron-down" class="app-hash-chevron" %}</summary>
+    <div class="app-hash-body">
+      <p>{% translate "To make sure the file has not been altered, compare this value with the SHA-256 checksum of the downloaded file." %}</p>
+      <code>{{ release.sha256 }}</code>
+    </div>
+  </details>
+</section>
+{% else %}
+<section class="card empty-state" aria-labelledby="app-release-title">
+  <span class="empty-state-icon">{% icon "smartphone" size=24 %}</span>
+  <h2 class="empty-state-title" id="app-release-title">{% translate "The app is coming soon" %}</h2>
+  <p class="empty-state-text">{% translate "We are preparing the Android app. Meanwhile, the site works on any phone — you can also add it to your home screen." %}</p>
+</section>
+{% endif %}

@@ -20,6 +20,7 @@
   <li><a class="list-row" href="{% url 'manager:order_list' %}?status=all&amp;returns=1"><span class="list-row-icon">{% icon "rotate-ccw" %}</span><span class="list-row-label">{% translate "Returns and refunds" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
   <li><a class="list-row" href="{% url 'manager:rates' %}"><span class="list-row-icon">{% icon "arrow-left-right" %}</span><span class="list-row-label">{% translate "Currency rates" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
   <li><a class="list-row" href="{% url 'manager:holidays' %}"><span class="list-row-icon">{% icon "calendar" %}</span><span class="list-row-label">{% translate "Holidays" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
+  <li><a class="list-row" href="{% url 'manager:app' %}"><span class="list-row-icon">{% icon "download" %}</span><span class="list-row-label">{% translate "Manager app (APK)" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
   {% if not IN_APP %}<li data-install-app hidden><a class="list-row" href="#"><span class="list-row-icon">{% icon "smartphone" %}</span><span class="list-row-label">{% translate "Install the app" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>{% endif %}
 </ul>
 

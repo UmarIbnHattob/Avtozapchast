@@ -5,13 +5,15 @@
   (`/manager/`, `/ru/manager/` ... — menejer til prefiksi bilan ham ochiladi, shuning uchun bitta SW).
 - `offline` — internet yo'qligida ko'rsatiladigan sahifa (SW oldindan keshlaydi).
 - `assetlinks` / `apple_app_site_association` — Android App Links va iOS Universal Links.
+- `app_page` / `app_download` — mijoz Android ilovasi (APK) sahifasi `/ilova/` va faylni yuklab olish;
+  `manager_app_page` / `manager_app_download` — menejer ilovasi, faqat xodimlarga (fayl yopiq joyda).
 """
 
 import hashlib
 import json
 
 from django.conf import settings
-from django.http import HttpResponse, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
 from django.templatetags.static import static
@@ -19,9 +21,12 @@ from django.urls import reverse
 from django.utils import translation
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import cache_control, never_cache
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_safe
+from django.views.decorators.vary import vary_on_headers
 
-from apps.mobile.utils import normalize_fingerprints
+from apps.manager.permissions import staff_required
+from apps.mobile.models import APK_CONTENT_TYPE, AppRelease
+from apps.mobile.utils import is_ios_device, is_native_app, normalize_fingerprints
 from apps.pages.templatetags.site_tags import bcp47
 
 MANIFEST_CONTENT_TYPE = "application/manifest+json"
@@ -230,3 +235,75 @@ def apple_app_site_association(request):
             }
         )
     return JsonResponse({"applinks": {"details": details}, "webcredentials": {"apps": [d["appIDs"][0] for d in details]}})
+
+
+# --- Android ilova (APK) — do'konlarsiz, saytdan yuklab olish ---------------------------------------------------------
+
+# mobile/*/android/variables.gradle → minSdkVersion = 26 (Android 8.0); testda tekshiriladi
+ANDROID_MIN_SDK = 26
+ANDROID_MIN_VERSION = "8.0"
+
+
+def _release_context(request, app):
+    return {
+        "release": AppRelease.objects.latest_for(app),
+        "in_app": is_native_app(request),
+        "is_ios": is_ios_device(request),
+        "android_min_version": ANDROID_MIN_VERSION,
+    }
+
+
+def _apk_response(release: AppRelease, private: bool):
+    """APK faylini oqim bilan beradi (150 MB xotiraga olinmaydi). Nom — `autozapchast-1.2.0.apk`."""
+    file = release.apk
+    if not file or not file.name:
+        raise Http404
+    try:
+        handle = file.storage.open(file.name, "rb")
+    except (OSError, ValueError):
+        raise Http404 from None
+    response = FileResponse(
+        handle, content_type=APK_CONTENT_TYPE, as_attachment=True, filename=release.download_filename
+    )
+    response["X-Content-Type-Options"] = "nosniff"
+    # Manzil doim oxirgi versiyaga olib boradi — eski versiya keshdan berilmasin
+    response["Cache-Control"] = "private, no-store" if private else "no-cache"
+    return response
+
+
+@require_GET
+@vary_on_headers("User-Agent")
+def app_page(request):
+    """Mijoz Android ilovasi: yuklab olish tugmasi, o'rnatish qo'llanmasi, iPhone uchun "Bosh ekranga qo'shish"."""
+    return render(request, "mobile/app.html", _release_context(request, AppRelease.App.CUSTOMER))
+
+
+@require_safe
+def app_download(request):
+    release = AppRelease.objects.latest_for(AppRelease.App.CUSTOMER)
+    if release is None:
+        return redirect("mobile:app")
+    response = _apk_response(release, private=False)
+    if request.method == "GET":
+        release.count_download()
+    return response
+
+
+@staff_required
+@require_GET
+def manager_app_page(request):
+    context = _release_context(request, AppRelease.App.MANAGER)
+    context["nav"] = "more"
+    return render(request, "manager/app.html", context)
+
+
+@staff_required
+@require_safe
+def manager_app_download(request):
+    release = AppRelease.objects.latest_for(AppRelease.App.MANAGER)
+    if release is None:
+        return redirect("manager:app")
+    response = _apk_response(release, private=True)
+    if request.method == "GET":
+        release.count_download()
+    return response

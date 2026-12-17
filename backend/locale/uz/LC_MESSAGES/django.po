@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: autozapchast.uz\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 16:34+0500\n"
+"POT-Creation-Date: 2026-12-17 17:40+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -36,7 +36,7 @@ msgstr "Kirish huquqi"
 msgid "Important dates"
 msgstr "Muhim sanalar"
 
-#: backend/apps/accounts/apps.py:9 backend/templates/manager/more.html:31
+#: backend/apps/accounts/apps.py:9 backend/templates/manager/more.html:32
 #: backend/templates/manager/settings.html:12
 #: backend/templates/manager/staff_list.html:4
 #: backend/templates/manager/staff_list.html:5
@@ -90,8 +90,7 @@ msgstr "xodimlar"
 
 #: backend/apps/accounts/models.py:65
 msgid "The site already has an owner. There can be only one owner."
-msgstr ""
-"Saytning egasi allaqachon bor. Sayt egasi faqat bitta bo‘lishi mumkin."
+msgstr "Saytning egasi allaqachon bor. Sayt egasi faqat bitta bo‘lishi mumkin."
 
 #: backend/apps/accounts/models.py:67 backend/apps/manager/staff_views.py:90
 msgid "The owner account cannot be deactivated."
@@ -200,11 +199,10 @@ msgstr "Tavsif"
 #: backend/apps/catalog/models.py:139 backend/apps/catalog/models.py:278
 #: backend/apps/core/models.py:217 backend/apps/core/models.py:231
 #: backend/apps/customers/models.py:25 backend/apps/customers/models.py:72
-#: backend/apps/manager/assistant_views.py:65
-#: backend/apps/orders/models.py:210 backend/apps/suppliers/models.py:36
-#: backend/apps/suppliers/models.py:115 backend/apps/vehicles/models.py:11
-#: backend/apps/vehicles/models.py:24 backend/apps/vehicles/models.py:43
-#: backend/apps/vehicles/models.py:84
+#: backend/apps/manager/assistant_views.py:65 backend/apps/orders/models.py:210
+#: backend/apps/suppliers/models.py:36 backend/apps/suppliers/models.py:115
+#: backend/apps/vehicles/models.py:11 backend/apps/vehicles/models.py:24
+#: backend/apps/vehicles/models.py:43 backend/apps/vehicles/models.py:84
 msgid "name"
 msgstr "nomi"
 
@@ -221,42 +219,36 @@ msgid "parts"
 msgstr "qismlar"
 
 #: backend/apps/catalog/admin.py:109
-#| msgid "Only one option can be chosen for each part."
 msgid "Only one photo can be the main photo."
 msgstr "Faqat bitta rasm asosiy bo‘lishi mumkin."
 
 #: backend/apps/catalog/admin.py:122
-#| msgid "Reviewing"
 msgid "preview"
 msgstr "ko‘rinish"
 
 #: backend/apps/catalog/admin.py:159
-#| msgid "photo"
 msgid "Add photos"
 msgstr "Rasm qo‘shish"
 
 #: backend/apps/catalog/admin.py:160
 msgid ""
-"You can select several photos at once. Best: the whole part on a plain light"
-" background. Photos are brought to the same size automatically; the first "
-"one becomes the main photo."
+"You can select several photos at once. Best: the whole part on a plain light "
+"background. Photos are brought to the same size automatically; the first one "
+"becomes the main photo."
 msgstr ""
 "Bir vaqtning o‘zida bir nechta rasm tanlashingiz mumkin. Eng yaxshisi: qism "
-"to‘liq, oddiy och rangli fonda. Rasmlar avtomatik ravishda bir xil o‘lchamga"
-" keltiriladi; birinchisi asosiy rasm bo‘ladi."
+"to‘liq, oddiy och rangli fonda. Rasmlar avtomatik ravishda bir xil o‘lchamga "
+"keltiriladi; birinchisi asosiy rasm bo‘ladi."
 
 #: backend/apps/catalog/admin.py:170
-#| msgid "photo"
 msgid "photos"
 msgstr "rasmlar"
 
 #: backend/apps/catalog/admin.py:174
-#| msgid "photo"
 msgid "With photos"
 msgstr "Rasmli"
 
 #: backend/apps/catalog/admin.py:174
-#| msgid "Without @."
 msgid "Without photos"
 msgstr "Rasmsiz"
 
@@ -267,8 +259,6 @@ msgstr "rasm"
 
 #: backend/apps/catalog/admin.py:227
 #, python-format
-#| msgid "%(counter)s order"
-#| msgid_plural "%(counter)s orders"
 msgid "%(count)d photo added."
 msgid_plural "%(count)d photos added."
 msgstr[0] "%(count)d ta rasm qo‘shildi."
@@ -279,18 +269,15 @@ msgid "Parts catalog"
 msgstr "Ehtiyot qismlar katalogi"
 
 #: backend/apps/catalog/images.py:93
-#| msgid "Upload a photo in JPG, PNG or WEBP format."
 msgid "Upload a JPEG, PNG or WebP photo."
 msgstr "JPEG, PNG yoki WebP formatidagi rasm yuklang."
 
 #: backend/apps/catalog/images.py:98
 #, python-format
-#| msgid "The text is too long: maximum %(n)s characters."
 msgid "The photo resolution is too high (maximum %(mp)s megapixels)."
 msgstr "Rasm o‘lchami juda katta (ko‘pi bilan %(mp)s megapiksel)."
 
 #: backend/apps/catalog/images.py:109
-#| msgid "The file is not a valid SVG image."
 msgid "The file is not a valid image or is damaged."
 msgstr "Fayl rasm emas yoki buzilgan."
 
@@ -327,7 +314,6 @@ msgid "Tyre / wheel (circle-dot)"
 msgstr "Shina / g‘ildirak (circle-dot)"
 
 #: backend/apps/catalog/models.py:45
-#| msgid "engine code"
 msgid "Engine (cog)"
 msgstr "Dvigatel (cog)"
 
@@ -356,7 +342,6 @@ msgid "Exhaust (wind)"
 msgstr "Chiqarish tizimi (wind)"
 
 #: backend/apps/catalog/models.py:52
-#| msgid "business settings"
 msgid "Transmission (settings)"
 msgstr "Transmissiya (settings)"
 
@@ -381,7 +366,6 @@ msgid "Lighting (lightbulb)"
 msgstr "Yoritish (lightbulb)"
 
 #: backend/apps/catalog/models.py:58
-#| msgid "Road cargo (truck)"
 msgid "Body, car (car)"
 msgstr "Kuzov, avtomobil (car)"
 
@@ -449,13 +433,12 @@ msgstr "qidiruv so‘zlari"
 
 #: backend/apps/catalog/models.py:150
 msgid ""
-"Synonyms, colloquial names and common misspellings, separated by commas "
-"(e.g. balon, pokrishka, rezina). Used only in search, never shown as a "
-"title."
+"Synonyms, colloquial names and common misspellings, separated by commas (e."
+"g. balon, pokrishka, rezina). Used only in search, never shown as a title."
 msgstr ""
 "Sinonimlar, so‘zlashuvdagi nomlar va ko‘p uchraydigan xato yozilishlar, "
-"vergul bilan ajratiladi (masalan: balon, pokrishka, rezina). Faqat qidiruvda"
-" ishlatiladi, sarlavha sifatida hech qachon ko‘rsatilmaydi."
+"vergul bilan ajratiladi (masalan: balon, pokrishka, rezina). Faqat qidiruvda "
+"ishlatiladi, sarlavha sifatida hech qachon ko‘rsatilmaydi."
 
 #: backend/apps/catalog/models.py:153 backend/apps/catalog/models.py:279
 msgid "description"
@@ -490,7 +473,6 @@ msgid "categories"
 msgstr "kategoriyalar"
 
 #: backend/apps/catalog/models.py:175
-#| msgid "The date cannot be in the past."
 msgid "A category cannot be its own parent."
 msgstr "Kategoriya o‘zining yuqori kategoriyasi bo‘la olmaydi."
 
@@ -500,7 +482,6 @@ msgstr "Kategoriyani o‘zining ichki kategoriyasiga joylashtirib bo‘lmaydi."
 
 #: backend/apps/catalog/models.py:190
 #, python-format
-#| msgid "The garage can hold at most %(n)s vehicles."
 msgid "Categories can be at most %(depth)s levels deep."
 msgstr "Kategoriyalar ko‘pi bilan %(depth)s darajali bo‘lishi mumkin."
 
@@ -539,9 +520,9 @@ msgid "weight, kg"
 msgstr "og‘irligi, kg"
 
 #: backend/apps/catalog/models.py:296 backend/apps/customers/models.py:44
-#: backend/apps/inquiries/models.py:102 backend/apps/orders/models.py:112
-#: backend/apps/orders/models.py:395 backend/apps/orders/models.py:504
-#: backend/apps/orders/models.py:552
+#: backend/apps/inquiries/models.py:102 backend/apps/mobile/models.py:130
+#: backend/apps/orders/models.py:112 backend/apps/orders/models.py:395
+#: backend/apps/orders/models.py:504 backend/apps/orders/models.py:552
 msgid "created"
 msgstr "yaratilgan"
 
@@ -559,8 +540,8 @@ msgstr "qism"
 
 #: backend/apps/catalog/models.py:356
 msgid ""
-"JPEG, PNG or WebP, at least 400 px on the long side. Best: the whole part on"
-" a plain light background, no text or watermarks. Borders are trimmed "
+"JPEG, PNG or WebP, at least 400 px on the long side. Best: the whole part on "
+"a plain light background, no text or watermarks. Borders are trimmed "
 "automatically and the part is centred on a uniform background."
 msgstr ""
 "JPEG, PNG yoki WebP, uzun tomoni kamida 400 px. Eng yaxshisi: qism to‘liq, "
@@ -568,7 +549,6 @@ msgstr ""
 "qirqiladi va qism bir xil fonning markaziga joylashtiriladi."
 
 #: backend/apps/catalog/models.py:381
-#| msgid "description"
 msgid "photo description"
 msgstr "rasm tavsifi"
 
@@ -580,7 +560,6 @@ msgstr ""
 "qism nomi."
 
 #: backend/apps/catalog/models.py:385
-#| msgid "photo"
 msgid "main photo"
 msgstr "asosiy rasm"
 
@@ -593,7 +572,6 @@ msgid "width, px"
 msgstr "eni, px"
 
 #: backend/apps/catalog/models.py:389
-#| msgid "weight, kg"
 msgid "height, px"
 msgstr "bo‘yi, px"
 
@@ -689,7 +667,6 @@ msgid "fitments"
 msgstr "mosliklar"
 
 #: backend/apps/catalog/templatetags/catalog_tags.py:90
-#| msgid "No price options yet."
 msgid "No photo yet"
 msgstr "Hozircha rasm yo‘q"
 
@@ -722,8 +699,7 @@ msgstr ""
 #: backend/templates/manager/order_detail.html:90
 #: backend/templates/orders/public.html:52
 #: backend/templates/orders/public.html:151
-#: backend/templates/pages/home.html:65
-#: backend/templates/pages/payment.html:10
+#: backend/templates/pages/home.html:65 backend/templates/pages/payment.html:10
 #: backend/templates/pages/payment.html:15
 #: backend/templates/pages/payment.html:40
 msgid "Advance payment"
@@ -747,7 +723,7 @@ msgid "Personal data"
 msgstr "Shaxsiy ma’lumotlar"
 
 #: backend/apps/core/admin.py:23 backend/apps/manager/staff_forms.py:178
-#: backend/templates/includes/site_footer.html:31
+#: backend/templates/includes/site_footer.html:32
 #: backend/templates/includes/site_header.html:16
 #: backend/templates/inquiries/create.html:13
 #: backend/templates/pages/_info_base.html:18
@@ -776,22 +752,18 @@ msgid "This field is required."
 msgstr "Ushbu maydon to‘ldirilishi shart."
 
 #: backend/apps/core/django_messages.py:15
-#| msgid "Enter your phone number."
 msgid "Enter a whole number."
 msgstr "Butun raqamni kiriting."
 
 #: backend/apps/core/django_messages.py:16
-#| msgid "Another number"
 msgid "Enter a number."
 msgstr "Raqamni kiriting."
 
 #: backend/apps/core/django_messages.py:17
-#| msgid "Enter a valid phone number."
 msgid "Enter a valid date."
 msgstr "Sanani to‘g‘ri kiriting."
 
 #: backend/apps/core/django_messages.py:18
-#| msgid "Enter a valid phone number."
 msgid "Enter a valid date/time."
 msgstr "Sana/vaqtni to‘g‘ri kiriting."
 
@@ -801,8 +773,7 @@ msgid "Select a valid choice. %(value)s is not one of the available choices."
 msgstr "To‘g‘ri tanlovni tanlang. %(value)s mavjud tanlovlardan biri emas."
 
 #: backend/apps/core/django_messages.py:20
-msgid ""
-"Select a valid choice. That choice is not one of the available choices."
+msgid "Select a valid choice. That choice is not one of the available choices."
 msgstr "To‘g‘ri tanlovni tanlang. Bu tanlov mavjud tanlovlardan biri emas."
 
 #: backend/apps/core/django_messages.py:21
@@ -832,12 +803,10 @@ msgstr ""
 
 #: backend/apps/core/django_messages.py:27
 #: backend/templates/includes/form_i18n.html:1
-#| msgid "Enter a valid phone number."
 msgid "Enter a valid value."
 msgstr "To‘g‘ri qiymatni kiriting."
 
 #: backend/apps/core/django_messages.py:28
-#| msgid "Enter a valid phone number."
 msgid "Enter a valid email address."
 msgstr "To‘g‘ri elektron pochta manzilini kiriting."
 
@@ -846,8 +815,7 @@ msgstr "To‘g‘ri elektron pochta manzilini kiriting."
 #, python-format
 msgid "Ensure this value is less than or equal to %(limit_value)s."
 msgstr ""
-"Ushbu qiymat %(limit_value)s dan kichik yoki unga teng ekanligini "
-"tekshiring."
+"Ushbu qiymat %(limit_value)s dan kichik yoki unga teng ekanligini tekshiring."
 
 #: backend/apps/core/django_messages.py:30
 #: backend/templates/includes/form_i18n.html:1
@@ -937,8 +905,7 @@ msgstr[1] ""
 
 #: backend/apps/core/django_messages.py:63
 #, python-format
-msgid ""
-"Ensure this filename has at most %(max)d character (it has %(length)d)."
+msgid "Ensure this filename has at most %(max)d character (it has %(length)d)."
 msgid_plural ""
 "Ensure this filename has at most %(max)d characters (it has %(length)d)."
 msgstr[0] ""
@@ -1037,13 +1004,13 @@ msgstr "qaytarish komissiyasi nimadan hisoblanadi"
 msgid ""
 "Total goods amount: the commission percent is taken from the order's goods "
 "total (without delivery) and is withheld only once per order, even if parts "
-"are returned in several requests. Price of the returned part: the percent is"
-" taken from the returned part's price."
+"are returned in several requests. Price of the returned part: the percent is "
+"taken from the returned part's price."
 msgstr ""
 "Umumiy tovar summasi: komissiya foizi buyurtmaning tovar summasidan "
 "(yetkazib berishsiz) olinadi va qismlar bir necha so‘rovda qaytarilsa ham, "
-"har bir buyurtma uchun faqat bir marta ushlab qolinadi. Qaytarilayotgan qism"
-" narxi: foiz qaytarilayotgan qism narxidan olinadi."
+"har bir buyurtma uchun faqat bir marta ushlab qolinadi. Qaytarilayotgan qism "
+"narxi: foiz qaytarilayotgan qism narxidan olinadi."
 
 #: backend/apps/core/models.py:80
 msgid "return commission for a manager mistake, %"
@@ -1196,7 +1163,7 @@ msgid "business settings"
 msgstr "biznes sozlamalari"
 
 #: backend/apps/core/models.py:169 backend/templates/manager/base.html:39
-#: backend/templates/manager/more.html:29
+#: backend/templates/manager/more.html:30
 #: backend/templates/manager/settings.html:4
 #: backend/templates/manager/settings.html:5
 msgid "Business settings"
@@ -1251,14 +1218,13 @@ msgstr "viloyatlar"
 msgid "The image is too large. Maximum %(mb)s MB."
 msgstr "Rasm juda katta. Maksimal hajm — %(mb)s MB."
 
-#: backend/apps/customers/apps.py:8 backend/templates/manager/more.html:35
+#: backend/apps/customers/apps.py:8 backend/templates/manager/more.html:36
 msgid "Customers"
 msgstr "Mijozlar"
 
 #: backend/apps/customers/forms.py:18 backend/apps/inquiries/forms.py:84
 #: backend/apps/inquiries/models.py:26 backend/apps/manager/forms.py:165
-#: backend/apps/orders/forms.py:37
-#: backend/templates/manager/staff_list.html:29
+#: backend/apps/orders/forms.py:37 backend/templates/manager/staff_list.html:29
 #: backend/templates/pages/contacts.html:13
 msgid "Phone"
 msgstr "Telefon"
@@ -1485,8 +1451,7 @@ msgstr "Siz tizimga kirdingiz."
 
 #: backend/apps/customers/views.py:177
 #, python-format
-msgid ""
-"Your autozapchast.uz login code: %(code)s. Do not share it with anyone."
+msgid "Your autozapchast.uz login code: %(code)s. Do not share it with anyone."
 msgstr ""
 "autozapchast.uz saytiga kirish kodingiz: %(code)s. Uni hech kimga bermang."
 
@@ -1502,11 +1467,11 @@ msgstr "Kod bir daqiqadan kamroq vaqt oldin yuborilgan. Biroz kuting."
 
 #: backend/apps/customers/views.py:215
 msgid ""
-"SMS login is not available yet. Please log in with Telegram — it is fast and"
-" free."
+"SMS login is not available yet. Please log in with Telegram — it is fast and "
+"free."
 msgstr ""
-"SMS orqali kirish hali mavjud emas. Iltimos, Telegram orqali kiring — bu tez"
-" va bepul."
+"SMS orqali kirish hali mavjud emas. Iltimos, Telegram orqali kiring — bu tez "
+"va bepul."
 
 #: backend/apps/customers/views.py:222
 msgid "We have sent a 6-digit code. Enter it below."
@@ -1564,7 +1529,7 @@ msgstr "Qism narxi"
 msgid "Shipping from abroad"
 msgstr "Chet eldan yetkazib berish"
 
-#: backend/apps/inquiries/apps.py:8 backend/apps/mobile/views.py:140
+#: backend/apps/inquiries/apps.py:8 backend/apps/mobile/views.py:145
 #: backend/templates/manager/base.html:35
 #: backend/templates/manager/inquiry_detail.html:13
 #: backend/templates/manager/inquiry_list.html:3
@@ -1712,7 +1677,7 @@ msgid "You can add at most %(num)d parts to one request."
 msgstr "Bitta so‘rovga ko‘pi bilan %(num)d ta qism qo‘shish mumkin."
 
 #: backend/apps/inquiries/forms.py:215
-#: backend/templates/includes/site_footer.html:28
+#: backend/templates/includes/site_footer.html:29
 #: backend/templates/includes/site_header.html:15
 #: backend/templates/inquiries/public.html:136
 #: backend/templates/orders/public.html:159
@@ -1724,13 +1689,11 @@ msgstr "Bitta so‘rovga ko‘pi bilan %(num)d ta qism qo‘shish mumkin."
 msgid "Delivery"
 msgstr "Yetkazish"
 
-#: backend/apps/inquiries/forms.py:221
-#: backend/templates/orders/public.html:163
+#: backend/apps/inquiries/forms.py:221 backend/templates/orders/public.html:163
 msgid "District / city"
 msgstr "Tuman / shahar"
 
-#: backend/apps/inquiries/forms.py:222
-#: backend/templates/orders/public.html:164
+#: backend/apps/inquiries/forms.py:222 backend/templates/orders/public.html:164
 msgid "Address"
 msgstr "Manzil"
 
@@ -2013,8 +1976,7 @@ msgid "shipping cost (all pcs), so'm"
 msgstr "yetkazish tannarxi (barcha dona), so‘m"
 
 #: backend/apps/inquiries/models.py:239
-msgid ""
-"Internal: what the cargo company charges us. Not shown to the customer."
+msgid "Internal: what the cargo company charges us. Not shown to the customer."
 msgstr ""
 "Ichki: kargo kompaniyasi bizdan oladigan summa. Mijozga ko‘rsatilmaydi."
 
@@ -2042,8 +2004,7 @@ msgstr "narx varianti"
 msgid "price offers"
 msgstr "narx variantlari"
 
-#: backend/apps/inquiries/services.py:142
-#: backend/apps/suppliers/pricing.py:102
+#: backend/apps/inquiries/services.py:142 backend/apps/suppliers/pricing.py:102
 #, python-format
 msgid "No rate entered for %(currency)s. Add today's rate first."
 msgstr "%(currency)s uchun kurs kiritilmagan. Avval bugungi kursni qo‘shing."
@@ -2091,8 +2052,8 @@ msgstr "Aloqa telefoni: %(phone)s"
 
 #: backend/apps/inquiries/views.py:136
 msgid ""
-"Too many requests from your network. Please try again in an hour or write to"
-" us in Telegram."
+"Too many requests from your network. Please try again in an hour or write to "
+"us in Telegram."
 msgstr ""
 "Tarmog‘ingizdan juda ko‘p so‘rov keldi. Iltimos, bir soatdan keyin urinib "
 "ko‘ring yoki bizga Telegram’da yozing."
@@ -2115,7 +2076,7 @@ msgstr ""
 msgid "Choose at least one option."
 msgstr "Kamida bitta variantni tanlang."
 
-#: backend/apps/manager/apps.py:8 backend/apps/mobile/views.py:126
+#: backend/apps/manager/apps.py:8 backend/apps/mobile/views.py:131
 #: backend/templates/manager/base.html:16
 #: backend/templates/manager/base.html:47
 #: backend/templates/manager/login.html:11
@@ -2243,7 +2204,6 @@ msgstr "Mijoz nimani aniqlashtirishi kerakligini yozing."
 
 #: backend/apps/manager/forms.py:256
 #: backend/templates/manager/inquiry_detail.html:113
-#| msgid "Send prices to the customer?"
 msgid "Send the updated prices to the customer again"
 msgstr "Yangilangan narxlarni mijozga qayta yuborish"
 
@@ -2280,8 +2240,8 @@ msgid ""
 "Internal: what the cargo company charges. Empty — calculated from the "
 "weight, if entered."
 msgstr ""
-"Ichki: kargo kompaniyasi oladigan summa. Bo‘sh — og‘irlik kiritilgan bo‘lsa,"
-" shu bo‘yicha hisoblanadi."
+"Ichki: kargo kompaniyasi oladigan summa. Bo‘sh — og‘irlik kiritilgan bo‘lsa, "
+"shu bo‘yicha hisoblanadi."
 
 #: backend/apps/manager/forms.py:286
 msgid "Shipping price for the customer (all pcs), so'm"
@@ -2439,8 +2399,7 @@ msgstr "Oldindan to‘lov tasdiqlandi. Kutilmoqda: %(from)s – %(to)s."
 #: backend/apps/manager/payment_views.py:81
 #: backend/apps/manager/tests/test_payment_claims.py:92
 msgid ""
-"The advance is paid in full — confirm the advance payment to start the "
-"order."
+"The advance is paid in full — confirm the advance payment to start the order."
 msgstr ""
 "Oldindan to‘lov to‘liq to‘landi — buyurtmani boshlash uchun oldindan "
 "to‘lovni tasdiqlang."
@@ -2469,8 +2428,8 @@ msgid ""
 "with your ID. Needed for new request notifications and the bot's quick "
 "buttons."
 msgstr ""
-"Faqat raqamlar. Uni bilish uchun: Telegram ilovasini oching, @userinfobot ga"
-" yozing — u Sizning ID raqamingizni yuboradi. Yangi so‘rovlar haqidagi "
+"Faqat raqamlar. Uni bilish uchun: Telegram ilovasini oching, @userinfobot ga "
+"yozing — u Sizning ID raqamingizni yuboradi. Yangi so‘rovlar haqidagi "
 "bildirishnomalar va botning tezkor tugmalari uchun kerak."
 
 #: backend/apps/manager/staff_forms.py:60
@@ -2520,8 +2479,8 @@ msgstr "Vaqtinchalik parol yaratish uchun bo‘sh qoldiring."
 msgid "Advance payment instructions"
 msgstr "Oldindan to‘lov bo‘yicha ko‘rsatmalar"
 
-#: backend/apps/manager/staff_forms.py:187
-#: backend/apps/notifications/apps.py:8 backend/templates/manager/base.html:54
+#: backend/apps/manager/staff_forms.py:187 backend/apps/notifications/apps.py:8
+#: backend/templates/manager/base.html:54
 msgid "Notifications"
 msgstr "Bildirishnomalar"
 
@@ -2598,8 +2557,7 @@ msgstr "%(n)s kun"
 msgid "Active"
 msgstr "Faol"
 
-#: backend/apps/manager/views.py:72
-#: backend/templates/manager/dashboard.html:27
+#: backend/apps/manager/views.py:72 backend/templates/manager/dashboard.html:27
 #: backend/templates/manager/payment_claims.html:21
 msgid "Awaiting advance"
 msgstr "Oldindan to‘lov kutilmoqda"
@@ -2699,7 +2657,6 @@ msgstr ""
 "Variantlarni tekshiring."
 
 #: backend/apps/manager/views.py:684
-#| msgid "Prices sent to the customer."
 msgid "Updated prices sent to the customer."
 msgstr "Yangilangan narxlar mijozga yuborildi."
 
@@ -2750,7 +2707,6 @@ msgstr "Yetkazish narxi saqlandi. Jami: %(total)s so‘m."
 
 #: backend/apps/manager/views.py:1209
 #, python-format
-#| msgid "Advance payment: %(percent)s%% — %(amount)s"
 msgid "Advance payment recalculated: %(percent)s%% = %(amount)s so'm."
 msgstr "Oldindan to‘lov qayta hisoblandi: %(percent)s%% = %(amount)s so‘m."
 
@@ -2786,8 +2742,7 @@ msgstr "Qaytarish rad etildi."
 
 #: backend/apps/manager/views.py:1371
 msgid "Only parts from completed orders can be added to the catalog."
-msgstr ""
-"Katalogga faqat yakunlangan buyurtmalardagi qismlarni qo‘shish mumkin."
+msgstr "Katalogga faqat yakunlangan buyurtmalardagi qismlarni qo‘shish mumkin."
 
 #: backend/apps/manager/views.py:1383
 #, python-format
@@ -2820,12 +2775,173 @@ msgstr "Kurs saqlandi: %(currency)s = %(rate)s so‘m."
 msgid "Rate deleted."
 msgstr "Kurs o‘chirildi."
 
-#: backend/apps/mobile/views.py:97 backend/templates/base.html:12
+#: backend/apps/mobile/admin.py:43
+msgid "File"
+msgstr "Fayl"
+
+#: backend/apps/mobile/admin.py:58
+#, python-format
+msgid "Uploading: %(percent)s%% — do not close the page."
+msgstr "Yuklanmoqda: %(percent)s%% — sahifani yopmang."
+
+#: backend/apps/mobile/admin.py:59
+msgid "Uploaded. Checking the file and calculating the checksum…"
+msgstr "Yuklandi. Fayl tekshirilmoqda va nazorat summasi hisoblanmoqda…"
+
+#: backend/apps/mobile/admin.py:60
+msgid "The upload failed. Check the connection and try again."
+msgstr "Yuklab bo‘lmadi. Internet aloqasini tekshirib, qayta urinib ko‘ring."
+
+#: backend/apps/mobile/admin.py:61
+#, python-format
+msgid "Selected file: %(mb)s MB."
+msgstr "Tanlangan fayl: %(mb)s MB."
+
+#: backend/apps/mobile/admin.py:65 backend/apps/mobile/models.py:119
+msgid "APK file"
+msgstr "APK fayli"
+
+#: backend/apps/mobile/admin.py:75
+msgid "Manager app page"
+msgstr "Menejer ilovasi sahifasi"
+
+#: backend/apps/mobile/admin.py:78 backend/apps/mobile/models.py:123
+msgid "SHA-256"
+msgstr "SHA-256"
+
+#: backend/apps/mobile/admin.py:82
+msgid "size"
+msgstr "hajmi"
+
+#: backend/apps/mobile/models.py:37
+msgid ""
+"Use digits and dots, for example 1.2.0 (optionally with a suffix: 1.2.0-"
+"beta.1)."
+msgstr ""
+"Raqamlar va nuqtalardan foydalaning, masalan 1.2.0 (qo‘shimcha bilan ham "
+"bo‘ladi: 1.2.0-beta.1)."
+
+#: backend/apps/mobile/models.py:64
+#, python-format
+msgid "The file is too large. Maximum %(mb)s MB."
+msgstr "Fayl juda katta. Maksimal hajm — %(mb)s MB."
+
+#: backend/apps/mobile/models.py:70
+msgid "This is not an APK file (Android app package)."
+msgstr "Bu APK fayl (Android ilova paketi) emas."
+
+#: backend/apps/mobile/models.py:80
+msgid "The file has no AndroidManifest.xml — it is not an Android app package."
+msgstr "Faylda AndroidManifest.xml yo‘q — bu Android ilova paketi emas."
+
+#: backend/apps/mobile/models.py:103
+msgid "Customer app"
+msgstr "Mijozlar ilovasi"
+
+#: backend/apps/mobile/models.py:104
+msgid "Manager app"
+msgstr "Menejer ilovasi"
+
+#: backend/apps/mobile/models.py:106
+msgid "app"
+msgstr "ilova"
+
+#: backend/apps/mobile/models.py:108
+msgid "version name"
+msgstr "versiya nomi"
+
+#: backend/apps/mobile/models.py:109
+msgid "Shown to users, for example 1.2.0."
+msgstr "Foydalanuvchilarga ko‘rsatiladi, masalan 1.2.0."
+
+#: backend/apps/mobile/models.py:112
+msgid "version code"
+msgstr "versiya kodi"
+
+#: backend/apps/mobile/models.py:114
+msgid ""
+"The versionCode the APK was built with (the build number of the GitHub "
+"workflow run). It must be greater than the published version, otherwise "
+"phones will not install the update."
+msgstr ""
+"APK yig‘ilgandagi versionCode (GitHub workflow run raqami). E’lon qilingan "
+"versiyanikidan katta bo‘lishi shart, aks holda telefonlar yangilanishni "
+"o‘rnatmaydi."
+
+#: backend/apps/mobile/models.py:121
+msgid ""
+"The signed app-release.apk. Large files take a while to upload — do not "
+"close the page."
+msgstr ""
+"Imzolangan app-release.apk. Katta fayl yuklanishi biroz vaqt oladi — "
+"sahifani yopmang."
+
+#: backend/apps/mobile/models.py:124
+msgid "size (bytes)"
+msgstr "hajmi (bayt)"
+
+#: backend/apps/mobile/models.py:125
+msgid "what's new"
+msgstr "nima yangi"
+
+#: backend/apps/mobile/models.py:125
+msgid "Optional, shown on the download page."
+msgstr "Ixtiyoriy, yuklab olish sahifasida ko‘rsatiladi."
+
+#: backend/apps/mobile/models.py:127 backend/apps/pages/models.py:12
+msgid "published"
+msgstr "nashr etilgan"
+
+#: backend/apps/mobile/models.py:127
+msgid "The latest published version is offered for download."
+msgstr "Yuklab olish uchun e’lon qilingan eng oxirgi versiya beriladi."
+
+#: backend/apps/mobile/models.py:129
+msgid "downloads"
+msgstr "yuklab olishlar"
+
+#: backend/apps/mobile/models.py:131
+msgid "published at"
+msgstr "e’lon qilingan vaqti"
+
+#: backend/apps/mobile/models.py:136
+msgid "app release"
+msgstr "ilova versiyasi"
+
+#: backend/apps/mobile/models.py:137
+msgid "app releases"
+msgstr "ilova versiyalari"
+
+#: backend/apps/mobile/models.py:142
+msgid "This app already has a release with this version code."
+msgstr "Bu ilovada shu versiya kodli versiya allaqachon bor."
+
+#: backend/apps/mobile/models.py:163
+msgid "The file could not be read. Upload it again."
+msgstr "Faylni o‘qib bo‘lmadi. Qayta yuklang."
+
+#: backend/apps/mobile/models.py:167
+#, python-format
+msgid "This APK file has already been uploaded as version %(version)s."
+msgstr "Bu APK fayl allaqachon %(version)s versiyasi sifatida yuklangan."
+
+#: backend/apps/mobile/models.py:178
+#, python-format
+msgid ""
+"The version code must be greater than %(code)s — the code of the published "
+"version %(version)s. Android does not install an older build over a newer "
+"one."
+msgstr ""
+"Versiya kodi %(code)s dan katta bo‘lishi kerak — bu e’lon qilingan "
+"%(version)s versiyasining kodi. Android eski yig‘mani yangisining ustiga "
+"o‘rnatmaydi."
+
+#: backend/apps/mobile/views.py:102 backend/templates/base.html:12
 #: backend/templates/base.html:22
 msgid "Rare spare parts for foreign cars to order"
 msgstr "Xorijiy avtomobillar uchun noyob ehtiyot qismlar buyurtma asosida"
 
-#: backend/apps/mobile/views.py:110 backend/templates/404.html:13
+#: backend/apps/mobile/views.py:115 backend/templates/404.html:13
 #: backend/templates/customers/garage.html:37
 #: backend/templates/customers/garage.html:41
 #: backend/templates/customers/garage.html:55
@@ -2839,10 +2955,9 @@ msgstr "Xorijiy avtomobillar uchun noyob ehtiyot qismlar buyurtma asosida"
 msgid "Request a part"
 msgstr "Ehtiyot qism so‘rash"
 
-#: backend/apps/mobile/views.py:111 backend/templates/catalog/list.html:17
+#: backend/apps/mobile/views.py:116 backend/templates/catalog/list.html:17
 #: backend/templates/catalog/list.html:19
-#: backend/templates/catalog/list.html:21
-#: backend/templates/catalog/part.html:8
+#: backend/templates/catalog/list.html:21 backend/templates/catalog/part.html:8
 #: backend/templates/catalog/part.html:19
 #: backend/templates/catalog/search.html:13
 #: backend/templates/customers/garage.html:38
@@ -2854,25 +2969,24 @@ msgstr "Ehtiyot qism so‘rash"
 msgid "Catalogue"
 msgstr "Katalog"
 
-#: backend/apps/mobile/views.py:112 backend/apps/notifications/services.py:275
+#: backend/apps/mobile/views.py:117 backend/apps/notifications/services.py:275
 #: backend/apps/notifications/services.py:318
 #: backend/apps/notifications/services.py:364
 #: backend/apps/notifications/services.py:435
 #: backend/templates/includes/site_footer.html:21
 #: backend/templates/includes/site_header.html:14
 #: backend/templates/orders/lookup.html:3
-#: backend/templates/orders/lookup.html:10
-#: backend/templates/pages/home.html:54
+#: backend/templates/orders/lookup.html:10 backend/templates/pages/home.html:54
 msgid "Order status"
 msgstr "Buyurtma holati"
 
-#: backend/apps/mobile/views.py:141 backend/templates/manager/base.html:36
+#: backend/apps/mobile/views.py:146 backend/templates/manager/base.html:36
 #: backend/templates/manager/inquiry_add.html:4
 #: backend/templates/manager/inquiry_list.html:7
 msgid "Quick add"
 msgstr "Tez qo‘shish"
 
-#: backend/apps/mobile/views.py:142 backend/apps/orders/apps.py:8
+#: backend/apps/mobile/views.py:147 backend/apps/orders/apps.py:8
 #: backend/templates/includes/bottom_nav.html:10
 #: backend/templates/includes/bottom_nav.html:13
 #: backend/templates/manager/base.html:37
@@ -2971,8 +3085,8 @@ msgstr "So‘rov holati"
 #: backend/apps/notifications/services.py:208
 #, python-format
 msgid ""
-"Prices for request %(number)s are ready. Open the link, choose an option and"
-" confirm the order."
+"Prices for request %(number)s are ready. Open the link, choose an option and "
+"confirm the order."
 msgstr ""
 "%(number)s so‘rovi bo‘yicha narxlar tayyor. Havolani oching, variantni "
 "tanlang va buyurtmani tasdiqlang."
@@ -3048,8 +3162,7 @@ msgstr "%(number)s buyurtma yaratildi."
 
 #: backend/apps/notifications/services.py:271
 #, python-format
-msgid ""
-"Goods: %(goods)s, shipping from abroad: %(shipping)s, total: %(total)s."
+msgid "Goods: %(goods)s, shipping from abroad: %(shipping)s, total: %(total)s."
 msgstr ""
 "Tovar: %(goods)s, chet eldan yetkazib berish: %(shipping)s, jami: %(total)s."
 
@@ -3179,8 +3292,7 @@ msgstr "Qism nosoz"
 msgid "I ordered the wrong part (my mistake)"
 msgstr "Noto‘g‘ri qism buyurtma qildim (o‘z xatoyim)"
 
-#: backend/apps/orders/forms.py:59
-#: backend/templates/inquiries/_item_row.html:4
+#: backend/apps/orders/forms.py:59 backend/templates/inquiries/_item_row.html:4
 #: backend/templates/inquiries/public.html:112
 #: backend/templates/manager/partials/price_preview.html:13
 #: backend/templates/manager/partials/quote_form.html:17
@@ -3235,8 +3347,7 @@ msgid ""
 "Enter the amount in so'm as a whole number, digits only, for example 1 500 "
 "000."
 msgstr ""
-"Summani so‘mda butun son bilan, faqat raqamlarda kiriting, masalan 1 500 "
-"000."
+"Summani so‘mda butun son bilan, faqat raqamlarda kiriting, masalan 1 500 000."
 
 #: backend/apps/orders/forms.py:144
 msgid "The amount is too large."
@@ -3254,8 +3365,7 @@ msgstr "Oldindan to‘lov olindi"
 msgid "Ordered abroad"
 msgstr "Chet eldan buyurtma qilindi"
 
-#: backend/apps/orders/models.py:28
-#: backend/templates/manager/dashboard.html:32
+#: backend/apps/orders/models.py:28 backend/templates/manager/dashboard.html:32
 msgid "On the way"
 msgstr "Yo‘lda"
 
@@ -3332,7 +3442,6 @@ msgid "advance payment, so'm"
 msgstr "oldindan to‘lov, so‘m"
 
 #: backend/apps/orders/models.py:94
-#| msgid "advance payment threshold, so'm"
 msgid "advance payment rules at order time"
 msgstr "buyurtma paytidagi oldindan to‘lov qoidalari"
 
@@ -3579,7 +3688,6 @@ msgid "returns"
 msgstr "qaytarishlar"
 
 #: backend/apps/orders/models.py:448
-#| msgid "Upload the QR code as PNG, JPG, WEBP or SVG."
 msgid "Upload the QR code as a PNG, JPG or WEBP image."
 msgstr "QR kodni PNG, JPG yoki WEBP rasm sifatida yuklang."
 
@@ -3604,11 +3712,8 @@ msgid "QR code image"
 msgstr "QR kod rasmi"
 
 #: backend/apps/orders/models.py:491
-#| msgid ""
-#| "PNG, JPG, WEBP or SVG. The static QR code from the payment app or bank."
 msgid "PNG, JPG or WEBP. The static QR code from the payment app or bank."
-msgstr ""
-"PNG, JPG yoki WEBP. To‘lov ilovasi yoki bankdan olingan statik QR kod."
+msgstr "PNG, JPG yoki WEBP. To‘lov ilovasi yoki bankdan olingan statik QR kod."
 
 #: backend/apps/orders/models.py:493
 msgid "recipient"
@@ -3637,8 +3742,7 @@ msgstr "to‘lov QR kodi"
 msgid "payment QR codes"
 msgstr "to‘lov QR kodlari"
 
-#: backend/apps/orders/models.py:524
-#: backend/templates/orders/_pay_card.html:22
+#: backend/apps/orders/models.py:524 backend/templates/orders/_pay_card.html:22
 msgid "Waiting for confirmation"
 msgstr "Tasdiqlash kutilmoqda"
 
@@ -3668,8 +3772,7 @@ msgstr "Qaysi ilova orqali to‘laganingizni tanlang."
 
 #: backend/apps/orders/payments.py:101
 #: backend/apps/orders/tests/test_qr_payments.py:317
-msgid ""
-"This payment has already been reported and is waiting for confirmation."
+msgid "This payment has already been reported and is waiting for confirmation."
 msgstr "Bu to‘lov haqida allaqachon xabar berilgan, u tasdiqlashni kutmoqda."
 
 #: backend/apps/orders/payments.py:105
@@ -3699,24 +3802,19 @@ msgid "Write the reason."
 msgstr "Sababini yozing."
 
 #: backend/apps/orders/services.py:110
-#| msgid "The markup cannot be negative."
 msgid "The amount cannot be negative."
 msgstr "Summa manfiy bo‘lishi mumkin emas."
 
 #: backend/apps/orders/services.py:113
-#| msgid ""
-#| "The delivery fee can only be changed before the advance payment."
 msgid "The delivery fee cannot be changed for a closed order."
 msgstr "Yopilgan buyurtmada yetkazish narxini o‘zgartirib bo‘lmaydi."
 
 #: backend/apps/orders/services.py:118
 #, python-format
-#| msgid ""
-#| "The amount is more than the amount left to pay (%(due)s so'm)."
 msgid "The total cannot be less than the amount already paid (%(paid)s so'm)."
 msgstr ""
-"Jami summa allaqachon to‘langan summadan (%(paid)s so‘m) kam bo‘lishi mumkin"
-" emas."
+"Jami summa allaqachon to‘langan summadan (%(paid)s so‘m) kam bo‘lishi mumkin "
+"emas."
 
 #: backend/apps/orders/services.py:162
 msgid "This request can no longer be accepted."
@@ -3764,8 +3862,8 @@ msgid ""
 "The amount is more than the balance due (%(due)s so'm). Check the amount or "
 "confirm the overpayment."
 msgstr ""
-"Summa qolgan to‘lovdan (%(due)s so‘m) ko‘p. Summani tekshiring yoki ortiqcha"
-" to‘lovni tasdiqlang."
+"Summa qolgan to‘lovdan (%(due)s so‘m) ko‘p. Summani tekshiring yoki ortiqcha "
+"to‘lovni tasdiqlang."
 
 #: backend/apps/orders/services.py:321
 msgid "Refund payments cannot be cancelled here."
@@ -3855,11 +3953,7 @@ msgid "Online payment (Payme, Click, Uzum) will be available later."
 msgstr "Onlayn to‘lov (Payme, Click, Uzum) keyinroq ishga tushiriladi."
 
 #: backend/apps/orders/views.py:104
-#| msgid ""
-#| "The form has errors, so the photos were not saved. Please correct the errors"
-#| " and attach the photos again."
-msgid ""
-"The payment report was not sent. Please correct the errors in the form."
+msgid "The payment report was not sent. Please correct the errors in the form."
 msgstr ""
 "To‘lov haqida xabar yuborilmadi. Iltimos, formadagi xatolarni tuzating."
 
@@ -3909,14 +4003,9 @@ msgstr ""
 "Oddiy matn. Bo‘sh qatorlar xatboshilarni ajratadi; ## bilan boshlanadigan "
 "qatorlar — sarlavhalar."
 
-#: backend/apps/pages/models.py:12
-msgid "published"
-msgstr "nashr etilgan"
-
 #: backend/apps/pages/models.py:14
 msgid "show 'draft, being reviewed by a lawyer' notice"
-msgstr ""
-"“qoralama, yurist tomonidan ko‘rib chiqilmoqda” eslatmasini ko‘rsatish"
+msgstr "“qoralama, yurist tomonidan ko‘rib chiqilmoqda” eslatmasini ko‘rsatish"
 
 #: backend/apps/pages/models.py:20
 msgid "page"
@@ -4175,7 +4264,6 @@ msgstr "Inglizcha"
 
 #: backend/templates/403.html:3 backend/templates/403.html:10
 #: backend/templates/manager/403.html:4 backend/templates/manager/403.html:5
-#| msgid "Access denied."
 msgid "Access denied"
 msgstr "Kirish taqiqlangan"
 
@@ -4195,7 +4283,7 @@ msgstr "Sizda bu sahifani ochishga ruxsat yo‘q."
 #: backend/templates/inquiries/public.html:15
 #: backend/templates/manager/base.html:34
 #: backend/templates/manager/dashboard.html:3
-#: backend/templates/orders/public.html:16
+#: backend/templates/mobile/app.html:13 backend/templates/orders/public.html:16
 #: backend/templates/pages/_info_base.html:26
 msgid "Home"
 msgstr "Bosh sahifa"
@@ -4206,14 +4294,13 @@ msgid "Find my order"
 msgstr "Buyurtmamni topish"
 
 #: backend/templates/403_csrf.html:8 backend/templates/403_csrf.html:17
-#| msgid "The login link has expired."
 msgid "The form has expired"
 msgstr "Formaning muddati tugadi"
 
 #: backend/templates/403_csrf.html:18
 msgid ""
-"The page was open for too long or cookies are turned off in your browser. Go"
-" back, refresh the page and send the form again."
+"The page was open for too long or cookies are turned off in your browser. Go "
+"back, refresh the page and send the form again."
 msgstr ""
 "Sahifa juda uzoq vaqt ochiq turdi yoki brauzeringizda cookie fayllari "
 "o‘chirilgan. Orqaga qayting, sahifani yangilang va formani qayta yuboring."
@@ -4221,6 +4308,7 @@ msgstr ""
 #: backend/templates/403_csrf.html:19
 #: backend/templates/includes/inner_header.html:9
 #: backend/templates/inquiries/create.html:163
+#: backend/templates/manager/app.html:5
 #: backend/templates/manager/assistant_usage.html:6
 #: backend/templates/manager/holidays.html:6
 #: backend/templates/manager/inquiry_add.html:7
@@ -4278,8 +4366,8 @@ msgid ""
 "and Russia to order. Request by VIN, price from the manager, delivery in "
 "%(min)s–%(max)s business days to all regions of Uzbekistan."
 msgstr ""
-"Xorijiy yengil va yuk avtomobillari uchun noyob ehtiyot qismlarni BAA, Xitoy"
-" va Rossiyadan buyurtma asosida olib kelamiz. VIN bo‘yicha so‘rov, narxni "
+"Xorijiy yengil va yuk avtomobillari uchun noyob ehtiyot qismlarni BAA, Xitoy "
+"va Rossiyadan buyurtma asosida olib kelamiz. VIN bo‘yicha so‘rov, narxni "
 "menejer beradi, O‘zbekistonning barcha viloyatlariga %(min)s–%(max)s ish "
 "kunida yetkazish."
 
@@ -4334,7 +4422,7 @@ msgstr ""
 #: backend/templates/catalog/search.html:11
 #: backend/templates/customers/garage.html:13
 #: backend/templates/inquiries/public.html:14
-#: backend/templates/orders/public.html:15
+#: backend/templates/mobile/app.html:12 backend/templates/orders/public.html:15
 #: backend/templates/orders/return.html:14
 #: backend/templates/pages/_info_base.html:25
 msgid "Breadcrumbs"
@@ -4389,8 +4477,7 @@ msgstr "Nomi yoki raqami"
 #: backend/templates/catalog/search.html:24
 #: backend/templates/manager/order_list.html:13
 #: backend/templates/manager/partials/inquiry_filters.html:8
-#: backend/templates/orders/lookup.html:17
-#: backend/templates/pages/home.html:40
+#: backend/templates/orders/lookup.html:17 backend/templates/pages/home.html:40
 msgid "Find"
 msgstr "Topish"
 
@@ -4421,8 +4508,8 @@ msgstr ""
 "olamiz — so‘rov yuboring, menejer tekshirib beradi."
 
 #: backend/templates/catalog/list.html:127
-#: backend/templates/catalog/search.html:50
-#: backend/templates/pages/_cta.html:7 backend/templates/pages/home.html:95
+#: backend/templates/catalog/search.html:50 backend/templates/pages/_cta.html:7
+#: backend/templates/pages/home.html:95
 msgid "Send a request"
 msgstr "So‘rov yuborish"
 
@@ -4451,8 +4538,8 @@ msgstr "Keyingi"
 
 #: backend/templates/catalog/part.html:70
 msgid ""
-"Approximate price. The exact price depends on the supplier and exchange rate"
-" — the manager will confirm it."
+"Approximate price. The exact price depends on the supplier and exchange rate "
+"— the manager will confirm it."
 msgstr ""
 "Taxminiy narx. Aniq narx yetkazib beruvchi va valyuta kursiga bog‘liq — "
 "menejer tasdiqlaydi."
@@ -4501,33 +4588,27 @@ msgstr ""
 msgid "Terms"
 msgstr "Shartlar"
 
-#: backend/templates/catalog/part.html:101
-#: backend/templates/pages/home.html:65
+#: backend/templates/catalog/part.html:101 backend/templates/pages/home.html:65
 #, python-format
 msgid "%(low)s%% for orders up to %(threshold)s, %(high)s%% above that."
 msgstr ""
-"%(threshold)s gacha bo‘lgan buyurtmalar uchun %(low)s%%, undan yuqori bo‘lsa"
-" %(high)s%%."
+"%(threshold)s gacha bo‘lgan buyurtmalar uchun %(low)s%%, undan yuqori bo‘lsa "
+"%(high)s%%."
 
 #: backend/templates/catalog/part.html:102
 #: backend/templates/inquiries/create.html:144
 #, python-format
 msgid ""
-"Lead time: %(min)s–%(max)s business days from the day of the advance "
-"payment."
+"Lead time: %(min)s–%(max)s business days from the day of the advance payment."
 msgstr ""
 "Muddat: oldindan to‘lov qilingan kundan boshlab %(min)s–%(max)s ish kuni."
 
-#: backend/templates/catalog/part.html:103
-#: backend/templates/pages/home.html:14
-#| msgid "Delivery to %(n)s region by taxi or courier"
-#| msgid_plural "Delivery to %(n)s regions by taxi or courier"
+#: backend/templates/catalog/part.html:103 backend/templates/pages/home.html:14
 msgid "Delivery to all regions of Uzbekistan by taxi or courier"
 msgstr ""
 "O‘zbekistonning barcha viloyatlariga taksi yoki kuryer orqali yetkazish"
 
-#: backend/templates/catalog/part.html:104
-#: backend/templates/pages/home.html:82
+#: backend/templates/catalog/part.html:104 backend/templates/pages/home.html:82
 #, python-format
 msgid "A defective part can be returned within %(days)s day of receipt."
 msgid_plural ""
@@ -4553,7 +4634,7 @@ msgstr "Analoglar"
 #: backend/templates/manager/order_detail.html:72
 #: backend/templates/manager/partials/payment_claim.html:43
 #: backend/templates/manager/partials/quote_card.html:42
-#: backend/templates/mobile/_ui.html:5 backend/templates/mobile/_ui.html:20
+#: backend/templates/mobile/_ui.html:5 backend/templates/mobile/_ui.html:23
 #: backend/templates/orders/_pay_card.html:67
 msgid "Close"
 msgstr "Yopish"
@@ -4642,7 +4723,6 @@ msgstr "So‘rovlarim"
 
 #: backend/templates/customers/cabinet.html:18
 #: backend/templates/customers/cabinet.html:117
-#| msgid "Save settings"
 msgid "Settings"
 msgstr "Sozlamalar"
 
@@ -4725,7 +4805,7 @@ msgstr[1] "%(n)s ta avtomobil"
 #: backend/templates/customers/cabinet.html:120
 #: backend/templates/customers/cabinet.html:121
 #: backend/templates/includes/sheets.html:6
-#: backend/templates/includes/site_footer.html:38
+#: backend/templates/includes/site_footer.html:39
 #: backend/templates/includes/site_header.html:20
 msgid "Language"
 msgstr "Til"
@@ -4740,7 +4820,6 @@ msgid "Dark"
 msgstr "To‘q"
 
 #: backend/templates/customers/cabinet.html:130
-#| msgid "Weight"
 msgid "Light"
 msgstr "Yorug‘"
 
@@ -4755,8 +4834,8 @@ msgstr "Chiqish"
 #: backend/templates/customers/garage.html:19
 #: backend/templates/customers/garage.html:67
 msgid ""
-"The garage is optional. When a vehicle is selected, the catalogue shows only"
-" parts that fit it. Press “All parts” to turn the filter off."
+"The garage is optional. When a vehicle is selected, the catalogue shows only "
+"parts that fit it. Press “All parts” to turn the filter off."
 msgstr ""
 "Garaj ixtiyoriy. Avtomobil tanlanganda katalogda faqat unga mos qismlar "
 "ko‘rsatiladi. Filtrni o‘chirish uchun “Barcha qismlar” tugmasini bosing."
@@ -4949,14 +5028,14 @@ msgstr "Qaytarib olamiz va narxini %(p)s%% komissiya ayirib qaytaramiz."
 #, python-format
 msgid ""
 "We take it back and refund the price of the part minus a %(p)s%% commission "
-"calculated from the total goods amount of the order (delivery not included)."
-" The commission is withheld only once per order, even if parts are returned "
+"calculated from the total goods amount of the order (delivery not included). "
+"The commission is withheld only once per order, even if parts are returned "
 "in several requests. If the commission is not less than the price of the "
 "returned part, nothing is refunded."
 msgstr ""
 "Biz qismni qaytarib olamiz va qism narxini buyurtmaning umumiy tovar "
-"summasidan (yetkazib berish kirmaydi) hisoblangan %(p)s%% komissiyani ayirib"
-" qaytaramiz. Qismlar bir necha so‘rovda qaytarilsa ham, komissiya har bir "
+"summasidan (yetkazib berish kirmaydi) hisoblangan %(p)s%% komissiyani ayirib "
+"qaytaramiz. Qismlar bir necha so‘rovda qaytarilsa ham, komissiya har bir "
 "buyurtma uchun faqat bir marta ushlab qolinadi. Agar komissiya "
 "qaytarilayotgan qism narxidan kam bo‘lmasa, pul qaytarilmaydi."
 
@@ -4966,8 +5045,8 @@ msgid ""
 "Rare spare parts for foreign cars and trucks — brought from abroad to order "
 "in %(min)s–%(max)s business days."
 msgstr ""
-"Xorijiy yengil va yuk avtomobillari uchun noyob ehtiyot qismlar — chet eldan"
-" buyurtma asosida %(min)s–%(max)s ish kunida olib kelinadi."
+"Xorijiy yengil va yuk avtomobillari uchun noyob ehtiyot qismlar — chet eldan "
+"buyurtma asosida %(min)s–%(max)s ish kunida olib kelinadi."
 
 #: backend/templates/includes/site_footer.html:9
 #: backend/templates/pages/contacts.html:17
@@ -4984,13 +5063,19 @@ msgstr "Telegram bot"
 msgid "For customers"
 msgstr "Mijozlar uchun"
 
-#: backend/templates/includes/site_footer.html:26
+#: backend/templates/includes/site_footer.html:23
+#: backend/templates/mobile/app.html:3 backend/templates/mobile/app.html:6
+#: backend/templates/mobile/app.html:14
+msgid "Android app"
+msgstr "Android ilovasi"
+
+#: backend/templates/includes/site_footer.html:27
 #: backend/templates/pages/_info_base.html:12
 #: backend/templates/pages/_info_base.html:13
 msgid "Information"
 msgstr "Ma’lumot"
 
-#: backend/templates/includes/site_footer.html:29
+#: backend/templates/includes/site_footer.html:30
 #: backend/templates/pages/_info_base.html:16
 #: backend/templates/pages/payment.html:3
 #: backend/templates/pages/payment.html:5
@@ -4999,7 +5084,7 @@ msgstr "Ma’lumot"
 msgid "Payment and cancellation"
 msgstr "To‘lov va bekor qilish"
 
-#: backend/templates/includes/site_footer.html:30
+#: backend/templates/includes/site_footer.html:31
 #: backend/templates/pages/_info_base.html:17
 #: backend/templates/pages/returns.html:3
 #: backend/templates/pages/returns.html:4
@@ -5008,18 +5093,18 @@ msgstr "To‘lov va bekor qilish"
 msgid "Returns and warranty"
 msgstr "Qaytarish va kafolat"
 
-#: backend/templates/includes/site_footer.html:32
+#: backend/templates/includes/site_footer.html:33
 #: backend/templates/pages/_info_base.html:19
 msgid "Public offer"
 msgstr "Ommaviy oferta"
 
-#: backend/templates/includes/site_footer.html:33
+#: backend/templates/includes/site_footer.html:34
 #: backend/templates/pages/_info_base.html:20
 msgid "Privacy policy"
 msgstr "Maxfiylik siyosati"
 
-#: backend/templates/includes/site_footer.html:43
-#: backend/templates/manager/more.html:23 backend/templates/mobile/_ui.html:13
+#: backend/templates/includes/site_footer.html:44
+#: backend/templates/manager/more.html:24 backend/templates/mobile/_ui.html:15
 msgid "Install the app"
 msgstr "Ilovani o‘rnatish"
 
@@ -5037,13 +5122,11 @@ msgstr "Telegramda yozish"
 
 #: backend/templates/inquiries/_item_row.html:14
 #: backend/templates/manager/inquiry_detail.html:106
-#| msgid "created"
 msgid "Decrease"
 msgstr "Kamaytirish"
 
 #: backend/templates/inquiries/_item_row.html:16
 #: backend/templates/manager/inquiry_detail.html:108
-#| msgid "created"
 msgid "Increase"
 msgstr "Ko‘paytirish"
 
@@ -5082,16 +5165,16 @@ msgstr ""
 
 #: backend/templates/inquiries/create.html:37
 msgid ""
-"The form has errors, so the photos were not saved. Please correct the errors"
-" and attach the photos again."
+"The form has errors, so the photos were not saved. Please correct the errors "
+"and attach the photos again."
 msgstr ""
 "Formada xatolar bor, shuning uchun rasmlar saqlanmadi. Iltimos, xatolarni "
 "tuzating va rasmlarni qayta biriktiring."
 
 #: backend/templates/inquiries/create.html:43
 msgid ""
-"Strongly recommended: with the VIN the manager finds exactly the right part,"
-" without mistakes."
+"Strongly recommended: with the VIN the manager finds exactly the right part, "
+"without mistakes."
 msgstr ""
 "Qat’iy tavsiya etiladi: VIN bilan menejer aynan kerakli qismni xatosiz "
 "topadi."
@@ -5106,8 +5189,8 @@ msgstr "VIN qayerda yozilgan?"
 
 #: backend/templates/inquiries/create.html:54
 msgid ""
-"In the vehicle registration certificate (tech passport) — the “VIN” or “body"
-" number” line."
+"In the vehicle registration certificate (tech passport) — the “VIN” or “body "
+"number” line."
 msgstr "Texpasportda — “VIN” yoki “kuzov raqami” qatorida."
 
 #: backend/templates/inquiries/create.html:55
@@ -5150,7 +5233,6 @@ msgid "Add another part"
 msgstr "Yana qism qo‘shish"
 
 #: backend/templates/inquiries/create.html:102
-#| msgid "The manager will contact you and send the payment details."
 msgid "The manager will contact you with prices."
 msgstr "Menejer narxlarni aytish uchun Siz bilan bog‘lanadi."
 
@@ -5239,11 +5321,11 @@ msgstr ""
 
 #: backend/templates/inquiries/public.html:43
 msgid ""
-"The manager is looking for your parts. We will send you a message as soon as"
-" the prices are ready."
+"The manager is looking for your parts. We will send you a message as soon as "
+"the prices are ready."
 msgstr ""
-"Menejer qismlaringizni qidirmoqda. Narxlar tayyor bo‘lishi bilan Sizga xabar"
-" yuboramiz."
+"Menejer qismlaringizni qidirmoqda. Narxlar tayyor bo‘lishi bilan Sizga xabar "
+"yuboramiz."
 
 #: backend/templates/inquiries/public.html:49
 msgid "The manager needs more information"
@@ -5278,8 +5360,8 @@ msgstr "Buyurtma %(n)s ni ochish"
 #: backend/templates/inquiries/public.html:90
 msgid ""
 "For each part choose one option, or “Not needed”. The part price and the "
-"shipping from abroad are shown separately: the shipping price depends on the"
-" shipping method (air, road cargo…) and is given for all pieces."
+"shipping from abroad are shown separately: the shipping price depends on the "
+"shipping method (air, road cargo…) and is given for all pieces."
 msgstr ""
 "Har bir qism uchun bitta variantni yoki “Kerak emas”ni tanlang. Qism narxi "
 "va chet eldan yetkazib berish alohida ko‘rsatiladi: yetkazib berish narxi "
@@ -5360,8 +5442,8 @@ msgid ""
 "Shipping from abroad and delivery to the region are not included in the "
 "advance — they are paid with the remaining amount."
 msgstr ""
-"Chet eldan yetkazib berish va viloyatga yetkazish oldindan to‘lovga kirmaydi"
-" — ular qolgan to‘lov bilan to‘lanadi."
+"Chet eldan yetkazib berish va viloyatga yetkazish oldindan to‘lovga kirmaydi "
+"— ular qolgan to‘lov bilan to‘lanadi."
 
 #: backend/templates/inquiries/public.html:172
 #: backend/templates/manager/order_detail.html:109
@@ -5384,13 +5466,11 @@ msgstr "So‘ralgan qismlar"
 #: backend/templates/manager/403.html:11
 #: backend/templates/manager/staff_form.html:7
 #: backend/templates/manager/staff_list.html:7
-#| msgid "Owner"
 msgid "Owner only"
 msgstr "Faqat sayt egasi"
 
 #: backend/templates/manager/403.html:11
 #: backend/templates/manager/settings.html:6
-#| msgid "Administrator"
 msgid "Owner and administrators"
 msgstr "Sayt egasi va administratorlar"
 
@@ -5412,6 +5492,24 @@ msgstr ""
 #: backend/templates/manager/403.html:14
 msgid "Back to the dashboard"
 msgstr "Boshqaruv paneliga qaytish"
+
+#: backend/templates/manager/app.html:4 backend/templates/manager/app.html:6
+#: backend/templates/manager/more.html:23
+msgid "Manager app (APK)"
+msgstr "Menejer ilovasi (APK)"
+
+#: backend/templates/manager/app.html:9
+msgid ""
+"The manager panel as an Android app: opens in one tap, with the camera and "
+"links from Telegram. Only for staff — do not share the file."
+msgstr ""
+"Menejer paneli Android ilovasi ko‘rinishida: bir bosishda ochiladi, kamera "
+"va Telegram’dagi havolalar bilan ishlaydi. Faqat xodimlar uchun — faylni "
+"boshqalarga bermang."
+
+#: backend/templates/manager/app.html:13
+msgid "After installing, sign in with your staff login and password."
+msgstr "O‘rnatgandan keyin xodim logini va parolingiz bilan kiring."
 
 #: backend/templates/manager/assistant_usage.html:4
 #: backend/templates/manager/assistant_usage.html:5
@@ -5501,9 +5599,8 @@ msgstr "Faqat raqamlar saqlanadi: xabar matni va AI javobi saqlanmaydi."
 msgid "Copied"
 msgstr "Nusxalandi"
 
-#: backend/templates/manager/base.html:38
-#: backend/templates/manager/more.html:4 backend/templates/manager/more.html:5
-#| msgid "More"
+#: backend/templates/manager/base.html:38 backend/templates/manager/more.html:4
+#: backend/templates/manager/more.html:5
 msgctxt "navigation"
 msgid "More"
 msgstr "Yana"
@@ -5541,7 +5638,6 @@ msgstr "Yangi so‘rovlar"
 
 #: backend/templates/manager/dashboard.html:24
 #, python-format
-#| msgid "Being reviewed"
 msgid "<b>%(n)s</b> being reviewed"
 msgid_plural "<b>%(n)s</b> being reviewed"
 msgstr[0] "<b>%(n)s</b> ta ko‘rib chiqilmoqda"
@@ -5549,8 +5645,6 @@ msgstr[1] "<b>%(n)s</b> ta ko‘rib chiqilmoqda"
 
 #: backend/templates/manager/dashboard.html:29
 #, python-format
-#| msgid "%(n)s payment to confirm"
-#| msgid_plural "%(n)s payments to confirm"
 msgid "<b>%(n)s</b> to confirm"
 msgid_plural "<b>%(n)s</b> to confirm"
 msgstr[0] "<b>%(n)s</b> ta tasdiqlash kerak"
@@ -5558,8 +5652,6 @@ msgstr[1] "<b>%(n)s</b> ta tasdiqlash kerak"
 
 #: backend/templates/manager/dashboard.html:34
 #, python-format
-#| msgid "%(n)s failed"
-#| msgid_plural "%(n)s failed"
 msgid "<b>%(n)s</b> arrived"
 msgid_plural "<b>%(n)s</b> arrived"
 msgstr[0] "<b>%(n)s</b> ta yetib keldi"
@@ -5580,7 +5672,6 @@ msgstr[0] "<b>%(n)s</b> ta qaytarish kerak"
 msgstr[1] "<b>%(n)s</b> ta qaytarish kerak"
 
 #: backend/templates/manager/dashboard.html:46
-#| msgid "Quick add"
 msgid "Quick actions"
 msgstr "Tezkor amallar"
 
@@ -5601,20 +5692,17 @@ msgstr "Tasdiqlanadigan to‘lovlar"
 
 #: backend/templates/manager/dashboard.html:55
 #: backend/templates/manager/dashboard.html:58
-#| msgid "Request a part"
 msgid "Requests by channel"
 msgstr "Kanallar bo‘yicha so‘rovlar"
 
 #: backend/templates/manager/dashboard.html:56
 #, python-format
-#| msgid "%(n)s d"
 msgid "%(days)s day"
 msgid_plural "%(days)s days"
 msgstr[0] "%(days)s kun"
 msgstr[1] "%(days)s kun"
 
 #: backend/templates/manager/dashboard.html:65
-#| msgid "Past holidays"
 msgid "Last 7 days"
 msgstr "Oxirgi 7 kun"
 
@@ -5631,7 +5719,6 @@ msgid "Requests in the last 7 days"
 msgstr "Oxirgi 7 kundagi so‘rovlar"
 
 #: backend/templates/manager/dashboard.html:71
-#| msgid "No holidays."
 msgid "Day off or holiday"
 msgstr "Dam olish yoki bayram kuni"
 
@@ -5649,7 +5736,6 @@ msgid "All caught up"
 msgstr "Hammasi bajarildi"
 
 #: backend/templates/manager/dashboard.html:89
-#| msgid "No payments are waiting for confirmation."
 msgid "No new requests are waiting for an answer."
 msgstr "Javob kutayotgan yangi so‘rovlar yo‘q."
 
@@ -5708,7 +5794,6 @@ msgid "Customer"
 msgstr "Mijoz"
 
 #: backend/templates/manager/inquiry_add.html:23
-#| msgid "Vehicles"
 msgid "Vehicle and parts"
 msgstr "Avtomobil va qismlar"
 
@@ -5781,7 +5866,6 @@ msgid "No price options yet."
 msgstr "Hali narx variantlari yo‘q."
 
 #: backend/templates/manager/inquiry_detail.html:128
-#| msgid "Add another part"
 msgid "Add another option"
 msgstr "Yana variant qo‘shish"
 
@@ -5810,7 +5894,6 @@ msgstr "Mijozdan ma’lumot kerak"
 #: backend/templates/manager/inquiry_detail.html:161
 #: backend/templates/manager/inquiry_detail.html:196
 #: backend/templates/manager/order_detail.html:43
-#| msgid "Customers"
 msgid "Customer's link"
 msgstr "Mijoz uchun havola"
 
@@ -5883,7 +5966,6 @@ msgstr ""
 "Boshqa filtrni tanlang yoki raqam, telefon, VIN yoki qism bo‘yicha qidiring."
 
 #: backend/templates/manager/inquiry_list.html:28
-#| msgid "Close request"
 msgid "Choose a request"
 msgstr "So‘rovni tanlang"
 
@@ -5909,34 +5991,34 @@ msgstr "Mening ochiq so‘rovlarim"
 msgid "Returns and refunds"
 msgstr "Qaytarish va pulni qaytarish"
 
-#: backend/templates/manager/more.html:27
+#: backend/templates/manager/more.html:28
 msgid "Administration"
 msgstr "Boshqaruv"
 
-#: backend/templates/manager/more.html:30
+#: backend/templates/manager/more.html:31
 #: backend/templates/manager/payment_qrs.html:4
 #: backend/templates/manager/payment_qrs.html:5
 #: backend/templates/manager/settings.html:15
 msgid "Payment QR codes"
 msgstr "To‘lov QR kodlari"
 
-#: backend/templates/manager/more.html:32
+#: backend/templates/manager/more.html:33
 msgid "Catalog"
 msgstr "Katalog"
 
-#: backend/templates/manager/more.html:33
+#: backend/templates/manager/more.html:34
 msgid "Suppliers"
 msgstr "Yetkazib beruvchilar"
 
-#: backend/templates/manager/more.html:34
+#: backend/templates/manager/more.html:35
 msgid "Price rules"
 msgstr "Narx qoidalari"
 
-#: backend/templates/manager/more.html:36
+#: backend/templates/manager/more.html:37
 msgid "Full admin panel"
 msgstr "To‘liq admin panel"
 
-#: backend/templates/manager/more.html:41
+#: backend/templates/manager/more.html:42
 msgid "Sign out"
 msgstr "Chiqish"
 
@@ -5962,14 +6044,12 @@ msgstr "Buyurtma bajarilgan deb belgilansinmi?"
 
 #: backend/templates/manager/order_detail.html:64
 #: backend/templates/manager/order_detail.html:71
-#| msgid "Order status"
 msgid "Other status"
 msgstr "Boshqa holat"
 
 #: backend/templates/manager/order_detail.html:66
 msgid "The customer is notified about every status except “Completed”."
-msgstr ""
-"“Bajarildi”dan tashqari barcha holatlar haqida mijozga xabar beriladi."
+msgstr "“Bajarildi”dan tashqari barcha holatlar haqida mijozga xabar beriladi."
 
 #: backend/templates/manager/order_detail.html:92
 #: backend/templates/manager/order_detail.html:114
@@ -6033,7 +6113,6 @@ msgid "Change delivery fee"
 msgstr "Yetkazish narxini o‘zgartirish"
 
 #: backend/templates/manager/order_detail.html:126
-#| msgid "The advance payment has already been confirmed."
 msgid "The advance payment does not change."
 msgstr "Oldindan to‘lov o‘zgarmaydi."
 
@@ -6069,8 +6148,7 @@ msgstr "To‘lov qo‘shish"
 
 #: backend/templates/manager/order_detail.html:164
 msgid ""
-"Before the advance is confirmed, every payment counts as the advance "
-"payment."
+"Before the advance is confirmed, every payment counts as the advance payment."
 msgstr ""
 "Oldindan to‘lov tasdiqlanmaguncha har qanday to‘lov oldindan to‘lov "
 "hisoblanadi."
@@ -6178,7 +6256,6 @@ msgstr "allaqachon ushlab qolingan"
 
 #: backend/templates/manager/order_detail.html:286
 #: backend/templates/orders/return.html:49
-#| msgid "To be refunded"
 msgid "Nothing will be refunded"
 msgstr "Hech narsa qaytarilmaydi"
 
@@ -6289,8 +6366,7 @@ msgid "Supplier message"
 msgstr "Yetkazib beruvchi xabari"
 
 #: backend/templates/manager/partials/assistant_box.html:18
-msgid ""
-"Nothing is saved automatically: choose a line, check the form and save."
+msgid "Nothing is saved automatically: choose a line, check the form and save."
 msgstr ""
 "Hech narsa avtomatik saqlanmaydi: qatorni tanlang, formani tekshiring va "
 "saqlang."
@@ -6343,7 +6419,6 @@ msgstr "Narx yo‘q"
 
 #: backend/templates/manager/partials/assistant_candidates.html:29
 #, python-format
-#| msgid "%(n)s d"
 msgid "%(n)s day"
 msgid_plural "%(n)s days"
 msgstr[0] "%(n)s kun"
@@ -6351,7 +6426,6 @@ msgstr[1] "%(n)s kun"
 
 #: backend/templates/manager/partials/assistant_candidates.html:29
 #, python-format
-#| msgid "%(min)s–%(max)s business days"
 msgid "%(min)s–%(max)s day"
 msgid_plural "%(min)s–%(max)s days"
 msgstr[0] "%(min)s–%(max)s kun"
@@ -6418,7 +6492,6 @@ msgstr ""
 
 #: backend/templates/manager/partials/cancel_preview.html:2
 #: backend/templates/manager/partials/price_preview.html:2
-#| msgid "Cancellation"
 msgid "Calculation"
 msgstr "Hisob-kitob"
 
@@ -6577,7 +6650,6 @@ msgstr "muddati tugagan"
 
 #: backend/templates/manager/partials/quote_card.html:11
 #, python-format
-#| msgid "%(min)s–%(max)s business days"
 msgid "%(min)s–%(max)s business day"
 msgid_plural "%(min)s–%(max)s business days"
 msgstr[0] "%(min)s–%(max)s ish kuni"
@@ -6596,7 +6668,6 @@ msgid "Valid until"
 msgstr "Amal qilish muddati"
 
 #: backend/templates/manager/partials/quote_card.html:35
-#| msgid "Choose the shipping method."
 msgid "Another shipping method"
 msgstr "Boshqa yetkazib berish usuli"
 
@@ -6610,12 +6681,9 @@ msgstr "Boshqa yetkazib berish usuli bilan nusxalash"
 
 #: backend/templates/manager/partials/quote_card.html:44
 #, python-format
-#| msgid ""
-#| "Copy of option %(name)s %(number)s (%(method)s). Enter the shipping price "
-#| "and lead time for the new method."
 msgid ""
-"The part data of %(name)s %(number)s is copied; enter the shipping price and"
-" lead time for the new method."
+"The part data of %(name)s %(number)s is copied; enter the shipping price and "
+"lead time for the new method."
 msgstr ""
 "%(name)s %(number)s qism ma’lumotlari nusxalandi; yangi usul uchun yetkazib "
 "berish narxi va muddatini kiriting."
@@ -6647,7 +6715,6 @@ msgid "access blocked"
 msgstr "kirish bloklangan"
 
 #: backend/templates/manager/payment_claims.html:6
-#| msgid "Payment receipt"
 msgid "QR payments with receipts"
 msgstr "Chekli QR to‘lovlar"
 
@@ -6696,8 +6763,8 @@ msgid ""
 "No QR codes yet. Customers see only the payment instructions from the "
 "settings."
 msgstr ""
-"Hozircha QR kodlar yo‘q. Mijozlar faqat sozlamalardagi to‘lov yo‘riqnomasini"
-" ko‘radi."
+"Hozircha QR kodlar yo‘q. Mijozlar faqat sozlamalardagi to‘lov yo‘riqnomasini "
+"ko‘radi."
 
 #: backend/templates/manager/payment_qrs.html:35
 msgid "Payment instructions and receipt settings"
@@ -6713,8 +6780,8 @@ msgid ""
 "Enter today's rate for each currency. Prices of new options are calculated "
 "with the latest rate."
 msgstr ""
-"Har bir valyuta uchun bugungi kursni kiriting. Yangi variantlarning narxlari"
-" oxirgi kurs bo‘yicha hisoblanadi."
+"Har bir valyuta uchun bugungi kursni kiriting. Yangi variantlarning narxlari "
+"oxirgi kurs bo‘yicha hisoblanadi."
 
 #: backend/templates/manager/rates.html:19
 msgid "not entered"
@@ -6726,7 +6793,6 @@ msgid "Save rate"
 msgstr "Kursni saqlash"
 
 #: backend/templates/manager/rates.html:27
-#| msgid "Report another payment"
 msgid "Rate for another date"
 msgstr "Boshqa sana uchun kurs"
 
@@ -6759,8 +6825,8 @@ msgid ""
 "These values are used in price and payment calculations. Only the owner and "
 "administrators can change them."
 msgstr ""
-"Bu qiymatlar narx va to‘lov hisob-kitoblarida ishlatiladi. Ularni faqat sayt"
-" egasi va administratorlar o‘zgartira oladi."
+"Bu qiymatlar narx va to‘lov hisob-kitoblarida ishlatiladi. Ularni faqat sayt "
+"egasi va administratorlar o‘zgartira oladi."
 
 #: backend/templates/manager/settings.html:36
 msgid "Save settings"
@@ -6785,11 +6851,11 @@ msgstr ""
 
 #: backend/templates/manager/staff_form.html:29
 msgid ""
-"The owner role is transferred only with the server command (create_manager "
-"--owner --transfer-owner)."
+"The owner role is transferred only with the server command (create_manager --"
+"owner --transfer-owner)."
 msgstr ""
-"Sayt egasi roli faqat server buyrug‘i orqali beriladi (create_manager "
-"--owner --transfer-owner)."
+"Sayt egasi roli faqat server buyrug‘i orqali beriladi (create_manager --"
+"owner --transfer-owner)."
 
 #: backend/templates/manager/staff_form.html:34
 #: backend/templates/manager/staff_list.html:44
@@ -6832,8 +6898,7 @@ msgid ""
 msgstr ""
 "Xodim qo‘shish, rollarni o‘zgartirish va kirishni bloklashni faqat sayt "
 "egasi qila oladi. Administratorlar sozlamalar, katalog va yetkazib "
-"beruvchilarni boshqaradi; menejerlar so‘rovlar va buyurtmalar bilan "
-"ishlaydi."
+"beruvchilarni boshqaradi; menejerlar so‘rovlar va buyurtmalar bilan ishlaydi."
 
 #: backend/templates/manager/staff_password.html:13
 msgid ""
@@ -6852,6 +6917,183 @@ msgstr "Login: %(username)s. Kirish sahifasi:"
 msgid "Done"
 msgstr "Tayyor"
 
+#: backend/templates/mobile/_android_steps.html:4
+msgid "How to install on Android"
+msgstr "Android’ga qanday o‘rnatiladi"
+
+#: backend/templates/mobile/_android_steps.html:6
+msgid "Download the file"
+msgstr "Faylni yuklab oling"
+
+#: backend/templates/mobile/_android_steps.html:7
+msgid ""
+"Tap “Download APK”. If the browser warns that this type of file can be "
+"harmful, tap “Download anyway” — the file comes from our official site."
+msgstr ""
+"«APK yuklab olish» tugmasini bosing. Brauzer bu turdagi fayl zararli "
+"bo‘lishi mumkinligi haqida ogohlantirsa, «Baribir yuklab olish» ni bosing — "
+"fayl rasmiy saytimizdan."
+
+#: backend/templates/mobile/_android_steps.html:8
+msgid "Open the downloaded file"
+msgstr "Yuklab olingan faylni oching"
+
+#: backend/templates/mobile/_android_steps.html:9
+msgid ""
+"Tap the download notification, or open the “Downloads” folder (the “Files” "
+"app) and tap the file."
+msgstr ""
+"Yuklab olish bildirishnomasini bosing yoki «Yuklanmalar» papkasini "
+"(«Fayllar» ilovasi) ochib, faylni bosing."
+
+#: backend/templates/mobile/_android_steps.html:10
+msgid "Allow installation from the browser"
+msgstr "Brauzerdan o‘rnatishga ruxsat bering"
+
+#: backend/templates/mobile/_android_steps.html:11
+msgid ""
+"The first time, Android asks for permission: tap “Settings” → turn on “Allow "
+"from this source” (the “Install unknown apps” setting for your browser, for "
+"example Chrome) → go back."
+msgstr ""
+"Birinchi marta Android ruxsat so‘raydi: «Sozlamalar» ni bosing → «Shu "
+"manbadan ruxsat berish» ni yoqing (brauzeringiz, masalan Chrome uchun "
+"«Noma’lum ilovalarni o‘rnatish» sozlamasi) → orqaga qayting."
+
+#: backend/templates/mobile/_android_steps.html:12
+msgid "Install and open"
+msgstr "O‘rnating va oching"
+
+#: backend/templates/mobile/_android_steps.html:13
+#, python-format
+msgid ""
+"Tap “Install”, then “Open”. The %(app_name)s icon appears on your home "
+"screen."
+msgstr ""
+"«O‘rnatish» ni, keyin «Ochish» ni bosing. Bosh ekranda %(app_name)s ikonkasi "
+"paydo bo‘ladi."
+
+#: backend/templates/mobile/_android_steps.html:15
+msgid ""
+"If Google Play Protect says the app is unknown, tap “More details” → "
+"“Install anyway”. This is normal for apps installed from a website rather "
+"than from Google Play."
+msgstr ""
+"Google Play Protect ilovani noma’lum desa, «Batafsil» → «Baribir o‘rnatish» "
+"ni bosing. Google Play’dan emas, saytdan o‘rnatiladigan ilovalar uchun bu "
+"odatiy holat."
+
+#: backend/templates/mobile/_android_steps.html:17
+msgid "How to update"
+msgstr "Qanday yangilanadi"
+
+#: backend/templates/mobile/_android_steps.html:19
+msgid ""
+"When a new version is released, download it from this page in the same way."
+msgstr "Yangi versiya chiqqanda uni shu sahifadan xuddi shunday yuklab oling."
+
+#: backend/templates/mobile/_android_steps.html:20
+msgid ""
+"Open the file and tap “Update” — the new version installs over the old one. "
+"There is no need to remove the old app."
+msgstr ""
+"Faylni oching va «Yangilash» ni bosing — yangi versiya eskisining ustiga "
+"o‘rnatiladi. Eski ilovani o‘chirish shart emas."
+
+#: backend/templates/mobile/_android_steps.html:22
+msgid ""
+"Your data and sign-in are kept: every version is signed with the same key."
+msgstr ""
+"Ma’lumotlaringiz va kirish holati saqlanadi: har bir versiya bitta kalit "
+"bilan imzolangan."
+
+#: backend/templates/mobile/_iphone_steps.html:4
+msgid "iPhone and iPad"
+msgstr "iPhone va iPad"
+
+#: backend/templates/mobile/_iphone_steps.html:5
+msgid ""
+"An APK file cannot be installed on iPhone or iPad: iOS installs apps only "
+"from the App Store. Add the site to your home screen instead — it opens full "
+"screen, like an app."
+msgstr ""
+"APK faylni iPhone yoki iPad’ga o‘rnatib bo‘lmaydi: iOS ilovalarni faqat App "
+"Store’dan o‘rnatadi. Buning o‘rniga saytni bosh ekranga qo‘shing — u ilova "
+"kabi to‘liq ekranda ochiladi."
+
+#: backend/templates/mobile/_iphone_steps.html:7
+#: backend/templates/mobile/_ui.html:32
+msgid "Open this site in Safari and tap the Share button"
+msgstr "Saytni Safari’da oching va «Ulashish» tugmasini bosing"
+
+#: backend/templates/mobile/_iphone_steps.html:8
+#: backend/templates/mobile/_ui.html:34
+msgid "Choose “Add to Home Screen”."
+msgstr "«Bosh ekranga qo‘shish» (Add to Home Screen) ni tanlang."
+
+#: backend/templates/mobile/_iphone_steps.html:9
+#: backend/templates/mobile/_ui.html:35
+msgid "Tap “Add” — the app icon appears on your home screen."
+msgstr "«Qo‘shish» ni bosing — ilova belgisi bosh ekranda paydo bo‘ladi."
+
+#: backend/templates/mobile/_release.html:12
+#, python-format
+msgid "Version %(version)s"
+msgstr "%(version)s versiya"
+
+#: backend/templates/mobile/_release.html:13
+#, python-format
+msgid "%(size)s MB"
+msgstr "%(size)s MB"
+
+#: backend/templates/mobile/_release.html:19
+msgid ""
+"You are already using the app. To update it, open this page in your phone’s "
+"browser (for example, Chrome) and download the new version there."
+msgstr ""
+"Siz allaqachon ilovadan foydalanyapsiz. Uni yangilash uchun shu sahifani "
+"telefoningiz brauzerida (masalan, Chrome) oching va yangi versiyani o‘sha "
+"yerdan yuklab oling."
+
+#: backend/templates/mobile/_release.html:21
+msgid "Download APK"
+msgstr "APK yuklab olish"
+
+#: backend/templates/mobile/_release.html:22
+#, python-format
+msgid "For Android %(version)s or newer. Free, no app store needed."
+msgstr ""
+"Android %(version)s va undan yangi versiyalar uchun. Bepul, ilova do‘koni "
+"kerak emas."
+
+#: backend/templates/mobile/_release.html:26
+msgid "What’s new"
+msgstr "Nima yangi"
+
+#: backend/templates/mobile/_release.html:31
+msgid "Checksum (SHA-256)"
+msgstr "Nazorat summasi (SHA-256)"
+
+#: backend/templates/mobile/_release.html:33
+msgid ""
+"To make sure the file has not been altered, compare this value with the "
+"SHA-256 checksum of the downloaded file."
+msgstr ""
+"Fayl o‘zgartirilmaganiga ishonch hosil qilish uchun bu qiymatni yuklab "
+"olingan faylning SHA-256 nazorat summasi bilan solishtiring."
+
+#: backend/templates/mobile/_release.html:41
+msgid "The app is coming soon"
+msgstr "Ilova tez orada chiqadi"
+
+#: backend/templates/mobile/_release.html:42
+msgid ""
+"We are preparing the Android app. Meanwhile, the site works on any phone — "
+"you can also add it to your home screen."
+msgstr ""
+"Android ilovasini tayyorlayapmiz. Hozircha sayt istalgan telefonda ishlaydi "
+"— uni bosh ekranga ham qo‘shishingiz mumkin."
+
 #: backend/templates/mobile/_ui.html:3
 msgid "A new version of the site is available."
 msgstr "Saytning yangi versiyasi chiqdi."
@@ -6868,37 +7110,106 @@ msgstr "Sahifadan chiqasizmi? Kiritilgan ma’lumotlar yo‘qoladi."
 msgid "No app on this device can open this link."
 msgstr "Bu havolani ochadigan ilova qurilmada yo‘q."
 
-#: backend/templates/mobile/_ui.html:16
+#: backend/templates/mobile/_ui.html:18
 msgid "Install the Autozapchast app"
 msgstr "Autozapchast ilovasini o‘rnating"
 
-#: backend/templates/mobile/_ui.html:17
+#: backend/templates/mobile/_ui.html:19
 msgid "Opens from your home screen in one tap."
 msgstr "Bosh ekrandan bir bosishda ochiladi."
 
-#: backend/templates/mobile/_ui.html:19
+#: backend/templates/mobile/_ui.html:20
+msgid "Download the Android app"
+msgstr "Android ilovasini yuklab olish"
+
+#: backend/templates/mobile/_ui.html:22
 msgid "Install"
 msgstr "O‘rnatish"
 
-#: backend/templates/mobile/_ui.html:26
+#: backend/templates/mobile/_ui.html:30
 msgid "Install on iPhone or iPad"
 msgstr "iPhone yoki iPad’ga o‘rnatish"
 
-#: backend/templates/mobile/_ui.html:28
-msgid "Open this site in Safari and tap the Share button"
-msgstr "Saytni Safari’da oching va «Ulashish» tugmasini bosing"
-
-#: backend/templates/mobile/_ui.html:30
-msgid "Choose “Add to Home Screen”."
-msgstr "«Bosh ekranga qo‘shish» (Add to Home Screen) ni tanlang."
-
-#: backend/templates/mobile/_ui.html:31
-msgid "Tap “Add” — the app icon appears on your home screen."
-msgstr "«Qo‘shish» ni bosing — ilova belgisi bosh ekranda paydo bo‘ladi."
-
-#: backend/templates/mobile/_ui.html:33
+#: backend/templates/mobile/_ui.html:37
 msgid "OK"
 msgstr "Tushunarli"
+
+#: backend/templates/mobile/app.html:4
+msgid ""
+"Download the Autozapchast app for Android (APK) from the official site and "
+"install it in a minute. On iPhone, add the site to your home screen."
+msgstr ""
+"Autozapchast ilovasini Android uchun (APK) rasmiy saytdan yuklab oling va "
+"bir daqiqada o‘rnating. iPhone’da saytni bosh ekranga qo‘shing."
+
+#: backend/templates/mobile/app.html:5 backend/templates/mobile/app.html:16
+msgid "Autozapchast app for Android"
+msgstr "Android uchun Autozapchast ilovasi"
+
+#: backend/templates/mobile/app.html:17
+msgid ""
+"Download the app file (APK) directly from our site — no app store needed. It "
+"installs in a minute."
+msgstr ""
+"Ilova faylini (APK) to‘g‘ridan-to‘g‘ri saytimizdan yuklab oling — ilova "
+"do‘koni kerak emas. Bir daqiqada o‘rnatiladi."
+
+#: backend/templates/mobile/app.html:21
+msgid "You are using an iPhone or iPad. The APK file is for Android only."
+msgstr "Siz iPhone yoki iPad’dasiz. APK fayl faqat Android uchun."
+
+#: backend/templates/mobile/app.html:21
+msgid "How to add the site to the home screen"
+msgstr "Saytni bosh ekranga qanday qo‘shish mumkin"
+
+#: backend/templates/mobile/app.html:30
+msgid "What the app does"
+msgstr "Ilova nima qila oladi"
+
+#: backend/templates/mobile/app.html:32
+msgid "The whole site in one tap"
+msgstr "Butun sayt bir bosishda"
+
+#: backend/templates/mobile/app.html:33
+msgid ""
+"Requests, prices, orders and your garage. The app opens our site, so it is "
+"always up to date."
+msgstr ""
+"So‘rovlar, narxlar, buyurtmalar va garajingiz. Ilova saytimizni ochadi, "
+"shuning uchun doim eng yangi holatda."
+
+#: backend/templates/mobile/app.html:34
+msgid "Camera"
+msgstr "Kamera"
+
+#: backend/templates/mobile/app.html:35
+msgid ""
+"Take photos of the registration certificate and the old part right in the "
+"request form."
+msgstr ""
+"Texpasport va eski qism rasmini to‘g‘ridan-to‘g‘ri so‘rov shaklida suratga "
+"oling."
+
+#: backend/templates/mobile/app.html:36
+msgid "Notifications in Telegram"
+msgstr "Telegram’da xabarnomalar"
+
+#: backend/templates/mobile/app.html:37
+msgid "Messages about prices and your order status come from our Telegram bot."
+msgstr ""
+"Narxlar va buyurtma holati haqidagi xabarlar Telegram botimizdan keladi."
+
+#: backend/templates/mobile/app.html:38
+msgid "Safe"
+msgstr "Xavfsiz"
+
+#: backend/templates/mobile/app.html:39
+msgid ""
+"The app asks only for the camera. The file is signed with our key and can be "
+"checked by its checksum."
+msgstr ""
+"Ilova faqat kameraga ruxsat so‘raydi. Fayl bizning kalitimiz bilan "
+"imzolangan va uni nazorat summasi orqali tekshirish mumkin."
 
 #: backend/templates/mobile/offline.html:21
 msgid "Check your mobile data or Wi-Fi and try again."
@@ -6941,8 +7252,8 @@ msgstr ""
 
 #: backend/templates/orders/_pay_card.html:23
 msgid ""
-"We have received your payment report. The manager will check the receipt and"
-" confirm the payment. Until then it is not counted as paid."
+"We have received your payment report. The manager will check the receipt and "
+"confirm the payment. Until then it is not counted as paid."
 msgstr ""
 "To‘lov haqidagi xabaringizni qabul qildik. Menejer chekni tekshirib, "
 "to‘lovni tasdiqlaydi. Ungacha to‘lov to‘langan deb hisoblanmaydi."
@@ -6977,12 +7288,10 @@ msgid "%(t)s QR code"
 msgstr "%(t)s QR kodi"
 
 #: backend/templates/orders/_pay_card.html:74
-#| msgid "recipient"
 msgid "Recipient"
 msgstr "Qabul qiluvchi"
 
 #: backend/templates/orders/_pay_card.html:75
-#| msgid "card number"
 msgid "Card number"
 msgstr "Karta raqami"
 
@@ -6993,12 +7302,12 @@ msgstr "QR kodni saqlash"
 #: backend/templates/orders/_pay_card.html:82
 msgid ""
 "Paying from this phone? Save the QR code (or take a screenshot), then in "
-"Click, Payme, Uzum or your bank app choose “Scan QR” and pick the image from"
-" the gallery."
+"Click, Payme, Uzum or your bank app choose “Scan QR” and pick the image from "
+"the gallery."
 msgstr ""
-"Shu telefondan to‘layapsizmi? QR kodni saqlang (yoki skrinshot oling), so‘ng"
-" Click, Payme, Uzum yoki bank ilovangizda “QR skanerlash” bandini tanlang va"
-" rasmni galereyadan tanlang."
+"Shu telefondan to‘layapsizmi? QR kodni saqlang (yoki skrinshot oling), so‘ng "
+"Click, Payme, Uzum yoki bank ilovangizda “QR skanerlash” bandini tanlang va "
+"rasmni galereyadan tanlang."
 
 #: backend/templates/orders/_pay_card.html:86
 msgid ""
@@ -7045,7 +7354,6 @@ msgid "Report another payment"
 msgstr "Yana bir to‘lov haqida xabar berish"
 
 #: backend/templates/orders/_pay_card.html:110
-#| msgid "payment reports"
 msgid "The payment report was not sent."
 msgstr "To‘lov haqida xabar yuborilmadi."
 
@@ -7110,9 +7418,8 @@ msgstr "Buyurtma %(n)s"
 msgid "Created"
 msgstr "Yaratildi"
 
-#: backend/templates/orders/public.html:24
-#: backend/templates/pages/home.html:63 bot/handlers/orders.py:17
-#: bot/services.py:759
+#: backend/templates/orders/public.html:24 backend/templates/pages/home.html:63
+#: bot/handlers/orders.py:17 bot/services.py:759
 msgid "Request"
 msgstr "So‘rov"
 
@@ -7218,8 +7525,7 @@ msgid "until %(d)s"
 msgstr "%(d)s gacha"
 
 #: backend/templates/orders/public.html:198
-#: backend/templates/orders/return.html:31
-#: backend/templates/pages/home.html:83
+#: backend/templates/orders/return.html:31 backend/templates/pages/home.html:83
 msgid "Return rules"
 msgstr "Qaytarish qoidalari"
 
@@ -7278,8 +7584,7 @@ msgstr "Kamroq dona qaytarilsa, summa kamayadi, lekin komissiya o‘zgarmaydi."
 #: backend/templates/orders/return.html:55
 #: backend/templates/pages/returns.html:35
 msgid ""
-"If the part was ordered by mistake, the shipping from abroad is not "
-"refunded."
+"If the part was ordered by mistake, the shipping from abroad is not refunded."
 msgstr ""
 "Agar qism xato buyurtma qilingan bo‘lsa, chet eldan yetkazib berish narxi "
 "qaytarilmaydi."
@@ -7309,8 +7614,8 @@ msgid ""
 "Send a request with the VIN and the list of parts — the manager will check "
 "everything and reply with prices."
 msgstr ""
-"VIN va qismlar ro‘yxati bilan so‘rov yuboring — menejer hammasini tekshirib,"
-" narxlar bilan javob beradi."
+"VIN va qismlar ro‘yxati bilan so‘rov yuboring — menejer hammasini tekshirib, "
+"narxlar bilan javob beradi."
 
 #: backend/templates/pages/contacts.html:7
 msgid ""
@@ -7329,8 +7634,8 @@ msgid ""
 "Contact details will be published soon. Meanwhile, send a request on the "
 "site — the manager will contact you."
 msgstr ""
-"Aloqa ma’lumotlari tez orada e’lon qilinadi. Hozircha saytda so‘rov yuboring"
-" — menejer Siz bilan bog‘lanadi."
+"Aloqa ma’lumotlari tez orada e’lon qilinadi. Hozircha saytda so‘rov yuboring "
+"— menejer Siz bilan bog‘lanadi."
 
 #: backend/templates/pages/delivery.html:4
 #: backend/templates/pages/delivery.html:8
@@ -7385,8 +7690,8 @@ msgstr "Har bir qism uchun aniq muddat narx variantida ko‘rsatiladi."
 #: backend/templates/pages/delivery.html:22
 #, python-format
 msgid ""
-"Example: if you pay the advance today, the part is expected between %(from)s"
-" and %(to)s."
+"Example: if you pay the advance today, the part is expected between %(from)s "
+"and %(to)s."
 msgstr ""
 "Misol: agar oldindan to‘lovni bugun amalga oshirsangiz, qism %(from)s va "
 "%(to)s oralig‘ida kutiladi."
@@ -7410,8 +7715,8 @@ msgstr ""
 
 #: backend/templates/pages/delivery.html:28
 msgid ""
-"For one part the manager may offer several shipping methods — you choose the"
-" one that suits you. Each option shows the lead time and the shipping price."
+"For one part the manager may offer several shipping methods — you choose the "
+"one that suits you. Each option shows the lead time and the shipping price."
 msgstr ""
 "Bitta qism uchun menejer bir nechta yetkazib berish usulini taklif qilishi "
 "mumkin — Siz o‘zingizga mosini tanlaysiz. Har bir variantda muddat va "
@@ -7442,14 +7747,14 @@ msgstr ""
 #: backend/templates/pages/delivery.html:34
 msgid ""
 "When the part arrives in Uzbekistan, we send it to your region by trusted "
-"taxi drivers or couriers. We tell you who is bringing the part: the driver's"
-" name, phone and car number, and the sending time. You can also pick the "
-"part up yourself."
+"taxi drivers or couriers. We tell you who is bringing the part: the driver's "
+"name, phone and car number, and the sending time. You can also pick the part "
+"up yourself."
 msgstr ""
 "Qism O‘zbekistonga yetib kelgach, uni ishonchli taksi haydovchilari yoki "
 "kuryerlar orqali viloyatingizga jo‘natamiz. Qismni kim olib kelayotganini "
-"xabar qilamiz: haydovchining ismi, telefoni, avtomobil raqami va jo‘natilgan"
-" vaqt. Qismni o‘zingiz olib ketishingiz ham mumkin."
+"xabar qilamiz: haydovchining ismi, telefoni, avtomobil raqami va jo‘natilgan "
+"vaqt. Qismni o‘zingiz olib ketishingiz ham mumkin."
 
 #: backend/templates/pages/delivery.html:35
 msgid "Regions we deliver to"
@@ -7457,9 +7762,8 @@ msgstr "Yetkazib beriladigan viloyatlar"
 
 #: backend/templates/pages/delivery.html:37
 msgid ""
-"Delivery to the region is charged separately from the goods and the shipping"
-" from abroad. Its cost is agreed with the manager when the order is "
-"confirmed."
+"Delivery to the region is charged separately from the goods and the shipping "
+"from abroad. Its cost is agreed with the manager when the order is confirmed."
 msgstr ""
 "Viloyatga yetkazish tovar va chet eldan yetkazib berishdan alohida "
 "hisoblanadi. Uning narxi buyurtma tasdiqlanayotganda menejer bilan "
@@ -7479,9 +7783,9 @@ msgid ""
 "Uzbekistan. We bring them from abroad to order — send the VIN and the part "
 "name, the manager will check and give you the price."
 msgstr ""
-"O‘zbekistonda topish qiyin bo‘lgan xorijiy yengil va yuk avtomobillari uchun"
-" noyob ehtiyot qismlar. Ularni chet eldan buyurtma asosida olib kelamiz — "
-"VIN va qism nomini yuboring, menejer tekshirib, narxini aytadi."
+"O‘zbekistonda topish qiyin bo‘lgan xorijiy yengil va yuk avtomobillari uchun "
+"noyob ehtiyot qismlar. Ularni chet eldan buyurtma asosida olib kelamiz — VIN "
+"va qism nomini yuboring, menejer tekshirib, narxini aytadi."
 
 #: backend/templates/pages/home.html:13
 #, python-format
@@ -7497,8 +7801,7 @@ msgid "Quick request"
 msgstr "Tezkor so‘rov"
 
 #: backend/templates/pages/home.html:24
-msgid ""
-"Recommended: with the VIN the manager will find exactly the right part."
+msgid "Recommended: with the VIN the manager will find exactly the right part."
 msgstr "Tavsiya etiladi: VIN bilan menejer aynan kerakli qismni topadi."
 
 #: backend/templates/pages/home.html:27
@@ -7543,16 +7846,15 @@ msgstr "Saytda yoki Telegramda VIN va qismlar ro‘yxatini yuboring."
 
 #: backend/templates/pages/home.html:64
 msgid ""
-"The manager checks the part number and sends options: original, analog, "
-"used."
+"The manager checks the part number and sends options: original, analog, used."
 msgstr ""
 "Menejer qism raqamini tekshirib, variantlarni yuboradi: original, analog, "
 "ishlatilgan."
 
 #: backend/templates/pages/home.html:66
 msgid ""
-"We order the part abroad and bring it to Uzbekistan. Counted from the day of"
-" the advance payment."
+"We order the part abroad and bring it to Uzbekistan. Counted from the day of "
+"the advance payment."
 msgstr ""
 "Qismni chet eldan buyurtma qilib, O‘zbekistonga olib kelamiz. Oldindan "
 "to‘lov qilingan kundan boshlab hisoblanadi."
@@ -7581,8 +7883,8 @@ msgid ""
 "We send the part by trusted taxi drivers or couriers and tell you who is "
 "bringing it."
 msgstr ""
-"Qismni ishonchli taksi haydovchilari yoki kuryerlar orqali jo‘natamiz va kim"
-" olib kelayotganini xabar qilamiz."
+"Qismni ishonchli taksi haydovchilari yoki kuryerlar orqali jo‘natamiz va kim "
+"olib kelayotganini xabar qilamiz."
 
 #: backend/templates/pages/home.html:89
 msgid "About delivery"
@@ -7592,17 +7894,15 @@ msgstr "Yetkazish haqida"
 msgid "Checked by VIN"
 msgstr "VIN bo‘yicha tekshirilgan"
 
-#: backend/templates/pages/home.html:94
-#: backend/templates/pages/returns.html:44
+#: backend/templates/pages/home.html:94 backend/templates/pages/returns.html:44
 msgid ""
 "To avoid mistakes, always give the VIN in the request — the manager checks "
 "the part number against your vehicle."
 msgstr ""
-"Xatolarning oldini olish uchun so‘rovda har doim VIN’ni ko‘rsating — menejer"
-" qism raqamini avtomobilingizga solishtirib tekshiradi."
+"Xatolarning oldini olish uchun so‘rovda har doim VIN’ni ko‘rsating — menejer "
+"qism raqamini avtomobilingizga solishtirib tekshiradi."
 
 #: backend/templates/pages/home.html:105
-#| msgid "Parts catalog"
 msgid "Parts catalogue"
 msgstr "Qismlar katalogi"
 
@@ -7619,8 +7919,8 @@ msgid ""
 "Examples of parts we have already brought. Every part is brought to order — "
 "nothing is kept in stock."
 msgstr ""
-"Biz allaqachon olib kelgan qismlar namunalari. Har bir qism buyurtma asosida"
-" olib kelinadi — omborda hech narsa saqlanmaydi."
+"Biz allaqachon olib kelgan qismlar namunalari. Har bir qism buyurtma asosida "
+"olib kelinadi — omborda hech narsa saqlanmaydi."
 
 #: backend/templates/pages/page.html:8
 msgid "Updated"
@@ -7668,12 +7968,12 @@ msgstr ""
 
 #: backend/templates/pages/payment.html:16
 msgid ""
-"The advance percent is taken from the goods total only. Shipping from abroad"
-" and delivery to the region are separate amounts and are not included in the"
-" advance."
+"The advance percent is taken from the goods total only. Shipping from abroad "
+"and delivery to the region are separate amounts and are not included in the "
+"advance."
 msgstr ""
-"Oldindan to‘lov foizi faqat tovarlar summasidan olinadi. Chet eldan yetkazib"
-" berish va viloyatga yetkazish alohida summalar bo‘lib, oldindan to‘lovga "
+"Oldindan to‘lov foizi faqat tovarlar summasidan olinadi. Chet eldan yetkazib "
+"berish va viloyatga yetkazish alohida summalar bo‘lib, oldindan to‘lovga "
 "kirmaydi."
 
 #: backend/templates/pages/payment.html:16
@@ -7686,8 +7986,8 @@ msgstr ""
 
 #: backend/templates/pages/payment.html:18
 msgid ""
-"The remaining amount is paid when the part arrives, before it is handed over"
-" or sent to your region."
+"The remaining amount is paid when the part arrives, before it is handed over "
+"or sent to your region."
 msgstr ""
 "Qolgan summa qism yetib kelganda, topshirilishi yoki viloyatingizga "
 "jo‘natilishidan oldin to‘lanadi."
@@ -7711,8 +8011,8 @@ msgid ""
 "Open the order page (the link is in the message from us, or find the order "
 "by number and phone)."
 msgstr ""
-"Buyurtma sahifasini oching (havola bizdan kelgan xabarda bor yoki buyurtmani"
-" raqami va telefon bo‘yicha toping)."
+"Buyurtma sahifasini oching (havola bizdan kelgan xabarda bor yoki buyurtmani "
+"raqami va telefon bo‘yicha toping)."
 
 #: backend/templates/pages/payment.html:24
 msgid ""
@@ -7727,8 +8027,8 @@ msgid ""
 "Enter the amount shown on the order page and write the order number in the "
 "payment comment."
 msgstr ""
-"Buyurtma sahifasida ko‘rsatilgan summani kiriting va to‘lov izohiga buyurtma"
-" raqamini yozing."
+"Buyurtma sahifasida ko‘rsatilgan summani kiriting va to‘lov izohiga buyurtma "
+"raqamini yozing."
 
 #: backend/templates/pages/payment.html:27
 msgid ""
@@ -7740,9 +8040,9 @@ msgstr ""
 
 #: backend/templates/pages/payment.html:29
 msgid ""
-"The manager checks that the money has arrived and confirms the payment — you"
-" get a notification in Telegram or by SMS. Until then the payment is shown "
-"as “Waiting for confirmation”."
+"The manager checks that the money has arrived and confirms the payment — you "
+"get a notification in Telegram or by SMS. Until then the payment is shown as "
+"“Waiting for confirmation”."
 msgstr ""
 "Menejer pul kelib tushganini tekshiradi va to‘lovni tasdiqlaydi — sizga "
 "Telegram yoki SMS orqali xabarnoma keladi. Ungacha to‘lov “Tasdiqlash "
@@ -7810,11 +8110,11 @@ msgid_plural ""
 "You can request a return within %(days)s business days from the day you "
 "received the part."
 msgstr[0] ""
-"Qismni qabul qilib olgan kundan boshlab %(days)s ish kuni ichida qaytarishni"
-" so‘rashingiz mumkin."
+"Qismni qabul qilib olgan kundan boshlab %(days)s ish kuni ichida qaytarishni "
+"so‘rashingiz mumkin."
 msgstr[1] ""
-"Qismni qabul qilib olgan kundan boshlab %(days)s ish kuni ichida qaytarishni"
-" so‘rashingiz mumkin."
+"Qismni qabul qilib olgan kundan boshlab %(days)s ish kuni ichida qaytarishni "
+"so‘rashingiz mumkin."
 
 #: backend/templates/pages/returns.html:7
 #, python-format
@@ -7870,16 +8170,16 @@ msgid ""
 "If several parts of one order are returned, the commission is withheld only "
 "once in total."
 msgstr ""
-"Bitta buyurtmadan bir nechta qism qaytarilsa, komissiya jami faqat bir marta"
-" ushlab qolinadi."
+"Bitta buyurtmadan bir nechta qism qaytarilsa, komissiya jami faqat bir marta "
+"ushlab qolinadi."
 
 #: backend/templates/pages/returns.html:35
 msgid ""
 "If the manager made a mistake, the shipping from abroad for the part is "
 "refunded too."
 msgstr ""
-"Agar menejer xato qilgan bo‘lsa, qism uchun chet eldan yetkazib berish narxi"
-" ham qaytariladi."
+"Agar menejer xato qilgan bo‘lsa, qism uchun chet eldan yetkazib berish narxi "
+"ham qaytariladi."
 
 #: backend/templates/pages/returns.html:36
 msgid "How to return a part"
@@ -7887,16 +8187,16 @@ msgstr "Qismni qanday qaytarish mumkin"
 
 #: backend/templates/pages/returns.html:38
 msgid ""
-"Open your order page (the link from the message, or find the order by number"
-" and phone)."
+"Open your order page (the link from the message, or find the order by number "
+"and phone)."
 msgstr ""
 "Buyurtma sahifangizni oching (xabardagi havola orqali yoki buyurtmani raqam "
 "va telefon bo‘yicha toping)."
 
 #: backend/templates/pages/returns.html:39
 msgid ""
-"Click “Request a return”, choose the part, describe the problem and attach a"
-" photo."
+"Click “Request a return”, choose the part, describe the problem and attach a "
+"photo."
 msgstr ""
 "“Qaytarishni so‘rash” tugmasini bosing, qismni tanlang, muammoni tasvirlab "
 "bering va rasm biriktiring."
@@ -7946,7 +8246,6 @@ msgstr ""
 "Raqamni Telegramning o‘zi tasdiqlaydi — kod kerak emas."
 
 #: backend/templates/telegram_app/entry.html:41
-#| msgid "📱 Share my phone number"
 msgid "Share my phone number"
 msgstr "Telefon raqamimni ulashish"
 
@@ -7966,8 +8265,8 @@ msgstr ""
 
 #: bot/handlers/common.py:25
 msgid ""
-"Choose an action from the menu below. You can also type the request or order"
-" number."
+"Choose an action from the menu below. You can also type the request or order "
+"number."
 msgstr ""
 "Quyidagi menyudan amalni tanlang. So‘rov yoki buyurtma raqamini yozishingiz "
 "ham mumkin."
@@ -7976,26 +8275,34 @@ msgstr ""
 msgid ""
 "Welcome to <b>autozapchast.uz</b>!\n"
 "\n"
-"We bring rare parts for foreign cars and trucks from abroad to order. Send us the VIN and the part name — the manager will find it and send prices here."
+"We bring rare parts for foreign cars and trucks from abroad to order. Send "
+"us the VIN and the part name — the manager will find it and send prices here."
 msgstr ""
 "<b>autozapchast.uz</b>ga xush kelibsiz!\n"
 "\n"
-"Xorijiy yengil va yuk avtomobillari uchun noyob qismlarni chet eldan buyurtma asosida olib kelamiz. Bizga VIN va qism nomini yuboring — menejer uni topib, narxlarni shu yerga yuboradi."
+"Xorijiy yengil va yuk avtomobillari uchun noyob qismlarni chet eldan "
+"buyurtma asosida olib kelamiz. Bizga VIN va qism nomini yuboring — menejer "
+"uni topib, narxlarni shu yerga yuboradi."
 
 #: bot/handlers/common.py:89
 #, python-format
 msgid ""
 "You are logging in to the website <b>%(site)s</b>.\n"
 "\n"
-"Share your phone number with the button below. The bot will then send you a one-time code — enter it on the %(site)s login page.\n"
+"Share your phone number with the button below. The bot will then send you a "
+"one-time code — enter it on the %(site)s login page.\n"
 "\n"
-"⚠️ If you did not open the login page on %(site)s yourself just now, do not share your number and do not give the code to anyone."
+"⚠️ If you did not open the login page on %(site)s yourself just now, do not "
+"share your number and do not give the code to anyone."
 msgstr ""
 "Siz <b>%(site)s</b> saytiga kiryapsiz.\n"
 "\n"
-"Quyidagi tugma orqali telefon raqamingizni ulashing. Shundan so‘ng bot Sizga bir martalik kod yuboradi — uni %(site)s saytidagi kirish sahifasida kiriting.\n"
+"Quyidagi tugma orqali telefon raqamingizni ulashing. Shundan so‘ng bot Sizga "
+"bir martalik kod yuboradi — uni %(site)s saytidagi kirish sahifasida "
+"kiriting.\n"
 "\n"
-"⚠️ Agar %(site)s saytidagi kirish sahifasini hozirgina o‘zingiz ochmagan bo‘lsangiz, raqamingizni ulashmang va kodni hech kimga bermang."
+"⚠️ Agar %(site)s saytidagi kirish sahifasini hozirgina o‘zingiz ochmagan "
+"bo‘lsangiz, raqamingizni ulashmang va kodni hech kimga bermang."
 
 #: bot/handlers/common.py:98
 #, python-format
@@ -8068,8 +8375,7 @@ msgstr ""
 
 #: bot/handlers/common.py:214
 msgid "The login link is invalid. Open the login page on the website again."
-msgstr ""
-"Kirish havolasi noto‘g‘ri. Saytdagi kirish sahifasini qaytadan oching."
+msgstr "Kirish havolasi noto‘g‘ri. Saytdagi kirish sahifasini qaytadan oching."
 
 #: bot/handlers/common.py:215
 msgid "The login link has expired. Open the login page on the website again."
@@ -8099,11 +8405,13 @@ msgstr ""
 msgid ""
 "✅ Your login code for %(site)s: <code>%(code)s</code>\n"
 "\n"
-"Enter it on the website login page. Do not give this code to anyone — our staff will never ask for it."
+"Enter it on the website login page. Do not give this code to anyone — our "
+"staff will never ask for it."
 msgstr ""
 "✅ %(site)s uchun kirish kodingiz: <code>%(code)s</code>\n"
 "\n"
-"Uni saytning kirish sahifasida kiriting. Bu kodni hech kimga bermang — xodimlarimiz uni hech qachon so‘ramaydi."
+"Uni saytning kirish sahifasida kiriting. Bu kodni hech kimga bermang — "
+"xodimlarimiz uni hech qachon so‘ramaydi."
 
 #: bot/handlers/common.py:253
 msgid "Press the \"📱 Share my phone number\" button below or /cancel."
@@ -8126,8 +8434,8 @@ msgstr ""
 
 #: bot/handlers/fallback.py:19
 msgid ""
-"I did not understand. To find a part, press \"📝 Request a part\". To check a"
-" status, press \"📦 My orders\" or type the number (for example, "
+"I did not understand. To find a part, press \"📝 Request a part\". To check "
+"a status, press \"📦 My orders\" or type the number (for example, "
 "Z-2026-000123)."
 msgstr ""
 "Tushunmadim. Qism topish uchun \"📝 Ehtiyot qism so‘rash\" tugmasini bosing. "
@@ -8166,8 +8474,8 @@ msgstr "Xabar mijozga SMS orqali yuborildi."
 #: bot/handlers/manager.py:127
 #, python-format
 msgid ""
-"The customer has no Telegram and SMS is off — the message was NOT delivered."
-" Please call: %(phone)s"
+"The customer has no Telegram and SMS is off — the message was NOT delivered. "
+"Please call: %(phone)s"
 msgstr ""
 "Mijozda Telegram yo‘q va SMS o‘chirilgan — xabar YETKAZILMADI. Iltimos, "
 "qo‘ng‘iroq qiling: %(phone)s"
@@ -8243,13 +8551,16 @@ msgstr ""
 msgid ""
 "<b>Step 1 of 4. Vehicle</b>\n"
 "\n"
-"Send the VIN (17 characters) or the frame number of your vehicle — it is written in the registration certificate (texpasport). You can also send a photo of the registration certificate.\n"
+"Send the VIN (17 characters) or the frame number of your vehicle — it is "
+"written in the registration certificate (texpasport). You can also send a "
+"photo of the registration certificate.\n"
 "\n"
 "If you don't know the VIN, press the button below."
 msgstr ""
 "<b>1-qadam (4 tadan). Avtomobil</b>\n"
 "\n"
-"Avtomobilingizning VIN raqamini (17 ta belgi) yoki kuzov raqamini yuboring — u texpasportda yozilgan. Texpasport rasmini ham yuborishingiz mumkin.\n"
+"Avtomobilingizning VIN raqamini (17 ta belgi) yoki kuzov raqamini yuboring — "
+"u texpasportda yozilgan. Texpasport rasmini ham yuborishingiz mumkin.\n"
 "\n"
 "Agar VIN’ni bilmasangiz, quyidagi tugmani bosing."
 
@@ -8270,15 +8581,19 @@ msgstr ""
 msgid ""
 "<b>Step 2 of 4. Parts</b>\n"
 "\n"
-"Write the parts you need — one per message or one per line. Add the quantity at the end if needed: <i>Front shock absorber x2</i>.\n"
-"You can attach a photo of the old part: send the photo with the part name as the caption.\n"
+"Write the parts you need — one per message or one per line. Add the quantity "
+"at the end if needed: <i>Front shock absorber x2</i>.\n"
+"You can attach a photo of the old part: send the photo with the part name as "
+"the caption.\n"
 "\n"
 "When finished, press \"✅ Done\"."
 msgstr ""
 "<b>2-qadam (4 tadan). Qismlar</b>\n"
 "\n"
-"Kerakli qismlarni yozing — har birini alohida xabarda yoki alohida qatorda. Kerak bo‘lsa, oxiriga sonini qo‘shing: <i>Oldi amortizator x2</i>.\n"
-"Eski qism rasmini biriktirishingiz mumkin: rasmni qism nomi yozilgan izoh bilan yuboring.\n"
+"Kerakli qismlarni yozing — har birini alohida xabarda yoki alohida qatorda. "
+"Kerak bo‘lsa, oxiriga sonini qo‘shing: <i>Oldi amortizator x2</i>.\n"
+"Eski qism rasmini biriktirishingiz mumkin: rasmni qism nomi yozilgan izoh "
+"bilan yuboring.\n"
 "\n"
 "Tugatgach, \"✅ Tayyor\" tugmasini bosing."
 
@@ -8292,8 +8607,8 @@ msgstr "✅ Texpasport rasmi qabul qilindi."
 
 #: bot/handlers/request.py:123
 msgid ""
-"This does not look like a VIN or frame number. Check it and send again, send"
-" a photo of the registration certificate, or press \"🤷 I don't know the "
+"This does not look like a VIN or frame number. Check it and send again, send "
+"a photo of the registration certificate, or press \"🤷 I don't know the "
 "VIN\"."
 msgstr ""
 "Bu VIN yoki kuzov raqamiga o‘xshamaydi. Tekshirib, qayta yuboring, "
@@ -8334,11 +8649,13 @@ msgstr "Qism nomini yozing."
 msgid ""
 "<b>Step 3 of 4. Phone</b>\n"
 "\n"
-"Share your phone number so the manager can contact you: press the button below or type the number."
+"Share your phone number so the manager can contact you: press the button "
+"below or type the number."
 msgstr ""
 "<b>3-qadam (4 tadan). Telefon</b>\n"
 "\n"
-"Menejer Siz bilan bog‘lanishi uchun telefon raqamingizni yuboring: quyidagi tugmani bosing yoki raqamni yozing."
+"Menejer Siz bilan bog‘lanishi uchun telefon raqamingizni yuboring: quyidagi "
+"tugmani bosing yoki raqamni yozing."
 
 #: bot/handlers/request.py:255
 #, python-format
@@ -8386,17 +8703,19 @@ msgstr "Bu so‘rov allaqachon yuborilgan yoki bekor qilingan."
 msgid ""
 "✅ Request <b>%(number)s</b> has been received!\n"
 "\n"
-"The manager will find the part and send prices to this chat. You can check the status with \"📦 My orders\"."
+"The manager will find the part and send prices to this chat. You can check "
+"the status with \"📦 My orders\"."
 msgstr ""
 "✅ <b>%(number)s</b> so‘rovi qabul qilindi!\n"
 "\n"
-"Menejer qismni topib, narxlarni shu chatga yuboradi. Holatni \"📦 Buyurtmalarim\" orqali tekshirishingiz mumkin."
+"Menejer qismni topib, narxlarni shu chatga yuboradi. Holatni \"📦 "
+"Buyurtmalarim\" orqali tekshirishingiz mumkin."
 
 #: bot/handlers/request.py:402
 #, python-format
 msgid ""
-"⚠️ Some photos could not be accepted (%(count)s). Send them as JPG or PNG to"
-" the manager if needed."
+"⚠️ Some photos could not be accepted (%(count)s). Send them as JPG or PNG to "
+"the manager if needed."
 msgstr ""
 "⚠️ Ba’zi rasmlarni qabul qilib bo‘lmadi (%(count)s). Kerak bo‘lsa, ularni "
 "menejerga JPG yoki PNG formatida yuboring."
@@ -8453,8 +8772,8 @@ msgstr "🔄 Qaytadan boshlash"
 msgid ""
 "Sorry, something went wrong. Please try again a bit later or press /start."
 msgstr ""
-"Kechirasiz, nimadir xato ketdi. Birozdan so‘ng qayta urinib ko‘ring yoki "
-"/start ni bosing."
+"Kechirasiz, nimadir xato ketdi. Birozdan so‘ng qayta urinib ko‘ring yoki /"
+"start ni bosing."
 
 #: bot/main.py:126
 msgid "My requests and orders"

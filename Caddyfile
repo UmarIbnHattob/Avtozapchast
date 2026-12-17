@@ -12,6 +12,9 @@ www.{$SITE_DOMAIN:autozapchast.uz} {
 	# har biri UPLOAD_MAX_IMAGE_MB (10 MB) gacha = 210 MB + matn maydonlari. Har bir rasmni Django
 	# alohida tekshiradi va tushunarli xato beradi; bu chegara faqat suiiste'molga qarshi.
 	# UPLOAD_MAX_IMAGE_MB o'zgartirilsa, shu qiymatni ham moslang.
+	# Admin panelda Android ilova (APK) yuklash: fayl MOBILE_APK_MAX_MB (150 MB) gacha — shu chegaraga sig'adi;
+	# APK hajmi va turini Django (apps/mobile/models.py) tekshiradi. Katta yuklama Django'da vaqtinchalik faylga
+	# yoziladi (xotiraga olinmaydi). MOBILE_APK_MAX_MB oshirilsa, max_size undan katta bo'lishi shart.
 	request_body {
 		max_size 220MB
 	}
@@ -40,6 +43,11 @@ www.{$SITE_DOMAIN:autozapchast.uz} {
 		header Cache-Control "public, max-age=604800"
 		# Yuklangan fayl (masalan, SVG) brauzerda skript sifatida ishlamasin
 		header Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"
+		# Mijoz Android ilovasi (media/apps/*.apk). Odatda /ilova/yuklab-olish/ orqali (Django: yuklab olishlar soni,
+		# "autozapchast-<versiya>.apk" nomi); to'g'ridan-to'g'ri ochilsa ham telefon uni ilova fayli deb taniydi.
+		@apk path *.apk
+		header @apk Content-Type application/vnd.android.package-archive
+		header @apk Content-Disposition attachment
 		file_server
 	}
 

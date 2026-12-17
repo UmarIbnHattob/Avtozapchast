@@ -1,0 +1,16 @@
+{% extends "manager/base.html" %}
+{% load i18n ui %}
+{% block body_class %}page-narrow{% endblock %}
+{% block title %}{% translate "Manager app (APK)" %}{% endblock %}
+{% block back %}<a class="back" href="{% url 'manager:more' %}" aria-label="{% translate 'Back' %}">{% icon "arrow-left" %}</a>{% endblock %}
+{% block heading %}{% translate "Manager app (APK)" %}{% endblock %}
+{% block content %}
+<div class="app-page">
+  <p class="app-lead">{% translate "The manager panel as an Android app: opens in one tap, with the camera and links from Telegram. Only for staff — do not share the file." %}</p>
+  {% url 'manager:app_download' as download_url %}
+  {% include "mobile/_release.html" with app_name="AZ Menejer" icon="img/icons/manager-icon-192.png" %}
+  {% include "mobile/_android_steps.html" with app_name="AZ Menejer" %}
+  <div class="banner banner-info">{% icon "key-round" %}<div><p>{% translate "After installing, sign in with your staff login and password." %}</p></div></div>
+  {% include "mobile/_iphone_steps.html" %}
+</div>
+{% endblock %}

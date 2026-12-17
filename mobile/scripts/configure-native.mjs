@@ -288,9 +288,10 @@ function android(flavor, cfg) {
   );
 
   patch(join(dir, 'app/build.gradle'), (g) => {
-    // Versiya: APP_VERSION_CODE (CI'da run raqami) va mobile/package.json dagi version
+    // Versiya: APP_VERSION_CODE (CI'da run raqami yoki qo'lda kiritilgan) va APP_VERSION_NAME (bo'lmasa —
+    // mobile/package.json dagi version). Saytdan tarqatiladigan APK uchun versionCode har safar oshishi shart.
     g = g.replace(/versionCode [^\n]+\n/, 'versionCode Integer.parseInt(System.getenv("APP_VERSION_CODE") ?: "1")\n');
-    g = g.replace(/versionName "[^"]*"/, `versionName "${version}"`);
+    g = g.replace(/versionName [^\n]+\n/, `versionName System.getenv("APP_VERSION_NAME") ?: "${version}"\n`);
     // Release imzo: kalit fayli va parollar faqat muhit o'zgaruvchilarida (CI secrets); bo'lmasa release imzosiz
     if (!g.includes('signingConfigs')) {
       g = g.replace(

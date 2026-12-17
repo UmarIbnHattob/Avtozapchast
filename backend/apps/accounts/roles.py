@@ -28,6 +28,8 @@ ADMIN_GROUP_PERMISSIONS = {
         "order": _WORK, "orderitem": _WORK, "orderstatuslog": _VIEW, "payment": _WORK, "shipment": _WORK,
         "ordercancellation": _WORK, "returnrequest": _WORK, "paymentqr": _FULL, "paymentclaim": _VIEW,
     },
+    # Saytdan yuklab olinadigan Android ilovalar (APK): yuklash va e'lon qilish; o'chirish — faqat ega
+    "mobile": {"apprelease": _EDIT},
 }
 
 

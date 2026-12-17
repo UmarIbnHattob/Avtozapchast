@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "Android app" %}{% endblock %}
+{% block meta_description %}{% translate "Download the Autozapchast app for Android (APK) from the official site and install it in a minute. On iPhone, add the site to your home screen." %}{% endblock %}
+{% block og_title %}{% translate "Autozapchast app for Android" %}{% endblock %}
+{% block site_header %}{% translate "Android app" as t %}{% include "includes/page_headers.html" with title=t %}{% endblock %}
+{# O'rnatish banneri bu sahifada kerak emas — sahifaning o'zi shu haqida #}
+{% block body_attrs %}data-no-install-banner{% endblock %}
+{% block content %}
+<div class="container page page-medium app-page">
+  <header class="page-head">
+    <ol class="crumbs" aria-label="{% translate 'Breadcrumbs' %}">
+      <li><a href="{% url 'pages:home' %}">{% translate "Home" %}</a></li>
+      <li><span aria-current="page">{% translate "Android app" %}</span></li>
+    </ol>
+    <h1>{% translate "Autozapchast app for Android" %}</h1>
+    <p class="lead">{% translate "Download the app file (APK) directly from our site — no app store needed. It installs in a minute." %}</p>
+  </header>
+
+  {% if is_ios and not in_app %}
+  <div class="banner banner-info">{% icon "info" %}<div><p>{% translate "You are using an iPhone or iPad. The APK file is for Android only." %} <a href="#iphone">{% translate "How to add the site to the home screen" %}</a></p></div></div>
+  {% endif %}
+
+  {% url 'mobile:app_download' as download_url %}
+  {% include "mobile/_release.html" with app_name="Autozapchast" icon="img/icons/icon-192.png" %}
+
+  {% include "mobile/_android_steps.html" with app_name="Autozapchast" %}
+
+  <section class="card app-section" aria-labelledby="app-features-title">
+    <h2 id="app-features-title">{% icon "circle-check" %}<span>{% translate "What the app does" %}</span></h2>
+    <ul class="feature-list">
+      <li><span class="feature-icon">{% icon "globe" %}</span><div><strong>{% translate "The whole site in one tap" %}</strong>
+        <p>{% translate "Requests, prices, orders and your garage. The app opens our site, so it is always up to date." %}</p></div></li>
+      <li><span class="feature-icon">{% icon "camera" %}</span><div><strong>{% translate "Camera" %}</strong>
+        <p>{% translate "Take photos of the registration certificate and the old part right in the request form." %}</p></div></li>
+      <li><span class="feature-icon">{% icon "send" %}</span><div><strong>{% translate "Notifications in Telegram" %}</strong>
+        <p>{% translate "Messages about prices and your order status come from our Telegram bot." %}</p></div></li>
+      <li><span class="feature-icon">{% icon "shield" %}</span><div><strong>{% translate "Safe" %}</strong>
+        <p>{% translate "The app asks only for the camera. The file is signed with our key and can be checked by its checksum." %}</p></div></li>
+    </ul>
+  </section>
+
+  {% include "mobile/_iphone_steps.html" %}
+</div>
+{% endblock %}

@@ -15,6 +15,12 @@ def is_native_app(request) -> bool:
     return settings.MOBILE_APP_UA_TOKEN in ua
 
 
+def is_ios_device(request) -> bool:
+    """iPhone / iPad (iPadOS 13+ Safari o'zini "Macintosh" deb ko'rsatadi — bu holat serverda aniqlanmaydi)."""
+    ua = request.META.get("HTTP_USER_AGENT", "")
+    return any(token in ua for token in ("iPhone", "iPad", "iPod"))
+
+
 def normalize_fingerprints(values) -> list[str]:
     """`.env` dagi SHA-256 barmoq izlarini assetlinks.json uchun bir xil shaklga keltiradi.
 

@@ -14,6 +14,7 @@
   var standalone =
     (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
   var isIOS = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var isAndroid = /Android/i.test(ua);
   var deferredPrompt = null;
   var updateRequested = false;
 
@@ -192,6 +193,16 @@
     if (banner) banner.hidden = true;
   }
   var installUiActive = false;
+  // Android: e'lon qilingan APK bor (banner `data-apk`) — banner "Android ilovasini yuklab olish" havolasi bilan
+  // brauzer PWA o'rnatishni taklif qilmasa ham chiqadi (Samsung Internet, Firefox ...)
+  var apkOffered = false;
+  function offerApk() {
+    var banner = document.getElementById("pwa-install-banner");
+    if (!banner || !banner.hasAttribute("data-apk")) return;
+    apkOffered = true;
+    all("[data-android-apk]").forEach(function (el) { el.hidden = false; });
+    updateBanner();
+  }
   function keyboardLikelyOpen() {
     if (isTextField(document.activeElement)) return true;
     // Ekran klaviaturasi ochilganda ko'rinadigan balandlik kichrayadi
@@ -202,7 +213,7 @@
     // Banner faqat qaytib kelgan foydalanuvchiga (2-tashrifdan), yopilmagan bo'lsa, formasiz sahifada
     // va klaviatura ochiq bo'lmaganda (past ekranda tugmalarni yopib qo'ymasin)
     var visits = parseInt(load(VISITS_KEY) || "0", 10);
-    return installUiActive && visits >= 2 && !isBusyPage() && !dismissedRecently() && !keyboardLikelyOpen();
+    return (installUiActive || apkOffered) && visits >= 2 && !isBusyPage() && !dismissedRecently() && !keyboardLikelyOpen();
   }
   function updateBanner() {
     var banner = document.getElementById("pwa-install-banner");
@@ -241,6 +252,10 @@
     if (isIOS) {
       document.addEventListener("DOMContentLoaded", showInstallUi);
       if (document.readyState !== "loading") showInstallUi();
+    }
+    if (isAndroid) {
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", offerApk);
+      else offerApk();
     }
     // Maydon tanlanganda / klaviatura ochilganda banner yashiriladi, yopilganda qaytadi
     document.addEventListener("focusin", updateBanner);
