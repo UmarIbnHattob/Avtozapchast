@@ -1,8 +1,8 @@
 {% extends "manager/base.html" %}
 {% load i18n ui manager_tags %}
 {% block body_class %}page-narrow{% endblock %}
-{% block title %}{% translate "More" %}{% endblock %}
-{% block heading %}{% translate "More" %}{% endblock %}
+{% block title %}{% translate "More" context "navigation" %}{% endblock %}
+{% block heading %}{% translate "More" context "navigation" %}{% endblock %}
 {% block content %}
 {% manager_alerts as alerts %}
 <section class="card" aria-label="{% translate 'Account' %}">

@@ -34,7 +34,7 @@
     <a href="{% url 'manager:inquiry_list' %}"{% if nav == 'inquiries' %} aria-current="page"{% endif %}>{% icon "clipboard-list" %}<span class="bottom-nav-label">{% translate "Requests" %}</span></a>
     <a class="bottom-nav-fab" href="{% url 'manager:inquiry_add' %}" aria-label="{% translate 'Quick add' %}"{% if nav == 'add' %} aria-current="page"{% endif %}><span class="fab">{% icon "plus" size=24 %}</span></a>
     <a href="{% url 'manager:order_list' %}"{% if nav == 'orders' %} aria-current="page"{% endif %}>{% icon "package" %}<span class="bottom-nav-label">{% translate "Orders" %}</span></a>
-    <a href="{% url 'manager:more' %}"{% if nav == 'more' %} aria-current="page"{% endif %}>{% icon "menu" %}<span class="bottom-nav-label">{% translate "More" %}</span></a>
+    <a href="{% url 'manager:more' %}"{% if nav == 'more' %} aria-current="page"{% endif %}>{% icon "menu" %}<span class="bottom-nav-label">{% translate "More" context "navigation" %}</span></a>
     {% if request.user.is_admin_role %}<a class="manager-nav-settings" href="{% url 'manager:settings' %}"{% if nav == 'settings' %} aria-current="page"{% endif %}>{% icon "settings" %}<span class="bottom-nav-label">{% translate "Business settings" %}</span></a>{% endif %}
   </nav>
   {% endblock %}

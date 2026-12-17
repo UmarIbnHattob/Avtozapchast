@@ -2,6 +2,21 @@
 kutilayotgan "To'ladim" xabari bilan bekor qilish, qism sonini o'zgartirish (olib kelish narxi, qayta yuborish)."""
 
 import pytest
+
+
+def _msg_variants(msgid):
+    """Xabar har qanday interfeys tilida (en, uz, uz-cyrl, ru) bo'lishi mumkin."""
+    from django.utils import translation
+
+    out = []
+    for lang in ("en", "uz", "uz-cyrl", "ru"):
+        with translation.override(lang):
+            out.append(translation.gettext(msgid))
+    return out
+
+
+def _has_msg(texts, msgid):
+    return any(v in t for t in texts for v in _msg_variants(msgid))
 from django.contrib.messages import get_messages
 from django.urls import reverse
 
@@ -108,7 +123,11 @@ def test_cancel_view_blocked_with_pending_claim(staff_client, quoted_inquiry):
     )
     order.refresh_from_db()
     assert order.status == Order.Status.AWAITING_ADVANCE
-    assert any("pending payments" in text for text in _texts(response))
+    assert _has_msg(
+        _texts(response),
+        "The customer has reported a payment that is waiting for confirmation. "
+        "Confirm or reject pending payments first.",
+    )
 
 
 # --- 8. Qism sonini o'zgartirish -------------------------------------------------------------------
@@ -127,7 +146,10 @@ def test_quantity_change_scales_line_shipping(staff_client, inquiry):
     assert item.quantity == 3
     assert (quote.shipping_price, quote.shipping_cost) == (300_000, 225_000)
     assert quote.customer_total == 3 * 1_000_000 + 300_000
-    assert any("shipping prices" in text for text in _texts(response))
+    assert _has_msg(
+        _texts(response),
+        "The shipping prices of the options were recalculated for the new quantity. Check the options.",
+    )
 
 
 def test_quantity_change_rounds_shipping_price_up(staff_client, inquiry):
@@ -152,7 +174,11 @@ def test_quantity_change_after_prices_sent_requires_resend(staff_client, quoted_
     item.refresh_from_db()
     quote.refresh_from_db()
     assert item.quantity == 2 and quote.shipping_price == 200_000
-    assert any("Send the updated prices" in text for text in _texts(response))
+    assert _has_msg(
+        _texts(response),
+        "Prices have already been sent to the customer. To change the quantity, tick "
+        "“Send the updated prices to the customer again”.",
+    )
     assert sent == []
     response = staff_client.post(_quantity_url(item), {"quantity": "10", "confirm_resend": "on"})
     item.refresh_from_db()

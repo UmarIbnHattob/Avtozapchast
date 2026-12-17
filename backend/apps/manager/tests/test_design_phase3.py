@@ -3,6 +3,19 @@
 import datetime as dt
 import re
 
+def _in_html(msgid, html):
+    """Matn har qanday interfeys tilida (en, uz, uz-cyrl, ru) bo'lishi mumkin."""
+    from django.utils import translation
+    from django.utils.html import escape
+
+    for lang in ("en", "uz", "uz-cyrl", "ru"):
+        with translation.override(lang):
+            text = translation.gettext(msgid)
+        if text in html or escape(text) in html:
+            return True
+    return False
+
+
 import pytest
 from django.urls import reverse
 from django.utils import timezone
@@ -82,7 +95,7 @@ def test_delivery_fee_form_shown_for_active_order_after_advance(staff_client, qu
     assert order.status != Order.Status.AWAITING_ADVANCE and order.is_active
     html = staff_client.get(reverse("manager:order", kwargs={"pk": order.pk})).content.decode()
     assert reverse("manager:order_delivery_fee", kwargs={"pk": order.pk}) in html
-    assert "The advance payment does not change." in html
+    assert _in_html("The advance payment does not change.", html)
 
 
 def test_delivery_fee_form_hidden_for_closed_order(staff_client, quoted_inquiry, manager_user):
@@ -108,9 +121,9 @@ def test_cancel_button_disabled_with_pending_claims(staff_client, quoted_inquiry
     assert response.context["pending_claims"] == 1
     html = response.content.decode()
     assert "disabled" in _cancel_button(html)
-    assert "Confirm or reject pending payments first." in html
+    assert _in_html("Confirm or reject pending payments first.", html)
     preview = staff_client.post(reverse("manager:order_cancel_preview", kwargs={"pk": order.pk}), {"travel_costs": "0"})
-    assert "Confirm or reject pending payments first." in preview.content.decode()
+    assert _in_html("Confirm or reject pending payments first.", preview.content.decode())
 
 
 def test_cancel_button_enabled_without_pending_claims(staff_client, quoted_inquiry):
