@@ -61,17 +61,14 @@ form { margin: 0; }
 .card-head > .card-title { margin: 0; }
 .card-head > :first-child { min-width: 0; }
 .card-title .icon { color: var(--color-accent-text); margin-right: 8px; vertical-align: -0.18em; }
-.card-sub { margin: -8px 0 var(--space-3); font-size: 13px; color: var(--color-text-muted); }
 .card-accent { border-color: var(--color-accent); }
 .card-warning { border-color: color-mix(in srgb, var(--color-warning) 45%, transparent); }
-.card-danger { border-color: color-mix(in srgb, var(--color-danger) 40%, transparent); }
 .stack { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .stack > .field { margin: 0; }
 .stack-lg { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
 .row { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .row-between { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-width: 0; }
 .row-between > :first-child { min-width: 0; overflow-wrap: anywhere; }
-.row-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); align-items: start; }
 .grid-2 > * { min-width: 0; }
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
@@ -84,18 +81,15 @@ form { margin: 0; }
 .pos { color: var(--color-success-text); }
 .neg { color: var(--color-danger-text); }
 .warn { color: var(--color-warning-text); }
-.num, .mono-num { font-variant-numeric: tabular-nums; }
-.nowrap { white-space: nowrap; }
+.num { font-variant-numeric: tabular-nums; }
 .clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .clamp-1 { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
-.dot-sep::before { content: "·"; margin: 0 6px 0 0; color: var(--color-text-muted); }
 .note-box { padding: 10px 12px; border-radius: var(--radius-sm); background: var(--color-surface-2); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
 .note-box b { font-weight: 600; }
 /* Ichki kartochka (variant, to'lov, qaytarish): bitta daraja yuqori sirt */
 .subcard { padding: 12px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface-2); min-width: 0; }
 [data-theme="light"] .subcard { background: var(--color-bg); }
 .divider { height: 1px; margin: var(--space-1) 0; background: var(--color-border); border: 0; }
-.htmx-request .htmx-busy, .htmx-request.htmx-busy { opacity: 0.6; transition: opacity var(--duration-base) var(--ease-standard); }
 
 /* Kalit-qiymat (qisqa ma'lumot): yorliq chapda, qiymat o'ngda; tor ekranda ustma-ust */
 .kv { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(65%); gap: 6px var(--space-3); margin: 0; font-size: 14px; }
@@ -211,7 +205,6 @@ html.has-totals-bar { scroll-padding-bottom: calc(var(--sticky-bottom-h, 96px) +
   .seg-channel > a .seg-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 @container (min-width: 440px) { .seg-channel > a .icon { display: none; } }
-.list-count { margin: 0 2px; font-size: 13px; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .card-list { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 
 /* ============================== So'rov kartochkasi (§5.2 MReq) ============================== */
@@ -387,9 +380,9 @@ html.has-totals-bar { scroll-padding-bottom: calc(var(--sticky-bottom-h, 96px) +
 .calc-summary { font-size: 13px; color: var(--color-text-muted); line-height: 1.5; }
 .calc-empty { display: flex; align-items: center; gap: var(--space-2); font-size: 14px; color: var(--color-text-muted); }
 .calc-empty .icon { color: var(--color-accent-text); }
-.calc-error, .preview-error { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: var(--radius-xs); background: var(--color-danger-soft); color: var(--color-danger-text); font-size: 14px; font-weight: 600; }
-.calc-error .icon, .preview-error .icon { width: 18px; height: 18px; flex: none; margin-top: 1px; }
-.calc-error a { color: inherit; }
+.preview-error { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: var(--radius-xs); background: var(--color-danger-soft); color: var(--color-danger-text); font-size: 14px; font-weight: 600; }
+.preview-error .icon { width: 18px; height: 18px; flex: none; margin-top: 1px; }
+.preview-error a { color: inherit; }
 .calc-card.htmx-request, .htmx-request .calc-card { opacity: 0.75; transition: opacity var(--duration-base) var(--ease-standard); }
 @container (min-width: 640px) {
   .calc-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
@@ -502,9 +495,6 @@ html.has-totals-bar { scroll-padding-bottom: calc(var(--sticky-bottom-h, 96px) +
 
 /* ============================== Buyurtma tafsiloti ============================== */
 .status-card .btn-lg { width: 100%; }
-.status-next-label { display: block; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-muted); margin-bottom: 6px; }
-.status-flow { display: flex; align-items: center; gap: 8px; margin-bottom: var(--space-3); font-size: 13px; color: var(--color-text-muted); flex-wrap: wrap; }
-.status-flow .icon { width: 16px; height: 16px; }
 .line-list { display: flex; flex-direction: column; }
 .line-item { display: flex; flex-direction: column; gap: 6px; padding: var(--space-3) 0; border-top: 1px solid var(--color-border); min-width: 0; }
 .line-item:first-child { border-top: 0; padding-top: 0; }
@@ -717,7 +707,7 @@ fieldset.plain-card > legend + * { clear: both; }
 /* Yopishqoq panel telefonda ixcham: izoh 2 qatorgacha, ikkilamchi tugma bo'linmaydi */
 .sticky-note { font-size: 12px; line-height: 1.35; margin-bottom: 8px; }
 .sticky-bar .sticky-bar-actions > form:first-child:not(:last-child) > .btn { white-space: nowrap; overflow-wrap: normal; padding-inline: 16px; }
-.page p.line-sub, .page p.hint, .page p.quote-note, .page p.empty-inline, .page p.list-count, .page p.calc-summary, .page p.chart-legend, .page p.help { margin-bottom: 0; }
+.page p.line-sub, .page p.hint, .page p.quote-note, .page p.empty-inline, .page p.calc-summary, .page p.chart-legend, .page p.help { margin-bottom: 0; }
 .claim > * { margin: 0; }
 
 /* Audit tuzatishlari: tor ekranlar (280–360px) */
@@ -733,3 +723,5 @@ fieldset.plain-card > legend + * { clear: both; }
 /* Ochilayotganda aylanayotgan chevron (45°) qatordan chiqmasin */
 .link-summary { padding-right: 4px; }
 .list-row-text .badge { white-space: normal; text-align: left; }
+/* Planshet portretda xodimlar jadvali sig'sin: tahrirlash ustuni yashirin (ism — havola) */
+@media (max-width: 1023.98px) { .staff-table th:last-child, .staff-table td:last-child { display: none; } }

@@ -229,6 +229,15 @@ test: `apps/manager/tests/test_design_phase3.py`.
 15. AI yordamchi: `cpu` ikonkasi, "Ajratish" + "Katalogdan topish" tugmalari, nomzodlarda ishonch chizig'i (chapda rang +
     foiz matni), tanlangan nomzod — ko'k halo; to'ldirilgan maydon — 1,6 s yashil halqa (faqat opacity).
 
+16. **Kanal filtri** (5 segment): blok kengligi <440px bo'lsa (telefon, planshetdagi 348px ro'yxat) — faqat ikonka
+    (globus / send / telefon / kamera, "Barchasi" — panjara), yorliq ekran o'quvchi va `title` uchun; kengroqda — matn.
+    4 tildagi yorliqlar 5 segmentda 60px ga sig'maydi (spetsifikatsiyadagi 12px ham yetmaydi).
+17. Xodimlar jadvali ≥768; <1024 da tahrirlash ustuni yashirin (ism — havola).
+
+**Tekshiruv**: `scripts/responsive_audit.mjs --only manager --langs uz,ru` — 19 sahifa × 17 qurilma × 2 til (612 tekshiruv):
+to'liq yurish — qorong'i 7, yorug' 1 muammo (QR belgisi 280px da, ochilayotgan chevron 2–3px) → tuzatildi; tuzatishdan keyin
+muammoli qurilmalarda (fold, 320, 360, 375, iPad Air yotiq, iPad Pro) qayta — 216/216 ikkala mavzuda, 0 muammo.
+
 **Yangi tarjima matnlari (msgid)** — `.po` ga qo'shilmadi (makemessages + tarjima kerak):
 `%(days)s days`, `Add another option`, `All caught up`, `Another shipping method`, `Calculation`, `Choose a request`,
 `Confirm or reject pending payments first.`, `Customer's link`, `Customer, vehicle, parts and the price form open here.`,
