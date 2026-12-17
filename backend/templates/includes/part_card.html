@@ -1,12 +1,15 @@
-{% load i18n zap ui %}
+{% load i18n zap ui catalog_tags %}{% comment %}
+Qism kartasi (§3.7). Telefonda ro'yxat qatori (96×96 rasm chapda), ≥640px da panjara kartasi (4:3 rasm tepada).
+Ikkala rasm ham chiqadi, keraksizi CSS da yashiriladi (display:none + loading="lazy" — yuklanmaydi).
+Butun karta bosiladi: nom havolasi (.part-card-name) ::after bilan kartani qoplaydi. {% endcomment %}
 <article class="part-card">
-  <a href="{{ part.get_absolute_url }}" class="part-card-img" tabindex="-1" aria-hidden="true">
-    {% with img=part.main_image %}{% if img %}<img src="{{ img.image.url }}" alt="" loading="lazy" width="320" height="240">{% else %}{% icon "image" %}{% endif %}{% endwith %}
-  </a>
-  <div class="part-card-body">
-    <div class="part-card-brand">{{ part.brand.name }} · <span class="mono">{{ part.number }}</span></div>
-    <a class="part-card-name" href="{{ part.get_absolute_url }}">{{ part.name }}</a>
-    <div class="part-card-price">{% if part.approx_price %}≈ {{ part.approx_price|som }}{% else %}<span class="muted">{% translate "Price on request" %}</span>{% endif %}</div>
+  <div class="part-card-media" aria-hidden="true">
+    {% part_picture part "thumb" class="part-card-thumb" alt="" %}{% part_picture part "card" class="part-card-img" alt="" %}
   </div>
-  <a class="btn btn-primary btn-sm" href="{% url 'inquiries:create' %}?part={{ part.pk }}">{% translate "Request this part" %}</a>
+  <div class="part-card-body">
+    {% if part.category %}<span class="part-card-cat">{{ part.category.name }}</span>{% endif %}
+    <h3 class="part-card-title"><a class="part-card-name" href="{{ part.get_absolute_url }}">{{ part.name }}</a></h3>
+    <p class="part-card-meta"><span>{{ part.brand.name }}</span> · <span class="part-number">{{ part.number }}</span></p>
+    <p class="part-card-price">{% if part.approx_price %}<span class="price">≈ {{ part.approx_price|som }}</span>{% else %}<span class="part-card-ask">{% translate "Price on request" %}</span>{% endif %}</p>
+  </div>
 </article>

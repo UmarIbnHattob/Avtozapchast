@@ -1,7 +1,7 @@
-{# Menejer bilan bog'lanish qatori. Aloqa ma'lumoti sozlanmagan bo'lsa — bot havolasi; hech narsa bo'lmasa qator chiqmaydi. #}
+{% load ui %}{# Menejer bilan bog'lanish qatori. Aloqa ma'lumoti sozlanmagan bo'lsa — bot havolasi; hech narsa bo'lmasa qator chiqmaydi. #}
 {% if biz.contact_phone or biz.telegram_username or TELEGRAM_BOT_USERNAME %}
-<p class="{{ p_class|default:'' }}" style="margin:0">{{ label }}:
-  {% if biz.contact_phone %}<a href="tel:{{ biz.contact_phone|cut:' ' }}">{{ biz.contact_phone }}</a>{% endif %}
-  {% if biz.telegram_username %}{% if biz.contact_phone %} · {% endif %}<a href="https://t.me/{{ biz.telegram_username }}" target="_blank" rel="noopener">Telegram</a>{% elif not biz.contact_phone %}<a href="https://t.me/{{ TELEGRAM_BOT_USERNAME }}" target="_blank" rel="noopener">Telegram</a>{% endif %}
+<p class="contact-line{% if p_class %} {{ p_class }}{% endif %}"><span class="contact-line-label">{{ label }}:</span>
+  {% if biz.contact_phone %}<a href="tel:{{ biz.contact_phone|cut:' ' }}">{% icon "phone" size=16 %}{{ biz.contact_phone }}</a>{% endif %}
+  {% if biz.telegram_username %}<a href="https://t.me/{{ biz.telegram_username }}" target="_blank" rel="noopener">{% icon "send" size=16 %}Telegram</a>{% elif not biz.contact_phone %}<a href="https://t.me/{{ TELEGRAM_BOT_USERNAME }}" target="_blank" rel="noopener">{% icon "send" size=16 %}Telegram</a>{% endif %}
 </p>
 {% endif %}

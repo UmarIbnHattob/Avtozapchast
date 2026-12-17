@@ -17,7 +17,7 @@
      data-i18n-timeout="{% translate 'We have not received the confirmation from Telegram yet. Please try again.' %}"
      data-i18n-error="{% translate 'Something went wrong. Please try again.' %}"
      data-i18n-consent="{% translate 'Please confirm that you agree to the privacy policy.' %}">
-  <div class="tg-entry-mark" aria-hidden="true"><span class="tile-icon">{% icon "send" size=24 %}</span></div>
+  <div class="tg-entry-mark" aria-hidden="true"><span class="auth-mark">{% include "includes/logo_mark.html" %}</span><span class="tg-entry-badge">{% icon "send" size=16 %}</span></div>
 
   <section class="card tg-card" data-tg-state="loading" aria-live="polite">
     <p class="tg-loading"><span class="spinner" aria-hidden="true"></span> {% translate "Opening the app…" %}</p>
@@ -33,7 +33,7 @@
   <section class="card tg-card" data-tg-state="login" hidden>
     <h1 class="card-title">{% translate "Log in with Telegram" %}</h1>
     <p>{% translate "Share your phone number to see your requests and orders. Telegram confirms the number itself — no code is needed." %}</p>
-    <div class="form-field">
+    <div class="field">
       <label class="check" for="tg-consent"><input type="checkbox" id="tg-consent" data-tg-consent>
         <span>{% url 'pages:page' 'privacy' as privacy_url %}{% blocktranslate %}I agree to the processing of my personal data according to the <a href="{{ privacy_url }}" target="_blank">privacy policy</a>{% endblocktranslate %}</span></label>
     </div>

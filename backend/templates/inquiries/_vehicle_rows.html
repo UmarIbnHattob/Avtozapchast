@@ -1,0 +1,8 @@
+{% load i18n %}{# So'rovdagi avtomobil ma'lumoti (kalit–qiymat qatorlari) #}
+<dl class="info-rows">
+  {% if inquiry.vehicle_label %}<div><dt>{% translate "Vehicle" %}</dt><dd>{{ inquiry.vehicle_label }}</dd></div>{% endif %}
+  {% if inquiry.vin %}<div><dt>{% translate "VIN or frame number" %}</dt><dd class="vin">{{ inquiry.vin }}</dd></div>{% endif %}
+  {% if inquiry.vehicle_type %}<div><dt>{% translate "Vehicle type" %}</dt><dd>{{ inquiry.vehicle_type }}</dd></div>{% endif %}
+  {% if inquiry.region %}<div><dt>{% translate "Region" %}</dt><dd>{{ inquiry.region }}</dd></div>{% endif %}
+  {% if not inquiry.vehicle_label and not inquiry.vin and not inquiry.vehicle_type and not inquiry.region %}<div><dd>—</dd></div>{% endif %}
+</dl>

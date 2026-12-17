@@ -1,0 +1,8 @@
+{% load i18n ui %}{# Ma'lumot sahifalari oxiridagi aloqa / so'rov kartasi #}
+<aside class="info-cta">
+  <div>
+    <h2>{% translate "The fastest way" %}</h2>
+    <p>{% translate "Send a request with the VIN and the list of parts — the manager will check everything and reply with prices." %}</p>
+  </div>
+  <a class="btn btn-primary btn-lg" href="{% url 'inquiries:create' %}">{% icon "send" %}{% translate "Send a request" %}</a>
+</aside>

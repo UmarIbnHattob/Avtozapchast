@@ -3,12 +3,22 @@
 {% block body_class %}page-narrow{% endblock %}
 {% block title %}{% translate "Payments to confirm" %}{% endblock %}
 {% block heading %}{% translate "Payments to confirm" %}{% endblock %}
+{% block topbar_sub %}<p class="topbar-sub">{% translate "QR payments with receipts" %}</p>{% endblock %}
 {% block back %}<a class="back" href="{% url 'manager:dashboard' %}" aria-label="{% translate 'Back' %}">{% icon "arrow-left" %}</a>{% endblock %}
 {% block content %}
-<p class="small muted">{% translate "Customers paid by QR code and sent a receipt. Check that the money has arrived in the bank or payment app, then confirm. Unconfirmed payments are not counted as paid." %}</p>
-<div class="card">
+<p class="hint">{% translate "Customers paid by QR code and sent a receipt. Check that the money has arrived in the bank or payment app, then confirm. Unconfirmed payments are not counted as paid." %}</p>
+{% if claims %}
+<div class="card-list claims-group stagger-in">
   {% for claim in claims %}
-    {% include "manager/partials/payment_claim.html" with next="list" show_order=True %}
-  {% empty %}<div class="small muted">{% translate "No payments are waiting for confirmation." %}</div>{% endfor %}
+  <div class="card">{% include "manager/partials/payment_claim.html" with next="list" show_order=True %}</div>
+  {% endfor %}
 </div>
+{% else %}
+<div class="card empty-state is-entering">
+  <span class="empty-state-icon">{% icon "circle-check" %}</span>
+  <h2 class="empty-state-title">{% translate "All caught up" %}</h2>
+  <p class="empty-state-text">{% translate "No payments are waiting for confirmation." %}</p>
+  <a class="btn btn-primary" href="{% url 'manager:order_list' %}?status=awaiting">{% icon "package" %}{% translate "Awaiting advance" %}</a>
+</div>
+{% endif %}
 {% endblock %}

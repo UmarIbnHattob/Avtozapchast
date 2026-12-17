@@ -109,6 +109,13 @@ const MANAGER_PAGES = [
   ['m-holidays', '/manager/bayramlar/'],
   ['m-rates', '/manager/kurslar/'],
   ['m-more', '/manager/menyu/'],
+  // 3-bosqich: qolgan menejer sahifalari (sozlamalar va xodimlar — ega sessiyasi bilan, FX.staff_id ixtiyoriy)
+  ['m-claims', '/manager/tolov-xabarlari/'],
+  ['m-qrs', '/manager/qr-kodlar/', { openFolds: true }],
+  ['m-ai', '/manager/ai-xarajat/'],
+  ['m-settings', '/manager/sozlamalar/', { focus: true }],
+  ['m-staff', '/manager/xodimlar/'],
+  ...(FX.staff_id ? [['m-staff-edit', `/manager/xodimlar/${FX.staff_id}/`]] : []),
 ];
 const groups = [];
 if (args.only !== 'manager') groups.push(['customer', CUSTOMER_PAGES]);
@@ -287,7 +294,7 @@ for (const [group, pages] of groups) {
           }
           if (opt.step) {
             await page.evaluate((n) => {
-              document.querySelectorAll('[data-step]').forEach((s) => { s.hidden = Number(s.dataset.step) !== n; });
+              document.querySelectorAll('section[data-step]').forEach((s) => { s.hidden = Number(s.dataset.step) !== n; });
               const prev = document.querySelector('[data-prev]');
               const next = document.querySelector('[data-next]');
               if (prev) prev.hidden = n === 1;

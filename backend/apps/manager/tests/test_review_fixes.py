@@ -340,7 +340,7 @@ def test_cancel_preview_without_reason(staff_client, quoted_inquiry, manager_use
                                  {"travel_costs": "500 000", "initiated_by_customer": "on"})
     assert response.context["calc"].travel_costs == 500_000
     content = staff_client.get(reverse("manager:order", kwargs={"pk": order.pk})).content.decode()
-    assert 'class="stack mt" novalidate' in content  # HTMX brauzer tekshiruvi bilan preview'ni to'xtatmaydi
+    assert 'class="disclosure-body stack cancel-form" novalidate' in content  # HTMX brauzer tekshiruvi bilan preview'ni to'xtatmaydi
 
 
 def test_admin_link_only_for_admin(client, quoted_inquiry, manager_user, admin_user_obj):

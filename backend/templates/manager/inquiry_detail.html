@@ -1,217 +1,250 @@
 {% extends "manager/base.html" %}
 {% load i18n zap manager_tags ui %}
 {% block title %}{{ inquiry.number }}{% endblock %}
+{% block body_class %}has-split{% if editable %} has-sticky{% endif %}{% endblock %}
 {% block heading %}{{ inquiry.number }}{% endblock %}
-{% block back %}<a class="back" href="{% url 'manager:inquiry_list' %}" aria-label="{% translate 'Back' %}">{% icon "arrow-left" %}</a>{% endblock %}
+{% block topbar_sub %}<p class="topbar-sub">{{ inquiry.get_channel_display }} · {{ inquiry.created_at|date:"d.m.Y H:i" }}</p>{% endblock %}
+{% block back %}<a class="back" href="{% url 'manager:inquiry_list' %}{% if sidebar.querystring %}?{{ sidebar.querystring }}{% endif %}" aria-label="{% translate 'Back' %}">{% icon "arrow-left" %}</a>{% endblock %}
 {% block content %}
-{# Telefonda o'ramalar ko'rinmaydi (display: contents); planshetda 2 ustun: chapda ma'lumot, o'ngda qismlar #}
-<div class="detail-grid">
-<div class="detail-side">
-{# --- Holat --- #}
-<section class="card">
-  <div class="row-between">
-    <span class="{{ inquiry|status_badge }} badge-lg">{{ inquiry.get_status_display }}</span>
-    <span class="badge badge-neutral">{{ inquiry.get_channel_display }}</span>
+{# Planshet (≥1024): chapda so'rovlar ro'yxati (oxirgi filtr bo'yicha), o'ngda tafsilot. Telefonda ro'yxat yashirin #}
+{% with current_pk=inquiry.pk %}
+<aside class="split-list" aria-labelledby="split-title">
+  <div class="split-list-head">
+    <h2 class="section-title" id="split-title">{% translate "Requests" %}</h2>
+    <a class="section-link" href="{% url 'manager:inquiry_list' %}{% if sidebar.querystring %}?{{ sidebar.querystring }}{% endif %}">{% translate "Filters" %}{% icon "chevron-right" %}</a>
   </div>
-  <div class="small muted mt">{{ inquiry.created_at|date:"d.m.Y H:i" }} · {{ inquiry.created_at|age }}
-    · {% if inquiry.manager %}{{ inquiry.manager }}{% else %}{% translate "not assigned" %}{% endif %}</div>
-  {% if inquiry.status == 'needs_info' and inquiry.clarification_message %}
-  <div class="note-box mt"><b>{% translate "Asked the customer:" %}</b> {{ inquiry.clarification_message|linebreaksbr }}</div>
-  {% endif %}
-  {% if inquiry.status == 'rejected' %}
-  <div class="note-box mt"><b>{% translate "Decline reason:" %}</b> {{ inquiry.get_reject_reason_display }}{% if inquiry.reject_note %} — {{ inquiry.reject_note }}{% endif %}</div>
-  {% endif %}
-  {% if inquiry.manager_id != request.user.pk %}
-  <form method="post" action="{% url 'manager:inquiry_assign' inquiry.pk %}" class="mt">{% csrf_token %}
-    <button class="btn btn-block btn-sm">{% translate "Assign to me" %}</button>
-  </form>
-  {% endif %}
-</section>
-
-{# --- Mijoz --- #}
-<section class="card">
-  <h2 class="card-title">{% translate "Customer" %}</h2>
-  <div class="card-main">{{ customer.name|default:"—" }}
-    {% if customer.is_workshop %}<span class="badge">{% translate "Workshop" %}{% if customer.workshop_name %}: {{ customer.workshop_name }}{% endif %}</span>{% endif %}
+  <div class="card-list">
+    {% for inquiry in sidebar.items %}{% include "manager/partials/inquiry_card.html" with current=current_pk %}{% endfor %}
   </div>
-  {% if customer.discount_percent %}<div class="small">{% translate "Agreed discount" %}: {{ customer.discount_percent|floatformat:"-2" }}%</div>{% endif %}
-  <div class="small muted">{{ inquiry.region|default:customer.region|default:"" }}{% if customer.city %}, {{ customer.city }}{% endif %} · {{ inquiry.get_contact_method_display }}</div>
-  <div class="actions-row mt">
-    {% if customer.phone %}<a class="btn btn-primary" href="{{ customer.phone|tel }}">{% icon "phone" %}{{ customer.phone }}</a>{% endif %}
-    {% if customer.telegram_username %}<a class="btn" href="https://t.me/{{ customer.telegram_username }}" target="_blank" rel="noopener">Telegram</a>
-    {% elif customer.telegram_id %}<a class="btn" href="tg://user?id={{ customer.telegram_id }}">Telegram</a>{% endif %}
-    {% if customer.instagram_username %}<a class="btn" href="https://instagram.com/{{ customer.instagram_username }}" target="_blank" rel="noopener">Instagram @{{ customer.instagram_username }}</a>{% endif %}
-  </div>
-</section>
+</aside>
+{% endwith %}
 
-{# --- Avtomobil --- #}
-<section class="card">
-  <h2 class="card-title">{% translate "Vehicle" %}</h2>
-  <div class="card-main">{{ inquiry.vehicle_label|default:"—" }}</div>
-  {% if inquiry.vin %}
-  <div class="copy-row mt"><code class="vin">{{ inquiry.vin }}</code>
-    <button type="button" class="btn btn-sm" data-copy="{{ inquiry.vin }}">{% translate "Copy" %}</button></div>
-  {% endif %}
-  {% if inquiry.registration_photo %}
-  <a class="photo mt" href="{% url 'manager:private_file' 'registration' inquiry.pk %}" target="_blank">
-    <img src="{% url 'manager:private_file' 'registration' inquiry.pk %}" alt="{% translate 'Vehicle registration photo' %}" loading="lazy"></a>
-  {% elif inquiry.photos_purged_at %}<div class="small muted mt">{% translate "Photos were deleted after the retention period." %}</div>{% endif %}
-  {% if inquiry.customer_comment %}<div class="note-box mt">{{ inquiry.customer_comment|linebreaksbr }}</div>{% endif %}
-</section>
-
-{# --- Holat amallari --- #}
-{% if editable %}
-<section class="card">
-  <h2 class="card-title">{% translate "Actions" %}</h2>
-  <div class="grid-2">
-    {% if inquiry.status != 'in_review' %}
-    <form method="post" action="{% url 'manager:inquiry_status' inquiry.pk %}">{% csrf_token %}
-      <input type="hidden" name="status" value="in_review">
-      <button class="btn btn-block">{% icon "search" %}{% translate "Reviewing" %}</button>
+<div class="split-main">
+<div class="detail">
+  {# --- Sarlavha: holat, kanal, vaqt, mas'ul --- #}
+  <section class="card head-card" aria-label="{% translate 'Status' %}">
+    <div class="head-row">
+      <span class="{{ inquiry|status_badge }} badge-lg">{{ inquiry.get_status_display }}</span>
+      <span class="{{ inquiry|status_badge:'channel' }} badge-lg">{{ inquiry.get_channel_display }}</span>
+    </div>
+    <div class="head-meta">
+      <span>{% icon "clock" %}{{ inquiry.created_at|date:"d.m.Y H:i" }} · {{ inquiry.created_at|age }}</span>
+      <span>{% icon "user" %}{% if inquiry.manager %}{{ inquiry.manager }}{% else %}{% translate "not assigned" %}{% endif %}</span>
+    </div>
+    {% if inquiry.status == 'needs_info' and inquiry.clarification_message %}
+    <div class="note-box"><b>{% translate "Asked the customer:" %}</b> {{ inquiry.clarification_message|linebreaksbr }}</div>
+    {% endif %}
+    {% if inquiry.status == 'rejected' %}
+    <div class="note-box"><b>{% translate "Decline reason:" %}</b> {{ inquiry.get_reject_reason_display }}{% if inquiry.reject_note %} — {{ inquiry.reject_note }}{% endif %}</div>
+    {% endif %}
+    {% if inquiry.manager_id != request.user.pk %}
+    <form method="post" action="{% url 'manager:inquiry_assign' inquiry.pk %}">{% csrf_token %}
+      <button class="btn btn-secondary btn-block">{% icon "user" %}{% translate "Assign to me" %}</button>
     </form>
     {% endif %}
-    <form method="post" action="{% url 'manager:inquiry_status' inquiry.pk %}" data-confirm="{% translate 'Tell the customer that the part was not found?' %}">{% csrf_token %}
-      <input type="hidden" name="status" value="not_found">
-      <button class="btn btn-block">{% icon "ban" %}{% translate "Not found" %}</button>
-    </form>
-  </div>
-  <details class="fold mt">
-    <summary class="btn btn-block">{% icon "circle-help" %}{% translate "Need info from customer" %}</summary>
-    <form method="post" action="{% url 'manager:inquiry_status' inquiry.pk %}" class="stack mt">{% csrf_token %}
-      <input type="hidden" name="status" value="needs_info">
-      <label class="label" for="needs-msg">{% translate "Message to the customer" %}</label>
-      <textarea id="needs-msg" name="message" rows="3" required placeholder="{% translate 'e.g. Please send the VIN or a photo of the old part' %}">{{ inquiry.clarification_message }}</textarea>
-      <button class="btn btn-primary btn-block">{% translate "Send to customer" %}</button>
-    </form>
-  </details>
-  <details class="fold mt">
-    <summary class="btn btn-block">{% icon "circle-x" %}{% translate "Declined by customer" %}</summary>
-    <form method="post" action="{% url 'manager:inquiry_status' inquiry.pk %}" class="stack mt">{% csrf_token %}
-      <input type="hidden" name="status" value="rejected">
-      <div class="chips chips-radio">
-        {% for value, label in reject_reasons %}<label class="chip"><input type="radio" name="reason" value="{{ value }}" {% if forloop.first %}checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+  </section>
+
+  <div class="info-grid">
+    {# --- Mijoz: qo'ng'iroq, Telegram, Instagram --- #}
+    <section class="card" aria-labelledby="customer-title">
+      <h2 class="visually-hidden" id="customer-title">{% translate "Customer" %}</h2>
+      <div class="person">
+        <span class="avatar" aria-hidden="true">{{ customer.name|default:"?"|slice:":1" }}</span>
+        <div class="person-text">
+          <span class="person-name">{{ customer.name|default:"—" }}{% if customer.is_workshop %} <span class="badge badge-soft-info">{% translate "Workshop" %}{% if customer.workshop_name %}: {{ customer.workshop_name }}{% endif %}</span>{% endif %}</span>
+          <span class="person-sub">{% with region=inquiry.region|default:customer.region %}{% if region %}{{ region }}{% if customer.city %}, {{ customer.city }}{% endif %} · {% endif %}{% endwith %}{{ inquiry.get_contact_method_display }}</span>
+        </div>
       </div>
-      <input type="text" name="message" maxlength="255" placeholder="{% translate 'Comment (optional)' %}">
-      <button class="btn btn-danger btn-block">{% translate "Close request" %}</button>
-    </form>
-  </details>
-</section>
-{% endif %}
+      {% if customer.discount_percent %}<p class="small mt">{% translate "Agreed discount" %}: <b>{{ customer.discount_percent|floatformat:"-2" }}%</b></p>{% endif %}
+      <div class="contact-actions">
+        {% if customer.phone %}<a class="btn btn-secondary" href="{{ customer.phone|tel }}">{% icon "phone" %}<span class="contact-phone">{{ customer.phone }}</span></a>{% endif %}
+        {% if customer.telegram_username %}<a class="btn btn-telegram" href="https://t.me/{{ customer.telegram_username }}" target="_blank" rel="noopener">{% icon "send" %}Telegram</a>
+        {% elif customer.telegram_id %}<a class="btn btn-telegram" href="tg://user?id={{ customer.telegram_id }}">{% icon "send" %}Telegram</a>{% endif %}
+        {% if customer.instagram_username %}<a class="btn btn-secondary" href="https://instagram.com/{{ customer.instagram_username }}" target="_blank" rel="noopener">{% icon "camera" %}@{{ customer.instagram_username }}</a>{% endif %}
+      </div>
+    </section>
 
-</div>
-<div class="detail-main">
-{# --- Qismlar va variantlar --- #}
-{% for item in items %}
-<section class="card item-card" id="item-{{ item.pk }}">
-  <div class="row-between">
-    <h2 class="card-title">{{ forloop.counter }}. {{ item.name }}</h2>
-    <span class="qty">× {{ item.quantity }}</span>
+    {# --- Avtomobil: nom, VIN (nusxa), texpasport rasmi, izoh --- #}
+    <section class="card stack" aria-labelledby="vehicle-title">
+      <h2 class="card-title" id="vehicle-title">{% icon "car" %}{{ inquiry.vehicle_label|default:_("Vehicle") }}</h2>
+      {% if inquiry.vin %}
+      <div class="copy-row"><span class="copy-value is-vin">{{ inquiry.vin }}</span>
+        <button type="button" class="btn btn-secondary btn-icon" data-copy="{{ inquiry.vin }}" aria-label="{% translate 'Copy' %} VIN">{% icon "copy" %}</button></div>
+      {% endif %}
+      {% if inquiry.registration_photo %}
+      <div><span class="photo-label">{% icon "lock" %}{% translate "Vehicle registration photo" %}</span>
+        <a class="photo-tile" href="{% url 'manager:private_file' 'registration' inquiry.pk %}" target="_blank">
+          <img src="{% url 'manager:private_file' 'registration' inquiry.pk %}" alt="{% translate 'Vehicle registration photo' %}" loading="lazy"></a></div>
+      {% elif inquiry.photos_purged_at %}<p class="hint">{% translate "Photos were deleted after the retention period." %}</p>{% endif %}
+      {% if inquiry.customer_comment %}<div class="note-box">{{ inquiry.customer_comment|linebreaksbr }}</div>{% endif %}
+    </section>
   </div>
-  {% if editable %}
-  <details class="fold">
-    <summary class="btn btn-sm">{% translate "Change quantity" %}</summary>
-    <form method="post" action="{% url 'manager:item_quantity' item.pk %}" class="copy-row mt">{% csrf_token %}
-      <input type="text" name="quantity" value="{{ item.quantity }}" inputmode="numeric" autocomplete="off" aria-label="{% translate 'Quantity' %}">
-      <button class="btn btn-sm btn-primary">{% translate "Save" %}</button>
-    </form>
-  </details>
-  {% endif %}
-  {% if item.part_number %}<div class="copy-row"><code>{{ item.part_number }}</code><button type="button" class="btn btn-sm" data-copy="{{ item.part_number }}">{% translate "Copy" %}</button></div>{% endif %}
-  {% if item.note %}<div class="small">{{ item.note }}</div>{% endif %}
-  {% if item.photo %}<a class="photo mt" href="{% url 'manager:private_file' 'item' item.pk %}" target="_blank"><img src="{% url 'manager:private_file' 'item' item.pk %}" alt="{% translate 'Photo of the old part' %}" loading="lazy"></a>{% endif %}
 
-  {% for quote in item.quotes.all %}
-  <div class="quote{% if quote.is_expired %} quote-expired{% endif %}">
-    <div class="row-between">
-      <b>{{ quote.get_kind_display }} · {{ quote.brand_name|default:"—" }} {{ quote.part_number }}</b>
-      <b class="price">{{ quote.customer_total|som }}</b>
+  {# --- Qismlar va variantlar --- #}
+  {% for item in items %}
+  <section class="card item-card" id="item-{{ item.pk }}" aria-labelledby="item-{{ item.pk }}-name">
+    <div class="item-head">
+      <span class="item-count">{{ forloop.counter }} / {{ items|length }}</span>
+      <h2 class="item-name" id="item-{{ item.pk }}-name">{{ item.name }}</h2>
+      <span class="item-qty"><span class="muted">×</span> {{ item.quantity }}</span>
     </div>
-    <div class="small ship-line"><span>✈ <b>{{ quote.shipping_label|default:"—" }}</b></span><span>· {{ quote.lead_time_min }}–{{ quote.lead_time_max }} {% translate "bus. days" %}</span></div>
-    <dl class="kv small">
-      <dt>{% translate "Part price" %}</dt><dd class="money">{{ quote.line_total|som }}{% if item.quantity > 1 %}<span class="wrap muted"> ({{ quote.sale_price|som }} × {{ item.quantity }})</span>{% endif %}</dd>
-      <dt>{% translate "Shipping price" %}</dt><dd class="money">{{ quote.shipping_price|som }}</dd>
-      <dt>{% translate "Supplier" %}</dt><dd>{{ quote.supplier|default:"—" }}</dd>
-      <dt>{% translate "Cost" %}</dt><dd>{{ quote.cost|floatformat:"-2" }} {{ quote.currency }} × {{ quote.rate|floatformat:"-2" }}</dd>
-      <dt>{% translate "Shipping cost" %}</dt><dd class="money">{{ quote.shipping_cost|som }}{% if quote.weight_kg %}<span class="wrap muted"> ({{ quote.weight_kg|floatformat:"-3" }} {% translate "kg" %})</span>{% endif %}</dd>
-      <dt>{% translate "Markup" %}</dt><dd>{{ quote.markup_percent|floatformat:"-2" }}%</dd>
-      <dt>{% translate "Profit" %}</dt><dd class="money {% if quote.profit_total < 0 %}neg{% else %}pos{% endif %}">{{ quote.profit_total|som }}<span class="wrap muted"> ({% translate "part" %} {{ quote.goods_profit|som }} · {% translate "shipping" %} {{ quote.shipping_profit|som }})</span></dd>
-      <dt>{% translate "Valid until" %}</dt><dd>{{ quote.valid_until|humandate }}{% if quote.is_expired %} · <span class="neg">{% translate "expired" %}</span>{% endif %}</dd>
-    </dl>
-    {% if quote.note %}<div class="small">💬 {{ quote.note }}</div>{% endif %}
+    {% if item.part_number or item.note or item.photo %}
+    <div class="item-facts">
+      {% if item.part_number %}<div class="copy-row"><span class="copy-value">{{ item.part_number }}</span><button type="button" class="btn btn-secondary btn-icon" data-copy="{{ item.part_number }}" aria-label="{% translate 'Copy' %}: {{ item.part_number }}">{% icon "copy" %}</button></div>{% endif %}
+      {% if item.note %}<div class="note-box">{{ item.note }}</div>{% endif %}
+      {% if item.photo %}<a class="photo-tile" href="{% url 'manager:private_file' 'item' item.pk %}" target="_blank"><img src="{% url 'manager:private_file' 'item' item.pk %}" alt="{% translate 'Photo of the old part' %}" loading="lazy"></a>{% endif %}
+    </div>
+    {% endif %}
+
     {% if editable %}
-    <div class="actions-row">
-      <a class="btn btn-sm" href="{% url 'manager:quote_edit' quote.pk %}">{% translate "Edit" %}</a>
-      <form method="post" action="{% url 'manager:quote_delete' quote.pk %}" data-confirm="{% translate 'Delete this option?' %}">{% csrf_token %}
-        <button class="btn btn-sm btn-ghost-danger">{% translate "Delete" %}</button></form>
+    {% with has_quotes=item.quotes.all %}
+    <details class="disclosure">
+      <summary class="link-summary">{% icon "pencil" %}{% translate "Change quantity" %}{% icon "chevron-down" class="chev" %}</summary>
+      <form method="post" action="{% url 'manager:item_quantity' item.pk %}" class="disclosure-body stack">{% csrf_token %}
+        <div class="row">
+          <div class="qty-stepper">
+            <button type="button" data-step="-1" aria-label="{% translate 'Decrease' %}">{% icon "minus" %}</button>
+            <input type="text" name="quantity" value="{{ item.quantity }}" inputmode="numeric" autocomplete="off" aria-label="{% translate 'Quantity' %}" min="1" max="999">
+            <button type="button" data-step="1" aria-label="{% translate 'Increase' %}">{% icon "plus" %}</button>
+          </div>
+          <button class="btn btn-primary grow">{% translate "Save" %}</button>
+        </div>
+        {% if has_quotes and inquiry.status == 'quoted' %}
+        <label class="check"><input type="checkbox" name="confirm_resend"><span>{% translate "Send the updated prices to the customer again" %}</span></label>
+        {% endif %}
+        {% if has_quotes %}<p class="hint">{% translate "The shipping prices of the options are recalculated for the new quantity." %}</p>{% endif %}
+      </form>
+    </details>
+    {% endwith %}
+    {% endif %}
+
+    <div class="quote-list">
+      {% for quote in item.quotes.all %}{% include "manager/partials/quote_card.html" %}
+      {% empty %}<p class="empty-inline">{% icon "info" %}{% translate "No price options yet." %}</p>{% endfor %}
     </div>
-    <details class="fold">
-      <summary class="btn btn-sm">{% icon "copy" %}{% translate "Copy with another shipping method" %}</summary>
-      <div class="chips chips-wrap mt">
-        {% for value, label in quote.shipping_alternatives %}<a class="chip chip-sm" href="?item={{ item.pk }}&amp;copy={{ quote.pk }}&amp;method={{ value }}#item-{{ item.pk }}">{{ label }}</a>{% endfor %}
+
+    {% if editable %}
+    <details class="disclosure" {% if item.form_open %}open{% endif %}>
+      <summary class="btn btn-add btn-block">{% icon "plus" %}<span>{% if item.quotes.all %}{% translate "Add another option" %}{% else %}{% translate "Add price option" %}{% endif %}</span>{% icon "chevron-down" class="chev" %}</summary>
+      <div class="disclosure-body stack">
+        {% url 'manager:quote_add' item.pk as action %}
+        {% url 'manager:price_preview' item.pk as preview_url %}
+        {% include "manager/partials/quote_form.html" with form=item.quote_form action=action preview_url=preview_url prefix=item.quote_form.prefix load_preview=item.quote_form.is_bound|default:item.copy_source copy_source=item.copy_source submit_label=_("Save option") %}
       </div>
     </details>
     {% endif %}
-  </div>
-  {% empty %}
-  <div class="small muted">{% translate "No price options yet." %}</div>
+  </section>
   {% endfor %}
 
+  {# --- Holat amallari --- #}
   {% if editable %}
-  <details class="fold mt" {% if item.form_open %}open{% endif %}>
-    <summary class="btn btn-block btn-outline">{% icon "plus" %}{% translate "Add price option" %}</summary>
-    {% url 'manager:quote_add' item.pk as action %}
-    {% url 'manager:price_preview' item.pk as preview_url %}
-    {% include "manager/partials/quote_form.html" with form=item.quote_form action=action preview_url=preview_url prefix=item.quote_form.prefix load_preview=item.quote_form.is_bound|default:item.copy_source copy_source=item.copy_source submit_label=_("Save option") %}
-  </details>
+  <section class="card" aria-labelledby="actions-title">
+    <h2 class="card-title" id="actions-title">{% translate "Actions" %}</h2>
+    <div class="actions">
+      {% if inquiry.status != 'in_review' %}
+      <form method="post" action="{% url 'manager:inquiry_status' inquiry.pk %}">{% csrf_token %}
+        <input type="hidden" name="status" value="in_review">
+        <button class="btn btn-secondary">{% icon "eye" %}{% translate "Reviewing" %}</button>
+      </form>
+      {% endif %}
+      <button type="button" class="btn btn-secondary" data-sheet-open="sheet-needs-info">{% icon "circle-help" %}{% translate "Need info from customer" %}</button>
+      <button type="button" class="btn btn-danger" data-sheet-open="sheet-decline">{% icon "circle-x" %}{% translate "Declined by customer" %}</button>
+    </div>
+  </section>
   {% endif %}
-</section>
-{% endfor %}
 
-{# --- Mijozga yuborish --- #}
-<section class="card" id="send">
-  <h2 class="card-title">{% translate "Send to customer" %}</h2>
-  {% if editable %}
-    {% if quotes_count and not has_valid_quotes %}
-    <div class="note-box">{% translate "All price options have expired. Update the “valid until” date first." %}</div>
-    {% endif %}
-    {% if not reachable %}
-    <div class="note-box">{% translate "The customer has no Telegram/SMS — send the link below manually." %}</div>
-    {% endif %}
-    {% if quotes_count %}
-    <form method="post" action="{% url 'manager:inquiry_send' inquiry.pk %}" data-confirm="{% translate 'Send prices to the customer?' %}">{% csrf_token %}
-      <button class="btn btn-primary btn-block btn-lg">{% icon "send" %}{% if inquiry.status == 'quoted' %}{% translate "Send prices again" %}{% else %}{% translate "Send prices to customer" %}{% endif %}</button>
-    </form>
-    {% else %}<div class="small muted">{% translate "Add at least one price option first." %}</div>{% endif %}
-  {% endif %}
+  {# --- Mijozga havola --- #}
   {% if public_url %}
-  <div class="small mt">{% translate "Customer's link (send it by phone, Instagram or Telegram):" %}</div>
-  <div class="copy-row"><input type="text" readonly value="{{ public_url }}" class="link-input">
-    <button type="button" class="btn btn-sm" data-copy="{{ public_url }}">{% translate "Copy" %}</button></div>
-  <a class="btn btn-block mt" href="{{ share_url }}" target="_blank" rel="noopener">{% icon "send" %}{% translate "Share via Telegram" %}</a>
+  <section class="card stack" id="send" aria-labelledby="link-title">
+    <h2 class="card-title" id="link-title">{% icon "send" %}{% translate "Customer's link" %}</h2>
+    <p class="hint">{% translate "Customer's link (send it by phone, Instagram or Telegram):" %}</p>
+    <div class="copy-row"><input type="text" readonly value="{{ public_url }}" class="link-input" aria-label="{% translate "Customer's link" %}">
+      <button type="button" class="btn btn-secondary btn-icon" data-copy="{{ public_url }}" aria-label="{% translate 'Copy' %}">{% icon "copy" %}</button></div>
+    <a class="btn btn-telegram btn-block" href="{{ share_url }}" target="_blank" rel="noopener">{% icon "send" %}{% translate "Share via Telegram" %}</a>
+  </section>
+  {% elif editable %}<span id="send"></span>{% endif %}
+
+  <div class="info-grid">
+    {% if orders %}
+    <section class="card" aria-labelledby="orders-title">
+      <h2 class="card-title" id="orders-title">{% icon "package" %}{% translate "Orders" %}</h2>
+      <ul class="list-rows">
+        {% for order in orders %}
+        <li><a class="list-row" href="{% url 'manager:order' order.pk %}"><span class="list-row-text"><span class="list-row-label">{{ order.number }}</span><span class="list-row-sub">{{ order.get_status_display }}</span></span><span class="list-row-value price">{{ order.total|som }}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    <section class="card{% if not orders %} span-2{% endif %}" id="note" aria-labelledby="note-title">
+      <h2 class="card-title" id="note-title">{% icon "lock" %}{% translate "Internal note" %}</h2>
+      <form method="post" action="{% url 'manager:inquiry_note' inquiry.pk %}" class="stack">{% csrf_token %}
+        <label class="visually-hidden" for="{{ note_form.manager_note.id_for_label }}">{% translate "Internal note" %}</label>
+        {{ note_form.manager_note }}
+        <button class="btn btn-secondary btn-block">{% translate "Save note" %}</button>
+      </form>
+    </section>
+  </div>
+</div>
+
+{# --- Yopishqoq panel: Topilmadi + Narxlarni yuborish (§5.2 Quote) --- #}
+{% if editable %}
+<div class="sticky-bar">
+  {% if quotes_count and not has_valid_quotes %}
+  <p class="sticky-note">{% icon "triangle-alert" %}<span>{% translate "All price options have expired. Update the “valid until” date first." %}</span></p>
+  {% elif not reachable %}
+  <p class="sticky-note">{% icon "triangle-alert" %}<span>{% translate "The customer has no Telegram/SMS — send the link below manually." %}</span>{% if public_url %}<button type="button" class="btn btn-secondary btn-icon" data-copy="{{ public_url }}" aria-label="{% translate 'Copy' %}: {% translate "Customer's link" %}">{% icon "copy" %}</button>{% endif %}</p>
+  {% elif not quotes_count %}
+  <p class="sticky-note muted">{% icon "info" %}<span>{% translate "Add at least one price option first." %}</span></p>
   {% endif %}
-</section>
-
+  <div class="sticky-bar-actions">
+    <form method="post" action="{% url 'manager:inquiry_status' inquiry.pk %}" data-confirm="{% translate 'Tell the customer that the part was not found?' %}">{% csrf_token %}
+      <input type="hidden" name="status" value="not_found">
+      <button class="btn btn-secondary btn-lg">{% translate "Not found" %}</button>
+    </form>
+    <form method="post" action="{% url 'manager:inquiry_send' inquiry.pk %}" data-confirm="{% translate 'Send prices to the customer?' %}">{% csrf_token %}
+      <button class="btn btn-primary btn-lg"{% if not quotes_count %} disabled{% endif %}>{% icon "send" %}{% if inquiry.status == 'quoted' %}{% translate "Send prices again" %}{% else %}{% translate "Send prices to customer" %}{% endif %}</button>
+    </form>
+  </div>
 </div>
-<div class="detail-side detail-side-b">
-{% if orders %}
-<section class="card">
-  <h2 class="card-title">{% translate "Orders" %}</h2>
-  {% for order in orders %}
-  <a class="row-between link-row" href="{% url 'manager:order' order.pk %}"><span>{{ order.number }} · {{ order.get_status_display }}</span><b>{{ order.total|som }}</b></a>
-  {% endfor %}
-</section>
 {% endif %}
+</div>
 
-<section class="card" id="note">
-  <h2 class="card-title">{% translate "Internal note" %}</h2>
-  <form method="post" action="{% url 'manager:inquiry_note' inquiry.pk %}" class="stack">{% csrf_token %}
-    {{ note_form.manager_note }}
-    <button class="btn btn-block">{% translate "Save note" %}</button>
+{% if editable %}
+{# --- Varaqlar: aniqlik so'rash, rad etish --- #}
+<dialog class="sheet" id="sheet-needs-info" aria-labelledby="sheet-needs-info-title">
+  <span class="sheet-grabber" aria-hidden="true"></span>
+  <div class="sheet-head"><h2 class="sheet-title" id="sheet-needs-info-title">{% translate "Need info from customer" %}</h2>
+    <button type="button" class="icon-btn sheet-close" data-sheet-close aria-label="{% translate 'Close' %}">{% icon "x" %}</button></div>
+  <form method="post" action="{% url 'manager:inquiry_status' inquiry.pk %}" class="sheet-body stack">{% csrf_token %}
+    <input type="hidden" name="status" value="needs_info">
+    <div class="field">
+      <label class="field-label" for="needs-msg">{% translate "Message to the customer" %}</label>
+      <textarea id="needs-msg" name="message" rows="4" required placeholder="{% translate 'e.g. Please send the VIN or a photo of the old part' %}">{{ inquiry.clarification_message }}</textarea>
+    </div>
+    <button class="btn btn-primary btn-block btn-lg">{% icon "send" %}{% translate "Send to customer" %}</button>
   </form>
-</section>
-
-</div>
-</div>
+</dialog>
+<dialog class="sheet" id="sheet-decline" aria-labelledby="sheet-decline-title">
+  <span class="sheet-grabber" aria-hidden="true"></span>
+  <div class="sheet-head"><h2 class="sheet-title" id="sheet-decline-title">{% translate "Declined by customer" %}</h2>
+    <button type="button" class="icon-btn sheet-close" data-sheet-close aria-label="{% translate 'Close' %}">{% icon "x" %}</button></div>
+  <form method="post" action="{% url 'manager:inquiry_status' inquiry.pk %}" class="sheet-body stack">{% csrf_token %}
+    <input type="hidden" name="status" value="rejected">
+    <fieldset class="field plain-fieldset">
+      <legend class="field-label">{% translate "Reason" %}</legend>
+      <div class="chips chips-radio">
+        {% for value, label in reject_reasons %}<label class="chip"><input type="radio" name="reason" value="{{ value }}" {% if forloop.first %}checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+      </div>
+    </fieldset>
+    <div class="field">
+      <label class="field-label" for="decline-msg">{% translate "Comment" %} <span class="opt">{% translate "optional" %}</span></label>
+      <input type="text" id="decline-msg" name="message" maxlength="255">
+    </div>
+    <button class="btn btn-danger btn-block btn-lg">{% icon "circle-x" %}{% translate "Close request" %}</button>
+  </form>
+</dialog>
+{% endif %}
 
 <datalist id="brand-list">{% for name in brand_suggestions %}<option value="{{ name }}">{% endfor %}</datalist>
 {{ supplier_options|json_script:"supplier-options" }}

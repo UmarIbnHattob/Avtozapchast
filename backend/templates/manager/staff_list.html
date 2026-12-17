@@ -4,23 +4,42 @@
 {% block title %}{% translate "Staff" %}{% endblock %}
 {% block heading %}{% translate "Staff" %}{% endblock %}
 {% block back %}<a class="back" href="{% url 'manager:more' %}" aria-label="{% translate 'Back' %}">{% icon "arrow-left" %}</a>{% endblock %}
+{% block topbar_action %}<span class="topbar-badge">{% translate "Owner only" %}</span>{% endblock %}
 {% block content %}
-<a class="btn btn-primary btn-block" href="{% url 'manager:staff_add' %}">{% icon "plus" %}{% translate "Add staff member" %}</a>
-<p class="small muted">{% translate "Only the owner can add staff, change roles and block access. Administrators manage settings, the catalog and suppliers; managers work with requests and orders." %}</p>
-<div class="list">
+<p class="hint">{% translate "Only the owner can add staff, change roles and block access. Administrators manage settings, the catalog and suppliers; managers work with requests and orders." %}</p>
+
+{# Telefon: ro'yxat qatorlari; planshet (≥768): jadval #}
+<ul class="list-rows staff-rows">
   {% for member in staff %}
-  <a class="card card-link staff-card{% if not member.is_active %} staff-off{% endif %}" href="{% url 'manager:staff_edit' member.pk %}">
-    <div class="row-between">
-      <b class="clamp">{{ member }}</b>
-      <span class="badge role-{{ member.role }}">{{ member.get_role_display }}</span>
-    </div>
-    <div class="small muted">@{{ member.username }}{% if member.phone %} · {{ member.phone }}{% endif %}</div>
-    <div class="small row-wrap">
-      {% if member.telegram_id %}<span>✈ {{ member.telegram_id }}</span>{% else %}<span class="neg">✈ {% translate "no Telegram ID" %}</span>{% endif %}
-      {% if member.telegram_id and member.receives_notifications %}<span>🔔 {% translate "notifications on" %}</span>{% elif member.telegram_id %}<span class="muted">🔕 {% translate "notifications off" %}</span>{% endif %}
-      {% if not member.is_active %}<span class="neg">⛔ {% translate "access blocked" %}</span>{% endif %}
-    </div>
-  </a>
+  <li><a class="list-row{% if not member.is_active %} is-off{% endif %}" href="{% url 'manager:staff_edit' member.pk %}">
+    <span class="avatar" aria-hidden="true">{{ member.first_name|default:member.username|slice:":1" }}</span>
+    <span class="list-row-text">
+      <span class="list-row-label">{{ member }}</span>
+      <span class="list-row-sub">@{{ member.username }}{% if member.phone %} · {{ member.phone }}{% endif %}</span>
+      <span class="list-row-sub">{% include "manager/partials/staff_flags.html" %}</span>
+    </span>
+    <span class="badge role-{{ member.role }}">{{ member.get_role_display }}</span>
+    {% icon "chevron-right" class="list-row-chevron" %}
+  </a></li>
   {% endfor %}
+</ul>
+<div class="card table-card staff-table">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>{% translate "Name" %}</th><th>{% translate "Phone" %}</th><th>{% translate "Role" %}</th><th>Telegram</th><th><span class="visually-hidden">{% translate "Edit" %}</span></th></tr></thead>
+      <tbody>
+        {% for member in staff %}
+        <tr{% if not member.is_active %} class="muted"{% endif %}>
+          <td><a class="person row-link" href="{% url 'manager:staff_edit' member.pk %}"><span class="avatar" aria-hidden="true">{{ member.first_name|default:member.username|slice:":1" }}</span><span class="person-text"><span class="person-name">{{ member }}</span><span class="person-sub">@{{ member.username }}</span></span></a></td>
+          <td class="num">{{ member.phone|default:"—" }}</td>
+          <td><span class="badge role-{{ member.role }}">{{ member.get_role_display }}</span></td>
+          <td class="small">{% include "manager/partials/staff_flags.html" %}</td>
+          <td class="num"><a class="btn btn-sm btn-ghost btn-icon" href="{% url 'manager:staff_edit' member.pk %}" aria-label="{% translate 'Edit' %}: {{ member }}">{% icon "pencil" %}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
+<a class="btn btn-add btn-block btn-lg" href="{% url 'manager:staff_add' %}">{% icon "user-plus" %}{% translate "Add staff member" %}</a>
 {% endblock %}

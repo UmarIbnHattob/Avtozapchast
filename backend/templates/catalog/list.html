@@ -1,85 +1,131 @@
 {% extends "base.html" %}
-{% load i18n zap ui %}
+{% load i18n zap ui catalog_tags %}
 {% block title %}{% if category %}{{ category.name }} — {% endif %}{% translate "Catalogue of spare parts" %}{% endblock %}
 {% block meta_description %}{% translate "Examples of rare spare parts for foreign cars and trucks that we have brought to order. Approximate prices and lead times." %}{% endblock %}
 {% block robots %}{% if request.GET.make or request.GET.q or request.GET.page or request.GET.all %}<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
+{% block body_class %}page-catalog{% endblock %}
 {% block body_attrs %}data-catalog-page="1"{% if 'make' in request.GET or request.GET.all or request.customer %} data-no-garage-redirect="1"{% endif %}{% endblock %}
 {% block content %}
-{% translate "Catalogue" as title %}{% include "pages/_page_header.html" %}
-<div class="container">
-  <p class="muted" style="margin-top:calc(-1 * var(--space-2))">{% translate "Examples of parts we have brought. Every part is brought to order — the price may change; the exact price is given by the manager." %}</p>
-
-  {% if vehicle %}
-  <div class="vehicle-bar" role="status">
-    <span>{% icon "car" %} {% blocktranslate with v=vehicle_label %}Showing parts for <strong>{{ v }}</strong>{% endblocktranslate %}</span>
-    <a class="btn btn-sm btn-outline" href="{{ all_url }}" data-show-all>{% translate "All parts" %}</a>
+{% comment %} Katalog (§5.1 Catalog): sarlavha + qidiruv → garaj paneli → kategoriya chiplari (telefon/planshet) → natijalar soni → kartalar.
+Desktopda (≥1024) chapda 260px ustun: kategoriyalar daraxti (yig'iladigan guruhlar) va filtrlar. {% endcomment %}
+{% category_tree only_with_parts=True as groups %}
+<div class="container page catalog-page">
+  <div class="page-head">
+    <ol class="crumbs" aria-label="{% translate 'Breadcrumbs' %}">
+      <li><a href="{% url 'pages:home' %}">{% translate "Home" %}</a></li>
+      {% if category %}<li><a href="{% url 'catalog:list' %}">{% translate "Catalogue" %}</a></li>
+      {% for c in category.breadcrumbs %}<li>{% if forloop.last %}<span aria-current="page">{{ c.name }}</span>{% else %}<a href="{{ c.get_absolute_url }}">{{ c.name }}</a>{% endif %}</li>{% endfor %}
+      {% else %}<li><span aria-current="page">{% translate "Catalogue" %}</span></li>{% endif %}
+    </ol>
+    <h1>{% if category %}{{ category.name }}{% else %}{% translate "Catalogue" %}{% endif %}</h1>
+    <p class="lead">{% translate "Examples of parts we have brought. Every part is brought to order — the price may change; the exact price is given by the manager." %}</p>
   </div>
-  {% endif %}
 
   <div class="catalog-layout">
-    <aside>
-      <details class="filters card" open>
-        <summary>{% translate "Filters" %}</summary>
-        <form method="get" action="{% url 'catalog:list' %}">
-          <div class="form-field">
-            <label for="f-q">{% translate "Search" %}</label>
-            <input id="f-q" type="search" name="q" value="{{ q }}" placeholder="{% translate 'Name or number' %}">
-          </div>
-          <div class="form-field">
-            <label for="f-cat">{% translate "Category" %}</label>
-            <select id="f-cat" name="category">
-              <option value="">{% translate "All categories" %}</option>
-              {% for c in categories %}
-              <option value="{{ c.slug }}"{% if category and category.pk == c.pk %} selected{% endif %}>{{ c.name }}</option>
-              {% for child in c.children.all %}<option value="{{ child.slug }}"{% if category and category.pk == child.pk %} selected{% endif %}>— {{ child.name }}</option>{% endfor %}
-              {% endfor %}
-            </select>
-          </div>
-          <div class="form-field">
-            <label for="f-type">{% translate "Vehicle type" %}</label>
+    <aside class="catalog-aside" aria-label="{% translate 'Filters' %}">
+      {% if groups %}
+      <nav class="cat-tree" aria-label="{% translate 'Category' %}">
+        <p class="overline">{% translate "Category" %}</p>
+        <a class="cat-tree-all{% if not category %} is-current{% endif %}" href="{% url 'catalog:list' %}"{% if not category %} aria-current="page"{% endif %}>{% icon "layout-grid" size=16 %}<span>{% translate "All categories" %}</span></a>
+        {% for g in groups %}
+        {% with open=category.root.pk|default:0 %}
+        <details class="cat-tree-group"{% if open == g.pk %} open{% endif %}>
+          <summary>{% icon g.icon_name size=16 %}<span class="cat-tree-name">{{ g.name }}</span><span class="cat-tree-count">{{ g.part_count }}</span>{% icon "chevron-down" size=16 class="cat-tree-chevron" %}</summary>
+          <ul>
+            <li><a href="{{ g.get_absolute_url }}"{% if category and category.pk == g.pk %} aria-current="page"{% endif %}>{% translate "All" %}<span class="cat-tree-count">{{ g.part_count }}</span></a></li>
+            {% for sub in g.subcategories %}
+            <li><a href="{{ sub.get_absolute_url }}"{% if category and category.pk == sub.pk %} aria-current="page"{% endif %}>{{ sub.name }}<span class="cat-tree-count">{{ sub.part_count }}</span></a></li>
+            {% endfor %}
+          </ul>
+        </details>
+        {% endwith %}
+        {% endfor %}
+      </nav>
+      {% endif %}
+
+      <details class="filters filters-fold" open>
+        <summary class="chip">{% icon "sliders-horizontal" size=16 %}{% translate "Filters" %}{% if vtype or vehicle or q %}<span class="filters-dot" aria-hidden="true"></span>{% endif %}</summary>
+        <form method="get" action="{% url 'catalog:list' %}" class="filters-form">
+          {% if category %}<input type="hidden" name="category" value="{{ category.slug }}">{% endif %}
+          <div class="field">
+            <label class="field-label" for="f-type">{% translate "Vehicle type" %}</label>
             <select id="f-type" name="type">
               <option value="">{% translate "All types" %}</option>
               {% for t in vehicle_types %}<option value="{{ t.code }}"{% if vtype and vtype.pk == t.pk %} selected{% endif %}>{{ t.name }}</option>{% endfor %}
             </select>
           </div>
-          <div class="form-field">
-            <label for="f-make">{% translate "Make" %}</label>
+          <div class="field">
+            <label class="field-label" for="f-make">{% translate "Make" %}</label>
             <select id="f-make" name="make" hx-get="{% url 'customers:models_options' %}" hx-target="#f-model" hx-trigger="change">
               <option value="">{% translate "All makes" %}</option>
               {% for m in makes %}<option value="{{ m.pk }}"{% if vehicle and vehicle.make.pk == m.pk %} selected{% endif %}>{{ m.name }}</option>{% endfor %}
             </select>
           </div>
-          <div class="form-field">
-            <label for="f-model">{% translate "Model" %}</label>
+          <div class="field">
+            <label class="field-label" for="f-model">{% translate "Model" %}</label>
             <select id="f-model" name="model">
               <option value="">{% translate "— choose —" %}</option>
               {% if vehicle %}{% for m in vehicle.make.models.all %}{% if m.is_active %}<option value="{{ m.pk }}"{% if vehicle.model and vehicle.model.pk == m.pk %} selected{% endif %}>{{ m.name }}</option>{% endif %}{% endfor %}{% endif %}
             </select>
           </div>
-          <div class="form-field">
-            <label for="f-year">{% translate "Year" %}</label>
+          <div class="field">
+            <label class="field-label" for="f-year">{% translate "Year" %}</label>
             <input id="f-year" type="number" name="year" inputmode="numeric" min="1950" max="2100" value="{{ vehicle.year|default_if_none:'' }}">
           </div>
           <button class="btn btn-primary btn-block" type="submit">{% translate "Apply" %}</button>
-          <a class="btn btn-link btn-block" href="{% url 'catalog:list' %}?all=1">{% translate "Reset filters" %}</a>
+          <a class="btn btn-ghost btn-block" href="{% url 'catalog:list' %}?all=1">{% translate "Reset filters" %}</a>
         </form>
       </details>
     </aside>
-    <div>
-      <p class="muted small" aria-live="polite">{% blocktranslate count n=page_obj.paginator.count %}{{ n }} part{% plural %}{{ n }} parts{% endblocktranslate %}</p>
+
+    <div class="catalog-results">
+      <form class="search-field catalog-search" action="{% url 'catalog:list' %}" method="get" role="search">
+        <label for="f-q" class="visually-hidden">{% translate "Search" %}</label>
+        {% icon "search" class="search-field-icon" %}
+        <input id="f-q" type="search" name="q" value="{{ q }}" placeholder="{% translate 'Name or number' %}" autocomplete="off" enterkeyhint="search">
+        {% if category %}<input type="hidden" name="category" value="{{ category.slug }}">{% endif %}
+        {% if request.GET.all %}<input type="hidden" name="all" value="1">{% endif %}
+        <button class="btn btn-secondary" type="submit">{% translate "Find" %}</button>
+      </form>
+
+      {% include "catalog/_garage_bar.html" %}
+
+      {% if groups %}
+      <nav class="cat-chips" aria-label="{% translate 'Category' %}">
+        <div class="chips chips-scroll">
+          <a class="chip" href="{% url 'catalog:list' %}"{% if not category %} aria-current="page"{% endif %}>{% translate "All" %}</a>
+          {% for g in groups %}<a class="chip" href="{{ g.get_absolute_url }}"{% if category and category.root.pk == g.pk %} aria-current="page"{% endif %}>{% icon g.icon_name size=16 %}{{ g.name }}<span class="count">{{ g.part_count }}</span></a>{% endfor %}
+        </div>
+        {% for g in groups %}{% if category and category.root.pk == g.pk and g.subcategories %}
+        <div class="chips chips-scroll cat-subchips">
+          {% for sub in g.subcategories %}<a class="chip chip-sm" href="{{ sub.get_absolute_url }}"{% if category.pk == sub.pk %} aria-current="page"{% endif %}>{{ sub.name }}<span class="count">{{ sub.part_count }}</span></a>{% endfor %}
+        </div>
+        {% endif %}{% endfor %}
+      </nav>
+      {% endif %}
+
+      {% if suggested_categories %}
+      <div class="suggest">
+        <span class="suggest-label">{% translate "Maybe you are looking for" %}:</span>
+        <div class="chips">{% for c in suggested_categories %}<a class="chip chip-sm" href="{{ c.get_absolute_url }}">{% icon c.icon_name size=16 %}{{ c.name }}</a>{% endfor %}</div>
+      </div>
+      {% endif %}
+
+      <p class="result-count" aria-live="polite">{% blocktranslate count n=page_obj.paginator.count %}{{ n }} part{% plural %}{{ n }} parts{% endblocktranslate %}</p>
       {% if parts %}
-      <div class="parts-grid">
+      <div class="parts-grid stagger-in">
         {% for part in parts %}{% include "includes/part_card.html" %}{% endfor %}
       </div>
       {% include "includes/pagination.html" %}
       {% else %}
-      <div class="card empty">
-        <h2>{% translate "Nothing found in the catalogue" %}</h2>
-        <p>{% translate "The catalogue shows only examples. We can find almost any part — send a request and the manager will check it." %}</p>
-        <p class="row" style="justify-content:center">
-          <a class="btn btn-primary" href="{% url 'inquiries:create' %}{% if vehicle %}?make={{ vehicle.make.pk }}{% if vehicle.model %}&amp;model={{ vehicle.model.pk }}{% endif %}{% if vehicle.year %}&amp;year={{ vehicle.year }}{% endif %}{% endif %}">{% translate "Send a request" %}</a>
-          {% if vehicle %}<a class="btn btn-outline" href="{{ all_url }}">{% translate "All parts" %}</a>{% endif %}
-        </p>
+      <div class="empty-state is-entering">
+        <span class="empty-state-icon" aria-hidden="true">{% icon "search" size=24 %}</span>
+        <h2 class="empty-state-title">{% translate "Nothing found in the catalogue" %}</h2>
+        <p class="empty-state-text">{% translate "The catalogue shows only examples. We can find almost any part — send a request and the manager will check it." %}</p>
+        <div class="empty-state-actions">
+          <a class="btn btn-primary btn-lg" href="{% url 'inquiries:create' %}{% if vehicle %}?make={{ vehicle.make.pk }}{% if vehicle.model %}&amp;model={{ vehicle.model.pk }}{% endif %}{% if vehicle.year %}&amp;year={{ vehicle.year }}{% endif %}{% endif %}">{% icon "send" %}{% translate "Send a request" %}</a>
+          {% if vehicle %}<a class="btn btn-secondary btn-lg" href="{{ all_url }}">{% translate "All parts" %}</a>{% endif %}
+        </div>
       </div>
       {% endif %}
     </div>

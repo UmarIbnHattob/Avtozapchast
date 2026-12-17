@@ -1,10 +1,12 @@
-{% load i18n ui %}{% comment %} Ichki sahifa sarlavhasi (telefon, §3.8): orqaga 44px + sarlavha 17/600 + ixtiyoriy o'ng qism.
-Foydalanish (2-bosqich): {% block site_header %}{% include "includes/inner_header.html" with title=... back_url=... meta=... badge_class=... %}{% endblock %}
-back_url berilmasa — bosh sahifa. meta — o'ngdagi qisqa matn (masalan, "2 / 4"); badge_class + badge — holat belgisi. {% endcomment %}
+{% load i18n ui %}{% comment %} Ichki sahifa sarlavhasi (telefon va planshet, §3.8): orqaga 44px + sarlavha 17/600 + ixtiyoriy o'ng qism.
+To'g'ridan-to'g'ri emas, includes/page_headers.html orqali ulanadi (desktopda ≥1024 to'liq sarlavha chiqadi):
+  {% block site_header %}{% include "includes/page_headers.html" with title=... back_url=... meta=... badge=... badge_class=... %}{% endblock %}
+back_url berilmasa — bosh sahifa (site.js: shu saytdan kelingan bo'lsa — brauzer tarixi bo'yicha orqaga).
+meta — o'ngdagi qisqa matn (masalan, "2 / 4"); badge + badge_class — holat belgisi. {% endcomment %}
 <header class="app-header app-header-inner-page" data-app-header>
   <div class="container app-header-inner">
     <a class="icon-btn icon-btn-plain" href="{{ back_url|default:'/' }}" data-back aria-label="{% translate 'Back' %}">{% icon "arrow-left" %}</a>
-    <h1 class="app-header-title">{{ title }}</h1>
-    {% if badge %}<span class="{{ badge_class|default:'badge badge-neutral' }}">{{ badge }}</span>{% elif meta %}<span class="app-header-meta">{{ meta }}</span>{% endif %}
+    <p class="app-header-title">{{ title }}</p>
+    {% if badge %}<span class="{{ badge_class|default:'badge badge-neutral' }}">{{ badge }}</span>{% elif meta %}<span class="app-header-meta" data-header-meta>{{ meta }}</span>{% endif %}
   </div>
 </header>

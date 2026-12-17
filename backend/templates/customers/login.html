@@ -2,71 +2,81 @@
 {% load i18n ui %}
 {% block title %}{% translate "Log in" %}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
+{% block body_class %}page-auth{% endblock %}
 {% block content %}
-{% translate "Log in" as title %}{% include "pages/_page_header.html" with narrow=560 %}
-<div class="container" style="max-width:560px">
-  <p class="muted">{% translate "Logging in is optional. It lets you see all your requests and orders and keep your garage on all devices." %}</p>
+{% comment %} Kirish (§5.1 Login): markazda ≤420px karta — logo, sarlavha, Telegram tugmasi, "yoki", telefon → 6 xonali kod
+(OTP kataklari, qayta yuborish taymeri). Telegram orqali tasdiqlangandan keyin bot yuborgan 6 xonali kod bosqichi.
+JS'siz: OTP o'rniga oddiy maydon (.no-js-only), taymer yo'q. {% endcomment %}
+<div class="container page auth-page">
+  <div class="auth-card">
+    <div class="auth-mark" aria-hidden="true">{% include "includes/logo_mark.html" %}</div>
+    <h1 class="auth-title">{% translate "Log in" %}</h1>
+    <p class="auth-lead">{% translate "Logging in is optional. It lets you see all your requests and orders and keep your garage on all devices." %}</p>
 
-  {% if tg_token %}
-  <section class="card" style="margin-bottom:var(--space-4)">
-    <h2 class="card-title">{% translate "Log in with Telegram" %} <span class="badge badge-soft-info">{% translate "recommended" %}</span></h2>
-    {% if tg_confirmed %}
-    <p>{% translate "Telegram has confirmed your phone number. Enter the 6-digit code that the bot has just sent you." %}</p>
-    <form method="post" action="{% url 'customers:telegram_verify' tg_token.token %}">
-      {% csrf_token %}
-      {% if tg_code_form.non_field_errors %}<ul class="errorlist nonfield" role="alert">{% for e in tg_code_form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
-      {% include "includes/form_field.html" with field=tg_code_form.code %}
-      <button class="btn btn-primary btn-block" type="submit">{% translate "Log in" %}</button>
-    </form>
-    {% else %}
-    <ol>
-      <li>{% translate "Open our bot with the button below and press “Start”." %}</li>
-      <li>{% translate "Share your phone number in the bot." %}</li>
-      <li>{% translate "Enter on this page the code that the bot sends you." %}</li>
-    </ol>
-    <a class="btn btn-telegram btn-lg btn-block" href="{{ tg_link }}" target="_blank" rel="noopener">{% icon "send" %}{% translate "Open Telegram" %}</a>
-    <div hx-get="{% url 'customers:telegram_poll' tg_token.token %}" hx-trigger="every 2s" hx-swap="innerHTML" class="help text-center" style="margin-top:var(--space-3)" aria-live="polite">
-      <span class="js-only"><span class="spinner" aria-hidden="true"></span> {% translate "Waiting for confirmation in Telegram…" %}</span>
-    </div>
-    <p class="no-js-only text-center"><a href="{% url 'customers:telegram_poll' tg_token.token %}">{% translate "I have confirmed in Telegram — continue" %}</a></p>
-    {% endif %}
-  </section>
-  <div class="or-divider">{% translate "or" %}</div>
-  {% endif %}
-
-  <section class="card">
-    <h2 class="card-title">{% translate "Log in with a code" %}</h2>
-    {% if code_phone %}
-      <p>{% blocktranslate with phone=code_phone %}We have sent a 6-digit code for <strong>{{ phone }}</strong>.{% endblocktranslate %}</p>
-      {# "Kodni qayta yuborish" xatosi (masalan, bir daqiqa o'tmagan) shu qadamda ham ko'rinsin #}
-      {% if phone_form.errors %}<ul class="errorlist nonfield" role="alert">{% for e in phone_form.non_field_errors %}<li>{{ e }}</li>{% endfor %}{% for field in phone_form %}{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}{% endfor %}</ul>{% endif %}
-      <form method="post" action="{% url 'customers:verify_code' %}">
+    {% if tg_token %}
+    <section class="auth-step" aria-labelledby="tg-title">
+      {% if tg_confirmed %}
+      <h2 class="auth-step-title" id="tg-title">{% icon "send" %}{% translate "Log in with Telegram" %}</h2>
+      <p class="auth-text">{% translate "Telegram has confirmed your phone number. Enter the 6-digit code that the bot has just sent you." %}</p>
+      <form method="post" action="{% url 'customers:telegram_verify' tg_token.token %}" class="otp-form" data-otp-form novalidate>
         {% csrf_token %}
-        {% if code_form.non_field_errors %}<ul class="errorlist nonfield" role="alert">{% for e in code_form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
-        {% include "includes/form_field.html" with field=code_form.code %}
-        <button class="btn btn-primary btn-block" type="submit">{% translate "Log in" %}</button>
+        {% if tg_code_form.non_field_errors %}<ul class="errorlist nonfield" role="alert">{% for e in tg_code_form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        {% include "customers/_otp.html" with field=tg_code_form.code %}
+        <button class="btn btn-primary btn-lg btn-block" type="submit">{% translate "Log in" %}</button>
       </form>
-      <div class="row" style="margin-top:var(--space-3)">
-        <form method="post" action="{% url 'customers:send_code' %}">
-          {% csrf_token %}<input type="hidden" name="phone" value="{{ code_phone }}"><input type="hidden" name="consent" value="on">
-          <button class="btn btn-link" type="submit">{% translate "Send the code again" %}</button>
-        </form>
-        <form method="post" action="{% url 'customers:change_phone' %}">{% csrf_token %}<button class="btn btn-link" type="submit">{% translate "Another number" %}</button></form>
+      {% else %}
+      <h2 class="auth-step-title" id="tg-title">{% icon "send" %}<span>{% translate "Log in with Telegram" %}</span><span class="badge badge-soft-info">{% translate "recommended" %}</span></h2>
+      <a class="btn btn-telegram btn-lg btn-block" href="{{ tg_link }}" target="_blank" rel="noopener">{% icon "send" %}{% translate "Open Telegram" %}</a>
+      <ol class="auth-steps">
+        <li>{% translate "Open our bot with the button below and press “Start”." %}</li>
+        <li>{% translate "Share your phone number in the bot." %}</li>
+        <li>{% translate "Enter on this page the code that the bot sends you." %}</li>
+      </ol>
+      <div class="auth-poll" hx-get="{% url 'customers:telegram_poll' tg_token.token %}" hx-trigger="every 2s" hx-swap="innerHTML" aria-live="polite">
+        <span class="js-only auth-wait"><span class="spinner" aria-hidden="true"></span>{% translate "Waiting for confirmation in Telegram…" %}</span>
       </div>
-    {% else %}
-      <p class="muted">{% translate "We will send the code to Telegram if your number is linked to our bot, otherwise by SMS." %}</p>
-      <form method="post" action="{% url 'customers:send_code' %}">
-        {% csrf_token %}
-        {% if phone_form.non_field_errors %}<ul class="errorlist nonfield" role="alert">{% for e in phone_form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
-        {% include "includes/form_field.html" with field=phone_form.phone %}
-        <div class="form-field{% if phone_form.consent.errors %} field-error{% endif %}">
-          <label class="check" for="{{ phone_form.consent.id_for_label }}">{{ phone_form.consent }}
-            <span>{% url 'pages:page' 'privacy' as privacy_url %}{% blocktranslate %}I agree to the processing of my personal data according to the <a href="{{ privacy_url }}" target="_blank">privacy policy</a>{% endblocktranslate %}</span></label>
-          {% if phone_form.consent.errors %}<ul class="errorlist">{% for e in phone_form.consent.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
-        </div>
-        <button class="btn btn-primary btn-block" type="submit">{% translate "Get the code" %}</button>
-      </form>
+      <p class="no-js-only auth-text text-center"><a href="{% url 'customers:telegram_poll' tg_token.token %}">{% translate "I have confirmed in Telegram — continue" %}</a></p>
+      {% endif %}
+    </section>
+    <div class="or-divider">{% translate "or" %}</div>
     {% endif %}
-  </section>
+
+    <section class="auth-step" aria-labelledby="code-title">
+      <h2 class="auth-step-title" id="code-title">{% icon "smartphone" %}{% translate "Log in with a code" %}</h2>
+      {% if code_phone %}
+        <div class="phone-row">
+          <span class="phone-row-icon" aria-hidden="true">{% icon "phone" %}</span>
+          <span class="phone-row-number tabular">{{ code_phone }}</span>
+          <form method="post" action="{% url 'customers:change_phone' %}" data-no-loading>{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">{% translate "Another number" %}</button></form>
+        </div>
+        <p class="auth-text">{% blocktranslate with phone=code_phone %}We have sent a 6-digit code for <strong>{{ phone }}</strong>.{% endblocktranslate %}</p>
+        {# "Kodni qayta yuborish" xatosi (masalan, bir daqiqa o'tmagan) shu qadamda ham ko'rinsin #}
+        {% if phone_form.errors %}<ul class="errorlist nonfield" role="alert">{% for e in phone_form.non_field_errors %}<li>{{ e }}</li>{% endfor %}{% for field in phone_form %}{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}{% endfor %}</ul>{% endif %}
+        <form method="post" action="{% url 'customers:verify_code' %}" class="otp-form" data-otp-form novalidate>
+          {% csrf_token %}
+          {% if code_form.non_field_errors %}<ul class="errorlist nonfield" role="alert">{% for e in code_form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+          {% include "customers/_otp.html" with field=code_form.code %}
+          <button class="btn btn-primary btn-lg btn-block" type="submit">{% translate "Log in" %}</button>
+        </form>
+        <form method="post" action="{% url 'customers:send_code' %}" class="resend" data-resend data-no-loading>
+          {% csrf_token %}<input type="hidden" name="phone" value="{{ code_phone }}"><input type="hidden" name="consent" value="on">
+          <button class="btn btn-ghost btn-block" type="submit" data-resend-btn>{% icon "refresh-cw" size=16 %}<span>{% translate "Send the code again" %}</span><span class="otp-timer tabular" data-resend-timer hidden></span></button>
+        </form>
+      {% else %}
+        <p class="auth-text">{% translate "We will send the code to Telegram if your number is linked to our bot, otherwise by SMS." %}</p>
+        <form method="post" action="{% url 'customers:send_code' %}">
+          {% csrf_token %}
+          {% if phone_form.non_field_errors %}<ul class="errorlist nonfield" role="alert">{% for e in phone_form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+          {% include "includes/form_field.html" with field=phone_form.phone %}
+          <div class="field{% if phone_form.consent.errors %} has-error{% endif %}">
+            <label class="check" for="{{ phone_form.consent.id_for_label }}">{{ phone_form.consent }}
+              <span>{% url 'pages:page' 'privacy' as privacy_url %}{% blocktranslate %}I agree to the processing of my personal data according to the <a href="{{ privacy_url }}" target="_blank">privacy policy</a>{% endblocktranslate %}</span></label>
+            {% if phone_form.consent.errors %}<ul class="errorlist">{% for e in phone_form.consent.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+          </div>
+          <button class="btn btn-primary btn-lg btn-block" type="submit">{% translate "Get the code" %}</button>
+        </form>
+      {% endif %}
+    </section>
+  </div>
 </div>
 {% endblock %}

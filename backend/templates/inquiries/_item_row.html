@@ -1,14 +1,22 @@
-{% load i18n %}
-<div class="item-row" data-item-row>
-  <div class="item-row-head">
-    <h3>{% translate "Part" %} <span data-item-num>{{ num }}</span></h3>
-    <button type="button" class="btn btn-link js-only" data-item-remove>{% translate "Remove" %}</button>
+{% load i18n ui %}{# So'rov ustasi, 2-qadam: bitta qism kartasi (nomi, raqami, soni, izoh, eski qism rasmi). site.js raqamlaydi va qo'shadi/o'chiradi. #}
+<div class="card item-card" data-item-row>
+  <div class="item-card-head">
+    <h3 class="item-card-title">{% translate "Part" %} <span data-item-num>{{ num }}</span></h3>
+    <button type="button" class="icon-btn item-remove js-only" data-item-remove aria-label="{% translate 'Remove' %}">{% icon "trash-2" %}</button>
   </div>
   {% if item.non_field_errors %}<ul class="errorlist nonfield">{% for e in item.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
   {% include "includes/form_field.html" with field=item.name %}
-  <div class="form-grid form-grid-2">
+  <div class="item-card-row">
     {% include "includes/form_field.html" with field=item.part_number %}
-    {% include "includes/form_field.html" with field=item.quantity %}
+    <div class="field{% if item.quantity.errors %} has-error{% endif %}" data-field="{{ item.quantity.html_name }}">
+      <label class="field-label" for="{{ item.quantity.id_for_label }}">{{ item.quantity.label }} <span class="required-mark" aria-hidden="true">*</span></label>
+      <div class="qty-stepper">
+        <button type="button" data-step="-1" aria-label="−1" tabindex="-1">{% icon "minus" %}</button>
+        {{ item.quantity }}
+        <button type="button" data-step="1" aria-label="+1" tabindex="-1">{% icon "plus" %}</button>
+      </div>
+      {% if item.quantity.errors %}<ul class="errorlist" role="alert">{% for e in item.quantity.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    </div>
   </div>
   {% include "includes/form_field.html" with field=item.note %}
   {% translate "Optional. Helps the manager identify the part." as photo_help %}

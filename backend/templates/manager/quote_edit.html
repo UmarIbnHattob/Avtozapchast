@@ -3,11 +3,15 @@
 {% block body_class %}page-narrow{% endblock %}
 {% block title %}{% translate "Edit option" %}{% endblock %}
 {% block heading %}{% translate "Edit option" %}{% endblock %}
+{% block topbar_sub %}<p class="topbar-sub">{{ inquiry.number }} · {{ item.name }}</p>{% endblock %}
 {% block back %}<a class="back" href="{% url 'manager:inquiry' inquiry.pk %}#item-{{ item.pk }}" aria-label="{% translate 'Back' %}">{% icon "arrow-left" %}</a>{% endblock %}
 {% block content %}
-<section class="card">
-  <div class="small muted">{{ inquiry.number }}</div>
-  <h2 class="card-title">{{ item.name }} × {{ item.quantity }}</h2>
+<section class="card item-card" aria-labelledby="edit-item-name">
+  <div class="item-head">
+    <span class="{{ quote|status_badge:'quote' }}">{{ quote.get_kind_display }}</span>
+    <h2 class="item-name" id="edit-item-name">{{ item.name }}</h2>
+    <span class="item-qty"><span class="muted">×</span> {{ item.quantity }}</span>
+  </div>
   {% url 'manager:quote_edit' quote.pk as action %}
   {% url 'manager:price_preview' item.pk as preview_url %}
   {% include "manager/partials/quote_form.html" with action=action preview_url=preview_url prefix=form.prefix load_preview=True submit_label=_("Save") %}

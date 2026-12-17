@@ -1,21 +1,39 @@
 {% extends "manager/base.html" %}
 {% load i18n assistant_tags ui %}
-{% block body_class %}page-narrow{% endblock %}
+{% block body_class %}has-sticky{% endblock %}
 {% block title %}{% translate "Business settings" %}{% endblock %}
 {% block heading %}{% translate "Business settings" %}{% endblock %}
+{% block topbar_sub %}<p class="topbar-sub">{% translate "Owner and administrators" %}</p>{% endblock %}
 {% block back %}<a class="back" href="{% url 'manager:more' %}" aria-label="{% translate 'Back' %}">{% icon "arrow-left" %}</a>{% endblock %}
 {% block content %}
-<p class="small muted">{% translate "These values are used in price and payment calculations. Only the owner and administrators can change them." %}</p>
-<form method="post" class="stack" novalidate>{% csrf_token %}
-  {% for title, fields in form.groups %}
-  <section class="card stack">
-    <h2 class="card-title">{{ title }}</h2>
-    {% for field in fields %}{% include "manager/partials/field.html" with field=field %}{% endfor %}
-  </section>
-  {% endfor %}
-  <div class="sticky-actions"><button class="btn btn-primary btn-block btn-lg">{% translate "Save settings" %}</button></div>
-</form>
-{% ai_status_card %}
-<p class="small muted mt"><a href="{% url 'manager:payment_qrs' %}">{% translate "Payment QR codes" %} ›</a></p>
-{% if request.user.is_admin_role %}<p class="small muted mt"><a href="{% url 'admin:core_businesssettings_changelist' %}">{% translate "All settings in the full admin panel" %} ›</a></p>{% endif %}
+<div class="settings-cards">
+  {# Bog'liq sahifalar (§5.2 MSettings) #}
+  <ul class="list-rows">
+    {% if request.user.is_owner %}<li><a class="list-row" href="{% url 'manager:staff' %}"><span class="list-row-icon">{% icon "users" %}</span><span class="list-row-label">{% translate "Staff" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>{% endif %}
+    <li><a class="list-row" href="{% url 'manager:holidays' %}"><span class="list-row-icon">{% icon "calendar" %}</span><span class="list-row-label">{% translate "Holidays" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
+    <li><a class="list-row" href="{% url 'manager:rates' %}"><span class="list-row-icon">{% icon "arrow-left-right" %}</span><span class="list-row-label">{% translate "Currency rates" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
+    <li><a class="list-row" href="{% url 'manager:payment_qrs' %}"><span class="list-row-icon">{% icon "qr-code" %}</span><span class="list-row-label">{% translate "Payment QR codes" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
+    {% if request.user.is_admin_role %}<li><a class="list-row" href="{% url 'admin:core_businesssettings_changelist' %}"><span class="list-row-icon">{% icon "sliders-horizontal" %}</span><span class="list-row-label">{% translate "All settings in the full admin panel" %}</span>{% icon "external-link" class="list-row-chevron" %}</a></li>{% endif %}
+  </ul>
+
+  <p class="hint">{% translate "These values are used in price and payment calculations. Only the owner and administrators can change them." %}</p>
+
+  <form method="post" class="settings-form" novalidate id="settings-form">{% csrf_token %}
+    {% if form.non_field_errors %}<ul class="errorlist nonfield">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    <div class="settings-grid">
+      {% for title, fields in form.groups %}
+      <section class="card stack" id="group-{{ forloop.counter }}" aria-labelledby="group-{{ forloop.counter }}-title">
+        <h2 class="card-title" id="group-{{ forloop.counter }}-title">{{ title }}</h2>
+        {% for field in fields %}{% include "manager/partials/field.html" with field=field %}{% endfor %}
+      </section>
+      {% endfor %}
+    </div>
+  </form>
+  {% ai_status_card %}
+</div>
+<div class="sticky-bar is-full">
+  <div class="sticky-bar-actions">
+    <button type="submit" form="settings-form" class="btn btn-primary btn-lg">{% icon "check" %}{% translate "Save settings" %}</button>
+  </div>
+</div>
 {% endblock %}

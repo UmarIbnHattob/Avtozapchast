@@ -1,32 +1,33 @@
 {% extends "manager/base.html" %}
 {% load i18n manager_tags ui %}
 {% block title %}{% translate "Requests" %}{% endblock %}
+{% block body_class %}has-split{% endblock %}
 {% block heading %}{% translate "Requests" %}{% endblock %}
+{% block topbar_sub %}<p class="topbar-sub">{% blocktranslate count counter=page.paginator.count %}{{ counter }} request{% plural %}{{ counter }} requests{% endblocktranslate %}</p>{% endblock %}
 {% block topbar_action %}<a class="topbar-btn" href="{% url 'manager:inquiry_add' %}" aria-label="{% translate 'Quick add' %}">{% icon "plus" %}</a>{% endblock %}
 {% block content %}
-<form method="get" class="search" role="search">
-  {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
-  {% if channel %}<input type="hidden" name="channel" value="{{ channel }}">{% endif %}
-  <input type="search" name="q" value="{{ q }}" placeholder="{% translate 'Number, phone, name, VIN, part' %}" autocomplete="off">
-  <button type="submit" class="btn btn-primary">{% translate "Find" %}</button>
-</form>
-
-<div class="chips scroll-x">
-  {% for value, label in status_chips %}
-  <a class="chip{% if status == value %} on{% endif %}" href="{% qs_with querystring status=value %}">{{ label }}</a>
-  {% endfor %}
+{# Telefon: filtrlar + kartochkalar. Planshet (≥1024): shu ro'yxat 348px chap ustun, o'ngda tanlash taklifi (§5.2 TabManager) #}
+<div class="split-list is-primary">
+  {% include "manager/partials/inquiry_filters.html" %}
+  <div class="card-list stagger-in">
+    {% for inquiry in page %}{% include "manager/partials/inquiry_card.html" %}
+    {% empty %}
+    <div class="card empty-state is-entering">
+      <span class="empty-state-icon">{% icon "search" %}</span>
+      <h2 class="empty-state-title">{% translate "Nothing found." %}</h2>
+      <p class="empty-state-text">{% translate "Try another filter or search by number, phone, VIN or part." %}</p>
+      <a class="btn btn-primary" href="{% url 'manager:inquiry_add' %}">{% icon "plus" %}{% translate "New request" %}</a>
+    </div>
+    {% endfor %}
+  </div>
+  {% include "manager/partials/pagination.html" %}
 </div>
-<div class="chips scroll-x">
-  <a class="chip chip-sm{% if not channel %} on{% endif %}" href="{% qs_with querystring channel='' %}">{% translate "All channels" %}</a>
-  {% for value, label in channel_chips %}
-  <a class="chip chip-sm{% if channel == value %} on{% endif %}" href="{% qs_with querystring channel=value %}">{{ label }}</a>
-  {% endfor %}
+<div class="split-empty">
+  <div class="empty-state">
+    <span class="empty-state-icon">{% icon "clipboard-list" %}</span>
+    <h2 class="empty-state-title">{% translate "Choose a request" %}</h2>
+    <p class="empty-state-text">{% translate "Customer, vehicle, parts and the price form open here." %}</p>
+    <a class="btn btn-primary" href="{% url 'manager:inquiry_add' %}">{% icon "plus" %}{% translate "New request" %}</a>
+  </div>
 </div>
-
-<p class="muted small">{% blocktranslate count counter=page.paginator.count %}{{ counter }} request{% plural %}{{ counter }} requests{% endblocktranslate %}</p>
-<div class="list">
-  {% for inquiry in page %}{% include "manager/partials/inquiry_card.html" %}
-  {% empty %}<div class="empty">{% translate "Nothing found." %}</div>{% endfor %}
-</div>
-{% include "manager/partials/pagination.html" %}
 {% endblock %}

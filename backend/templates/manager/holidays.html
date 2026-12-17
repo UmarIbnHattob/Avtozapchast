@@ -5,40 +5,50 @@
 {% block heading %}{% translate "Holidays" %}{% endblock %}
 {% block back %}<a class="back" href="{% url 'manager:more' %}" aria-label="{% translate 'Back' %}">{% icon "arrow-left" %}</a>{% endblock %}
 {% block content %}
-<p class="small muted">{% translate "Holidays are excluded from the delivery lead time (business days)." %}</p>
-<form method="post" class="card stack" novalidate>{% csrf_token %}
-  <div class="grid-2">
+<div class="holidays-layout">
+<p class="hint">{% translate "Holidays are excluded from the delivery lead time (business days)." %}</p>
+<div class="holidays-cols">
+  <div class="stack-lg">
+    <div class="section-head"><h2 class="section-title">{% translate "Upcoming" %}</h2></div>
+    {% if upcoming %}
+    <ul class="list-rows">
+      {% for holiday in upcoming %}
+      <li class="holiday-row">
+        <span class="date-chip"><b>{{ holiday.date|date:"d" }}</b><span>{{ holiday.date|date:"M" }}</span></span>
+        <span class="list-row-text"><span class="list-row-label">{{ holiday.name }}</span><span class="list-row-sub">{{ holiday.date|humandate }} · {{ holiday.date|date:"l" }}</span></span>
+        <form method="post" action="{% url 'manager:holiday_delete' holiday.pk %}" data-confirm="{% translate 'Delete this holiday?' %}">{% csrf_token %}
+          <button class="btn btn-ghost btn-icon" aria-label="{% translate 'Delete' %}: {{ holiday.name }}">{% icon "trash-2" %}</button></form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<div class="card"><p class="empty-inline">{% icon "info" %}{% translate "No upcoming holidays." %}</p></div>{% endif %}
+
+    <div class="section-head" id="past"><h2 class="section-title">{% translate "Past holidays" %}</h2></div>
+    <nav class="{% if years|length > 3 %}chips chips-scroll{% else %}segmented year-switch{% endif %}" aria-label="{% translate 'Year' %}">
+      {% for y in years %}<a {% if years|length > 3 %}class="chip" {% endif %}href="?year={{ y }}#past"{% if year == y|stringformat:'s' %} aria-current="true"{% endif %}>{{ y }}</a>{% endfor %}
+      <a {% if years|length > 3 %}class="chip" {% endif %}href="?year=all#past"{% if year == 'all' %} aria-current="true"{% endif %}>{% translate "All" %}</a>
+    </nav>
+    {% if past %}
+    <ul class="list-rows">
+      {% for holiday in past %}
+      <li class="holiday-row">
+        <span class="date-chip is-past"><b>{{ holiday.date|date:"d" }}</b><span>{{ holiday.date|date:"M" }}</span></span>
+        <span class="list-row-text"><span class="list-row-label">{{ holiday.name }}</span><span class="list-row-sub">{{ holiday.date|humandate }}</span></span>
+        <form method="post" action="{% url 'manager:holiday_delete' holiday.pk %}" data-confirm="{% translate 'Delete this holiday?' %}">{% csrf_token %}
+          <input type="hidden" name="year" value="{{ year }}">
+          <button class="btn btn-ghost btn-icon" aria-label="{% translate 'Delete' %}: {{ holiday.name }}">{% icon "trash-2" %}</button></form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<div class="card"><p class="empty-inline">{% icon "info" %}{% translate "No holidays." %}</p></div>{% endif %}
+  </div>
+
+  <form method="post" class="card stack holiday-add" novalidate>{% csrf_token %}
+    <h2 class="card-title">{% icon "calendar" %}{% translate "Add holiday" %}</h2>
     {% include "manager/partials/field.html" with field=form.date %}
     {% include "manager/partials/field.html" with field=form.name %}
-  </div>
-  <button class="btn btn-primary btn-block">{% icon "plus" %}{% translate "Add holiday" %}</button>
-</form>
-
-<h2 class="section-title">{% translate "Upcoming" %}</h2>
-<div class="card">
-  {% for holiday in upcoming %}
-  <div class="line row-between">
-    <span><b>{{ holiday.date|humandate }}</b> {{ holiday.date|date:"D" }} · {{ holiday.name }}</span>
-    <form method="post" action="{% url 'manager:holiday_delete' holiday.pk %}" data-confirm="{% translate 'Delete this holiday?' %}">{% csrf_token %}
-      <button class="btn btn-sm btn-ghost-danger" aria-label="{% translate 'Delete' %}">{% icon "trash-2" %}</button></form>
-  </div>
-  {% empty %}<div class="small muted">{% translate "No upcoming holidays." %}</div>{% endfor %}
+    <button class="btn btn-primary btn-block btn-lg">{% icon "plus" %}{% translate "Add holiday" %}</button>
+  </form>
 </div>
-<details class="fold" id="past" {% if show_past %}open{% endif %}>
-  <summary class="btn btn-block">{% translate "Past holidays" %}</summary>
-  <div class="chips mt">
-    {% for y in years %}<a class="chip{% if year == y|stringformat:'s' %} on{% endif %}" href="?year={{ y }}#past">{{ y }}</a>{% endfor %}
-    <a class="chip{% if year == 'all' %} on{% endif %}" href="?year=all#past">{% translate "All" %}</a>
-  </div>
-  <div class="card mt">
-    {% for holiday in past %}
-    <div class="line row-between">
-      <span class="small"><b>{{ holiday.date|humandate }}</b> · {{ holiday.name }}</span>
-      <form method="post" action="{% url 'manager:holiday_delete' holiday.pk %}" data-confirm="{% translate 'Delete this holiday?' %}">{% csrf_token %}
-        <input type="hidden" name="year" value="{{ year }}">
-        <button class="btn btn-sm btn-ghost-danger" aria-label="{% translate 'Delete' %}">{% icon "trash-2" %}</button></form>
-    </div>
-    {% empty %}<div class="small muted">{% translate "No holidays." %}</div>{% endfor %}
-  </div>
-</details>
+</div>
 {% endblock %}

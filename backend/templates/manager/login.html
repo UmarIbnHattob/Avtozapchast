@@ -1,21 +1,24 @@
 {% extends "manager/base.html" %}
-{% load i18n %}
+{% load i18n ui %}
 {% block title %}{% translate "Sign in" %}{% endblock %}
 {% block body_class %}login-page{% endblock %}
 {% block topbar %}{% endblock %}
 {% block bottomnav %}{% endblock %}
 {% block content %}
-<div class="login-box">
-  <div class="login-logo">{{ SITE_DOMAIN }}</div>
+<div class="login-brand">
+  <span class="login-mark">{% include "includes/logo_mark.html" %}</span>
+  <span class="login-domain">autozapchast<span>.uz</span></span>
   <h1>{% translate "Manager panel" %}</h1>
-  <form method="post" class="card stack" novalidate>
-    {% csrf_token %}
-    <input type="hidden" name="next" value="{{ next }}">
-    {% if locked_error %}<div class="form-error">{{ locked_error }}</div>{% endif %}
-    {% if form.non_field_errors %}<div class="form-error">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div>{% endif %}
-    {% include "manager/partials/field.html" with field=form.username %}
-    {% include "manager/partials/field.html" with field=form.password %}
-    <button type="submit" class="btn btn-primary btn-block btn-lg">{% translate "Sign in" %}</button>
-  </form>
 </div>
+<form method="post" class="card login-card stack" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {% if locked_error %}<div class="banner banner-danger" role="alert">{% icon "lock" %}<span>{{ locked_error }}</span></div>{% endif %}
+  {% if form.non_field_errors %}<div class="banner banner-danger" role="alert">{% icon "circle-alert" %}<span>{% for e in form.non_field_errors %}{{ e }} {% endfor %}</span></div>{% endif %}
+  {% include "manager/partials/field.html" with field=form.username %}
+  {% include "manager/partials/field.html" with field=form.password %}
+  <button type="submit" class="btn btn-primary btn-block btn-lg">{% translate "Sign in" %}</button>
+</form>
+<p class="login-foot">{% icon "lock" size=16 %} {{ SITE_DOMAIN }}</p>
+<div class="login-theme"><button class="icon-btn topbar-icon js-only" type="button" data-theme-toggle aria-pressed="true" aria-label="{% translate 'Dark theme' %}">{% icon "moon" class="theme-icon-dark" %}{% icon "sun" class="theme-icon-light" %}</button></div>
 {% endblock %}

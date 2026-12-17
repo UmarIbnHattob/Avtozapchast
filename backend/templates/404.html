@@ -11,8 +11,8 @@
   <p class="muted">{% translate "The link may be outdated or contain a mistake." %}</p>
   <div class="error-actions">
     <a class="btn btn-primary btn-lg" href="{% url 'inquiries:create' %}">{% icon "plus" %}{% translate "Request a part" %}</a>
-    <a class="btn btn-lg" href="{% url 'pages:home' %}">{% translate "Home" %}</a>
+    <a class="btn btn-secondary btn-lg" href="{% url 'pages:home' %}">{% icon "house" %}{% translate "Home" %}</a>
   </div>
-  <p class="error-more"><a href="{% url 'orders:lookup' %}">{% translate "Find my order" %}</a></p>
+  <p class="error-more"><a href="{% url 'orders:lookup' %}">{% icon "package" size=16 %}{% translate "Find my order" %}</a></p>
 </div>
 {% endblock %}

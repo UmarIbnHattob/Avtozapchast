@@ -1,8 +1,10 @@
-{% load i18n zap %}
-<dl class="kv">
-  <dt>{% translate "Paid by customer" %}</dt><dd class="money">{{ calc.advance_paid|som }}</dd>
-  <dt>{% translate "Travel costs" %}</dt><dd class="money">−{{ calc.travel_costs|som }}</dd>
-  <dt>{% translate "Commission" %} {{ calc.commission_percent }}%</dt><dd class="money">−{{ calc.commission_amount|som }}</dd>
-</dl>
-<div class="preview-total"><span>{% translate "To refund" %}</span><b>{{ calc.refund_amount|som }}</b></div>
-{% if calc.shortfall %}<div class="preview-error">{% blocktranslate with amount=calc.shortfall|som %}Withheld amount exceeds what was paid by {{ amount }}. Nothing extra is charged from the customer.{% endblocktranslate %}</div>{% endif %}
+{% load i18n zap ui %}{# Bekor qilish hisobi (HTMX, .calc-card ichiga) #}
+<div class="calc-head">{% icon "zap" size=16 %}{% translate "Calculation" %}</div>
+{% if calc.pending_claims %}<div class="preview-error">{% icon "triangle-alert" %}<span>{% translate "Confirm or reject pending payments first." %}</span></div>{% endif %}
+<div class="amounts">
+  <div class="amount-row"><span>{% translate "Paid by customer" %}</span><span>{{ calc.advance_paid|som }}</span></div>
+  <div class="amount-row"><span>{% translate "Travel costs" %}</span><span>−{{ calc.travel_costs|som }}</span></div>
+  <div class="amount-row"><span>{% translate "Commission" %} {{ calc.commission_percent }}%</span><span>−{{ calc.commission_amount|som }}</span></div>
+  <div class="amount-row is-highlight"><span>{% translate "To refund" %}</span><span data-tick>{{ calc.refund_amount|som }}</span></div>
+</div>
+{% if calc.shortfall %}<div class="preview-error">{% icon "circle-alert" %}<span>{% blocktranslate with amount=calc.shortfall|som %}Withheld amount exceeds what was paid by {{ amount }}. Nothing extra is charged from the customer.{% endblocktranslate %}</span></div>{% endif %}

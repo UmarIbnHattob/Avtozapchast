@@ -1,0 +1,51 @@
+{% load i18n zap ui %}{# Variant (menejer ko'rinishi): tur, brend/raqam, qism narxi, olib kelish usuli va narxi, jami, foyda. Parametrlar: quote, item, editable #}
+<article class="option-card quote-opt{% if quote.is_expired %} is-expired{% endif %}" id="quote-{{ quote.pk }}">
+  <div class="option-card-head">
+    <span class="{{ quote|status_badge:'quote' }}">{{ quote.get_kind_display }}</span>
+    <span class="option-brand">{{ quote.brand_name|default:"—" }}</span>
+    {% if quote.is_expired %}<span class="badge badge-outline-neutral">{% translate "expired" %}</span>{% endif %}
+  </div>
+  {% if quote.part_number %}<div class="option-card-number">{{ quote.part_number }}</div>{% endif %}
+  <div class="amounts">
+    <div class="amount-row"><span>{% translate "Part price" %}{% if item.quantity > 1 %}<span class="amount-sub">{{ quote.sale_price|som }} × {{ item.quantity }}</span>{% endif %}</span><span>{{ quote.line_total|som }}</span></div>
+    <div class="amount-row"><span>{% include "manager/partials/ship_icon.html" with method=quote.shipping_method %}{{ quote.shipping_label|default:"—" }}<span class="amount-sub">{{ quote.lead_time_min }}–{{ quote.lead_time_max }} {% translate "bus. days" %}</span></span><span>{{ quote.shipping_price|som }}</span></div>
+  </div>
+  <div class="option-card-total"><span>{% translate "Total" %}</span><span class="price">{{ quote.customer_total|som }}</span></div>
+  <div class="quote-profit">
+    <span class="muted">{% translate "Profit" %}<span class="amount-sub">{% translate "part" %} {{ quote.goods_profit|som }} · {% translate "shipping" %} {{ quote.shipping_profit|som }}</span></span>
+    <b class="{% if quote.profit_total < 0 %}neg{% else %}pos{% endif %}">{{ quote.profit_total|som }}</b>
+  </div>
+  {% if quote.note %}<p class="quote-note">{% icon "message-circle" %}<span>{{ quote.note }}</span></p>{% endif %}
+  <details class="disclosure">
+    <summary class="link-summary">{% translate "Details" %}{% icon "chevron-down" class="chev" %}</summary>
+    <div class="disclosure-body">
+      <dl class="kv">
+        <dt>{% translate "Supplier" %}</dt><dd>{{ quote.supplier|default:"—" }}</dd>
+        <dt>{% translate "Cost" %}</dt><dd>{{ quote.cost|floatformat:"-2" }} {{ quote.currency }} × {{ quote.rate|floatformat:"-2" }}</dd>
+        <dt>{% translate "Markup" %}</dt><dd>{{ quote.markup_percent|floatformat:"-2" }}%</dd>
+        <dt>{% translate "Shipping cost" %}</dt><dd class="money">{{ quote.shipping_cost|som }}</dd>
+        {% if quote.weight_kg %}<dt>{% translate "Weight" %}</dt><dd>{{ quote.weight_kg|floatformat:"-3" }} {% translate "kg" %}</dd>{% endif %}
+        <dt>{% translate "Valid until" %}</dt><dd class="{% if quote.is_expired %}neg{% endif %}">{{ quote.valid_until|humandate }}</dd>
+      </dl>
+    </div>
+  </details>
+  {% if editable %}
+  <div class="quote-tools">
+    <a class="btn btn-sm btn-secondary" href="{% url 'manager:quote_edit' quote.pk %}">{% icon "pencil" %}{% translate "Edit" %}</a>
+    <button type="button" class="btn btn-sm btn-secondary grow" data-sheet-open="copy-{{ quote.pk }}">{% icon "copy" %}{% translate "Another shipping method" %}</button>
+    <form method="post" action="{% url 'manager:quote_delete' quote.pk %}" data-confirm="{% translate 'Delete this option?' %}">{% csrf_token %}
+      <button class="btn btn-sm btn-danger btn-icon" aria-label="{% translate 'Delete' %}">{% icon "trash-2" %}</button></form>
+  </div>
+  <dialog class="sheet" id="copy-{{ quote.pk }}" aria-labelledby="copy-{{ quote.pk }}-title">
+    <span class="sheet-grabber" aria-hidden="true"></span>
+    <div class="sheet-head"><h2 class="sheet-title" id="copy-{{ quote.pk }}-title">{% translate "Copy with another shipping method" %}</h2>
+      <button type="button" class="icon-btn sheet-close" data-sheet-close aria-label="{% translate 'Close' %}">{% icon "x" %}</button></div>
+    <div class="sheet-body">
+      <p class="hint">{% blocktranslate with name=quote.brand_name|default:"—" number=quote.part_number %}The part data of {{ name }} {{ number }} is copied; enter the shipping price and lead time for the new method.{% endblocktranslate %}</p>
+      <ul class="choice-rows mt">
+        {% for value, label in quote.shipping_alternatives %}<li><a href="?item={{ item.pk }}&amp;copy={{ quote.pk }}&amp;method={{ value }}#item-{{ item.pk }}">{% include "manager/partials/ship_icon.html" with method=value %}{{ label }}</a></li>{% endfor %}
+      </ul>
+    </div>
+  </dialog>
+  {% endif %}
+</article>

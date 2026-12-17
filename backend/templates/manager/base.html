@@ -20,7 +20,7 @@
   <script src="{% static 'js/manager.js' %}" defer></script>
   {% include "mobile/_head.html" with app="manager" %}
 </head>
-<body class="manager {% block body_class %}{% endblock %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<body class="manager {% block body_class %}{% endblock %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' data-i18n-copied="{% translate 'Copied' %}">
   <a class="skip-link" href="#main">{% translate "Skip to content" %}</a>
   <div class="banner offline-banner" data-offline-banner role="status" hidden>{% icon "wifi-off" %}<span>{% translate "No internet connection" %}</span></div>
 

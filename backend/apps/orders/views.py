@@ -38,6 +38,24 @@ def _claim_form(order, data=None, files=None, qrs=None):
     )
 
 
+def _timeline(order):
+    """Mijoz sahifasidagi vaqt chizig'i (faqat ko'rinish uchun): Order.timeline() + har bosqich sanasi holat jurnalidan.
+    Bekor qilingan / qaytarilgan buyurtmada jurnalda bor bosqichlar "o'tgan" deb ko'rsatiladi va oxiriga yakuniy
+    holat qo'shiladi (dizayn §3.5)."""
+    dates = {}
+    for log in order.status_logs.order_by("created_at", "pk"):
+        dates.setdefault(log.status, log.created_at)
+    steps = order.timeline()
+    for step in steps:
+        step["date"] = dates.get(step["status"])
+    terminal = None
+    if order.status in (Order.Status.CANCELLED, Order.Status.RETURNED):
+        for step in steps:
+            step["done"] = step["date"] is not None
+        terminal = {"status": order.status, "label": order.get_status_display(), "date": dates.get(order.status)}
+    return steps, terminal
+
+
 def _render_public(request, order, claim_form=None, status=200):
     items = list(order.items.all())
     returns = list(ReturnRequest.objects.filter(order_item__order=order).select_related("order_item"))
@@ -48,13 +66,15 @@ def _render_public(request, order, claim_form=None, status=200):
         claim_form = _claim_form(order, qrs=qrs)
         claim_form.fields["amount"].initial = due.to_pay or None
     claims = list(order.payment_claims.select_related("qr", "payment")[:CLAIMS_SHOWN])
+    timeline, timeline_end = _timeline(order)
     return render(
         request,
         "orders/public.html",
         {
             "order": order,
             "items": items,
-            "timeline": order.timeline(),
+            "timeline": timeline,
+            "timeline_end": timeline_end,
             "shipments": list(order.shipments.all()),
             "returns": returns,
             "cancellation": cancellation,

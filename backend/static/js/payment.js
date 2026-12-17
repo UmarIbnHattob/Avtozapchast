@@ -1,5 +1,6 @@
-/* Buyurtma sahifasi: QR orqali to'lov — summani / raqamni nusxalash, QR ni kattalashtirish,
-   summa maydonini formatlash va shaklni ikki marta yuborishdan himoya. */
+/* Buyurtma sahifasi: QR orqali to'lov — summani / raqamni nusxalash, summa maydonini formatlash va shaklni ikki marta
+   yuborishdan himoya. QR kattalashtirish — ui.js pastki varag'i ([data-sheet-open]); bu yerda faqat <dialog> yo'q
+   eski brauzer uchun zaxira (rasmning o'zi ochiladi). */
 (function () {
   "use strict";
 
@@ -24,12 +25,14 @@
   document.addEventListener("click", function (event) {
     var button = event.target.closest("[data-copy-text]");
     if (button) {
-      var original = button.textContent;
+      var label = button.querySelector("span") || button;
+      var original = label.textContent;
       copyText(button.getAttribute("data-copy-text")).then(function () {
-        button.textContent = button.getAttribute("data-copied") || "✓";
+        label.textContent = button.getAttribute("data-copied") || original;
         button.classList.add("is-copied");
+        if (window.zapToast && button.getAttribute("data-copied")) window.zapToast(button.getAttribute("data-copied") + ": " + button.getAttribute("data-copy-text"), "success");
         setTimeout(function () {
-          button.textContent = original;
+          label.textContent = original;
           button.classList.remove("is-copied");
         }, 1600);
       }, function () {});
@@ -38,18 +41,12 @@
     var opener = event.target.closest("[data-qr-open]");
     if (opener) {
       var dialog = document.getElementById(opener.getAttribute("data-qr-open"));
-      if (dialog && typeof dialog.showModal === "function") {
-        dialog.showModal();
-      } else {
+      if (!dialog || typeof dialog.showModal !== "function") {
         // <dialog> qo'llab-quvvatlanmasa — rasmning o'zi ochiladi
         var img = opener.querySelector("img");
         if (img) window.open(img.src, "_blank", "noopener");
       }
       return;
-    }
-    // Dialog fonini bosish — yopish
-    if (event.target.tagName === "DIALOG" && event.target.classList.contains("qr-dialog")) {
-      event.target.close();
     }
   });
 

@@ -1,7 +1,7 @@
-{% load i18n %}{% if page.paginator.num_pages > 1 %}
-<nav class="pager">
-  {% if page.has_previous %}<a class="btn" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page.previous_page_number }}">‹ {% translate "Back" %}</a>{% else %}<span></span>{% endif %}
-  <span class="muted">{{ page.number }} / {{ page.paginator.num_pages }}</span>
-  {% if page.has_next %}<a class="btn" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page.next_page_number }}">{% translate "Next" %} ›</a>{% else %}<span></span>{% endif %}
+{% load i18n ui %}{% if page.paginator.num_pages > 1 %}
+<nav class="pager" aria-label="{% translate 'Pages' %}">
+  {% if page.has_previous %}<a class="btn btn-secondary" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page.previous_page_number }}">{% icon "chevron-left" %}{% translate "Back" %}</a>{% else %}<span></span>{% endif %}
+  <span class="pager-count">{{ page.number }} / {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn btn-secondary" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page.next_page_number }}">{% translate "Next" %}{% icon "chevron-right" %}</a>{% else %}<span></span>{% endif %}
 </nav>
 {% endif %}

@@ -201,13 +201,13 @@ def test_dashboard_counters(staff_client, inquiry, quoted_inquiry, customer):
     other = create_inquiry(customer, [{"name": "Oyna"}], channel="phone", notify=False)
     other.set_status(Inquiry.Status.NEEDS_INFO)
     response = staff_client.get(reverse("manager:dashboard"))
-    cards = {key: count for key, _label, count, _s, _t in response.context["inquiry_cards"]}
+    cards = response.context["inq"]
     assert cards["new"] == 1
     assert cards["needs_info"] == 1
     assert cards["quoted"] == 1  # quoted_inquiry == inquiry
     _order(quoted_inquiry)
     response = staff_client.get(reverse("manager:dashboard"))
-    orders = {key: count for key, _label, count, _t in response.context["order_cards"]}
+    orders = response.context["orders"]
     assert orders["awaiting"] == 1
     assert response.context["missing_rates"] == ["USD"]
 

@@ -174,3 +174,71 @@ Mavjud matnlar qayta ishlatildi: pastki menyuda `Account` (uz "Hisob", ru "Уч�
 o'tadi; "Кабинет" qisqaroq bo'lardi — tarjimani yangilash tavsiya etiladi), `Home`, `Catalogue`, `Orders`, `Requests`, `More`,
 `Quick add`, `Notifications`, `Business settings`, `Language`, `Search`, `Close`, `No internet connection`, `Try again`,
 `Write in Telegram`, `Back`, `Request a part`, `Find my order`, `Server error`.
+
+## 3-bosqich (menejer paneli) — bajarildi
+
+Barcha `templates/manager/**` sahifalari yangi komponentlarga o'tkazildi, emoji yo'q (`{% icon %}`), `manager.css` noldan
+qayta yozildi (eski `.counter`, `.quote`, `.preview`, `.menu`, `.rates-grid`, `.msg`, `.fold`, `.form-group` (eski),
+`.sticky-actions` va h.k. o'chirildi). Biznes mantiqi o'zgarmadi; Python'da faqat ko'rinish konteksti qo'shildi.
+
+**Yangi fayllar**: `manager/partials/inquiry_filters.html` (qidiruv + holat chiplari + kanal segmentlari),
+`quote_card.html` (variant kartasi), `ship_icon.html` (olib kelish usuli ikonkasi), `staff_flags.html`;
+test: `apps/manager/tests/test_design_phase3.py`.
+
+**Python (faqat ko'rinish uchun)** — `apps/manager/views.py`:
+- `dashboard`: `inq` / `orders` hisoblagichlari (eski `inquiry_cards` / `order_cards` o'rniga), `channel_chart`
+  (oxirgi 30 kun, kanallar bo'yicha), `week_chart` (oxirgi 7 kun; dam olish va bayram kunlari `is-off`).
+  Diagramma ulushi (`--v`) view'da nuqtali satr qilib beriladi — `ru` tilida `0,5` bo'lib CSS buzilmasin.
+- `_inquiry_filtered()` — ro'yxat filtri bitta joyda; `inquiry_list` oxirgi filtrni sessiyaga yozadi
+  (`manager_inquiry_list_qs`), so'rov sahifasi planshetda shu filtr bo'yicha 30 ta so'rovni chap ustunda ko'rsatadi (`sidebar`).
+- `order_detail`: `claims` (select_related) va `pending_claims` soni. `price_preview`: `shipping_method` (ikonka uchun).
+- `ui.js` ga qo'shildi: `window.zapSegmentsRefresh(scope)` — AI yordamchi radio'ni JS bilan tanlaganda segment indikatori.
+- `scripts/responsive_audit.mjs`: menejer sahifalari ro'yxatiga to'lov xabarlari, QR, AI xarajat, sozlamalar, xodimlar.
+
+**Chetlanishlar va qarorlar**
+1. **Planshet "ro'yxat + tafsilot" faqat ≥1024px** (76 rail + 348 ro'yxat + tafsilot). 768px da 348px ro'yxatdan keyin
+   tafsilotga ~370px qoladi — narx shakli sig'maydi; 768 da tafsilot to'liq kenglikda, kartochkalar 2 ustunda.
+   Ro'yxat sahifasida (≥1024) o'ng tomonda "So'rovni tanlang" bo'sh holati.
+2. **2 ustun — container query** (`.detail`, `.quote-form`, `.dash-main`): ustunlar sahifa emas, blok kengligiga qarab
+   (≥720 / ≥640) yoqiladi. Natija: 768 (ro'yxatsiz) — 2 ustun; 1024 (ro'yxat bilan, ~530px) — 1 ustun; 1366 — 2 ustun.
+   "Jonli hisob ikkala ustun bo'ylab" — variant shaklida "Qism" | "Yetkazish" yonma-yon, hisob kartasi ostida to'liq kenglikda.
+3. **Yopishqoq panelli sahifalarda pastki menyu yashirin** (<1024): so'rov sahifasi ("Topilmadi" + "Narxlarni yuborish"),
+   tez qo'shish, sozlamalar ("Saqlash"). Mijoz sayti bilan bir xil qoida; orqaga — yuqori paneldagi tugma.
+   ≥768 da panel suzuvchi karta (radius 20), tugmalar o'ngda.
+4. **"Topilmadi" holat kartasidan yopishqoq panelga ko'chdi** (spetsifikatsiya bo'yicha). "Aniqlik kerak" va "Rad etdi" —
+   pastki varaqlar (bottom sheet). "Boshqa olib kelish usuli bilan nusxa" — varaq (usul ikonkalari bilan).
+5. **Kurslar**: spetsifikatsiyada "har valyuta — bitta maydon + yopishqoq Saqlash". Backend bitta POST da bitta kurs qabul
+   qiladi (biznes mantiqiga tegmaslik uchun) — har qator o'z formasi va ✓ tugmasi bilan (bugungi sana); boshqa sana uchun
+   "Boshqa sana uchun kurs" ochiluvchi bo'limi (eski to'liq forma).
+6. **Bosh sahifa KPI**: yangi so'rovlar (pastida "ko'rib chiqilmoqda"), avans kutilmoqda ("tasdiqlash kerak" — QR to'lovlar),
+   yo'lda (avans olingan…bojxona; pastida "yetib keldi"), qaytarishlar ("pul qaytarish kerak"). Eski "aniqlik kerak",
+   "narx yuborildi" hisoblagichlari olib tashlandi — ular ro'yxatdagi holat chiplarida. Kanal diagrammasi — oxirgi 30 kun.
+7. **Bitta asosiy tugma** qoidasi: so'rov sahifasida variant shakli ochiq bo'lsa "Variantni saqlash" ham to'q sariq
+   (shakl ichidagi asosiy amal); yopishqoq "Narxlarni yuborish" variant bo'lmasa o'chiq.
+8. **Bekor qilish**: tasdiq kutayotgan QR to'lov bo'lsa — ogohlantirish banneri + tugma `disabled` (servis ham rad etadi);
+   HTMX hisobida ham ogohlantirish (`calc.pending_claims`). **Viloyatga yetkazish narxi** formasi har qanday faol
+   buyurtmada ("Oldindan to'lov o'zgarmaydi" izohi; istisno — "chegara yetkazish bilan" qoidasi va hali to'lov yo'q).
+9. **Son o'zgartirish**: `confirm_resend` belgisi faqat qismda variant bor va holat "narx yuborildi" bo'lsa; son — `.qty-stepper`.
+10. **Tabular raqamlar**: Inter'da `tnum` chiziqchani raqam kengligiga cho'zadi (`Z - 2026 - 000040`) — so'rov/buyurtma
+    raqami, qism raqami (`.req-num`, `.option-card-number`, `.part-no`) oddiy raqamlarda; summalar va sanalar — tabular.
+11. **Kechikkan yangi so'rov** (2 soatdan ortiq): chap chetda qizil chiziq + yosh qizil matnda (faqat rang emas — matn ham).
+12. **Xodimlar**: telefonda ro'yxat qatorlari (avatar, ism, @login · telefon, Telegram/bildirishnoma, rol belgisi),
+    ≥768 — jadval. Sarlavhada "Faqat egasi" belgisi (to'q ko'k fonda ikkala mavzuda bir xil rang).
+13. **Nusxa olish**: tugma ikonkasi 1,2 s "check" ga almashadi + "Nusxa olindi" toast (eski "✓" matni o'rniga).
+14. **Kirish sahifasi**: logotip belgisi, domen, karta ichida forma, pastda mavzu tugmasi (yuqori panel yo'q).
+15. AI yordamchi: `cpu` ikonkasi, "Ajratish" + "Katalogdan topish" tugmalari, nomzodlarda ishonch chizig'i (chapda rang +
+    foiz matni), tanlangan nomzod — ko'k halo; to'ldirilgan maydon — 1,6 s yashil halqa (faqat opacity).
+
+**Yangi tarjima matnlari (msgid)** — `.po` ga qo'shilmadi (makemessages + tarjima kerak):
+`%(days)s days`, `Add another option`, `All caught up`, `Another shipping method`, `Calculation`, `Choose a request`,
+`Confirm or reject pending payments first.`, `Customer's link`, `Customer, vehicle, parts and the price form open here.`,
+`Day off or holiday`, `Decrease`, `Increase`, `Enter today's rate for each currency. Prices of new options are calculated with the latest rate.`,
+`Last 7 days`, `No new requests are waiting for an answer.`, `Nothing will be refunded`,
+`Orders appear here when a customer accepts the prices.`, `Other status`, `Owner and administrators`, `Owner only`,
+`Phone, Telegram or Instagram request`, `QR payments with receipts`, `Quick actions`, `Rate for another date`,
+`Requests by channel`, `Requests in the last 7 days`, `The advance payment does not change.`,
+`The part data of %(name)s %(number)s is copied; enter the shipping price and lead time for the new method.`,
+`The shipping prices of the options are recalculated for the new quantity.`,
+`Try another filter or search by number, phone, VIN or part.`, `Vehicle and parts`, `arrived`, `being reviewed`,
+`refunds due`, `to confirm`, `Copied`, `Work`. `Send the updated prices to the customer again` — formada bor edi,
+`.po` da tarjimasi tekshirilsin.

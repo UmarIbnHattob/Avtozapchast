@@ -1,34 +1,43 @@
 {% extends "manager/base.html" %}
-{% load i18n %}
+{% load i18n ui manager_tags %}
 {% block body_class %}page-narrow{% endblock %}
 {% block title %}{% translate "More" %}{% endblock %}
 {% block heading %}{% translate "More" %}{% endblock %}
 {% block content %}
-<div class="card menu">
-  <a href="{% url 'manager:rates' %}">💱 {% translate "Currency rates" %}<span>›</span></a>
-  <a href="{% url 'manager:holidays' %}">📅 {% translate "Holidays" %}<span>›</span></a>
-  <a href="{% url 'manager:inquiry_list' %}?status=mine">🙋 {% translate "My open requests" %}<span>›</span></a>
-  <a href="{% url 'manager:order_list' %}?status=all&amp;returns=1">↩ {% translate "Returns and refunds" %}<span>›</span></a>
-  <a href="{% url 'manager:payment_claims' %}">💳 {% translate "Payments to confirm" %}<span>›</span></a>
-  {% if not IN_APP %}<a href="#" data-install-app hidden>📲 {% translate "Install the app" %}<span>›</span></a>{% endif %}
-</div>
+{% manager_alerts as alerts %}
+<section class="card" aria-label="{% translate 'Account' %}">
+  <div class="person">
+    <span class="avatar" aria-hidden="true">{{ request.user.first_name|default:request.user.username|slice:":1" }}</span>
+    <div class="person-text"><span class="person-name">{{ request.user }}</span><span class="person-sub">{% translate "Signed in as" %} @{{ request.user.username }}</span></div>
+    <span class="badge role-{{ request.user.role }}">{{ request.user.get_role_display }}</span>
+  </div>
+</section>
+
+<div class="section-head"><h2 class="section-title">{% translate "Work" %}</h2></div>
+<ul class="list-rows">
+  <li><a class="list-row" href="{% url 'manager:inquiry_list' %}?status=mine"><span class="list-row-icon">{% icon "user" %}</span><span class="list-row-label">{% translate "My open requests" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
+  <li><a class="list-row" href="{% url 'manager:payment_claims' %}"><span class="list-row-icon">{% icon "receipt" %}</span><span class="list-row-label">{% translate "Payments to confirm" %}</span>{% if alerts.claims %}<span class="list-row-count">{{ alerts.claims }}</span>{% endif %}{% icon "chevron-right" class="list-row-chevron" %}</a></li>
+  <li><a class="list-row" href="{% url 'manager:order_list' %}?status=all&amp;returns=1"><span class="list-row-icon">{% icon "rotate-ccw" %}</span><span class="list-row-label">{% translate "Returns and refunds" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
+  <li><a class="list-row" href="{% url 'manager:rates' %}"><span class="list-row-icon">{% icon "arrow-left-right" %}</span><span class="list-row-label">{% translate "Currency rates" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
+  <li><a class="list-row" href="{% url 'manager:holidays' %}"><span class="list-row-icon">{% icon "calendar" %}</span><span class="list-row-label">{% translate "Holidays" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
+  {% if not IN_APP %}<li data-install-app hidden><a class="list-row" href="#"><span class="list-row-icon">{% icon "smartphone" %}</span><span class="list-row-label">{% translate "Install the app" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>{% endif %}
+</ul>
+
 {% if request.user.is_admin_role %}
-<h2 class="section-title">{% translate "Administration" %}</h2>
-<div class="card menu">
-  <a href="{% url 'manager:settings' %}">⚙ {% translate "Business settings" %}<span>›</span></a>
-  <a href="{% url 'manager:payment_qrs' %}">▦ {% translate "Payment QR codes" %}<span>›</span></a>
-  {% if request.user.is_owner %}<a href="{% url 'manager:staff' %}">🔑 {% translate "Staff" %}<span>›</span></a>{% endif %}
-  <a href="{% url 'admin:catalog_part_changelist' %}">📚 {% translate "Catalog" %}<span>›</span></a>
-  <a href="{% url 'admin:suppliers_supplier_changelist' %}">🚚 {% translate "Suppliers" %}<span>›</span></a>
-  <a href="{% url 'admin:suppliers_pricerule_changelist' %}">％ {% translate "Price rules" %}<span>›</span></a>
-  <a href="{% url 'admin:customers_customer_changelist' %}">👥 {% translate "Customers" %}<span>›</span></a>
-  <a href="{% url 'admin:index' %}">🛠 {% translate "Full admin panel" %}<span>›</span></a>
-</div>
+<div class="section-head"><h2 class="section-title">{% translate "Administration" %}</h2></div>
+<ul class="list-rows">
+  <li><a class="list-row" href="{% url 'manager:settings' %}"><span class="list-row-icon">{% icon "settings" %}</span><span class="list-row-label">{% translate "Business settings" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
+  <li><a class="list-row" href="{% url 'manager:payment_qrs' %}"><span class="list-row-icon">{% icon "qr-code" %}</span><span class="list-row-label">{% translate "Payment QR codes" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
+  {% if request.user.is_owner %}<li><a class="list-row" href="{% url 'manager:staff' %}"><span class="list-row-icon">{% icon "users" %}</span><span class="list-row-label">{% translate "Staff" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>{% endif %}
+  <li><a class="list-row" href="{% url 'admin:catalog_part_changelist' %}"><span class="list-row-icon">{% icon "layout-grid" %}</span><span class="list-row-label">{% translate "Catalog" %}</span>{% icon "external-link" class="list-row-chevron" %}</a></li>
+  <li><a class="list-row" href="{% url 'admin:suppliers_supplier_changelist' %}"><span class="list-row-icon">{% icon "store" %}</span><span class="list-row-label">{% translate "Suppliers" %}</span>{% icon "external-link" class="list-row-chevron" %}</a></li>
+  <li><a class="list-row" href="{% url 'admin:suppliers_pricerule_changelist' %}"><span class="list-row-icon">{% icon "percent" %}</span><span class="list-row-label">{% translate "Price rules" %}</span>{% icon "external-link" class="list-row-chevron" %}</a></li>
+  <li><a class="list-row" href="{% url 'admin:customers_customer_changelist' %}"><span class="list-row-icon">{% icon "users" %}</span><span class="list-row-label">{% translate "Customers" %}</span>{% icon "external-link" class="list-row-chevron" %}</a></li>
+  <li><a class="list-row" href="{% url 'admin:index' %}"><span class="list-row-icon">{% icon "wrench" %}</span><span class="list-row-label">{% translate "Full admin panel" %}</span>{% icon "external-link" class="list-row-chevron" %}</a></li>
+</ul>
 {% endif %}
-<div class="card">
-  <div class="small muted">{% translate "Signed in as" %} <b>{{ request.user }}</b> ({{ request.user.get_role_display }})</div>
-  <form method="post" action="{% url 'manager:logout' %}" class="mt">{% csrf_token %}
-    <button class="btn btn-block btn-ghost-danger">{% translate "Sign out" %}</button>
-  </form>
-</div>
+
+<form method="post" action="{% url 'manager:logout' %}">{% csrf_token %}
+  <ul class="list-rows"><li><button class="list-row is-danger"><span class="list-row-icon">{% icon "log-out" %}</span><span class="list-row-label">{% translate "Sign out" %}</span></button></li></ul>
+</form>
 {% endblock %}

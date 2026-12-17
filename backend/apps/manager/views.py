@@ -3,6 +3,7 @@
 Har bir POST amal: CSRF, huquq tekshiruvi, servisdagi ValidationError — xabar sifatida, so'ng redirect.
 """
 
+import datetime as dt
 import mimetypes
 import re
 from decimal import Decimal
@@ -186,30 +187,71 @@ def dashboard(request):
     missing_rates = _missing_rate_currencies()
     latest = (
         Inquiry.objects.filter(status__in=[S.NEW, S.NEEDS_INFO])
-        .select_related("customer", "manager", "make", "model")
+        .select_related("customer", "manager", "make", "model", "region")
         .prefetch_related("items")[:5]
     )
-    inquiry_cards = [
-        ("new", _("New requests"), inq["new"], S.NEW, "hot"),
-        ("in_review", _("Being reviewed"), inq["in_review"], S.IN_REVIEW, ""),
-        ("needs_info", _("Clarification needed"), inq["needs_info"], S.NEEDS_INFO, "warn"),
-        ("quoted", _("Prices sent, waiting"), inq["quoted"], S.QUOTED, ""),
-    ]
-    order_cards = [
-        ("awaiting", _("Awaiting advance"), orders["awaiting"], "hot"),
-        ("progress", _("In progress"), orders["progress"], ""),
-        ("arrived", _("Arrived / shipped"), orders["arrived"], "warn"),
-    ]
     return render(request, "manager/dashboard.html", {
-        "inquiry_cards": inquiry_cards,
-        "order_cards": order_cards,
+        "inq": inq,
+        "orders": orders,
         "returns_pending": returns,
         "refunds_due": refunds_due,
         "claims_pending": claims_pending,
         "missing_rates": missing_rates,
         "latest": latest,
+        "channel_chart": _channel_chart(),
+        "week_chart": _week_chart(),
         "nav": "home",
     })
+
+
+CHANNEL_CHART_DAYS = 30
+
+
+def _ratio(value: int, top: int) -> str:
+    """Diagramma ustuni uchun 0..1 ulush — CSS `--v` qiymati (lokalizatsiyasiz, nuqta bilan)."""
+    return f"{(value / top) if top else 0:.3f}"
+
+
+def _channel_chart() -> dict:
+    """Bosh sahifa: oxirgi 30 kunda kanallar bo'yicha so'rovlar soni (faqat ko'rinish uchun)."""
+    since = timezone.now() - dt.timedelta(days=CHANNEL_CHART_DAYS)
+    counts = dict(
+        Inquiry.objects.filter(created_at__gte=since).values_list("channel").annotate(n=Count("pk")).values_list(
+            "channel", "n"
+        )
+    )
+    top = max(counts.values(), default=0)
+    rows = [
+        {"value": value, "label": label, "count": counts.get(value, 0), "ratio": _ratio(counts.get(value, 0), top)}
+        for value, label in Channel.choices
+    ]
+    return {"rows": rows, "total": sum(counts.values()), "days": CHANNEL_CHART_DAYS}
+
+
+def _week_chart() -> dict:
+    """Bosh sahifa: oxirgi 7 kun (bugun bilan) har kuni kelgan so'rovlar; dam olish va bayram kunlari belgilanadi."""
+    from django.db.models.functions import TruncDate
+
+    from apps.core.utils import is_business_day
+
+    today = timezone.localdate()
+    days = [today - dt.timedelta(days=offset) for offset in range(6, -1, -1)]
+    counts = dict(
+        Inquiry.objects.filter(created_at__date__gte=days[0])
+        .annotate(day=TruncDate("created_at", tzinfo=timezone.get_current_timezone()))
+        .values("day").annotate(n=Count("pk")).values_list("day", "n")
+    )
+    holidays = set(Holiday.objects.filter(date__gte=days[0], date__lte=today).values_list("date", flat=True))
+    saturday = BusinessSettings.get().saturday_is_workday
+    top = max(counts.values(), default=0)
+    rows = [
+        {
+            "date": day, "count": counts.get(day, 0), "ratio": _ratio(counts.get(day, 0), top),
+            "off": not is_business_day(day, holidays, saturday), "today": day == today,
+        }
+        for day in days
+    ]
+    return {"rows": rows, "total": sum(row["count"] for row in rows)}
 
 
 def _missing_rate_currencies() -> list[str]:
@@ -252,16 +294,16 @@ def _inquiry_search(qs, q):
     return qs.filter(cond).distinct()
 
 
-@staff_required
-def inquiry_list(request):
-    status = request.GET.get("status", "open")
-    channel = request.GET.get("channel", "")
-    q = request.GET.get("q", "")
+def _inquiry_filtered(params, user):
+    """So'rovlar ro'yxati filtri (ro'yxat sahifasi va planshetdagi tafsilot yonidagi ro'yxat uchun bitta joyda)."""
+    status = params.get("status", "open")
+    channel = params.get("channel", "")
+    q = params.get("q", "")
     qs = Inquiry.objects.select_related("customer", "manager", "make", "model", "region").prefetch_related("items")
     if status == "open":
         qs = qs.filter(status__in=Inquiry.OPEN_STATUSES)
     elif status == "mine":
-        qs = qs.filter(manager=request.user, status__in=Inquiry.OPEN_STATUSES)
+        qs = qs.filter(manager=user, status__in=Inquiry.OPEN_STATUSES)
     elif status in Inquiry.Status.values:
         qs = qs.filter(status=status)
     else:
@@ -276,7 +318,20 @@ def inquiry_list(request):
         open_first=Case(When(status__in=Inquiry.OPEN_STATUSES, then=Value(0)), default=Value(1),
                         output_field=IntegerField())
     ).order_by("open_first", "-created_at")
+    return qs, status, channel, q
+
+
+# Planshetda (≥1024px) so'rov sahifasi yonida ko'rsatiladigan ro'yxat uzunligi
+SIDEBAR_SIZE = 30
+LIST_QS_SESSION_KEY = "manager_inquiry_list_qs"
+
+
+@staff_required
+def inquiry_list(request):
+    qs, status, channel, q = _inquiry_filtered(request.GET, request.user)
     page, querystring = _paginate(request, qs)
+    # Planshetdagi "ro'yxat + tafsilot" ko'rinishi uchun: oxirgi filtr (faqat ko'rinish holati)
+    request.session[LIST_QS_SESSION_KEY] = querystring
     status_chips = [("open", _("Open")), ("mine", _("Mine"))] + [
         (s.value, s.label) for s in Inquiry.Status
     ] + [("all", _("All"))]
@@ -290,6 +345,15 @@ def inquiry_list(request):
         "channel_chips": Channel.choices,
         "nav": "inquiries",
     })
+
+
+def _inquiry_sidebar(request):
+    """Planshetda so'rov sahifasining chap ustuni: oxirgi ochilgan ro'yxat filtri bo'yicha birinchi so'rovlar."""
+    from django.http import QueryDict
+
+    querystring = request.session.get(LIST_QS_SESSION_KEY, "")
+    qs, _status, _channel, _q = _inquiry_filtered(QueryDict(querystring), request.user)
+    return {"items": list(qs[:SIDEBAR_SIZE]), "querystring": querystring}
 
 
 @staff_required
@@ -453,6 +517,7 @@ def _render_inquiry(request, pk, bound_form=None, bound_item_pk=None, status=200
         "has_valid_quotes": any(
             not quote.is_expired for item in items for quote in item.quotes.all()
         ),
+        "sidebar": _inquiry_sidebar(request),
         "nav": "inquiries",
     }, status=status)
 
@@ -798,6 +863,7 @@ def price_preview(request, item_pk):
         "result": result,
         "calc": calc,
         "shipping": shipping,
+        "shipping_method": method,
         "shipping_method_label": Quote.ShippingMethod(method).label if method in Quote.ShippingMethod.values else "",
         "currency": currency,
         "sale_price": sale_price,
@@ -978,8 +1044,12 @@ def order_detail(request, pk):
         "set_shipped": can_ship,
     }
     public_url = _public_url(order)
+    claims = list(order.payment_claims.select_related("payment", "decided_by", "qr").order_by("-created_at"))
     return render(request, "manager/order_detail.html", {
         "order": order,
+        "claims": claims,
+        # Tasdiq kutayotgan "To'ladim" xabarlari — bor bo'lsa bekor qilish tugmasi o'chiq (servis ham rad etadi)
+        "pending_claims": sum(1 for claim in claims if claim.status == PaymentClaim.Status.PENDING),
         "customer": order.customer,
         "items": items,
         "profit": profit,

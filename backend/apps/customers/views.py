@@ -305,6 +305,7 @@ def cabinet(request):
             return redirect("customers:cabinet")
     else:
         form = ProfileForm(instance=customer)
+    orders = _cabinet_orders(customer)
     return render(
         request,
         "customers/cabinet.html",
@@ -312,7 +313,9 @@ def cabinet(request):
             "form": form,
             "customer": customer,
             "inquiries": customer.inquiries.select_related("make", "model").prefetch_related("items")[:50],
-            "orders": _cabinet_orders(customer),
+            "orders": orders,
+            # Kabinet tepasidagi "faol buyurtma" kartasi (faqat ko'rinish uchun): eng so'nggi faol buyurtma
+            "active_order": next((o for o in orders if o.is_active), None),
             "garage_count": customer.garage.count(),
         },
         status=400 if form.is_bound and form.errors else 200,

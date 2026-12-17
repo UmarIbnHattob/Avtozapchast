@@ -1,50 +1,45 @@
-{% extends "base.html" %}
-{% load i18n zap %}
+{% extends "pages/_info_base.html" %}
+{% load i18n zap ui %}
 {% block title %}{% translate "Returns and warranty" %}{% endblock %}
-{% block content %}
-{% translate "Returns and warranty" as title %}{% include "pages/_page_header.html" %}
-<div class="container prose">
-  <h2>{% translate "Return period" %}</h2>
-  <p>{% if biz.return_period_business_days %}{% blocktranslate count days=biz.return_period_days %}You can request a return within {{ days }} business day from the day you received the part.{% plural %}You can request a return within {{ days }} business days from the day you received the part.{% endblocktranslate %}{% else %}{% blocktranslate count days=biz.return_period_days %}You can request a return within {{ days }} day from the day you received the part.{% plural %}You can request a return within {{ days }} days from the day you received the part.{% endblocktranslate %}{% endif %}</p>
-  <h2>{% translate "Conditions" %}</h2>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>{% translate "Case" %}</th><th>{% translate "Decision" %}</th></tr></thead>
-      <tbody>
-        <tr><td>{% translate "The part is defective" %}</td><td>{% translate "We take it back and refund the full price." %}{% if biz.refund_shipping_on_defect %} {% translate "The shipping from abroad paid for this part is refunded too." %}{% endif %}</td></tr>
-        <tr><td>{% translate "The part was ordered by mistake at the customer's request" %}</td><td>{% include "includes/return_commission_rule.html" with p=biz.return_commission_percent %}</td></tr>
-        <tr><td>{% translate "The part does not fit because of the manager's mistake" %}</td><td>{% include "includes/return_commission_rule.html" with p=biz.manager_error_return_commission_percent %}</td></tr>
-      </tbody>
-    </table>
-  </div>
-  {% if example.percent %}
-  <h3>{% translate "Example: return of a part ordered by mistake" %}</h3>
-  {% if example.by_goods_total %}
-  <p>{% blocktranslate with goods=example.goods|som p=example.percent commission=example.nominal|som %}Total goods amount of the order: {{ goods }}. Commission {{ p }}% of this amount: {{ commission }}.{% endblocktranslate %}</p>
-  {% else %}
-  <p>{% blocktranslate with p=example.percent %}The commission is {{ p }}% of the price of the returned part.{% endblocktranslate %}</p>
-  {% endif %}
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>{% translate "Returned part" %}</th><th>{% translate "Commission" %}</th><th>{% translate "Refund" %}</th></tr></thead>
-      <tbody>
-        {% for row in example.rows %}
-        <tr><td>{{ row.part|som }}</td><td>{{ row.commission|som }}</td><td><strong>{{ row.refund|som }}</strong></td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  {% if example.by_goods_total %}<p class="muted">{% translate "If several parts of one order are returned, the commission is withheld only once in total." %}</p>{% endif %}
-  {% endif %}
-  <p class="muted">{% translate "If the part was ordered by mistake, the shipping from abroad is not refunded." %}{% if biz.refund_shipping_on_defect %} {% translate "If the manager made a mistake, the shipping from abroad for the part is refunded too." %}{% endif %}</p>
-  <h2>{% translate "How to return a part" %}</h2>
-  <ol>
-    <li>{% translate "Open your order page (the link from the message, or find the order by number and phone)." %}</li>
-    <li>{% translate "Click “Request a return”, choose the part, describe the problem and attach a photo." %}</li>
-    <li>{% translate "The manager checks the request and agrees how to hand the part back." %}</li>
-    <li>{% translate "After the part is received, the money is refunded." %}</li>
-  </ol>
-  <p><a class="btn btn-primary" href="{% url 'orders:lookup' %}">{% translate "Find my order" %}</a></p>
-  <p class="muted">{% translate "To avoid mistakes, always give the VIN in the request — the manager checks the part number against your vehicle." %}</p>
+{% block site_header %}{% translate "Returns and warranty" as t %}{% include "includes/page_headers.html" with title=t %}{% endblock %}
+{% block info_crumb %}{% translate "Returns and warranty" %}{% endblock %}
+{% block info_title %}{% translate "Returns and warranty" %}{% endblock %}
+{% block info_lead %}<p class="lead">{% if biz.return_period_business_days %}{% blocktranslate count days=biz.return_period_days %}You can request a return within {{ days }} business day from the day you received the part.{% plural %}You can request a return within {{ days }} business days from the day you received the part.{% endblocktranslate %}{% else %}{% blocktranslate count days=biz.return_period_days %}You can request a return within {{ days }} day from the day you received the part.{% plural %}You can request a return within {{ days }} days from the day you received the part.{% endblocktranslate %}{% endif %}</p>{% endblock %}
+{% block article %}
+<h2>{% translate "Conditions" %}</h2>
+<div class="case-list">
+  <div class="case is-ok"><span class="case-icon">{% icon "circle-check" %}</span><div><h3>{% translate "The part is defective" %}</h3><p>{% translate "We take it back and refund the full price." %}{% if biz.refund_shipping_on_defect %} {% translate "The shipping from abroad paid for this part is refunded too." %}{% endif %}</p></div></div>
+  <div class="case is-fee"><span class="case-icon">{% icon "percent" %}</span><div><h3>{% translate "The part was ordered by mistake at the customer's request" %}</h3><p>{% include "includes/return_commission_rule.html" with p=biz.return_commission_percent %}</p></div></div>
+  <div class="case"><span class="case-icon">{% icon "wrench" %}</span><div><h3>{% translate "The part does not fit because of the manager's mistake" %}</h3><p>{% include "includes/return_commission_rule.html" with p=biz.manager_error_return_commission_percent %}</p></div></div>
 </div>
+{% if example.percent %}
+<h3>{% translate "Example: return of a part ordered by mistake" %}</h3>
+{% if example.by_goods_total %}
+<p>{% blocktranslate with goods=example.goods|som p=example.percent commission=example.nominal|som %}Total goods amount of the order: {{ goods }}. Commission {{ p }}% of this amount: {{ commission }}.{% endblocktranslate %}</p>
+{% else %}
+<p>{% blocktranslate with p=example.percent %}The commission is {{ p }}% of the price of the returned part.{% endblocktranslate %}</p>
+{% endif %}
+<ul class="refund-cards">
+  {% for row in example.rows %}
+  <li class="refund-card">
+    <div class="amounts">
+      <div class="amount-row"><span>{% translate "Returned part" %}</span><span>{{ row.part|som }}</span></div>
+      <div class="amount-row"><span>{% translate "Commission" %}</span><span>− {{ row.commission|som }}</span></div>
+      <div class="amount-row is-total"><span>{% translate "Refund" %}</span><span>{{ row.refund|som }}</span></div>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% if example.by_goods_total %}<p class="muted">{% translate "If several parts of one order are returned, the commission is withheld only once in total." %}</p>{% endif %}
+{% endif %}
+<p class="muted">{% translate "If the part was ordered by mistake, the shipping from abroad is not refunded." %}{% if biz.refund_shipping_on_defect %} {% translate "If the manager made a mistake, the shipping from abroad for the part is refunded too." %}{% endif %}</p>
+<h2>{% translate "How to return a part" %}</h2>
+<ol class="steps-list">
+  <li>{% translate "Open your order page (the link from the message, or find the order by number and phone)." %}</li>
+  <li>{% translate "Click “Request a return”, choose the part, describe the problem and attach a photo." %}</li>
+  <li>{% translate "The manager checks the request and agrees how to hand the part back." %}</li>
+  <li>{% translate "After the part is received, the money is refunded." %}</li>
+</ol>
+<p><a class="btn btn-primary btn-lg" href="{% url 'orders:lookup' %}">{% icon "package" %}{% translate "Find my order" %}</a></p>
+<div class="note">{% icon "shield" %}<p>{% translate "To avoid mistakes, always give the VIN in the request — the manager checks the part number against your vehicle." %}</p></div>
 {% endblock %}

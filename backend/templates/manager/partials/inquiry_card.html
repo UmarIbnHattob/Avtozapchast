@@ -1,15 +1,16 @@
-{% load i18n manager_tags ui %}
-<a class="card card-link{% if inquiry.status == 'new' and inquiry.created_at|is_old:2 %} card-late{% endif %}" href="{% url 'manager:inquiry' inquiry.pk %}">
-  <div class="row-between">
-    <span class="num">{{ inquiry.number }}</span>
-    <span class="age" title="{{ inquiry.created_at }}">{{ inquiry.created_at|age }}</span>
-  </div>
-  <div class="row-wrap">
+{% load i18n manager_tags ui %}{# So'rov kartochkasi (§5.2 MReq): raqam · avtomobil, holat; mijoz; qismlar; kanal + vaqt · viloyat. Parametr: current — tanlangan (planshet ro'yxati) #}
+{% if inquiry.status == 'new' and inquiry.created_at|is_old:2 %}{% firstof '1' as late %}{% endif %}
+<a class="card req-card{% if late %} is-late{% endif %}" href="{% url 'manager:inquiry' inquiry.pk %}"{% if current and current == inquiry.pk %} aria-current="page"{% endif %}>
+  <div class="req-top">
+    <div class="req-title"><span class="req-num">{{ inquiry.number }}</span>{% if inquiry.vehicle_label or inquiry.vin %} <span class="req-vehicle">· {{ inquiry.vehicle_label|default:inquiry.vin }}</span>{% endif %}</div>
     <span class="{{ inquiry|status_badge }}">{{ inquiry.get_status_display }}</span>
-    <span class="badge badge-neutral">{{ inquiry.get_channel_display }}</span>
-    {% if inquiry.manager %}<span class="muted small">· {{ inquiry.manager }}</span>{% endif %}
   </div>
-  <div class="card-main">{{ inquiry.customer.name|default:inquiry.customer.phone|default:inquiry.customer.instagram_username|default:"—" }}{% if inquiry.customer.name and inquiry.customer.phone %} <span class="muted">{{ inquiry.customer.phone }}</span>{% endif %}</div>
-  <div class="small">{{ inquiry.vehicle_label|default:inquiry.vin|default:"" }}</div>
-  <div class="small muted clamp">{% for item in inquiry.items.all %}{{ item.name }}{% if item.quantity > 1 %} ×{{ item.quantity }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+  <div class="req-customer clamp-1">{{ inquiry.customer.name|default:inquiry.customer.phone|default:inquiry.customer.instagram_username|default:"—" }}{% if inquiry.customer.name and inquiry.customer.phone %} <span class="muted">{{ inquiry.customer.phone }}</span>{% endif %}</div>
+  {% with parts=inquiry.items.all %}{% if parts %}<div class="req-parts clamp">{% for item in parts %}{{ item.name }}{% if item.quantity > 1 %} ×{{ item.quantity }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}{% endwith %}
+  <div class="req-meta">
+    <span class="{{ inquiry|status_badge:'channel' }}">{{ inquiry.get_channel_display }}</span>
+    <span title="{{ inquiry.created_at|date:'d.m.Y H:i' }}">{% if late %}<span class="late-tag">{{ inquiry.created_at|age }}</span>{% else %}{{ inquiry.created_at|age }}{% endif %}</span>
+    {% if inquiry.region %}<span>· {{ inquiry.region }}</span>{% endif %}
+    {% if inquiry.manager %}<span>· {{ inquiry.manager }}</span>{% endif %}
+  </div>
 </a>

@@ -1,0 +1,12 @@
+{% load i18n ui %}{% comment %} Katalog / qidiruv: "Showing parts for <avtomobil> · Barcha qismlar" ikki segmentli panel (§5.1 Catalog).
+Avtomobil tanlanmagan bo'lsa — garaj chipi (tanlash uchun). {% endcomment %}
+{% if vehicle %}
+<div class="garage-bar" role="status">
+  <nav class="segmented garage-seg" aria-label="{% translate 'My garage' %}">
+    <a href="{{ request.get_full_path }}" aria-current="true">{% icon "car" size=16 %}<span class="garage-seg-text">{% blocktranslate with v=vehicle_label %}Showing parts for <strong>{{ v }}</strong>{% endblocktranslate %}</span></a>
+    <a href="{{ all_url }}" data-show-all>{% translate "All parts" %}</a>
+  </nav>
+</div>
+{% else %}
+<div class="garage-bar">{% include "includes/garage_chip.html" %}</div>
+{% endif %}

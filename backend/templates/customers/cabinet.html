@@ -1,65 +1,139 @@
 {% extends "base.html" %}
-{% load i18n zap ui %}
+{% load i18n zap site_tags ui %}
 {% block title %}{% translate "My account" %}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 {% block seo_links %}{% endblock %}
+{% block body_class %}page-cabinet{% endblock %}
 {% block content %}
-<div class="page-header container">
-  <div class="row-between">
-    <h1 style="margin:0">{% translate "My account" %}</h1>
-    <form method="post" action="{% url 'customers:logout' %}">{% csrf_token %}<button class="btn btn-outline btn-sm" type="submit">{% translate "Log out" %}</button></form>
-  </div>
-  <p class="muted" style="margin-top:var(--space-2)">{{ customer.phone|default:"" }}{% if customer.name %} · {{ customer.name }}{% endif %}</p>
-</div>
-<div class="container grid" style="gap:var(--space-4)">
-  <div class="grid grid-2">
-    <section class="card">
-      <div class="row-between"><h2 class="card-title" style="margin:0">{% translate "My requests" %}</h2><a class="btn btn-primary btn-sm" href="{% url 'inquiries:create' %}">+ {% translate "New request" %}</a></div>
-      {% if inquiries %}
-      <ul class="list-plain">
-        {% for inq in inquiries %}
-        <li>
-          <div class="row-between"><a href="{{ inq.get_public_url }}"><strong>{{ inq.number }}</strong></a><span class="{{ inq|status_badge }}">{{ inq.get_status_display }}</span></div>
-          <div class="small muted">{{ inq.created_at|date:"d.m.Y" }}{% if inq.vehicle_label %} · {{ inq.vehicle_label }}{% endif %} · {% for item in inq.items.all %}{{ item.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}<p class="muted" style="margin-top:var(--space-3)">{% translate "You have no requests yet." %}</p>{% endif %}
-    </section>
-    <section class="card" id="orders">
-      <h2 class="card-title">{% translate "My orders" %}</h2>
-      {% if orders %}
-      <ul class="list-plain">
-        {% for order in orders %}
-        <li>
-          <div class="row-between"><a href="{{ order.get_public_url }}"><strong>{{ order.number }}</strong></a><span class="{{ order|status_badge }}">{{ order.get_status_display }}</span></div>
-          <div class="small muted">{{ order.created_at|date:"d.m.Y" }} · {% translate "Total" %}: {{ order.total|som }}{% if order.expected_to and order.is_active %} · {% blocktranslate with d=order.expected_to|humandate %}expected by {{ d }}{% endblocktranslate %}{% endif %}</div>
-          <div class="small muted">{% translate "Goods" %} {{ order.goods_total|som }} · {% translate "Shipping from abroad" %} {{ order.shipping_total|som }}{% if order.delivery_fee %} · {% translate "Delivery to the region" %} {{ order.delivery_fee|som }}{% endif %}</div>
-          <div class="small muted">{% translate "Advance payment" %} {{ order.advance_amount|som }} · {% translate "Paid" %} {{ order.paid_sum|som }}{% if order.due_now %} · <strong>{% translate "Left to pay" %} {{ order.due_now|som }}</strong>{% endif %}</div>
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}<p class="muted">{% translate "You have no orders yet." %}</p>{% endif %}
-    </section>
-  </div>
-  <section class="card">
-    <div class="row-between"><h2 class="card-title" style="margin:0">{% translate "My garage" %}</h2><a href="{% url 'customers:garage' %}">{% blocktranslate count n=garage_count %}{{ n }} vehicle{% plural %}{{ n }} vehicles{% endblocktranslate %} →</a></div>
-  </section>
-  <section class="card">
-    <h2 class="card-title">{% translate "Profile" %}</h2>
-    <form method="post">
-      {% csrf_token %}
-      <div class="form-grid form-grid-2">
-        {% include "includes/form_field.html" with field=form.name %}
-        {% include "includes/form_field.html" with field=form.region %}
-        {% include "includes/form_field.html" with field=form.city %}
-        {% include "includes/form_field.html" with field=form.address %}
+{% comment %} Kabinet (§5.1 Cabinet): profil → faol buyurtma (8 bo'lakli progress, kutilayotgan sana) → so'rovlar (narx berilganida
+"Variantni tanlash") → buyurtmalar → sozlamalar (garaj, til, mavzu, chiqish). Desktopda chapda 240px menyu, kontent ikki ustunda. {% endcomment %}
+{% get_current_language as LANG %}
+<div class="container page cabinet-page">
+  <nav class="cabinet-nav" aria-label="{% translate 'My account' %}">
+    <a href="#profile">{% icon "user" %}<span>{% translate "Profile" %}</span></a>
+    <a href="#orders">{% icon "package" %}<span>{% translate "My orders" %}</span></a>
+    <a href="#requests">{% icon "clipboard-list" %}<span>{% translate "My requests" %}</span></a>
+    <a href="{% url 'customers:garage' %}">{% icon "car" %}<span>{% translate "My garage" %}</span></a>
+    <a href="#settings">{% icon "settings" %}<span>{% translate "Settings" %}</span></a>
+  </nav>
+
+  <div class="cabinet-main">
+    <section class="card profile-card" id="profile" aria-labelledby="profile-title">
+      <div class="profile-head">
+        <span class="avatar" aria-hidden="true">{% if customer.name %}{{ customer.name|slice:":1"|upper }}{% else %}{% icon "user" %}{% endif %}</span>
+        <div class="profile-id">
+          <h1 class="profile-name" id="profile-title">{% if customer.name %}{{ customer.name }}{% else %}{% translate "My account" %}{% endif %}</h1>
+          <p class="profile-phone tabular">{{ customer.phone|default:"" }}</p>
+        </div>
+        <a class="btn btn-primary btn-sm profile-new" href="{% url 'inquiries:create' %}">{% icon "plus" size=16 %}<span>{% translate "New request" %}</span></a>
       </div>
-      {% include "includes/form_field.html" with field=form.customer_type %}
-      {% include "includes/form_field.html" with field=form.workshop_name extra_class="workshop-field" %}
-      {% include "includes/form_field.html" with field=form.language %}
-      <button class="btn btn-primary" type="submit">{% translate "Save" %}</button>
-    </form>
-  </section>
+      <details class="profile-edit"{% if form.errors %} open{% endif %}>
+        <summary class="btn btn-secondary btn-block">{% icon "pencil" size=16 %}{% translate "Edit" %}{% icon "chevron-down" size=16 class="profile-edit-chevron" %}</summary>
+        <form method="post" class="profile-form">
+          {% csrf_token %}
+          <div class="form-grid form-grid-2">
+            {% include "includes/form_field.html" with field=form.name %}
+            {% include "includes/form_field.html" with field=form.region %}
+            {% include "includes/form_field.html" with field=form.city %}
+            {% include "includes/form_field.html" with field=form.address %}
+          </div>
+          {% include "includes/form_field.html" with field=form.customer_type %}
+          {% include "includes/form_field.html" with field=form.workshop_name extra_class="workshop-field" %}
+          {% include "includes/form_field.html" with field=form.language %}
+          <button class="btn btn-primary btn-lg" type="submit">{% translate "Save" %}</button>
+        </form>
+      </details>
+    </section>
+
+    {% with active=active_order %}
+    {% if active %}
+    <a class="card card-link active-order" href="{{ active.get_public_url }}" aria-labelledby="active-title">
+      <div class="active-order-head">
+        <p class="overline" id="active-title">{% translate "Order" %} {{ active.number }}</p>
+        <span class="{{ active|status_badge }}">{{ active.get_status_display }}</span>
+      </div>
+      <ol class="progress-8" aria-label="{{ active.get_status_display }}">
+        {% for step in active.timeline %}<li class="{% if step.done %}is-done{% elif step.current %}is-current{% endif %}" title="{{ step.label }}"></li>{% endfor %}
+      </ol>
+      <div class="active-order-foot">
+        {% if active.expected_from %}<span class="active-order-date">{% icon "calendar" size=16 %}<span>{{ active.expected_from|humandate }} – {{ active.expected_to|humandate }}</span></span>{% endif %}
+        {% if active.due_now %}<span class="active-order-due">{% translate "Left to pay" %} <span class="price">{{ active.due_now|som }}</span></span>{% endif %}
+        {% icon "chevron-right" class="active-order-chevron" %}
+      </div>
+    </a>
+    {% endif %}
+    {% endwith %}
+
+    <section class="card" id="orders" aria-labelledby="orders-title">
+      <h2 class="card-title card-title-icon" id="orders-title">{% icon "package" %}{% translate "My orders" %}</h2>
+      {% if orders %}
+      <ul class="rows-list">
+        {% for order in orders %}
+        <li><a class="row-link" href="{{ order.get_public_url }}">
+          <span class="row-main">
+            <span class="row-title tabular">{{ order.number }}</span>
+            <span class="row-meta">{{ order.created_at|date:"d.m.Y" }} · {% translate "Total" %}: {{ order.total|som }}{% if order.expected_to and order.is_active %} · {% blocktranslate with d=order.expected_to|humandate %}expected by {{ d }}{% endblocktranslate %}{% endif %}</span>
+            {% if order.due_now %}<span class="row-due">{% translate "Left to pay" %} <span class="price">{{ order.due_now|som }}</span></span>{% endif %}
+          </span>
+          <span class="row-side"><span class="{{ order|status_badge }}">{{ order.get_status_display }}</span>{% icon "chevron-right" class="row-chevron" %}</span>
+        </a></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty-line">{% translate "You have no orders yet." %}</p>
+      {% endif %}
+    </section>
+
+    <section class="card" id="requests" aria-labelledby="req-title">
+      <div class="card-head">
+        <h2 class="card-title card-title-icon" id="req-title">{% icon "clipboard-list" %}{% translate "My requests" %}</h2>
+      </div>
+      {% if inquiries %}
+      <ul class="rows-list">
+        {% for inq in inquiries %}
+        <li class="{% if inq.status == 'quoted' %}is-action{% endif %}">
+          <a class="row-link" href="{{ inq.get_public_url }}">
+            <span class="row-main">
+              <span class="row-title tabular">{{ inq.number }}</span>
+              <span class="row-meta">{{ inq.created_at|date:"d.m.Y" }}{% if inq.vehicle_label %} · {{ inq.vehicle_label }}{% endif %}</span>
+              <span class="row-meta row-parts">{% for item in inq.items.all %}{{ item.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+            </span>
+            <span class="row-side"><span class="{{ inq|status_badge }}">{{ inq.get_status_display }}</span>{% icon "chevron-right" class="row-chevron" %}</span>
+          </a>
+          {% if inq.status == "quoted" %}<a class="btn btn-primary btn-block row-cta" href="{{ inq.get_public_url }}">{% translate "Choose options" %}{% icon "arrow-right" %}</a>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty-inline">
+        <p>{% translate "You have no requests yet." %}</p>
+        <a class="btn btn-primary" href="{% url 'inquiries:create' %}">{% icon "plus" %}{% translate "New request" %}</a>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="card settings-card" id="settings" aria-labelledby="settings-title">
+      <h2 class="visually-hidden" id="settings-title">{% translate "Settings" %}</h2>
+      <a class="list-row" href="{% url 'customers:garage' %}">{% icon "car" %}<span class="list-row-label">{% translate "My garage" %}</span><span class="list-row-value">{% blocktranslate count n=garage_count %}{{ n }} vehicle{% plural %}{{ n }} vehicles{% endblocktranslate %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a>
+      <div class="setting-block">
+        <p class="setting-label">{% icon "globe" %}<span>{% translate "Language" %}</span></p>
+        <nav class="segmented lang-seg" aria-label="{% translate 'Language' %}">
+          {% get_available_languages as languages %}
+          {% for code, name in languages %}{% get_language_info for code as info %}<a href="{% switch_lang_url code %}" hreflang="{{ code|bcp47 }}" lang="{{ code|bcp47 }}"{% if code == LANG %} aria-current="true"{% endif %}>{{ info.name_local }}</a>{% endfor %}
+        </nav>
+      </div>
+      <div class="setting-block js-only">
+        <p class="setting-label">{% icon "moon" %}<span>{% translate "Theme" %}</span></p>
+        <div class="segmented" role="group" aria-label="{% translate 'Theme' %}">
+          <button type="button" data-theme-set="dark" aria-pressed="false">{% translate "Dark" %}</button>
+          <button type="button" data-theme-set="light" aria-pressed="false">{% translate "Light" %}</button>
+          <button type="button" data-theme-set="system" aria-pressed="false">{% translate "System" %}</button>
+        </div>
+      </div>
+      <form method="post" action="{% url 'customers:logout' %}" data-no-loading>{% csrf_token %}
+        <button class="list-row is-danger" type="submit">{% icon "log-out" %}<span class="list-row-label">{% translate "Log out" %}</span></button>
+      </form>
+    </section>
+  </div>
 </div>
 {% endblock %}

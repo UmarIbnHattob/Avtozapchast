@@ -1,24 +1,24 @@
-{% load i18n %}
+{% load i18n ui %}
 {% if show %}
-<section class="card stack ai-status">
-  <div class="row-between">
-    <h2 class="card-title">{% translate "AI assistant" %}</h2>
-    {% if ai.configured %}<span class="badge ai-on">{% translate "On" %}</span>{% else %}<span class="badge">{% translate "Off" %}</span>{% endif %}
+<section class="card stack ai-status" aria-labelledby="ai-status-title">
+  <div class="card-head">
+    <h2 class="card-title" id="ai-status-title">{% icon "cpu" %}{% translate "AI assistant" %}</h2>
+    {% if ai.configured %}<span class="badge badge-soft-success">{% translate "On" %}</span>{% else %}<span class="badge badge-outline-neutral">{% translate "Off" %}</span>{% endif %}
   </div>
   {% if not ai.enabled %}
-    <p class="small muted">{% translate "AI is disabled. Supplier messages are recognized by free rules; the manager checks every field. AI is turned on in the server .env file after the costs are agreed." %}</p>
+    <p class="hint">{% translate "AI is disabled. Supplier messages are recognized by free rules; the manager checks every field. AI is turned on in the server .env file after the costs are agreed." %}</p>
   {% elif not ai.configured %}
-    <p class="small neg">{% translate "AI is enabled, but the address, key or model is missing in .env — rules are used." %}</p>
+    <div class="banner banner-warning">{% icon "triangle-alert" %}<span>{% translate "AI is enabled, but the address, key or model is missing in .env — rules are used." %}</span></div>
   {% endif %}
-  <dl class="kv">
-    {% if ai.model %}<dt>{% translate "Model" %}</dt><dd>{{ ai.model }}{% if ai.provider %} <span class="muted">({{ ai.provider }})</span>{% endif %}</dd>{% endif %}
-    <dt>{% translate "Monthly budget" %}</dt><dd class="money">${{ ai.budget|floatformat:2 }}</dd>
-    <dt>{% translate "Spent this month" %}</dt><dd class="money {% if ai.budget_exceeded %}neg{% endif %}">${{ ai.spent|floatformat:4 }}</dd>
-    <dt>{% translate "Calls this month" %}</dt><dd>{{ ai.calls }}</dd>
-  </dl>
-  {% if ai.budget %}<div class="ai-meter" role="img" aria-label="{{ ai.percent }}%"><span style="width: {{ ai.percent }}%"></span></div>{% endif %}
-  {% if ai.budget_exceeded %}<div class="preview-error">{% translate "The monthly budget is used up — AI is paused until next month." %}</div>{% endif %}
-  {% if ai.configured and not ai.has_prices %}<p class="small muted">{% translate "Token prices are not set (AI_PRICE_INPUT_PER_M / AI_PRICE_OUTPUT_PER_M) — the cost is counted as $0." %}</p>{% endif %}
-  <a class="btn btn-sm" href="{% url 'manager:assistant_usage' %}">{% translate "AI calls and costs" %} ›</a>
+  <div class="amounts">
+    {% if ai.model %}<div class="amount-row"><span>{% translate "Model" %}</span><span>{{ ai.model }}{% if ai.provider %} <span class="muted">({{ ai.provider }})</span>{% endif %}</span></div>{% endif %}
+    <div class="amount-row"><span>{% translate "Monthly budget" %}</span><span>${{ ai.budget|floatformat:2 }}</span></div>
+    <div class="amount-row{% if ai.budget_exceeded %} is-due{% endif %}"><span>{% translate "Spent this month" %}</span><span>${{ ai.spent|floatformat:4 }}</span></div>
+    <div class="amount-row"><span>{% translate "Calls this month" %}</span><span>{{ ai.calls }}</span></div>
+  </div>
+  {% if ai.budget %}<div class="ai-meter{% if ai.budget_exceeded %} is-over{% endif %}" role="img" aria-label="{% translate 'Spent this month' %}: {{ ai.percent }}%"><span style="width: {{ ai.percent }}%"></span></div>{% endif %}
+  {% if ai.budget_exceeded %}<div class="preview-error">{% icon "circle-alert" %}<span>{% translate "The monthly budget is used up — AI is paused until next month." %}</span></div>{% endif %}
+  {% if ai.configured and not ai.has_prices %}<p class="hint">{% translate "Token prices are not set (AI_PRICE_INPUT_PER_M / AI_PRICE_OUTPUT_PER_M) — the cost is counted as $0." %}</p>{% endif %}
+  <a class="btn btn-secondary btn-block" href="{% url 'manager:assistant_usage' %}">{% icon "history" %}{% translate "AI calls and costs" %}{% icon "chevron-right" %}</a>
 </section>
 {% endif %}

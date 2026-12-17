@@ -20,14 +20,25 @@
     });
   }
 
+  // Nusxa olindi: tugma ikonkasi 1.2 soniya "check" ga almashadi + qisqa toast (ekran o'quvchi uchun ham)
+  function copied(button) {
+    var use = button.querySelector("svg use");
+    var href = use ? use.getAttribute("href") : null;
+    if (use && href) use.setAttribute("href", href.replace(/#[\w-]+$/, "#check"));
+    button.classList.add("is-copied");
+    clearTimeout(button._copyTimer);
+    button._copyTimer = setTimeout(function () {
+      if (use && href) use.setAttribute("href", href);
+      button.classList.remove("is-copied");
+    }, 1200);
+    var text = document.body.getAttribute("data-i18n-copied");
+    if (text && window.zapToast) window.zapToast(text, "success");
+  }
+
   document.addEventListener("click", function (event) {
     var button = event.target.closest("[data-copy]");
     if (button) {
-      var original = button.textContent;
-      copyText(button.getAttribute("data-copy")).then(function () {
-        button.textContent = "✓";
-        setTimeout(function () { button.textContent = original; }, 1200);
-      }, function () {});
+      copyText(button.getAttribute("data-copy")).then(function () { copied(button); }, function () {});
       return;
     }
     var confirmButton = event.target.closest("[data-confirm-click]");
@@ -107,7 +118,7 @@
   }
 
   function flashField(input) {
-    var box = input.closest(".chip") || input.closest(".field") || input;
+    var box = input.closest(".chip") || input.closest(".segmented > label") || input.closest(".field") || input;
     box.classList.remove("assist-filled");
     void box.offsetWidth; // animatsiyani qayta boshlash
     box.classList.add("assist-filled");
@@ -149,9 +160,22 @@
       last.dispatchEvent(new Event("input", { bubbles: true }));
       last.dispatchEvent(new Event("change", { bubbles: true }));
     }
+    if (window.zapSegmentsRefresh) window.zapSegmentsRefresh(form);
     var anchor = form.querySelector(".form-group") || form;
     setTimeout(function () {
       anchor.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
     }, reducedMotion ? 0 : 220);
   });
+
+  // Gorizontal chiplar: tanlangan chip ko'rinadigan joyda bo'lsin (masalan, "Rad etildi" ro'yxat oxirida)
+  function revealSelectedChips() {
+    document.querySelectorAll(".chips-scroll").forEach(function (row) {
+      var current = row.querySelector("[aria-current], .is-selected");
+      if (!current) return;
+      var left = current.offsetLeft - row.offsetLeft;
+      if (left + current.offsetWidth > row.clientWidth) row.scrollLeft = left - 16;
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", revealSelectedChips);
+  else revealSelectedChips();
 })();

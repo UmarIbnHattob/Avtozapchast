@@ -292,6 +292,8 @@
     segmentsRefresh(btn.parentNode.parentNode);
   });
   window.addEventListener("resize", function () { segmentsRefresh(); });
+  // Radio JS bilan tanlansa (masalan, menejer AI yordamchisi shaklni to'ldirganda) — indikatorni yangilash
+  window.zapSegmentsRefresh = function (scope) { segmentsRefresh(scope); };
 
   // ---------------------------------------------------------------- Hisoblagich (count-up), narx "tiq"i
   function countUp(el) {

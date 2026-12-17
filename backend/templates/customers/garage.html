@@ -2,58 +2,89 @@
 {% load i18n ui %}
 {% block title %}{% translate "My garage" %}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
+{% block body_class %}page-garage{% endblock %}
 {% block content %}
-{% translate "My garage" as title %}{% include "pages/_page_header.html" with narrow=820 %}
-<div class="container" style="max-width:820px">
-  <p class="muted">{% translate "The garage is optional. When a vehicle is selected, the catalogue shows only parts that fit it. Press “All parts” to turn the filter off." %}</p>
+{% comment %} Mening garajim (§5.1 Garage): izoh → avtomobil kartalari (tanlangani ko'k chegara va "Tanlangan" belgisi, amallar:
+Qism so'rash / Katalog; boshqalari: Tanlash, o'chirish) → "Avtomobil qo'shish" (chiziqli) → bo'sh holat.
+Ro'yxatdan o'tmagan mijozda ro'yxatni site.js chizadi (brauzer garaji, localStorage). {% endcomment %}
+<div class="container page page-medium garage-page">
+  <div class="page-head">
+    <ol class="crumbs crumbs-wide" aria-label="{% translate 'Breadcrumbs' %}">
+      <li><a href="{% url 'pages:home' %}">{% translate "Home" %}</a></li>
+      {% if request.customer %}<li><a href="{% url 'customers:cabinet' %}">{% translate "My account" %}</a></li>{% endif %}
+      <li><span aria-current="page">{% translate "My garage" %}</span></li>
+    </ol>
+    <h1>{% translate "My garage" %}</h1>
+    <p class="lead">{% translate "The garage is optional. When a vehicle is selected, the catalogue shows only parts that fit it. Press “All parts” to turn the filter off." %}</p>
+  </div>
 
   {% if request.customer %}
-    <section class="card" style="margin-bottom:var(--space-4)">
-      <h2 class="card-title">{% translate "My vehicles" %}</h2>
-      {% if vehicles %}
-      <div class="vehicle-list">
-        {% for v in vehicles %}
-        <div class="vehicle-item{% if v.is_primary %} is-active{% endif %}">
-          <div><strong>{{ v.display_name }}</strong>{% if v.is_primary %} <span class="badge badge-soft-info">{% translate "selected" %}</span>{% endif %}{% if v.vin %}<br><span class="small muted mono">{{ v.vin }}</span>{% endif %}</div>
-          <div class="actions">
-            {% if not v.is_primary %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="select"><input type="hidden" name="vehicle" value="{{ v.pk }}"><button class="btn btn-sm btn-primary" type="submit">{% translate "Select" %}</button></form>{% endif %}
-            <a class="btn btn-sm btn-outline" href="{% url 'inquiries:create' %}?{% if v.vin %}vin={{ v.vin }}&amp;{% endif %}{% if v.make_id %}make={{ v.make_id }}&amp;{% endif %}{% if v.model_id %}model={{ v.model_id }}&amp;{% endif %}{% if v.year %}year={{ v.year }}{% endif %}">{% translate "Request a part" %}</a>
-            <form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="vehicle" value="{{ v.pk }}"><button class="btn btn-sm btn-danger" type="submit">{% translate "Remove" %}</button></form>
+    {% if vehicles %}
+    <ul class="vehicle-list" role="list">
+      {% for v in vehicles %}
+      <li class="vehicle-card{% if v.is_primary %} is-selected{% endif %}">
+        <div class="vehicle-card-head">
+          <span class="vehicle-card-icon" aria-hidden="true">{% icon "car" size=24 %}</span>
+          <div class="vehicle-card-id">
+            <h2 class="vehicle-card-title">{{ v.display_name }}</h2>
+            {% if v.vin %}<p class="vehicle-card-vin vin">{{ v.vin }}</p>{% endif %}
           </div>
+          {% if v.is_primary %}<span class="badge badge-soft-info">{% icon "check" size=16 %}{% translate "selected" %}</span>{% endif %}
         </div>
-        {% endfor %}
-      </div>
-      <form method="post" style="margin-top:var(--space-3)">{% csrf_token %}<input type="hidden" name="action" value="clear"><button class="btn btn-link" type="submit">{% translate "Show all parts (turn the filter off)" %}</button></form>
-      {% else %}<p class="muted">{% translate "Your garage is empty." %}</p>{% endif %}
-    </section>
+        <div class="vehicle-card-actions">
+          {% if v.is_primary %}
+          <a class="btn btn-primary" href="{% url 'inquiries:create' %}?{% if v.vin %}vin={{ v.vin }}&amp;{% endif %}{% if v.make_id %}make={{ v.make_id }}&amp;{% endif %}{% if v.model_id %}model={{ v.model_id }}&amp;{% endif %}{% if v.year %}year={{ v.year }}{% endif %}">{% icon "plus" %}{% translate "Request a part" %}</a>
+          <a class="btn btn-secondary" href="{% url 'catalog:list' %}">{% icon "layout-grid" %}{% translate "Catalogue" %}</a>
+          {% else %}
+          <form method="post">{% csrf_token %}<input type="hidden" name="action" value="select"><input type="hidden" name="vehicle" value="{{ v.pk }}"><button class="btn btn-secondary" type="submit">{% icon "check" %}{% translate "Select" %}</button></form>
+          <a class="btn btn-ghost" href="{% url 'inquiries:create' %}?{% if v.vin %}vin={{ v.vin }}&amp;{% endif %}{% if v.make_id %}make={{ v.make_id }}&amp;{% endif %}{% if v.model_id %}model={{ v.model_id }}&amp;{% endif %}{% if v.year %}year={{ v.year }}{% endif %}">{% translate "Request a part" %}</a>
+          {% endif %}
+          <form method="post" class="vehicle-card-delete">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="vehicle" value="{{ v.pk }}"><button class="icon-btn" type="submit" aria-label="{% translate 'Remove' %}: {{ v.display_name }}">{% icon "trash-2" %}</button></form>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    <form method="post" class="garage-clear">{% csrf_token %}<input type="hidden" name="action" value="clear"><button class="btn btn-ghost" type="submit">{% icon "x" size=16 %}{% translate "Show all parts (turn the filter off)" %}</button></form>
+    {% endif %}
   {% else %}
-    <section class="card" style="margin-bottom:var(--space-4)" data-local-garage>
-      <h2 class="card-title">{% translate "My vehicles" %}</h2>
-      <p class="small muted">{% translate "You are not logged in, so the garage is kept only in this browser." %} {% url 'customers:login' as login_url %}{% with next_q=request.path|urlencode %}{% with url=login_url|add:"?next="|add:next_q %}{% blocktranslate %}<a href="{{ url }}">Log in</a> to keep it on all devices.{% endblocktranslate %}{% endwith %}{% endwith %}</p>
-      <div class="vehicle-list js-only" data-local-garage-list
-           data-i18n-select="{% translate 'Select' %}" data-i18n-remove="{% translate 'Remove' %}" data-i18n-selected="{% translate 'selected' %}"
-           data-i18n-empty="{% translate 'Your garage is empty.' %}" data-i18n-request="{% translate 'Request a part' %}"
-           data-inquiry-url="{% url 'inquiries:create' %}"></div>
-      <button type="button" class="btn btn-link js-only" data-local-garage-clear>{% translate "Show all parts (turn the filter off)" %}</button>
-      <p class="no-js-only alert alert-warning">{% translate "Turn on JavaScript in your browser to use the garage without logging in." %}</p>
+    <section class="garage-local" data-local-garage>
+      <p class="note">{% icon "info" %}<span>{% translate "You are not logged in, so the garage is kept only in this browser." %} {% url 'customers:login' as login_url %}{% with next_q=request.path|urlencode %}{% with url=login_url|add:"?next="|add:next_q %}{% blocktranslate %}<a href="{{ url }}">Log in</a> to keep it on all devices.{% endblocktranslate %}{% endwith %}{% endwith %}</span></p>
+      <ul class="vehicle-list js-only" role="list" data-local-garage-list
+          data-i18n-select="{% translate 'Select' %}" data-i18n-remove="{% translate 'Remove' %}" data-i18n-selected="{% translate 'selected' %}"
+          data-i18n-empty="{% translate 'Your garage is empty.' %}" data-i18n-request="{% translate 'Request a part' %}"
+          data-i18n-catalog="{% translate 'Catalogue' %}" data-catalog-url="{% url 'catalog:list' %}"
+          data-inquiry-url="{% url 'inquiries:create' %}"></ul>
+      <button type="button" class="btn btn-ghost js-only garage-clear" data-local-garage-clear>{% icon "x" size=16 %}{% translate "Show all parts (turn the filter off)" %}</button>
+      <p class="no-js-only banner banner-warning">{% icon "triangle-alert" %}<span>{% translate "Turn on JavaScript in your browser to use the garage without logging in." %}</span></p>
     </section>
   {% endif %}
 
-  <section class="card">
-    <h2 class="card-title">{% translate "Add a vehicle" %}</h2>
-    <form method="post" {% if not request.customer %}data-local-garage-form{% endif %}>
-      {% csrf_token %}
-      <input type="hidden" name="action" value="add">
-      {% if form.non_field_errors %}<ul class="errorlist nonfield">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
-      <div class="form-grid form-grid-2">
-        {% include "includes/form_field.html" with field=form.make %}
-        {% include "includes/form_field.html" with field=form.model %}
-        {% include "includes/form_field.html" with field=form.year %}
-        {% include "includes/form_field.html" with field=form.vin %}
-      </div>
-      {% include "includes/form_field.html" with field=form.title %}
-      <button class="btn btn-primary" type="submit">{% translate "Add and select" %}</button>
-    </form>
-  </section>
+  {% if request.customer and not vehicles %}
+  <div class="empty-state">
+    <span class="empty-state-icon" aria-hidden="true">{% icon "car" size=24 %}</span>
+    <h2 class="empty-state-title">{% translate "Your garage is empty." %}</h2>
+    <p class="empty-state-text">{% translate "The garage is optional. When a vehicle is selected, the catalogue shows only parts that fit it. Press “All parts” to turn the filter off." %}</p>
+  </div>
+  {% endif %}
+
+  <details class="garage-add"{% if form.errors or request.customer and not vehicles %} open{% endif %} id="add">
+    <summary class="btn btn-add btn-lg btn-block">{% icon "plus" %}{% translate "Add a vehicle" %}</summary>
+    <section class="card garage-add-card" aria-labelledby="add-title">
+      <h2 class="card-title" id="add-title">{% translate "Add a vehicle" %}</h2>
+      <form method="post" {% if not request.customer %}data-local-garage-form{% endif %}>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add">
+        {% if form.non_field_errors %}<ul class="errorlist nonfield">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        <div class="form-grid form-grid-2">
+          {% include "includes/form_field.html" with field=form.make %}
+          {% include "includes/form_field.html" with field=form.model %}
+          {% include "includes/form_field.html" with field=form.year %}
+          {% include "includes/form_field.html" with field=form.vin %}
+        </div>
+        {% include "includes/form_field.html" with field=form.title %}
+        <button class="btn btn-primary btn-lg btn-block" type="submit">{% translate "Add and select" %}</button>
+      </form>
+    </section>
+  </details>
 </div>
 {% endblock %}

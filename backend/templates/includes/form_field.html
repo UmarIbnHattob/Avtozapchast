@@ -1,18 +1,42 @@
-{# Bitta maydon: yorliq, kiritish, yordam matni, xatolar. Foydalanish: include "includes/form_field.html" with field=form.x #}
-<div class="form-field{% if field.errors %} field-error{% endif %}{% if extra_class %} {{ extra_class }}{% endif %}" data-field="{{ field.html_name }}">
-  {% if field.field.widget.input_type == "checkbox" %}
+{% load i18n ui %}{% comment %}
+Bitta maydon (§3.2): yorliq, kiritish, yordam matni, xatolar.
+  {% include "includes/form_field.html" with field=form.x %}   (+ help="..." extra_class="...")
+Vidjet turiga qarab: belgilash katakchasi → .check; radio (≤5 variant) → .segmented, ko'p bo'lsa → .chips,
+stacked=1 — uzun yorliqli variantlar ustma-ust (.radio-list);
+fayl → .upload (rasm oldindan ko'rish, ui.js). Qolganlari — oddiy maydon (52px, 16px shrift).
+{% endcomment %}{% with wtype=field.field.widget.input_type %}
+<div class="field{% if field.errors %} has-error{% endif %}{% if extra_class %} {{ extra_class }}{% endif %}" data-field="{{ field.html_name }}">
+  {% if wtype == "checkbox" %}
     <label class="check" for="{{ field.id_for_label }}">{{ field }} <span>{{ field.label }}{% if field.field.required %} <span class="required-mark" aria-hidden="true">*</span>{% endif %}</span></label>
-  {% elif field.field.widget.input_type == "radio" %}
-    <fieldset style="border:0;padding:0;margin:0">
+  {% elif wtype == "radio" %}
+    <fieldset class="field-fieldset">
       <legend class="field-label">{{ field.label }}{% if field.field.required %} <span class="required-mark" aria-hidden="true">*</span>{% endif %}</legend>
-      <div class="radio-group">
-        {% for radio in field %}<label for="{{ radio.id_for_label }}">{{ radio.tag }} {{ radio.choice_label }}</label>{% endfor %}
+      {% if stacked %}
+      <div class="radio-list">
+        {% for radio in field %}<label class="radio-row" for="{{ radio.id_for_label }}">{{ radio.tag }}<span class="radio-dot" aria-hidden="true"></span><span>{{ radio.choice_label }}</span></label>{% endfor %}
       </div>
+      {% elif field.field.choices|length <= 5 %}
+      <div class="segmented{% if field.field.choices|length == 5 %} is-5{% endif %}">
+        {% for radio in field %}<label for="{{ radio.id_for_label }}">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}
+      </div>
+      {% else %}
+      <div class="chips chips-wrap">
+        {% for radio in field %}<label class="chip" for="{{ radio.id_for_label }}">{{ radio.tag }}{{ radio.choice_label }}</label>{% endfor %}
+      </div>
+      {% endif %}
     </fieldset>
+  {% elif wtype == "file" %}
+    <span class="field-label" id="{{ field.id_for_label }}_label">{{ field.label }}{% if field.field.required %} <span class="required-mark" aria-hidden="true">*</span>{% endif %}</span>
+    <div class="upload" data-upload data-i18n-remove="{% translate 'Remove' %}">
+      <label class="upload-add" for="{{ field.id_for_label }}">
+        <input type="file" name="{{ field.html_name }}" id="{{ field.id_for_label }}"{% if field.field.widget.attrs.accept %} accept="{{ field.field.widget.attrs.accept }}"{% endif %}{% if field.field.required %} required{% endif %} aria-describedby="{{ field.id_for_label }}_label{% if help or field.help_text %} {{ field.id_for_label }}_help{% endif %}">
+        {% icon "camera" size=24 %}<span>{% translate "Photo" %}</span>
+      </label>
+    </div>
   {% else %}
-    <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="required-mark" aria-hidden="true">*</span>{% endif %}</label>
+    <label class="field-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="required-mark" aria-hidden="true">*</span>{% endif %}</label>
     {{ field }}
   {% endif %}
-  {% if help %}<p class="help" id="{{ field.id_for_label }}_help">{{ help }}</p>{% elif field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
+  {% if help %}<p class="help" id="{{ field.id_for_label }}_help">{{ help }}</p>{% elif field.help_text %}<p class="help" id="{{ field.id_for_label }}_help">{{ field.help_text }}</p>{% endif %}
   {% if field.errors %}<ul class="errorlist" role="alert">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
-</div>
+</div>{% endwith %}

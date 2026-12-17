@@ -1,38 +1,54 @@
 {% extends "manager/base.html" %}
 {% load i18n zap ui %}
-{% block body_class %}page-narrow{% endblock %}
+{% block body_class %}page-slim{% endblock %}
 {% block title %}{% translate "Currency rates" %}{% endblock %}
 {% block heading %}{% translate "Currency rates" %}{% endblock %}
+{% block topbar_sub %}<p class="topbar-sub">{% translate "Today" %}: {{ today|humandate }}</p>{% endblock %}
 {% block back %}<a class="back" href="{% url 'manager:more' %}" aria-label="{% translate 'Back' %}">{% icon "arrow-left" %}</a>{% endblock %}
 {% block content %}
-<div class="rates-grid">
+<p class="hint">{% translate "Enter today's rate for each currency. Prices of new options are calculated with the latest rate." %}</p>
+
+{# Har valyuta — alohida qator va forma (bitta kurs = bitta yozuv; bugungi sana) #}
+<div class="list-rows">
   {% for row in latest %}
-  <div class="rate-tile{% if row.stale %} stale{% endif %}">
-    <span class="code">{{ row.code }}</span>
-    {% if row.obj %}<b>{{ row.obj.rate|floatformat:"-2" }}</b><span class="small muted">{{ row.obj.date|humandate }}</span>
-    {% else %}<b>—</b><span class="small muted">{% translate "not entered" %}</span>{% endif %}
-  </div>
+  <form method="post" class="rate-row" novalidate>{% csrf_token %}
+    <input type="hidden" name="currency" value="{{ row.code }}">
+    <input type="hidden" name="date" value="{{ today|date:'Y-m-d' }}">
+    <label class="rate-label" for="rate-{{ row.code }}"><span><b>1 {{ row.code }}</b> =</span>
+      {% if row.obj %}<span class="rate-date{% if row.stale %} is-stale{% endif %}">{% if row.stale %}{% icon "triangle-alert" size=16 %} {% endif %}{{ row.obj.rate|floatformat:"-2" }} · {{ row.obj.date|humandate }}</span>
+      {% else %}<span class="rate-date is-stale">{% translate "not entered" %}</span>{% endif %}</label>
+    <div class="input-suffix"><input type="text" id="rate-{{ row.code }}" name="rate" inputmode="decimal" autocomplete="off" placeholder="{% if row.obj %}{{ row.obj.rate|floatformat:'-2' }}{% endif %}" enterkeyhint="done"><span aria-hidden="true">{% translate "so'm" %}</span></div>
+    <button class="btn btn-secondary btn-icon" aria-label="{% translate 'Save rate' %}: {{ row.code }}">{% icon "check" %}</button>
+  </form>
   {% endfor %}
 </div>
 
-<form method="post" class="card stack" novalidate>{% csrf_token %}
-  <h2 class="card-title">{% translate "Enter rate" %}</h2>
-  {% include "manager/partials/field.html" with field=form.currency %}
-  <div class="grid-2">
-    {% include "manager/partials/field.html" with field=form.rate %}
-    {% include "manager/partials/field.html" with field=form.date %}
-  </div>
-  <button class="btn btn-primary btn-block">{% translate "Save rate" %}</button>
-  <small class="help">{% translate "If a rate for this date and currency exists, it is replaced." %}</small>
-</form>
+<details class="disclosure" {% if form.is_bound %}open{% endif %}>
+  <summary class="link-summary">{% icon "calendar" %}{% translate "Rate for another date" %}{% icon "chevron-down" class="chev" %}</summary>
+  <form method="post" class="disclosure-body card stack" novalidate>{% csrf_token %}
+    {% include "manager/partials/field.html" with field=form.currency %}
+    <div class="grid-2">
+      {% include "manager/partials/field.html" with field=form.rate %}
+      {% include "manager/partials/field.html" with field=form.date %}
+    </div>
+    <p class="help">{% translate "If a rate for this date and currency exists, it is replaced." %}</p>
+    <button class="btn btn-primary btn-block">{% translate "Save rate" %}</button>
+  </form>
+</details>
 
-<h2 class="section-title">{% translate "Recent rates" %}</h2>
-<div class="card">
+<div class="section-head"><h2 class="section-title">{% translate "Recent rates" %}</h2></div>
+{% if recent %}
+<ul class="list-rows">
   {% for rate in recent %}
-  <div class="line row-between small"><span>{{ rate.date|humandate }} · {{ rate.currency }}{% if rate.date > today %} · <span class="neg">{% translate "future date — not used yet" %}</span>{% endif %}</span>
-    <span class="row-end"><span><b>{{ rate.rate|floatformat:"-4" }}</b> <span class="muted">{{ rate.get_source_display }}</span></span>
-      <form method="post" action="{% url 'manager:rate_delete' rate.pk %}" data-confirm="{% translate 'Delete this rate?' %}">{% csrf_token %}
-        <button class="btn btn-sm btn-ghost-danger" aria-label="{% translate 'Delete' %}">{% icon "trash-2" %}</button></form></span></div>
-  {% empty %}<div class="small muted">{% translate "No rates yet." %}</div>{% endfor %}
-</div>
+  <li class="holiday-row">
+    <span class="list-row-text">
+      <span class="list-row-label num">1 {{ rate.currency }} = {{ rate.rate|floatformat:"-4" }} {% translate "so'm" %}</span>
+      <span class="list-row-sub">{{ rate.date|humandate }} · {{ rate.get_source_display }}{% if rate.date > today %} · <span class="warn">{% translate "future date — not used yet" %}</span>{% endif %}</span>
+    </span>
+    <form method="post" action="{% url 'manager:rate_delete' rate.pk %}" data-confirm="{% translate 'Delete this rate?' %}">{% csrf_token %}
+      <button class="btn btn-ghost btn-icon" aria-label="{% translate 'Delete' %}: {{ rate.currency }} {{ rate.date|humandate }}">{% icon "trash-2" %}</button></form>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}<div class="card"><p class="empty-inline">{% icon "info" %}{% translate "No rates yet." %}</p></div>{% endif %}
 {% endblock %}

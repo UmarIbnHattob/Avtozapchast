@@ -2,32 +2,50 @@
 {% load i18n zap manager_tags ui %}
 {% block title %}{% translate "Orders" %}{% endblock %}
 {% block heading %}{% translate "Orders" %}{% endblock %}
+{% block topbar_sub %}<p class="topbar-sub">{% blocktranslate count counter=page.paginator.count %}{{ counter }} order{% plural %}{{ counter }} orders{% endblocktranslate %}</p>{% endblock %}
 {% block content %}
-<form method="get" class="search" role="search">
-  <input type="hidden" name="status" value="{{ status }}">
-  <input type="search" name="q" value="{{ q }}" placeholder="{% translate 'Number, phone, name, part' %}" autocomplete="off">
-  <button type="submit" class="btn btn-primary">{% translate "Find" %}</button>
-</form>
-<div class="chips scroll-x">
-  {% for value, label in status_chips %}
-  <a class="chip{% if status == value and not returns_only %} on{% endif %}" href="{% qs_with querystring status=value returns='' %}">{{ label }}</a>
-  {% endfor %}
-  <a class="chip{% if returns_only %} on{% endif %}" href="?status=all&amp;returns=1">{% translate "Returns / refunds" %}</a>
+<div class="filters">
+  <form method="get" class="search-field" role="search">
+    <input type="hidden" name="status" value="{{ status }}">
+    {% if returns_only %}<input type="hidden" name="returns" value="1">{% endif %}
+    {% icon "search" %}
+    <input type="search" name="q" value="{{ q }}" placeholder="{% translate 'Number, phone, name, part' %}" autocomplete="off" enterkeyhint="search" aria-label="{% translate 'Search' %}">
+    <button type="submit" class="btn btn-secondary">{% translate "Find" %}</button>
+  </form>
+  <nav class="chips chips-scroll" aria-label="{% translate 'Status' %}">
+    {% for value, label in status_chips %}
+    <a class="chip" href="{% qs_with querystring status=value returns='' %}"{% if status == value and not returns_only %} aria-current="true"{% endif %}>{{ label }}</a>
+    {% endfor %}
+    <a class="chip" href="?status=all&amp;returns=1"{% if returns_only %} aria-current="true"{% endif %}>{% icon "rotate-ccw" size=16 %}{% translate "Returns / refunds" %}</a>
+  </nav>
 </div>
-<p class="muted small">{% blocktranslate count counter=page.paginator.count %}{{ counter }} order{% plural %}{{ counter }} orders{% endblocktranslate %}</p>
-<div class="list">
+
+<div class="card-list order-grid stagger-in">
   {% for order in page %}
-  <a class="card card-link" href="{% url 'manager:order' order.pk %}">
-    <div class="row-between"><span class="num">{{ order.number }}</span><span class="age">{{ order.created_at|age }}</span></div>
-    <div class="row-wrap"><span class="{{ order|status_badge }}">{{ order.get_status_display }}</span></div>
-    <div class="card-main">{{ order.customer.name|default:order.customer.phone|default:order.customer.instagram_username|default:"—" }}{% if order.customer.name and order.customer.phone %} <span class="muted">{{ order.customer.phone }}</span>{% endif %}</div>
-    <div class="row-between small">
-      <span>{% translate "Total" %}: <b>{{ order.total|som }}</b></span>
-      {% if order.due_now %}<span class="neg">{% translate "Due" %}: {{ order.due_now|som }}</span>{% endif %}
+  <a class="card req-card" href="{% url 'manager:order' order.pk %}">
+    <div class="req-top">
+      <div class="req-title"><span class="req-num">{{ order.number }}</span>{% if order.inquiry %} <span class="req-vehicle">· {{ order.inquiry.number }}</span>{% endif %}</div>
+      <span class="{{ order|status_badge }}">{{ order.get_status_display }}</span>
     </div>
-    {% if order.expected_from %}<div class="small muted">{% translate "Expected" %}: {{ order.expected_from|humandate }} – {{ order.expected_to|humandate }}</div>{% endif %}
+    <div class="req-customer clamp-1">{{ order.customer.name|default:order.customer.phone|default:order.customer.instagram_username|default:"—" }}{% if order.customer.name and order.customer.phone %} <span class="muted">{{ order.customer.phone }}</span>{% endif %}</div>
+    <div class="ord-figures">
+      <span class="muted">{% translate "Total" %} <span class="price">{{ order.total|som }}</span></span>
+      {% if order.due_now %}<span class="due">{% translate "Due" %}: {{ order.due_now|som }}</span>{% endif %}
+    </div>
+    <div class="req-meta">
+      {% if order.expected_from %}<span>{% icon "calendar" size=16 %} {{ order.expected_from|humandate }} – {{ order.expected_to|humandate }}</span>{% endif %}
+      <span>{{ order.created_at|age }}</span>
+      {% if order.region %}<span>· {{ order.region }}</span>{% endif %}
+    </div>
   </a>
-  {% empty %}<div class="empty">{% translate "Nothing found." %}</div>{% endfor %}
+  {% empty %}
+  <div class="card empty-state is-entering">
+    <span class="empty-state-icon">{% icon "package" %}</span>
+    <h2 class="empty-state-title">{% translate "Nothing found." %}</h2>
+    <p class="empty-state-text">{% translate "Orders appear here when a customer accepts the prices." %}</p>
+    <a class="btn btn-primary" href="{% url 'manager:inquiry_list' %}">{% icon "clipboard-list" %}{% translate "Requests" %}</a>
+  </div>
+  {% endfor %}
 </div>
 {% include "manager/partials/pagination.html" %}
 {% endblock %}

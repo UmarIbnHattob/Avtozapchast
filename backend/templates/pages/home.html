@@ -1,104 +1,146 @@
 {% extends "base.html" %}
-{% load i18n zap ui %}
+{% load i18n zap ui catalog_tags %}
+{% block body_class %}page-home{% endblock %}
 {% block content %}
-<section class="hero">
-  <div class="container hero-grid">
-    <div>
-      <h1>{% translate "We will find the part for you" %}</h1>
-      <p class="hero-lead">{% translate "Rare spare parts for foreign cars and trucks that are hard to find in Uzbekistan. We bring them from abroad to order — send the VIN and the part name, the manager will check and give you the price." %}</p>
+{# Bosh sahifa (§5.1 Home): hero + tezkor forma + qism raqami qidiruvi → tezkor amallar → qanday ishlaydi → ishonch → kategoriyalar → namunalar → Telegram #}
+<section class="home-hero" aria-labelledby="hero-title">
+  <div class="container home-hero-grid">
+    <div class="home-hero-copy">
+      <span class="eyebrow">{% icon "plane" size=16 %}{% translate "From the UAE, China and Russia to order" %}</span>
+      <h1 id="hero-title" class="display">{% translate "We will find the part for you" %}</h1>
+      <p class="lead">{% translate "Rare spare parts for foreign cars and trucks that are hard to find in Uzbekistan. We bring them from abroad to order — send the VIN and the part name, the manager will check and give you the price." %}</p>
       <ul class="hero-facts">
-        <li>{% icon "check" %}<span>{% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}Delivery in {{ min }}–{{ max }} business days{% endblocktranslate %}</span></li>
-        <li>{% icon "check" %}<span>{% blocktranslate count n=regions_count %}Delivery to {{ n }} region by taxi or courier{% plural %}Delivery to {{ n }} regions by taxi or courier{% endblocktranslate %}</span></li>
-        <li>{% icon "check" %}<span>{% translate "Original, analog or contract (used) — you choose" %}</span></li>
+        <li>{% icon "clock" %}<span>{% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}Delivery in {{ min }}–{{ max }} business days{% endblocktranslate %}</span></li>
+        <li>{% icon "truck" %}<span>{% translate "Delivery to all regions of Uzbekistan by taxi or courier" %}</span></li>
+        <li>{% icon "shield" %}<span>{% translate "Original, analog or contract (used) — you choose" %}</span></li>
       </ul>
     </div>
-    <form class="card quick-form" action="{% url 'inquiries:create' %}" method="get">
-      <h2 class="card-title">{% translate "Quick request" %}</h2>
-      <div class="form-field">
-        <label for="qf-vin">{% translate "VIN or frame number" %}</label>
-        <input id="qf-vin" type="text" name="vin" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="JTMHV05J604123456">
-        <p class="help">{% translate "Recommended: with the VIN the manager will find exactly the right part." %}</p>
+
+    <form class="card quick-form" action="{% url 'inquiries:create' %}" method="get" aria-labelledby="qf-title">
+      <h2 class="card-title" id="qf-title">{% translate "Quick request" %}</h2>
+      <div class="field">
+        <label class="field-label" for="qf-vin">{% translate "VIN or frame number" %}</label>
+        <input id="qf-vin" class="vin" type="text" name="vin" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="JTMHV05J604123456" aria-describedby="qf-vin-help">
+        <p class="help" id="qf-vin-help">{% translate "Recommended: with the VIN the manager will find exactly the right part." %}</p>
       </div>
-      <div class="form-field">
-        <label for="qf-name">{% translate "Which part do you need?" %}</label>
+      <div class="field">
+        <label class="field-label" for="qf-name">{% translate "Which part do you need?" %}</label>
         <input id="qf-name" type="text" name="name" maxlength="255" placeholder="{% translate 'e.g. front shock absorber' %}">
       </div>
-      <button class="btn btn-primary btn-lg btn-block" type="submit">{% translate "Continue" %}</button>
-      <p class="help text-center">{% translate "Free of charge and without obligation." %}</p>
+      <button class="btn btn-primary btn-lg btn-block" type="submit">{% translate "Continue" %}{% icon "arrow-right" %}</button>
+      <p class="quick-form-note">{% icon "check" size=16 %}{% translate "Free of charge and without obligation." %}</p>
     </form>
-  </div>
-</section>
 
-<section class="section">
-  <div class="container">
-    <h2>{% translate "Already know the part number?" %}</h2>
-    <form class="search-form" action="{% url 'catalog:search' %}" method="get" role="search" style="max-width:640px">
-      <label for="home-q" class="visually-hidden">{% translate "Part number" %}</label>
-      <input id="home-q" type="search" name="q" placeholder="{% translate 'e.g. 04465-60320' %}" autocomplete="off" spellcheck="false" style="border:1px solid var(--color-border)">
-      <button class="btn btn-primary" type="submit">{% translate "Find" %}</button>
-    </form>
-    <p class="help">{% translate "If the number is not in our catalogue, the request form opens with this number — the manager will find the part." %}</p>
-  </div>
-</section>
-
-<section class="section" aria-labelledby="how-title">
-  <div class="container">
-    <h2 id="how-title">{% translate "How it works" %}</h2>
-    <ol class="steps">
-      <li><h3>{% translate "Request" %}</h3><p>{% translate "Send the VIN and the list of parts on the site or in Telegram." %}</p></li>
-      <li><h3>{% translate "Price" %}</h3><p>{% translate "The manager checks the part number and sends options: original, analog, used." %}</p></li>
-      <li><h3>{% translate "Advance payment" %}</h3><p>{% blocktranslate with low=biz.advance_percent_low high=biz.advance_percent_high threshold=biz.advance_threshold|som %}{{ low }}% for orders up to {{ threshold }}, {{ high }}% above that.{% endblocktranslate %}</p></li>
-      <li><h3>{% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}{{ min }}–{{ max }} business days{% endblocktranslate %}</h3><p>{% translate "We order the part abroad and bring it to Uzbekistan. Counted from the day of the advance payment." %}</p></li>
-      <li><h3>{% translate "Delivery" %}</h3><p>{% translate "By taxi or courier to your region, or pickup." %}</p></li>
-    </ol>
-    <p style="margin-top:var(--space-4)"><a class="btn btn-primary btn-lg" href="{% url 'inquiries:create' %}">{% translate "Send a request" %}</a></p>
-  </div>
-</section>
-
-<section class="section trust" aria-label="{% translate 'Terms' %}">
-  <div class="container grid grid-3">
-    <div class="card">
-      <h3>{% icon "wallet" %}{% translate "Transparent advance payment" %}</h3>
-      <p>{% blocktranslate with low=biz.advance_percent_low high=biz.advance_percent_high threshold=biz.advance_threshold|som %}You pay only part of the price in advance: {{ low }}% for orders up to {{ threshold }}, {{ high }}% for larger orders. The rest — when the part arrives.{% endblocktranslate %}</p>
-      <a href="{% url 'pages:payment' %}">{% translate "Payment terms" %}</a>
-    </div>
-    <div class="card">
-      <h3>{% icon "rotate-ccw" %}{% translate "Returns" %}</h3>
-      <p>{% blocktranslate count days=biz.return_period_days %}A defective part can be returned within {{ days }} day of receipt.{% plural %}A defective part can be returned within {{ days }} days of receipt.{% endblocktranslate %}</p>
-      <a href="{% url 'pages:returns' %}">{% translate "Return rules" %}</a>
-    </div>
-    <div class="card">
-      <h3>{% icon "truck" %}{% translate "Delivery to the regions" %}</h3>
-      <p>{% translate "We send the part by trusted taxi drivers or couriers and tell you who is bringing it." %}</p>
-      <a href="{% url 'pages:delivery' %}">{% translate "About delivery" %}</a>
-    </div>
-  </div>
-</section>
-
-{% if latest_parts %}
-<section class="section" aria-labelledby="cat-title">
-  <div class="container">
-    <div class="row-between" style="margin-bottom:var(--space-3)">
-      <h2 id="cat-title" style="margin:0">{% translate "Parts we have brought" %}</h2>
-      <a href="{% url 'catalog:list' %}">{% translate "Whole catalogue" %} →</a>
-    </div>
-    <p class="muted">{% translate "Examples of parts we have already brought. Every part is brought to order — nothing is kept in stock." %}</p>
-    <div class="parts-grid">
-      {% for part in latest_parts %}{% include "includes/part_card.html" %}{% endfor %}
-    </div>
-  </div>
-</section>
-{% endif %}
-
-<section class="section">
-  <div class="container">
-    <div class="truck-banner">
-      <div>
-        <h2>{% translate "Parts for trucks and special machinery" %}</h2>
-        <p style="margin:0">{% translate "We also bring parts for trucks, buses and special machinery. Choose the vehicle type in the request form or just write the make and model." %}</p>
+    <form class="home-search" action="{% url 'catalog:search' %}" method="get" role="search" aria-labelledby="home-q-title">
+      <h2 class="home-search-title" id="home-q-title">{% translate "Already know the part number?" %}</h2>
+      <div class="search-field">
+        <label for="home-q" class="visually-hidden">{% translate "Part number" %}</label>
+        {% icon "search" class="search-field-icon" %}
+        <input id="home-q" type="search" name="q" placeholder="{% translate 'e.g. 04465-60320' %}" autocomplete="off" spellcheck="false" enterkeyhint="search">
+        <button class="btn btn-secondary" type="submit">{% translate "Find" %}</button>
       </div>
-      <a class="btn btn-primary" href="{% url 'inquiries:create' %}">{% translate "Request a truck part" %}</a>
-    </div>
+      <p class="help">{% translate "If the number is not in our catalogue, the request form opens with this number — the manager will find the part." %}</p>
+    </form>
   </div>
 </section>
+
+<div class="container home-sections">
+  <nav class="tiles" aria-label="{% translate 'Main menu' %}">
+    <a class="tile tile-primary" href="{% url 'inquiries:create' %}">
+      <span class="tile-icon">{% icon "plus" size=24 %}</span>
+      <span class="tile-text"><span class="tile-label">{% translate "Request a part" %}</span><span class="tile-sub">{% translate "Free of charge and without obligation." %}</span></span>
+      {% icon "chevron-right" class="tile-chevron" %}
+    </a>
+    <a class="tile" href="{% if request.customer %}{% url 'customers:cabinet' %}#orders{% else %}{% url 'orders:lookup' %}{% endif %}">{% icon "package" size=24 %}<span>{% translate "Order status" %}</span></a>
+    <a class="tile" href="{% url 'catalog:list' %}">{% icon "layout-grid" size=24 %}<span>{% translate "Catalogue" %}</span></a>
+    <a class="tile" href="{% url 'customers:garage' %}">{% icon "car" size=24 %}<span>{% translate "My garage" %}</span></a>
+    <a class="tile" href="{% url 'catalog:list' %}?category=truck-bus">{% icon "truck" size=24 %}<span>{% translate "Trucks" %}</span></a>
+  </nav>
+
+  <section class="home-section" aria-labelledby="how-title">
+    <div class="section-head"><h2 id="how-title">{% translate "How it works" %}</h2></div>
+    <ol class="how-steps">
+      <li><span class="how-num" aria-hidden="true">01</span><div><h3>{% translate "Request" %}</h3><p>{% translate "Send the VIN and the list of parts on the site or in Telegram." %}</p></div></li>
+      <li><span class="how-num" aria-hidden="true">02</span><div><h3>{% translate "Price" %}</h3><p>{% translate "The manager checks the part number and sends options: original, analog, used." %}</p></div></li>
+      <li><span class="how-num" aria-hidden="true">03</span><div><h3>{% translate "Advance payment" %}</h3><p>{% blocktranslate with low=biz.advance_percent_low high=biz.advance_percent_high threshold=biz.advance_threshold|som %}{{ low }}% for orders up to {{ threshold }}, {{ high }}% above that.{% endblocktranslate %}</p></div></li>
+      <li><span class="how-num" aria-hidden="true">04</span><div><h3>{% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}{{ min }}–{{ max }} business days{% endblocktranslate %}</h3><p>{% translate "We order the part abroad and bring it to Uzbekistan. Counted from the day of the advance payment." %}</p></div></li>
+    </ol>
+  </section>
+</div>
+
+<section class="trust-band" aria-label="{% translate 'Terms' %}">
+  <div class="container trust-grid">
+    <a class="trust-item" href="{% url 'pages:payment' %}">
+      <span class="trust-icon">{% icon "wallet" size=24 %}</span>
+      <h3>{% translate "Transparent advance payment" %}</h3>
+      <p>{% blocktranslate with low=biz.advance_percent_low high=biz.advance_percent_high threshold=biz.advance_threshold|som %}You pay only part of the price in advance: {{ low }}% for orders up to {{ threshold }}, {{ high }}% for larger orders. The rest — when the part arrives.{% endblocktranslate %}</p>
+      <span class="trust-link">{% translate "Payment terms" %}{% icon "arrow-right" size=16 %}</span>
+    </a>
+    <a class="trust-item" href="{% url 'pages:returns' %}">
+      <span class="trust-icon">{% icon "rotate-ccw" size=24 %}</span>
+      <h3>{% translate "Returns" %}</h3>
+      <p>{% blocktranslate count days=biz.return_period_days %}A defective part can be returned within {{ days }} day of receipt.{% plural %}A defective part can be returned within {{ days }} days of receipt.{% endblocktranslate %}</p>
+      <span class="trust-link">{% translate "Return rules" %}{% icon "arrow-right" size=16 %}</span>
+    </a>
+    <a class="trust-item" href="{% url 'pages:delivery' %}">
+      <span class="trust-icon">{% icon "truck" size=24 %}</span>
+      <h3>{% translate "Delivery to the regions" %}</h3>
+      <p>{% translate "We send the part by trusted taxi drivers or couriers and tell you who is bringing it." %}</p>
+      <span class="trust-link">{% translate "About delivery" %}{% icon "arrow-right" size=16 %}</span>
+    </a>
+    <a class="trust-item" href="{% url 'inquiries:create' %}">
+      <span class="trust-icon">{% icon "shield" size=24 %}</span>
+      <h3>{% translate "Checked by VIN" %}</h3>
+      <p>{% translate "To avoid mistakes, always give the VIN in the request — the manager checks the part number against your vehicle." %}</p>
+      <span class="trust-link">{% translate "Send a request" %}{% icon "arrow-right" size=16 %}</span>
+    </a>
+  </div>
+</section>
+
+<div class="container home-sections">
+  {% category_tree depth=1 as groups %}
+  {% if groups %}
+  <section class="home-section" aria-labelledby="cats-title">
+    <div class="section-head">
+      <h2 id="cats-title">{% translate "Parts catalogue" %}</h2>
+      <a class="section-link" href="{% url 'catalog:list' %}">{% translate "Whole catalogue" %}{% icon "arrow-right" size=16 %}</a>
+    </div>
+    <ul class="cat-tiles" role="list">
+      {% for g in groups %}
+      <li><a class="cat-tile" href="{{ g.get_absolute_url }}">
+        <span class="cat-tile-icon">{% icon g.icon_name size=24 %}</span>
+        <span class="cat-tile-name">{{ g.name }}</span>
+        {% if g.part_count %}<span class="cat-tile-count">{% blocktranslate count n=g.part_count %}{{ n }} part{% plural %}{{ n }} parts{% endblocktranslate %}</span>{% endif %}
+      </a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if latest_parts %}
+  <section class="home-section" aria-labelledby="cat-title">
+    <div class="section-head">
+      <div>
+        <h2 id="cat-title">{% translate "Parts we have brought" %}</h2>
+        <p class="section-sub">{% translate "Examples of parts we have already brought. Every part is brought to order — nothing is kept in stock." %}</p>
+      </div>
+      <a class="section-link" href="{% url 'catalog:list' %}">{% translate "All" %}{% icon "arrow-right" size=16 %}</a>
+    </div>
+    <div class="parts-grid home-parts">
+      {% for part in latest_parts|slice:":4" %}{% include "includes/part_card.html" %}{% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if biz.telegram_username or TELEGRAM_BOT_USERNAME %}
+  <section class="tg-band" aria-labelledby="tg-title">
+    <span class="tg-band-icon" aria-hidden="true">{% icon "send" size=24 %}</span>
+    <div class="tg-band-text">
+      <h2 id="tg-title">{% translate "Write in Telegram" %}</h2>
+      <p>{% translate "Send the VIN and the list of parts on the site or in Telegram." %}</p>
+    </div>
+    <a class="btn btn-telegram btn-lg" href="https://t.me/{% if biz.telegram_username %}{{ biz.telegram_username }}{% else %}{{ TELEGRAM_BOT_USERNAME }}{% endif %}" target="_blank" rel="noopener">{% icon "send" %}{% if biz.telegram_username %}@{{ biz.telegram_username }}{% else %}{% translate "Telegram bot" %}{% endif %}</a>
+  </section>
+  {% endif %}
+</div>
 {% endblock %}

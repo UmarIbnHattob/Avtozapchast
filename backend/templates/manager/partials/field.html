@@ -1,16 +1,18 @@
-{% load i18n %}{% with wt=field.widget_type %}
+{% load i18n %}{# Maydon (§3.2): yorliq 13/500, maydon 52px, yordam matni, xato. Parametrlar: field; segmented=True — radio segmentli boshqaruv; suffix="so'm" — maydon ichida qo'shimcha #}{% with wt=field.widget_type %}
 <div class="field{% if field.errors %} has-error{% endif %}{% if wt == 'checkbox' %} field-check{% endif %}" id="field-{{ field.html_name }}">
   {% if wt == 'radioselect' %}
-    <span class="label">{{ field.label }}</span>
-    <div class="chips chips-radio">
-      {% for radio in field %}<label class="chip">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}
-    </div>
+    <span class="field-label" id="label-{{ field.auto_id }}">{{ field.label }}</span>
+    {% if segmented %}
+    <div class="segmented" role="radiogroup" aria-labelledby="label-{{ field.auto_id }}">{% for radio in field %}<label>{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
+    {% else %}
+    <div class="chips chips-radio" role="radiogroup" aria-labelledby="label-{{ field.auto_id }}">{% for radio in field %}<label class="chip">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
+    {% endif %}
   {% elif wt == 'checkbox' %}
     <label class="check">{{ field }}<span>{{ field.label }}</span></label>
   {% else %}
-    <label class="label" for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %} <span class="opt">{% translate "optional" %}</span>{% endif %}</label>
-    {{ field }}
+    <label class="field-label" for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %} <span class="opt">{% translate "optional" %}</span>{% endif %}</label>
+    {% if suffix %}<div class="input-suffix">{{ field }}<span aria-hidden="true">{{ suffix }}</span></div>{% else %}{{ field }}{% endif %}
   {% endif %}
-  {% if field.help_text %}<small class="help">{{ field.help_text }}</small>{% endif %}
-  {% for error in field.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+  {% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
+  {% if field.errors %}<ul class="errorlist">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
 </div>{% endwith %}

@@ -5,43 +5,47 @@
 {% block heading %}{% translate "AI calls and costs" %}{% endblock %}
 {% block back %}<a class="back" href="{% url 'manager:settings' %}" aria-label="{% translate 'Back' %}">{% icon "arrow-left" %}</a>{% endblock %}
 {% block content %}
-<section class="card">
-  <dl class="kv">
-    <dt>{% translate "Status" %}</dt><dd>{% if ai.configured %}{% translate "On" %}{% elif ai.enabled %}{% translate "Enabled, not configured" %}{% else %}{% translate "Off" %}{% endif %}</dd>
-    {% if ai.model %}<dt>{% translate "Model" %}</dt><dd>{{ ai.model }}</dd>{% endif %}
-    {% if ai.provider %}<dt>{% translate "Provider" %}</dt><dd>{{ ai.provider }}</dd>{% endif %}
-    <dt>{% translate "Price per 1M tokens (input / output)" %}</dt><dd class="money">${{ ai.price_input_per_m|floatformat:"-4" }} / ${{ ai.price_output_per_m|floatformat:"-4" }}</dd>
-    <dt>{% translate "Monthly budget" %}</dt><dd class="money">${{ ai.budget|floatformat:2 }}</dd>
-    <dt>{% translate "Spent this month" %}</dt><dd class="money {% if ai.budget_exceeded %}neg{% endif %}">${{ ai.spent|floatformat:4 }}</dd>
-    <dt>{% translate "Remaining" %}</dt><dd class="money">${{ ai.remaining|floatformat:4 }}</dd>
-    <dt>{% translate "Tokens this month (input / output)" %}</dt><dd>{{ ai.input_tokens }} / {{ ai.output_tokens }}</dd>
-    <dt>{% translate "Calls today / daily limit" %}</dt><dd>{{ ai.today_calls }} / {{ ai.daily_limit|default:"∞" }}</dd>
-  </dl>
-  {% if ai.budget %}<div class="ai-meter" role="img" aria-label="{{ ai.percent }}%"><span style="width: {{ ai.percent }}%"></span></div>{% endif %}
+<section class="card stack" aria-labelledby="ai-title">
+  <div class="card-head">
+    <h2 class="card-title" id="ai-title">{% icon "cpu" %}{% translate "AI assistant" %}</h2>
+    {% if ai.configured %}<span class="badge badge-soft-success">{% translate "On" %}</span>{% elif ai.enabled %}<span class="badge badge-soft-warning">{% translate "Enabled, not configured" %}</span>{% else %}<span class="badge badge-outline-neutral">{% translate "Off" %}</span>{% endif %}
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi"><span class="kpi-label">{% translate "Spent this month" %}</span><span class="kpi-value{% if ai.budget_exceeded %} neg{% endif %}">${{ ai.spent|floatformat:2 }}</span><span class="kpi-sub">{% translate "Monthly budget" %}: ${{ ai.budget|floatformat:2 }}</span></div>
+    <div class="kpi"><span class="kpi-label">{% translate "Calls today / daily limit" %}</span><span class="kpi-value">{{ ai.today_calls }}</span><span class="kpi-sub">/ {{ ai.daily_limit|default:"∞" }}</span></div>
+  </div>
+  {% if ai.budget %}<div class="ai-meter{% if ai.budget_exceeded %} is-over{% endif %}" role="img" aria-label="{% translate 'Spent this month' %}: {{ ai.percent }}%"><span style="width: {{ ai.percent }}%"></span></div>{% endif %}
+  <div class="amounts">
+    {% if ai.model %}<div class="amount-row"><span>{% translate "Model" %}</span><span>{{ ai.model }}</span></div>{% endif %}
+    {% if ai.provider %}<div class="amount-row"><span>{% translate "Provider" %}</span><span>{{ ai.provider }}</span></div>{% endif %}
+    <div class="amount-row"><span>{% translate "Price per 1M tokens (input / output)" %}</span><span>${{ ai.price_input_per_m|floatformat:"-4" }} / ${{ ai.price_output_per_m|floatformat:"-4" }}</span></div>
+    <div class="amount-row"><span>{% translate "Spent this month" %}</span><span>${{ ai.spent|floatformat:4 }}</span></div>
+    <div class="amount-row"><span>{% translate "Remaining" %}</span><span>${{ ai.remaining|floatformat:4 }}</span></div>
+    <div class="amount-row"><span>{% translate "Tokens this month (input / output)" %}</span><span>{{ ai.input_tokens }} / {{ ai.output_tokens }}</span></div>
+  </div>
 </section>
 
 {% if by_task %}
-<section class="card">
-  <h2 class="card-title">{% translate "By task this month" %}</h2>
-  <dl class="kv">
-    {% for row in by_task %}<dt>{{ row.label }}</dt><dd>{{ row.calls }}{% if row.failed %} <span class="neg">({% blocktranslate count n=row.failed %}{{ n }} failed{% plural %}{{ n }} failed{% endblocktranslate %})</span>{% endif %} · ${{ row.cost|floatformat:4 }}</dd>{% endfor %}
-  </dl>
+<section class="card" aria-labelledby="task-title">
+  <h2 class="card-title" id="task-title">{% translate "By task this month" %}</h2>
+  <div class="amounts">
+    {% for row in by_task %}<div class="amount-row"><span>{{ row.label }}{% if row.failed %} <span class="neg">({% blocktranslate count n=row.failed %}{{ n }} failed{% plural %}{{ n }} failed{% endblocktranslate %})</span>{% endif %}</span><span>{{ row.calls }} · ${{ row.cost|floatformat:4 }}</span></div>{% endfor %}
+  </div>
 </section>
 {% endif %}
 
-<section class="card">
-  <h2 class="card-title">{% translate "Calls this month" %}</h2>
-  {% for call in calls %}
-  <div class="line small">
-    <div class="row-between">
-      <span>{{ call.created_at|date:"d.m H:i" }} · {{ call.get_task_display }}</span>
-      <span class="money {% if not call.success %}neg{% endif %}">${{ call.estimated_cost_usd|floatformat:5 }}</span>
+<section class="card" aria-labelledby="calls-title">
+  <h2 class="card-title" id="calls-title">{% translate "Calls this month" %}</h2>
+  <div class="line-list">
+    {% for call in calls %}
+    <div class="line-item">
+      <div class="line-title"><span>{{ call.get_task_display }}</span><span class="{% if not call.success %}neg{% endif %}">${{ call.estimated_cost_usd|floatformat:5 }}</span></div>
+      <div class="line-sub">{{ call.created_at|date:"d.m H:i" }} · {{ call.model }} · {{ call.input_tokens }}/{{ call.output_tokens }} {% translate "tokens" %} · {{ call.latency_ms }} ms{% if not call.success %} · <span class="neg">{{ call.error }}</span>{% endif %}</div>
     </div>
-    <div class="muted">{{ call.model }} · {{ call.input_tokens }}/{{ call.output_tokens }} {% translate "tokens" %} · {{ call.latency_ms }} ms{% if not call.success %} · <span class="neg">{{ call.error }}</span>{% endif %}</div>
+    {% empty %}
+    <p class="empty-inline">{% icon "info" %}{% translate "No AI calls this month." %}</p>
+    {% endfor %}
   </div>
-  {% empty %}
-  <div class="small muted">{% translate "No AI calls this month." %}</div>
-  {% endfor %}
 </section>
-<p class="small muted">{% translate "Only numbers are stored: the message text and the AI answer are not saved." %}</p>
+<p class="hint">{% icon "lock" size=16 %} {% translate "Only numbers are stored: the message text and the AI answer are not saved." %}</p>
 {% endblock %}

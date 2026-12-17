@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% comment %} Ma'lumot sahifalari (§5.1 Info): telefonda orqaga sarlavha → sahifa almashtirish chiplari → maqola (H1 26, lead,
+H2 17, matn 15/1.45); desktopda chapda yopishqoq 240px ro'yxat + maqola ≤720px. Bolalar: {% block info_title %},
+{% block info_lead %} (ixtiyoriy), {% block article %}. {% endcomment %}
+{% block body_class %}page-info{% endblock %}
+{# site_header blokini har bir sahifa o'z sarlavhasi bilan beradi (includes/page_headers.html) #}
+{% block content %}
+{% url 'pages:delivery' as u_del %}{% url 'pages:payment' as u_pay %}{% url 'pages:returns' as u_ret %}{% url 'pages:contacts' as u_con %}{% url 'pages:page' 'oferta' as u_off %}{% url 'pages:page' 'privacy' as u_pri %}
+<div class="container page info-page">
+  <nav class="info-nav" aria-label="{% translate 'Information' %}">
+    <p class="overline info-nav-title">{% translate "Information" %}</p>
+    <div class="info-nav-list">
+      <a href="{{ u_del }}"{% if request.path == u_del %} aria-current="page"{% endif %}>{% icon "truck" %}<span>{% translate "Delivery" %}</span></a>
+      <a href="{{ u_pay }}"{% if request.path == u_pay %} aria-current="page"{% endif %}>{% icon "wallet" %}<span>{% translate "Payment and cancellation" %}</span></a>
+      <a href="{{ u_ret }}"{% if request.path == u_ret %} aria-current="page"{% endif %}>{% icon "rotate-ccw" %}<span>{% translate "Returns and warranty" %}</span></a>
+      <a href="{{ u_con }}"{% if request.path == u_con %} aria-current="page"{% endif %}>{% icon "phone" %}<span>{% translate "Contacts" %}</span></a>
+      <a href="{{ u_off }}"{% if request.path == u_off %} aria-current="page"{% endif %}>{% icon "file-text" %}<span>{% translate "Public offer" %}</span></a>
+      <a href="{{ u_pri }}"{% if request.path == u_pri %} aria-current="page"{% endif %}>{% icon "lock" %}<span>{% translate "Privacy policy" %}</span></a>
+    </div>
+  </nav>
+  <article class="info-article">
+    <header class="info-head">
+      <ol class="crumbs crumbs-wide" aria-label="{% translate 'Breadcrumbs' %}">
+        <li><a href="{% url 'pages:home' %}">{% translate "Home" %}</a></li>
+        <li><span aria-current="page">{% block info_crumb %}{% endblock %}</span></li>
+      </ol>
+      <h1>{% block info_title %}{% endblock %}</h1>
+      {% block info_lead %}{% endblock %}
+    </header>
+    <div class="prose">{% block article %}{% endblock %}</div>
+  </article>
+</div>
+{% endblock %}

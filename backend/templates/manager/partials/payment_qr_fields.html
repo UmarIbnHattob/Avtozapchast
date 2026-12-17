@@ -1,13 +1,13 @@
-{% load i18n %}
+{% load i18n ui %}
 {# QR kod shakli (qo'shish va tahrirlash). Parametr: form, qr (tahrirda) #}
-<form method="post" enctype="multipart/form-data" class="card stack mt" novalidate
+<form method="post" enctype="multipart/form-data" class="card stack" novalidate
   action="{% if qr %}{% url 'manager:payment_qr_edit' qr.pk %}{% else %}{% url 'manager:payment_qrs' %}{% endif %}">{% csrf_token %}
   {% include "manager/partials/field.html" with field=form.provider %}
   {% include "manager/partials/field.html" with field=form.image %}
   {% include "manager/partials/field.html" with field=form.title_uz %}
-  <details class="fold">
-    <summary class="btn btn-sm">{% translate "Title in other languages" %}</summary>
-    <div class="stack mt">
+  <details class="disclosure">
+    <summary class="link-summary">{% icon "globe" %}{% translate "Title in other languages" %}{% icon "chevron-down" class="chev" %}</summary>
+    <div class="disclosure-body stack">
       {% include "manager/partials/field.html" with field=form.title_uz_cyrl %}
       {% include "manager/partials/field.html" with field=form.title_ru %}
       {% include "manager/partials/field.html" with field=form.title_en %}
@@ -25,5 +25,5 @@
     {% include "manager/partials/field.html" with field=form.sort_order %}
     {% include "manager/partials/field.html" with field=form.is_active %}
   </div>
-  <button class="btn btn-primary btn-block">{% if qr %}{% translate "Save" %}{% else %}{% translate "Add QR code" %}{% endif %}</button>
+  <button class="btn btn-primary btn-block btn-lg">{% if qr %}{% translate "Save" %}{% else %}{% icon "plus" %}{% translate "Add QR code" %}{% endif %}</button>
 </form>

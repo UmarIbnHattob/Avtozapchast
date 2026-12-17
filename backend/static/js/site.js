@@ -111,64 +111,88 @@
     var form = document.querySelector("[data-local-garage-form]");
     if (!list && !form) return;
 
+    function icon(name, size) {
+      var use = document.querySelector("svg use[href*='icons.svg']");
+      var sprite = use ? use.getAttribute("href").split("#")[0] : "";
+      size = size || 20;
+      return sprite ? '<svg class="icon' + (size !== 20 ? " icon-" + size : "") + '" width="' + size + '" height="' + size + '" aria-hidden="true" focusable="false"><use href="' + sprite + "#" + name + '"></use></svg>' : "";
+    }
     function render() {
       if (!list) return;
       var data = readGarage();
       list.innerHTML = "";
+      var clear = document.querySelector("[data-local-garage-clear]");
+      if (clear) clear.hidden = !data.vehicles.length;
+      var add = document.querySelector(".garage-add");
+      if (add && !data.vehicles.length) add.open = true;
       if (!data.vehicles.length) {
-        var p = document.createElement("p");
-        p.className = "muted";
-        p.textContent = list.getAttribute("data-i18n-empty");
-        list.appendChild(p);
+        var li = document.createElement("li");
+        li.className = "empty-state";
+        li.innerHTML = '<span class="empty-state-icon" aria-hidden="true">' + icon("car", 24) + '</span><p class="empty-state-title"></p>';
+        li.querySelector(".empty-state-title").textContent = list.getAttribute("data-i18n-empty");
+        list.appendChild(li);
         return;
       }
       data.vehicles.forEach(function (v) {
         var isActive = String(v.id) === String(data.active);
-        var row = document.createElement("div");
-        row.className = "vehicle-item" + (isActive ? " is-active" : "");
-        var info = document.createElement("div");
-        var strong = document.createElement("strong");
-        strong.textContent = vehicleTitle(v);
-        info.appendChild(strong);
+        var row = document.createElement("li");
+        row.className = "vehicle-card" + (isActive ? " is-selected" : "");
+        var head = document.createElement("div");
+        head.className = "vehicle-card-head";
+        head.innerHTML = '<span class="vehicle-card-icon" aria-hidden="true">' + icon("car", 24) + '</span><div class="vehicle-card-id"><h2 class="vehicle-card-title"></h2></div>';
+        head.querySelector(".vehicle-card-title").textContent = vehicleTitle(v);
+        if (v.vin) {
+          var vin = document.createElement("p");
+          vin.className = "vehicle-card-vin vin";
+          vin.textContent = v.vin;
+          head.querySelector(".vehicle-card-id").appendChild(vin);
+        }
         if (isActive) {
           var badge = document.createElement("span");
-          badge.className = "badge badge-quoted";
-          badge.style.marginLeft = "0.5rem";
-          badge.textContent = list.getAttribute("data-i18n-selected");
-          info.appendChild(badge);
-        }
-        if (v.vin) {
-          var vin = document.createElement("div");
-          vin.className = "small muted mono";
-          vin.textContent = v.vin;
-          info.appendChild(vin);
+          badge.className = "badge badge-soft-info";
+          badge.innerHTML = icon("check", 16);
+          badge.appendChild(document.createTextNode(list.getAttribute("data-i18n-selected")));
+          head.appendChild(badge);
         }
         var actions = document.createElement("div");
-        actions.className = "actions";
-        if (!isActive) {
-          var sel = document.createElement("button");
-          sel.type = "button";
-          sel.className = "btn btn-sm btn-primary";
-          sel.textContent = list.getAttribute("data-i18n-select");
-          sel.addEventListener("click", function () {
-            var d = readGarage(); d.active = v.id; writeGarage(d); render(); renderChip();
-          });
-          actions.appendChild(sel);
-        }
-        var req = document.createElement("a");
-        req.className = "btn btn-sm btn-outline";
+        actions.className = "vehicle-card-actions";
         var params = new URLSearchParams();
         if (v.vin) params.set("vin", v.vin);
         if (v.make) params.set("make", v.make);
         if (v.model) params.set("model", v.model);
         if (v.year) params.set("year", v.year);
+        var req = document.createElement("a");
         req.href = list.getAttribute("data-inquiry-url") + "?" + params.toString();
-        req.textContent = list.getAttribute("data-i18n-request");
-        actions.appendChild(req);
+        if (isActive) {
+          req.className = "btn btn-primary";
+          req.innerHTML = icon("plus");
+          req.appendChild(document.createTextNode(list.getAttribute("data-i18n-request")));
+          actions.appendChild(req);
+          var cat = document.createElement("a");
+          cat.className = "btn btn-secondary";
+          cat.href = list.getAttribute("data-catalog-url");
+          cat.innerHTML = icon("layout-grid");
+          cat.appendChild(document.createTextNode(list.getAttribute("data-i18n-catalog")));
+          actions.appendChild(cat);
+        } else {
+          var sel = document.createElement("button");
+          sel.type = "button";
+          sel.className = "btn btn-secondary";
+          sel.innerHTML = icon("check");
+          sel.appendChild(document.createTextNode(list.getAttribute("data-i18n-select")));
+          sel.addEventListener("click", function () {
+            var d = readGarage(); d.active = v.id; writeGarage(d); render(); renderChip();
+          });
+          actions.appendChild(sel);
+          req.className = "btn btn-ghost";
+          req.textContent = list.getAttribute("data-i18n-request");
+          actions.appendChild(req);
+        }
         var del = document.createElement("button");
         del.type = "button";
-        del.className = "btn btn-sm btn-danger";
-        del.textContent = list.getAttribute("data-i18n-remove");
+        del.className = "icon-btn vehicle-card-delete";
+        del.setAttribute("aria-label", list.getAttribute("data-i18n-remove") + ": " + vehicleTitle(v));
+        del.innerHTML = icon("trash-2");
         del.addEventListener("click", function () {
           var d = readGarage();
           d.vehicles = d.vehicles.filter(function (x) { return String(x.id) !== String(v.id); });
@@ -176,7 +200,7 @@
           writeGarage(d); render(); renderChip();
         });
         actions.appendChild(del);
-        row.appendChild(info);
+        row.appendChild(head);
         row.appendChild(actions);
         list.appendChild(row);
       });
@@ -216,6 +240,8 @@
         d.active = v.id;
         if (!writeGarage(d)) { alert("localStorage unavailable"); return; }
         form.reset();
+        var addBox = form.closest("details");
+        if (addBox) addBox.open = false;
         render(); renderChip();
         if (list) list.scrollIntoView({ behavior: "smooth", block: "nearest" });
       });
@@ -251,29 +277,75 @@
     var form = document.querySelector("[data-wizard]");
     if (!form) return;
     form.noValidate = true;
-    var steps = Array.prototype.slice.call(form.querySelectorAll("[data-step]"));
+    var steps = Array.prototype.slice.call(form.querySelectorAll(".wizard-step[data-step]"));
     var progress = form.querySelectorAll("[data-progress]");
     var prevBtn = form.querySelector("[data-prev]");
     var nextBtn = form.querySelector("[data-next]");
     var current = 1;
 
+    var submitBtn = form.querySelector("[data-wizard-nav] [data-submit]");
+    var headerMeta = document.querySelector("[data-header-meta]");
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // Avtomobil xulosasi (2-qadamdagi chip va desktop chap panel): VIN, marka/model/yil yoki matn
+    function vehicleSummary() {
+      function text(name) {
+        var el = form.querySelector("[name=" + name + "]");
+        if (!el) return "";
+        if (el.tagName === "SELECT") return el.value ? el.options[el.selectedIndex].text.replace(/\s*\(.*\)$/, "") : "";
+        return (el.value || "").trim();
+      }
+      var make = text("make"), model = text("model");
+      if (make && model.indexOf(make) === 0) make = "";
+      var label = [make, model, text("year")].filter(Boolean).join(" ") || text("vehicle_text");
+      var vin = text("vin").toUpperCase();
+      return [label, vin].filter(Boolean).join(" · ");
+    }
+    function renderVehicle() {
+      var summary = vehicleSummary();
+      document.querySelectorAll("[data-vehicle-summary]").forEach(function (el) { el.textContent = summary; });
+      document.querySelectorAll("[data-vehicle-box]").forEach(function (el) { el.hidden = !summary; });
+    }
+
     function show(n, focus) {
+      var previous = current;
       current = Math.max(1, Math.min(steps.length, n));
-      steps.forEach(function (s) { s.hidden = Number(s.getAttribute("data-step")) !== current; });
+      steps.forEach(function (s) {
+        var on = Number(s.getAttribute("data-step")) === current;
+        s.hidden = !on;
+        s.classList.remove("is-entering", "is-entering-back");
+        if (on && focus && !reduce) { void s.offsetWidth; s.classList.add(current < previous ? "is-entering-back" : "is-entering"); }
+      });
       progress.forEach(function (p) {
         var i = Number(p.getAttribute("data-progress"));
+        var wasDone = p.classList.contains("is-done");
         p.classList.toggle("is-current", i === current);
         p.classList.toggle("is-done", i < current);
+        p.classList.toggle("is-new", i < current && !wasDone && !!focus);
+        var stepper = p.parentNode;
+        if (focus && stepper && !stepper.classList.contains("is-animated")) stepper.classList.add("is-animated");
       });
       prevBtn.hidden = current === 1;
       nextBtn.hidden = current === steps.length;
+      if (submitBtn) submitBtn.hidden = current !== steps.length;
+      if (headerMeta) headerMeta.textContent = current + " / " + steps.length;
+      renderVehicle();
       if (current === steps.length) buildSummary();
       if (focus) {
         var title = steps[current - 1].querySelector("h2");
         if (title) { title.setAttribute("tabindex", "-1"); title.focus({ preventScroll: true }); }
-        form.scrollIntoView({ behavior: "smooth", block: "start" });
+        window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
       }
     }
+    form.addEventListener("click", function (e) {
+      var go = e.target.closest && e.target.closest("[data-goto]");
+      if (!go) return;
+      var target = Number(go.getAttribute("data-goto"));
+      if (target < current) show(target, true);
+    });
+    form.addEventListener("change", function (e) {
+      if (e.target && /^(vin|make|model|year|vehicle_text)$/.test(e.target.name)) renderVehicle();
+    });
 
     function stepError(step, message) {
       var box = step.querySelector("[data-step-error]");
@@ -361,8 +433,8 @@
           return;
         }
       }
-      var btn = form.querySelector("[data-submit]");
-      if (btn) { btn.disabled = true; btn.insertAdjacentHTML("afterbegin", '<span class="spinner" aria-hidden="true"></span>'); }
+      var btn = e.submitter || form.querySelector("[data-submit]");
+      if (btn) { btn.classList.add("is-loading"); btn.setAttribute("aria-busy", "true"); }
       // Ro'yxatdan o'tmagan mijoz: avtomobilni brauzer garajiga saqlash
       var save = form.querySelector("[name=save_to_garage]");
       if (!loggedIn && save && save.checked) {
@@ -397,10 +469,10 @@
       var rows = itemsBox.querySelectorAll("[data-item-row]");
       rows.forEach(function (row, index) {
         row.querySelector("[data-item-num]").textContent = index + 1;
-        row.querySelectorAll("[name^=items-], [id^=id_items-], label[for^=id_items-]").forEach(function (el) {
-          ["name", "id", "for"].forEach(function (attr) {
+        row.querySelectorAll("[name^=items-], [id^=id_items-], label[for^=id_items-], [aria-describedby*=id_items-]").forEach(function (el) {
+          ["name", "id", "for", "aria-describedby"].forEach(function (attr) {
             var val = el.getAttribute(attr);
-            if (val) el.setAttribute(attr, val.replace(/items-(\d+|__prefix__)-/, "items-" + index + "-"));
+            if (val) el.setAttribute(attr, val.replace(/items-(\d+|__prefix__)-/g, "items-" + index + "-"));
           });
         });
         var remove = row.querySelector("[data-item-remove]");
@@ -418,6 +490,7 @@
       wrap.innerHTML = html.trim();
       var row = wrap.firstElementChild;
       itemsBox.appendChild(row);
+      row.classList.add("is-entering");
       var qty = row.querySelector("[name$=-quantity]");
       if (qty && !qty.value) qty.value = 1;
       renumber();
@@ -442,7 +515,8 @@
       vehicles.forEach(function (v) {
         var b = document.createElement("button");
         b.type = "button";
-        b.className = "btn btn-sm btn-outline";
+        b.className = "chip";
+        b.setAttribute("aria-pressed", "false");
         b.textContent = vehicleTitle(v);
         b.addEventListener("click", function () {
           var vin = form.querySelector("[name=vin]");
@@ -454,8 +528,8 @@
           year.value = v.year || "";
           if (type) type.value = "";
           var finish = function () {
-            pick.querySelectorAll("button").forEach(function (x) { x.classList.remove("btn-primary"); x.classList.add("btn-outline"); });
-            b.classList.add("btn-primary"); b.classList.remove("btn-outline");
+            pick.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+            renderVehicle();
           };
           if (v.make) {
             make.value = String(v.make);
@@ -489,57 +563,83 @@
     if (hasErrors) form.scrollIntoView({ block: "start" });
   }
 
+  // 4-qadam: uchta xulosa kartasi (avtomobil, qismlar, aloqa) — "O'zgartirish" tugmasi qadamga qaytaradi
   function buildSummary() {
     var form = document.querySelector("[data-wizard]");
-    var box = form.querySelector("[data-summary]");
-    if (!box) return;
+    if (!form) return;
     function val(name) {
       var el = form.querySelector("[name=" + name + "]");
       if (!el) return "";
+      if (el.closest(".workshop-field[hidden]")) return "";
       if (el.tagName === "SELECT") return el.value ? el.options[el.selectedIndex].text : "";
       if (el.type === "radio") {
         var c = form.querySelector("[name=" + name + "]:checked");
         return c ? c.parentElement.textContent.trim() : "";
       }
+      if (el.type === "checkbox") return "";
       if (el.type === "file") return el.files && el.files.length ? el.files[0].name : "";
       return (el.value || "").trim();
     }
     function label(name) {
       var wrap = form.querySelector('[data-field="' + name + '"]');
-      var l = wrap ? wrap.querySelector("label, legend") : null;
-      return l ? l.textContent.replace("*", "").trim() : name;
+      var l = wrap ? wrap.querySelector(".field-label, label, legend") : null;
+      return l ? l.textContent.replace("*", "").replace(/\s+/g, " ").trim() : name;
     }
-    var rows = [];
-    ["vin", "make", "model", "year", "engine", "vehicle_text", "registration_photo"].forEach(function (n) {
-      var v = val(n); if (v) rows.push([label(n), v]);
-    });
-    form.querySelectorAll("[data-item-row]").forEach(function (row, i) {
-      var name = row.querySelector("[name$=-name]");
-      var num = row.querySelector("[name$=-part_number]");
-      var qty = row.querySelector("[name$=-quantity]");
-      if (name && name.value.trim()) {
-        rows.push([(row.querySelector("h3") || {}).textContent || String(i + 1),
-          name.value.trim() + (num && num.value.trim() ? " · " + num.value.trim() : "") + " × " + (qty && qty.value ? qty.value : 1)]);
+    function rows(box, names) {
+      if (!box) return;
+      box.innerHTML = "";
+      names.forEach(function (n) {
+        var v = val(n);
+        if (!v) return;
+        var div = document.createElement("div");
+        var dt = document.createElement("dt"); dt.textContent = label(n);
+        var dd = document.createElement("dd"); dd.textContent = v;
+        if (n === "vin" || n === "phone") dd.className = "tabular";
+        div.appendChild(dt); div.appendChild(dd); box.appendChild(div);
+      });
+      if (!box.children.length) {
+        var empty = document.createElement("div");
+        empty.innerHTML = "<dd>—</dd>";
+        box.appendChild(empty);
       }
-    });
-    ["customer_name", "phone", "region", "contact_method", "customer_type", "workshop_name"].forEach(function (n) {
-      var v = val(n); if (v) rows.push([label(n), v]);
-    });
-    var dl = document.createElement("dl");
-    rows.forEach(function (r) {
-      var dt = document.createElement("dt"); dt.textContent = r[0].replace(/\s+/g, " ");
-      var dd = document.createElement("dd"); dd.textContent = r[1];
-      dl.appendChild(dt); dl.appendChild(dd);
-    });
-    box.innerHTML = "";
-    box.appendChild(dl);
+    }
+    rows(form.querySelector('[data-summary="vehicle"]'), ["vin", "vehicle_type", "make", "model", "year", "engine", "vehicle_text", "registration_photo"]);
+    rows(form.querySelector('[data-summary="contact"]'), ["customer_name", "phone", "region", "contact_method", "customer_type", "workshop_name", "comment"]);
+    var parts = form.querySelector('[data-summary="parts"]');
+    if (parts) {
+      parts.innerHTML = "";
+      form.querySelectorAll("[data-item-row]").forEach(function (row) {
+        var name = row.querySelector("[name$=-name]");
+        var num = row.querySelector("[name$=-part_number]");
+        var qty = row.querySelector("[name$=-quantity]");
+        var photo = row.querySelector("input[type=file]");
+        if (!name || !name.value.trim()) return;
+        var li = document.createElement("li");
+        var title = document.createElement("span");
+        title.className = "review-part-name";
+        title.textContent = name.value.trim();
+        var q = document.createElement("span");
+        q.className = "review-part-qty";
+        q.textContent = "× " + (qty && qty.value ? qty.value : 1);
+        li.appendChild(title); li.appendChild(q);
+        var meta = [num && num.value.trim(), photo && photo.files && photo.files.length ? photo.files[0].name : ""].filter(Boolean).join(" · ");
+        if (meta) {
+          var m = document.createElement("span");
+          m.className = "review-part-meta";
+          m.textContent = meta;
+          li.appendChild(m);
+        }
+        parts.appendChild(li);
+      });
+    }
   }
 
   // --- Variant tanlash: tovar, chet eldan olib kelish, jami va oldindan to'lov ---
   // Qoidalar serverdagi `orders.services.advance_terms` bilan bir xil (sozlamalar data-атрибутларда):
   // chegara tovar summasidan (sozlamada yoqilsa + olib kelish), foiz tovar summasidan (yoqilsa + olib kelish).
   function formatAmount(n, currency) {
-    return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " " + currency;
+    // Server (core.utils.format_amount) bilan bir xil: minglik ajratuvchi — ajralmas bo'shliq
+    return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") + " " + currency;
   }
   function initQuoteForm() {
     var form = document.querySelector("[data-quote-form]");
@@ -578,6 +678,195 @@
     });
   }
 
+
+  // --- Qism galereyasi (catalog/part.html): scroll-snap lenta + nuqtalar/hisoblagich/kichik rasmlar, strelkalar va
+  // klaviatura; rasm bosilsa to'liq ekranli ko'rish (<dialog class="lightbox">, rasmlar #part-gallery JSON dan).
+  // Animatsiya faqat transform/opacity; prefers-reduced-motion da silliq aylantirishsiz.
+  function initGallery() {
+    var root = document.querySelector("[data-gallery]");
+    if (!root) return;
+    var track = root.querySelector("[data-gallery-track]");
+    if (!track) return;
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var slides = Array.prototype.slice.call(track.querySelectorAll(".gallery-slide"));
+    var dots = root.querySelectorAll(".gallery-dots > span");
+    var thumbs = root.querySelectorAll("[data-gallery-thumb]");
+    var current = root.querySelector("[data-gallery-current]");
+    var prev = root.querySelector("[data-gallery-prev]");
+    var next = root.querySelector("[data-gallery-next]");
+    var index = 0;
+
+    function setIndex(i) {
+      index = i;
+      dots.forEach(function (d, k) { d.classList.toggle("is-current", k === i); });
+      thumbs.forEach(function (t, k) { if (k === i) t.setAttribute("aria-current", "true"); else t.removeAttribute("aria-current"); });
+      if (current) current.textContent = String(i + 1);
+      if (prev) prev.disabled = i === 0;
+      if (next) next.disabled = i === slides.length - 1;
+    }
+    function go(i, instant) {
+      i = Math.max(0, Math.min(slides.length - 1, i));
+      track.scrollTo({ left: slides[i].offsetLeft - track.offsetLeft, behavior: reduce || instant ? "auto" : "smooth" });
+      setIndex(i);
+    }
+    var ticking = false;
+    track.addEventListener("scroll", function () {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(function () {
+        ticking = false;
+        var i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+        if (i !== index) setIndex(Math.max(0, Math.min(slides.length - 1, i)));
+      });
+    }, { passive: true });
+    if (prev) prev.addEventListener("click", function () { go(index - 1); });
+    if (next) next.addEventListener("click", function () { go(index + 1); });
+    thumbs.forEach(function (t) {
+      t.addEventListener("click", function (e) { e.preventDefault(); go(Number(t.getAttribute("data-gallery-thumb"))); });
+    });
+    track.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowLeft") { e.preventDefault(); go(index - 1); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); go(index + 1); }
+    });
+    setIndex(0);
+
+    // To'liq ekranli ko'rish
+    var dlg = document.querySelector("[data-lightbox]");
+    var dataEl = document.getElementById("part-gallery");
+    if (!dlg || typeof dlg.showModal !== "function" || !dataEl) return;
+    var images = [];
+    try { images = JSON.parse(dataEl.textContent) || []; } catch (e) { images = []; }
+    if (!images.length) return;
+    var lbTrack = dlg.querySelector("[data-lb-track]");
+    var lbCount = dlg.querySelector("[data-lb-count]");
+    var lbPrev = dlg.querySelector("[data-lb-prev]");
+    var lbNext = dlg.querySelector("[data-lb-next]");
+    var lbIndex = 0, built = false, opener = null;
+    function build() {
+      if (built) return;
+      built = true;
+      images.forEach(function (im, k) {
+        var fig = document.createElement("figure");
+        fig.className = "lightbox-slide";
+        var pic = document.createElement("picture");
+        if (im.large && im.large.webp) {
+          var src = document.createElement("source");
+          src.type = "image/webp";
+          src.srcset = im.large.webp;
+          pic.appendChild(src);
+        }
+        var img = document.createElement("img");
+        img.src = (im.large && im.large.jpg) || "";
+        img.alt = im.alt || "";
+        if (im.large) { img.width = im.large.width; img.height = im.large.height; }
+        img.decoding = "async";
+        if (k > 0) img.loading = "lazy";
+        pic.appendChild(img);
+        fig.appendChild(pic);
+        lbTrack.appendChild(fig);
+      });
+    }
+    function lbSet(i) {
+      lbIndex = i;
+      if (lbCount) lbCount.textContent = (i + 1) + " / " + images.length;
+      if (lbPrev) lbPrev.disabled = i === 0;
+      if (lbNext) lbNext.disabled = i === images.length - 1;
+    }
+    function lbGo(i, instant) {
+      i = Math.max(0, Math.min(images.length - 1, i));
+      lbTrack.scrollTo({ left: i * lbTrack.clientWidth, behavior: reduce || instant ? "auto" : "smooth" });
+      lbSet(i);
+    }
+    var lbTicking = false;
+    lbTrack.addEventListener("scroll", function () {
+      if (lbTicking) return;
+      lbTicking = true;
+      window.requestAnimationFrame(function () {
+        lbTicking = false;
+        var i = Math.round(lbTrack.scrollLeft / Math.max(1, lbTrack.clientWidth));
+        if (i !== lbIndex) lbSet(Math.max(0, Math.min(images.length - 1, i)));
+      });
+    }, { passive: true });
+    function open(i, from) {
+      build();
+      opener = from || null;
+      dlg.classList.remove("is-closing");
+      dlg.showModal();
+      document.documentElement.classList.add("sheet-open");
+      lbGo(i, true);
+    }
+    function close() {
+      if (!dlg.open || dlg.classList.contains("is-closing")) return;
+      dlg.classList.add("is-closing");
+      window.setTimeout(function () {
+        dlg.classList.remove("is-closing");
+        dlg.close();
+      }, reduce ? 0 : 180);
+    }
+    dlg.addEventListener("close", function () {
+      document.documentElement.classList.remove("sheet-open");
+      go(lbIndex, true); // ko'rilgan rasm sahifada ham tanlangan bo'lsin
+      if (opener && opener.focus) opener.focus({ preventScroll: true });
+    });
+    dlg.addEventListener("cancel", function (e) { e.preventDefault(); close(); });
+    dlg.addEventListener("click", function (e) {
+      if (e.target.closest("[data-lb-close]")) close();
+      else if (e.target.closest("[data-lb-prev]")) lbGo(lbIndex - 1);
+      else if (e.target.closest("[data-lb-next]")) lbGo(lbIndex + 1);
+      else if (e.target === dlg || e.target.classList.contains("lightbox-slide")) close();
+    });
+    dlg.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowLeft") { e.preventDefault(); lbGo(lbIndex - 1); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); lbGo(lbIndex + 1); }
+    });
+    // Pastga surib yopish (telefon)
+    var startY = null, startX = 0;
+    lbTrack.addEventListener("touchstart", function (e) { startY = e.touches[0].clientY; startX = e.touches[0].clientX; }, { passive: true });
+    lbTrack.addEventListener("touchend", function (e) {
+      if (startY === null) return;
+      var dy = e.changedTouches[0].clientY - startY, dx = Math.abs(e.changedTouches[0].clientX - startX);
+      startY = null;
+      if (dy > 90 && dy > dx * 1.5) close();
+    }, { passive: true });
+    slides.forEach(function (slide) {
+      slide.addEventListener("click", function (e) {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        open(Number(slide.getAttribute("data-index")) || 0, slide);
+      });
+    });
+  }
+
+
+  // --- Kirish: 6 xonali kod to'lmaguncha "Kirish" o'chiq; "Kodni qayta yuborish" — 60 soniyalik taymer (server ham cheklaydi)
+  function initOtpForms() {
+    document.querySelectorAll("[data-otp-form]").forEach(function (form) {
+      var box = form.querySelector("[data-otp]");
+      var target = box ? document.getElementById(box.getAttribute("data-otp")) : null;
+      var btn = form.querySelector("button[type=submit]");
+      if (!box || !target || !btn) return;
+      function update() { btn.disabled = (target.value || "").replace(/\D/g, "").length !== 6; }
+      box.addEventListener("input", function () { window.setTimeout(update, 0); });
+      box.addEventListener("paste", function () { window.setTimeout(update, 0); });
+      target.addEventListener("change", function () { update(); if (!btn.disabled) btn.focus(); });
+      update();
+    });
+    var resend = document.querySelector("[data-resend]");
+    if (!resend) return;
+    var rbtn = resend.querySelector("[data-resend-btn]");
+    var timer = resend.querySelector("[data-resend-timer]");
+    var left = 60;
+    function tick() {
+      if (left <= 0) { rbtn.disabled = false; timer.hidden = true; return; }
+      rbtn.disabled = true;
+      timer.hidden = false;
+      timer.textContent = "0:" + (left < 10 ? "0" : "") + left;
+      left -= 1;
+      window.setTimeout(tick, 1000);
+    }
+    tick();
+  }
+
   // --- HTMX: marka almashtirilganda model ro'yxatini tozalash ---
   document.addEventListener("htmx:afterSwap", function (e) {
     var target = e.detail && e.detail.target;
@@ -603,9 +892,21 @@
   });
 
   // Mobil ekranda katalog filtrlari yopiq holda ko'rsatiladi (qismlar birinchi ko'rinsin)
-  if (window.matchMedia && window.matchMedia("(max-width: 899px)").matches) {
+  if (window.matchMedia && window.matchMedia("(max-width: 1023.98px)").matches) {
     document.querySelectorAll("details.filters[open]").forEach(function (d) { d.removeAttribute("open"); });
   }
+
+  // --- Ichki sarlavhadagi "orqaga": shu saytdan kelingan bo'lsa — brauzer tarixi bo'yicha (to'ldirilgan forma saqlanadi)
+  document.addEventListener("click", function (e) {
+    var back = e.target.closest && e.target.closest("[data-back]");
+    if (!back || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    var ref = document.referrer;
+    if (ref && window.history.length > 1) {
+      try {
+        if (new URL(ref).origin === window.location.origin && ref !== window.location.href) { e.preventDefault(); window.history.back(); }
+      } catch (err) { /* oddiy havola */ }
+    }
+  });
 
   renderChip();
   catalogRedirect();
@@ -613,5 +914,7 @@
   initLocalGarage();
   initWizard();
   initQuoteForm();
+  initGallery();
+  initOtpForms();
   document.querySelectorAll("form").forEach(function (f) { if (!f.hasAttribute("data-wizard")) initWorkshopToggle(f); });
 })();

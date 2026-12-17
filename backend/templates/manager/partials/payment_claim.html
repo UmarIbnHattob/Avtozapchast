@@ -1,42 +1,53 @@
 {% load i18n zap ui %}
-{# Mijozning QR to'lov xabari: chek, summa va tasdiqlash / rad etish. Parametrlar: claim, next ("list" — ro'yxatga qaytish), show_order #}
-<div class="line claim claim-{{ claim.status }}" id="claim-{{ claim.pk }}">
+{# Mijozning QR to'lov xabari: summa, chek rasmi, tasdiqlash / rad etish. Parametrlar: claim, next ("list" — ro'yxatga qaytish), show_order #}
+<article class="claim{% if claim.status == 'pending' %} is-pending{% endif %}" id="claim-{{ claim.pk }}">
   <div class="row-between">
-    <b>{{ claim.amount|som }}</b>
+    <span class="claim-amount">{{ claim.amount|som }}</span>
     <span class="{{ claim|status_badge }}">{{ claim.get_status_display }}</span>
   </div>
-  <div class="small">{% if show_order %}<a class="tap" href="{% url 'manager:order' claim.order_id %}#payments">{{ claim.order.number }}</a> · {{ claim.order.customer.name|default:claim.order.customer.phone }} · {% endif %}{{ claim.app_label }} · {{ claim.created_at|date:"d.m.Y H:i" }}</div>
-  {% if claim.comment %}<div class="note-box mt">{{ claim.comment }}</div>{% endif %}
-  {% if claim.receipt %}
-  <a class="photo mt" href="{% url 'manager:private_file' 'receipt' claim.pk %}" target="_blank" rel="noopener"><img src="{% url 'manager:private_file' 'receipt' claim.pk %}" alt="{% translate 'Payment receipt' %}" loading="lazy"></a>
-  {% elif claim.receipt_purged_at %}<div class="small muted mt">{% translate "The receipt was deleted after the retention period." %}</div>
-  {% else %}<div class="small muted mt">⚠️ {% translate "No receipt attached." %}</div>{% endif %}
-  {% if claim.status == 'pending' %}
-  <form method="post" action="{% url 'manager:payment_claim_confirm' claim.pk %}" class="stack mt" data-confirm="{% translate 'Confirm this payment? It will be counted as paid and the customer will be notified.' %}">{% csrf_token %}
-    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-    <div class="field">
-      <label class="label" for="claim-amount-{{ claim.pk }}">{% translate "Amount received, so'm" %}</label>
-      <input type="text" name="amount" id="claim-amount-{{ claim.pk }}" value="{{ claim.amount }}" inputmode="numeric" autocomplete="off" required>
-      <small class="help">{% translate "Check the amount on the receipt and in the bank app." %}</small>
+  <p class="line-sub">{% if show_order %}<a href="{% url 'manager:order' claim.order_id %}#payments">{{ claim.order.number }}</a> · {{ claim.order.customer.name|default:claim.order.customer.phone }} · {% endif %}{{ claim.app_label }} · {{ claim.created_at|date:"d.m.Y H:i" }}</p>
+  {% if claim.comment %}<div class="note-box">{{ claim.comment }}</div>{% endif %}
+  <div class="claim-body">
+    {% if claim.receipt %}
+    <div><span class="photo-label">{% icon "receipt" %}{% translate "Payment receipt" %}</span>
+      <a class="photo-tile is-receipt" href="{% url 'manager:private_file' 'receipt' claim.pk %}" target="_blank" rel="noopener"><img src="{% url 'manager:private_file' 'receipt' claim.pk %}" alt="{% translate 'Payment receipt' %}" loading="lazy"></a></div>
+    {% elif claim.receipt_purged_at %}<p class="hint">{% translate "The receipt was deleted after the retention period." %}</p>
+    {% else %}<p class="empty-inline">{% icon "triangle-alert" %}{% translate "No receipt attached." %}</p>{% endif %}
+
+    {% if claim.status == 'pending' %}
+    <div class="claim-decide">
+      <form method="post" action="{% url 'manager:payment_claim_confirm' claim.pk %}" class="stack" data-confirm="{% translate 'Confirm this payment? It will be counted as paid and the customer will be notified.' %}">{% csrf_token %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        <div class="field">
+          <label class="field-label" for="claim-amount-{{ claim.pk }}">{% translate "Amount received, so'm" %}</label>
+          <div class="input-suffix"><input type="text" name="amount" id="claim-amount-{{ claim.pk }}" value="{{ claim.amount }}" inputmode="numeric" autocomplete="off" required><span aria-hidden="true">{% translate "so'm" %}</span></div>
+          <p class="help">{% translate "Check the amount on the receipt and in the bank app." %}</p>
+        </div>
+        <label class="check"><input type="checkbox" name="allow_overpayment"><span>{% translate "The customer really paid more than the balance due" %}</span></label>
+        {% if claim.order.status == 'awaiting_advance' %}
+        <label class="check"><input type="checkbox" name="confirm_advance" checked><span>{% translate "Also confirm the advance payment if it is now paid in full" %}</span></label>
+        {% endif %}
+        <button class="btn btn-primary btn-block">{% icon "check" %}{% translate "Confirm payment" %}</button>
+      </form>
+      <button type="button" class="btn btn-danger btn-block" data-sheet-open="reject-claim-{{ claim.pk }}">{% icon "x" %}{% translate "Reject" %}…</button>
     </div>
-    <label class="check"><input type="checkbox" name="allow_overpayment"><span>{% translate "The customer really paid more than the balance due" %}</span></label>
-    {% if claim.order.status == 'awaiting_advance' %}
-    <label class="check"><input type="checkbox" name="confirm_advance" checked><span>{% translate "Also confirm the advance payment if it is now paid in full" %}</span></label>
+    {% else %}
+    <p class="line-sub">{% if claim.decided_by %}{{ claim.decided_by }} · {% endif %}{{ claim.decided_at|date:"d.m.Y H:i" }}{% if claim.payment and claim.payment.amount != claim.amount %} · {% translate "confirmed amount" %}: {{ claim.payment.amount|som }}{% endif %}{% if claim.reject_reason %} · {{ claim.reject_reason }}{% endif %}</p>
     {% endif %}
-    <button class="btn btn-primary btn-block">{% icon "check" %}{% translate "Confirm payment" %}</button>
-  </form>
-  <details class="fold mt">
-    <summary class="btn btn-sm btn-ghost-danger">{% translate "Reject" %}…</summary>
-    <form method="post" action="{% url 'manager:payment_claim_reject' claim.pk %}" class="stack mt" data-confirm="{% translate 'Reject this payment report? The customer will be notified.' %}">{% csrf_token %}
+  </div>
+  {% if claim.status == 'pending' %}
+  <dialog class="sheet" id="reject-claim-{{ claim.pk }}" aria-labelledby="reject-claim-{{ claim.pk }}-title">
+    <span class="sheet-grabber" aria-hidden="true"></span>
+    <div class="sheet-head"><h2 class="sheet-title" id="reject-claim-{{ claim.pk }}-title">{% translate "Reject" %}: {{ claim.amount|som }}</h2>
+      <button type="button" class="icon-btn sheet-close" data-sheet-close aria-label="{% translate 'Close' %}">{% icon "x" %}</button></div>
+    <form method="post" action="{% url 'manager:payment_claim_reject' claim.pk %}" class="sheet-body stack" data-confirm="{% translate 'Reject this payment report? The customer will be notified.' %}">{% csrf_token %}
       {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
       <div class="field">
-        <label class="label" for="claim-reason-{{ claim.pk }}">{% translate "Reason (the customer will see it)" %}</label>
+        <label class="field-label" for="claim-reason-{{ claim.pk }}">{% translate "Reason (the customer will see it)" %}</label>
         <input type="text" name="reason" id="claim-reason-{{ claim.pk }}" maxlength="300" required placeholder="{% translate 'For example: the money has not arrived' %}">
       </div>
-      <button class="btn btn-danger btn-block">{% icon "x" %}{% translate "Reject" %}</button>
+      <button class="btn btn-danger btn-block btn-lg">{% icon "x" %}{% translate "Reject" %}</button>
     </form>
-  </details>
-  {% else %}
-  <div class="small muted mt">{% if claim.decided_by %}{{ claim.decided_by }} · {% endif %}{{ claim.decided_at|date:"d.m.Y H:i" }}{% if claim.payment and claim.payment.amount != claim.amount %} · {% translate "confirmed amount" %}: {{ claim.payment.amount|som }}{% endif %}{% if claim.reject_reason %} · {{ claim.reject_reason }}{% endif %}</div>
+  </dialog>
   {% endif %}
-</div>
+</article>

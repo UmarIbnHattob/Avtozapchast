@@ -1,51 +1,49 @@
-{% extends "base.html" %}
-{% load i18n zap %}
+{% extends "pages/_info_base.html" %}
+{% load i18n zap ui %}
 {% block title %}{% translate "Payment and cancellation" %}{% endblock %}
 {% block meta_description %}{% blocktranslate with low=biz.advance_percent_low high=biz.advance_percent_high %}Advance payment {{ low }}% or {{ high }}% of the goods amount, payment by QR code (Click, Payme, Uzum) and cancellation terms.{% endblocktranslate %}{% endblock %}
-{% block content %}
-{% translate "Payment and cancellation" as title %}{% include "pages/_page_header.html" %}
-<div class="container prose">
-  <h2>{% translate "Advance payment" %}</h2>
-  <p>{% translate "Every part is ordered abroad specially for you, so we work with an advance payment." %}</p>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>{% translate "Goods total" %}</th><th class="num">{% translate "Advance payment" %}</th></tr></thead>
-      <tbody>
-        <tr><td>{% blocktranslate with t=biz.advance_threshold|som %}up to {{ t }} (inclusive){% endblocktranslate %}</td><td class="num">{{ biz.advance_percent_low }}%</td></tr>
-        <tr><td>{% blocktranslate with t=biz.advance_threshold|som %}more than {{ t }}{% endblocktranslate %}</td><td class="num">{{ biz.advance_percent_high }}%</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p>{% if biz.advance_includes_shipping %}{% translate "The advance percent is taken from the goods total and the shipping from abroad. Delivery to the region is not included." %}{% else %}{% translate "The advance percent is taken from the goods total only. Shipping from abroad and delivery to the region are separate amounts and are not included in the advance." %}{% endif %}{% if biz.threshold_includes_delivery %} {% translate "When choosing the percent, shipping and delivery to the region are added to the goods total." %}{% endif %}</p>
-  <p>{% translate "The order total = goods + shipping from abroad + delivery to the region." %}</p>
-  <p>{% translate "The remaining amount is paid when the part arrives, before it is handed over or sent to your region." %}</p>
-
-  <h2>{% translate "How to pay" %}</h2>
-  <p>{% translate "We accept payment by QR code: Click, Payme, Uzum or your bank app. When a payment is due, the order page shows the exact amount, the QR codes and the order number to write in the payment comment." %}</p>
-  <ol>
-    <li>{% translate "Open the order page (the link is in the message from us, or find the order by number and phone)." %}</li>
-    <li>{% translate "Scan the QR code in your payment app. Paying from the same phone? Save the QR code and choose it from the gallery in the app." %}</li>
-    <li>{% translate "Enter the amount shown on the order page and write the order number in the payment comment." %}</li>
-    <li>{% translate "Pay and take a screenshot of the receipt." %}</li>
-    <li>{% translate "On the order page press “I have paid”, enter the amount and attach the receipt." %}</li>
-  </ol>
-  <p>{% translate "The manager checks that the money has arrived and confirms the payment — you get a notification in Telegram or by SMS. Until then the payment is shown as “Waiting for confirmation”." %}</p>
-  <p>{% translate "Cash payment is possible by agreement with the manager." %}</p>
-  <p class="muted">{% translate "Payment receipts are used only to check the payment and are deleted automatically after the order is closed." %}</p>
-  <p class="muted">{% translate "Online payment on the website (without scanning a QR code) may be added later." %}</p>
-
-  <h2>{% translate "If you cancel the order" %}</h2>
-  <p>{% blocktranslate with p=biz.cancellation_commission_percent %}If you cancel after paying the advance, the advance is refunded minus the travel expenses already incurred and a commission of {{ p }}% of the total goods amount.{% endblocktranslate %}</p>
-  <p class="notice mono small">{% blocktranslate with p=biz.cancellation_commission_percent %}refund = advance − travel expenses − goods total × {{ p }}%{% endblocktranslate %}</p>
-  <h3>{% translate "Example" %}</h3>
-  <ul>
-    <li>{% translate "Goods total" %}: {{ example.goods|som }}</li>
-    <li>{% translate "Advance payment" %} {{ example.advance_percent }}%: {{ example.advance|som }}</li>
-    <li>{% translate "Travel expenses" %}: {{ example.travel|som }}</li>
-    <li>{% translate "Commission" %} {{ example.commission_percent }}%: {{ example.commission|som }}</li>
-    <li><strong>{% translate "Refund" %}: {{ example.refund|som }}</strong></li>
-  </ul>
-  {% if example.negative %}<p class="muted">{% translate "The refund cannot be less than zero." %}</p>{% endif %}
-  <p class="muted">{% translate "Before the advance payment you can cancel the order free of charge." %}</p>
+{% block site_header %}{% translate "Payment and cancellation" as t %}{% include "includes/page_headers.html" with title=t %}{% endblock %}
+{% block info_crumb %}{% translate "Payment and cancellation" %}{% endblock %}
+{% block info_title %}{% translate "Payment and cancellation" %}{% endblock %}
+{% block info_lead %}<p class="lead">{% translate "Every part is ordered abroad specially for you, so we work with an advance payment." %}</p>{% endblock %}
+{% block article %}
+<h2>{% translate "Advance payment" %}</h2>
+<div class="fact-grid">
+  <div class="fact"><span class="fact-value">{{ biz.advance_percent_low }}%</span><span class="fact-label">{% blocktranslate with t=biz.advance_threshold|som %}up to {{ t }} (inclusive){% endblocktranslate %}</span></div>
+  <div class="fact"><span class="fact-value">{{ biz.advance_percent_high }}%</span><span class="fact-label">{% blocktranslate with t=biz.advance_threshold|som %}more than {{ t }}{% endblocktranslate %}</span></div>
 </div>
+<p class="fact-caption">{% translate "Goods total" %} → {% translate "Advance payment" %}</p>
+<p>{% if biz.advance_includes_shipping %}{% translate "The advance percent is taken from the goods total and the shipping from abroad. Delivery to the region is not included." %}{% else %}{% translate "The advance percent is taken from the goods total only. Shipping from abroad and delivery to the region are separate amounts and are not included in the advance." %}{% endif %}{% if biz.threshold_includes_delivery %} {% translate "When choosing the percent, shipping and delivery to the region are added to the goods total." %}{% endif %}</p>
+<p>{% translate "The order total = goods + shipping from abroad + delivery to the region." %}</p>
+<p>{% translate "The remaining amount is paid when the part arrives, before it is handed over or sent to your region." %}</p>
+
+<h2>{% translate "How to pay" %}</h2>
+<p>{% translate "We accept payment by QR code: Click, Payme, Uzum or your bank app. When a payment is due, the order page shows the exact amount, the QR codes and the order number to write in the payment comment." %}</p>
+<ol class="steps-list">
+  <li>{% translate "Open the order page (the link is in the message from us, or find the order by number and phone)." %}</li>
+  <li>{% translate "Scan the QR code in your payment app. Paying from the same phone? Save the QR code and choose it from the gallery in the app." %}</li>
+  <li>{% translate "Enter the amount shown on the order page and write the order number in the payment comment." %}</li>
+  <li>{% translate "Pay and take a screenshot of the receipt." %}</li>
+  <li>{% translate "On the order page press “I have paid”, enter the amount and attach the receipt." %}</li>
+</ol>
+<p>{% translate "The manager checks that the money has arrived and confirms the payment — you get a notification in Telegram or by SMS. Until then the payment is shown as “Waiting for confirmation”." %}</p>
+<p>{% translate "Cash payment is possible by agreement with the manager." %}</p>
+<div class="note">{% icon "lock" %}<div><p>{% translate "Payment receipts are used only to check the payment and are deleted automatically after the order is closed." %}</p><p>{% translate "Online payment on the website (without scanning a QR code) may be added later." %}</p></div></div>
+
+<h2>{% translate "If you cancel the order" %}</h2>
+<p>{% blocktranslate with p=biz.cancellation_commission_percent %}If you cancel after paying the advance, the advance is refunded minus the travel expenses already incurred and a commission of {{ p }}% of the total goods amount.{% endblocktranslate %}</p>
+<p class="formula">{% blocktranslate with p=biz.cancellation_commission_percent %}refund = advance − travel expenses − goods total × {{ p }}%{% endblocktranslate %}</p>
+<div class="card example-card">
+  <h3 class="card-title">{% translate "Example" %}</h3>
+  <div class="amounts">
+    <div class="amount-row"><span>{% translate "Goods total" %}</span><span>{{ example.goods|som }}</span></div>
+    <div class="amount-row"><span>{% translate "Advance payment" %} {{ example.advance_percent }}%</span><span>{{ example.advance|som }}</span></div>
+    <div class="amount-row"><span>{% translate "Travel expenses" %}</span><span>− {{ example.travel|som }}</span></div>
+    <div class="amount-row"><span>{% translate "Commission" %} {{ example.commission_percent }}%</span><span>− {{ example.commission|som }}</span></div>
+    <div class="amount-row is-highlight"><span>{% translate "Refund" %}</span><span>{{ example.refund|som }}</span></div>
+  </div>
+  {% if example.negative %}<p class="help">{% translate "The refund cannot be less than zero." %}</p>{% endif %}
+</div>
+<p class="muted">{% translate "Before the advance payment you can cancel the order free of charge." %}</p>
+{% include "pages/_cta.html" %}
 {% endblock %}

@@ -1,4 +1,4 @@
-{% load i18n zap %}
+{% load i18n zap ui %}
 <div class="assist-meta assist-in">
   {% if normalized.concepts %}
     {% translate "Understood as:" %}
@@ -6,7 +6,7 @@
   {% else %}
     {% blocktranslate with query=query %}Search in catalog: “{{ query }}”{% endblocktranslate %}
   {% endif %}
-  {% if normalized.vehicles %}<div class="muted">🚗 {{ normalized.vehicles|join:", " }}</div>{% endif %}
+  {% if normalized.vehicles %}<div class="muted">{% icon "car" %} {{ normalized.vehicles|join:", " }}</div>{% endif %}
 </div>
 {% if rows %}
 <div class="assist-list">
@@ -18,10 +18,10 @@
     </span>
     <span class="assist-notes">{{ part.name }}</span>
     {% if part.approx_price %}<span class="assist-facts"><span class="assist-fact">≈ {{ part.approx_price|som }}</span></span>{% endif %}
-    <span class="assist-cta">{% translate "Fill brand and number" %} ›</span>
+    <span class="assist-cta">{% translate "Fill brand and number" %}{% icon "chevron-right" %}</span>
   </button>
   {% endwith %}{% endfor %}
 </div>
 {% else %}
-<div class="note-box assist-in">{% translate "Nothing similar in the catalog yet." %}</div>
+<p class="empty-inline assist-in">{% icon "info" %}{% translate "Nothing similar in the catalog yet." %}</p>
 {% endif %}

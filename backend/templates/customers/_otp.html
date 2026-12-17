@@ -1,0 +1,10 @@
+{% load i18n %}{% comment %} 6 xonali kod (§3.2 OTP): JS bilan 6 ta katak (ui.js bitta asl maydonga yig'adi), JS'siz — oddiy maydon.
+Parametr: field — CodeForm.code. {% endcomment %}
+<div class="field{% if field.errors %} has-error{% endif %}">
+  <span class="field-label" id="{{ field.id_for_label }}_label">{{ field.label }}</span>
+  <div class="otp js-only" data-otp="{{ field.id_for_label }}" role="group" aria-labelledby="{{ field.id_for_label }}_label">
+    {% for i in "123456" %}<input type="text" inputmode="numeric" pattern="[0-9]*"{% if forloop.first %} autocomplete="one-time-code" autofocus{% else %} autocomplete="off"{% endif %} aria-label="{{ field.label }} {{ i }}"{% if field.errors %} aria-invalid="true"{% endif %}>{% endfor %}
+  </div>
+  <div class="no-js-only">{{ field }}</div>
+  {% if field.errors %}<ul class="errorlist" role="alert">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+</div>

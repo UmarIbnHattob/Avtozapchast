@@ -1,49 +1,58 @@
-{% load i18n %}
+{% load i18n ui %}{% comment %}Variant shakli (§5.2 Quote): AI yordamchi → "Qism" kartasi → "Yetkazish" kartasi → jonli hisob (ko'k chegara) → muddat, izoh → saqlash.
+   Planshetda (shakl kengligi ≥640) "Qism" va "Yetkazish" yonma-yon, jonli hisob ikkala ustun bo'ylab.{% endcomment %}
 {% if item %}{% include "manager/partials/assistant_box.html" %}{% endif %}
-<form method="post" action="{{ action }}" class="stack quote-form mt" novalidate
+<form method="post" action="{{ action }}" class="quote-form" novalidate
       hx-post="{{ preview_url }}" hx-trigger="{% if load_preview %}load, {% endif %}input delay:500ms, change"
-      hx-target="#preview-{{ prefix }}" hx-swap="innerHTML" hx-sync="this:queue last" data-quote-form>
+      hx-target="#preview-{{ prefix }}" hx-swap="innerHTML" hx-sync="this:queue last" hx-indicator="#preview-{{ prefix }}" data-quote-form>
   {% csrf_token %}
   <input type="hidden" name="_prefix" value="{{ prefix }}">
   {% if quote %}<input type="hidden" name="_quote" value="{{ quote.pk }}">{% endif %}
-  {% if copy_source %}<div class="note-box">{% blocktranslate with name=copy_source.brand_name|default:"—" number=copy_source.part_number method=copy_source.shipping_label|default:"—" %}Copy of option {{ name }} {{ number }} ({{ method }}). Enter the shipping price and lead time for the new method.{% endblocktranslate %}</div>{% endif %}
-  {% if form.non_field_errors %}<div class="form-error">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div>{% endif %}
+  {% if copy_source %}<div class="banner banner-info">{% icon "copy" %}<span>{% blocktranslate with name=copy_source.brand_name|default:"—" number=copy_source.part_number method=copy_source.shipping_label|default:"—" %}Copy of option {{ name }} {{ number }} ({{ method }}). Enter the shipping price and lead time for the new method.{% endblocktranslate %}</span></div>{% endif %}
+  {% if form.non_field_errors %}<ul class="errorlist nonfield">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
 
-  {# --- Qism: narx olib kelishsiz --- #}
-  <fieldset class="form-group">
-    <legend class="form-group-title">🔧 {% translate "Part" %}</legend>
-    {% include "manager/partials/field.html" with field=form.kind %}
-    <div class="grid-2">
-      {% include "manager/partials/field.html" with field=form.brand_name %}
-      {% include "manager/partials/field.html" with field=form.part_number %}
-    </div>
-    {% include "manager/partials/field.html" with field=form.supplier %}
-    <div class="grid-2">
+  <div class="qf-cols">
+    {# --- Qism: narx olib kelishsiz --- #}
+    <fieldset class="form-group">
+      <legend>{% icon "wrench" %}{% translate "Part" %}</legend>
+      {% include "manager/partials/field.html" with field=form.kind segmented=True %}
+      <div class="grid-2">
+        {% include "manager/partials/field.html" with field=form.brand_name %}
+        {% include "manager/partials/field.html" with field=form.part_number %}
+      </div>
+      {% include "manager/partials/field.html" with field=form.supplier %}
       {% include "manager/partials/field.html" with field=form.cost %}
-      {% include "manager/partials/field.html" with field=form.currency %}
-    </div>
-    {% include "manager/partials/field.html" with field=form.markup_percent %}
-    {% include "manager/partials/field.html" with field=form.sale_price %}
-  </fieldset>
+      <div class="grid-2">
+        {% include "manager/partials/field.html" with field=form.currency %}
+        {% include "manager/partials/field.html" with field=form.markup_percent %}
+      </div>
+      {% include "manager/partials/field.html" with field=form.sale_price %}
+    </fieldset>
 
-  {# --- Chet eldan olib kelish: usul, muddat, xarajat va mijoz narxi --- #}
-  <fieldset class="form-group">
-    <legend class="form-group-title">✈ {% translate "Shipping from abroad" %}</legend>
-    {% include "manager/partials/field.html" with field=form.shipping_method %}
-    {% include "manager/partials/field.html" with field=form.shipping_note %}
-    <div class="grid-2">
-      {% include "manager/partials/field.html" with field=form.lead_time_min %}
-      {% include "manager/partials/field.html" with field=form.lead_time_max %}
-    </div>
-    {% include "manager/partials/field.html" with field=form.weight_kg %}
-    {% include "manager/partials/field.html" with field=form.shipping_cost %}
-    {% include "manager/partials/field.html" with field=form.shipping_price %}
-  </fieldset>
-
-  <div class="preview" id="preview-{{ prefix }}" aria-live="polite">
-    <div class="small muted">{% translate "Enter the cost price to see the sale price." %}</div>
+    {# --- Chet eldan olib kelish: usul, muddat, xarajat va mijoz narxi --- #}
+    <fieldset class="form-group">
+      <legend>{% icon "plane" %}{% translate "Shipping from abroad" %}</legend>
+      {% include "manager/partials/field.html" with field=form.shipping_method %}
+      {% include "manager/partials/field.html" with field=form.shipping_note %}
+      <div class="grid-2">
+        {% include "manager/partials/field.html" with field=form.lead_time_min %}
+        {% include "manager/partials/field.html" with field=form.lead_time_max %}
+      </div>
+      {% include "manager/partials/field.html" with field=form.weight_kg %}
+      {% include "manager/partials/field.html" with field=form.shipping_cost %}
+      {% include "manager/partials/field.html" with field=form.shipping_price %}
+    </fieldset>
   </div>
-  {% include "manager/partials/field.html" with field=form.valid_until %}
-  {% include "manager/partials/field.html" with field=form.note %}
-  <button type="submit" class="btn btn-primary btn-block btn-lg">{{ submit_label }}</button>
+
+  {# --- Jonli hisob (HTMX preview) --- #}
+  <div class="calc-card" id="preview-{{ prefix }}" aria-live="polite">
+    <div class="calc-empty">{% icon "info" %}<span>{% translate "Enter the cost price to see the sale price." %}</span></div>
+  </div>
+
+  <div class="qf-extra">
+    {% include "manager/partials/field.html" with field=form.valid_until %}
+    {% include "manager/partials/field.html" with field=form.note %}
+  </div>
+  <div class="qf-actions">
+    <button type="submit" class="btn btn-primary btn-lg btn-block">{% icon "check" %}{{ submit_label }}</button>
+  </div>
 </form>

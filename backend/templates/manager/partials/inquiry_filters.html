@@ -1,0 +1,21 @@
+{% load i18n manager_tags ui %}{# So'rovlar filtri: qidiruv → holat chiplari (suriladi) → kanal segmentlari #}
+<div class="filters">
+  <form method="get" class="search-field" role="search" action="{% url 'manager:inquiry_list' %}">
+    {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+    {% if channel %}<input type="hidden" name="channel" value="{{ channel }}">{% endif %}
+    {% icon "search" %}
+    <input type="search" name="q" value="{{ q }}" placeholder="{% translate 'Number, phone, name, VIN, part' %}" autocomplete="off" enterkeyhint="search" aria-label="{% translate 'Search' %}">
+    <button type="submit" class="btn btn-secondary">{% translate "Find" %}</button>
+  </form>
+  <nav class="chips chips-scroll" aria-label="{% translate 'Status' %}">
+    {% for value, label in status_chips %}
+    <a class="chip" href="{% qs_with querystring status=value %}"{% if status == value %} aria-current="true"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <nav class="segmented is-5 seg-channel" aria-label="{% translate 'Channel' %}">
+    <a href="{% qs_with querystring channel='' %}"{% if not channel %} aria-current="true"{% endif %}>{% icon "layout-grid" %}<span class="seg-text">{% translate "All" %}</span></a>
+    {% for value, label in channel_chips %}
+    <a href="{% qs_with querystring channel=value %}"{% if channel == value %} aria-current="true"{% endif %}>{% if value == 'site' %}{% icon "globe" %}{% elif value == 'telegram' %}{% icon "send" %}{% elif value == 'phone' %}{% icon "phone" %}{% else %}{% icon "camera" %}{% endif %}<span class="seg-text">{{ label }}</span></a>
+    {% endfor %}
+  </nav>
+</div>

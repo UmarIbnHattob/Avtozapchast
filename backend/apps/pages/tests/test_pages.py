@@ -48,7 +48,7 @@ def test_home_shows_business_numbers_from_settings(client):
 def test_home_lists_catalog_parts(client, catalog_part):
     html = client.get("/").content.decode()
     assert catalog_part.name in html
-    assert f"?part={catalog_part.pk}" in html
+    assert catalog_part.get_absolute_url() in html  # butun karta qism sahifasiga olib boradi
 
 
 @pytest.mark.parametrize("name", ["pages:delivery", "pages:payment", "pages:returns", "pages:contacts"])

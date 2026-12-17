@@ -1,0 +1,1 @@
+{% load ui %}{% if method == 'air' %}{% icon "plane" %}{% elif method == 'road' or method == 'rail' %}{% icon "truck" %}{% elif method == 'sea' %}{% icon "globe" %}{% elif method == 'express' %}{% icon "zap" %}{% else %}{% icon "package" %}{% endif %}

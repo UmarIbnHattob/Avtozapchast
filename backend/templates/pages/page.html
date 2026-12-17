@@ -1,15 +1,18 @@
-{% extends "base.html" %}
-{% load i18n %}
+{% extends "pages/_info_base.html" %}
+{% load i18n ui %}
 {% block title %}{{ page.title }}{% endblock %}
-{% block content %}
-{% include "pages/_page_header.html" with title=page.title %}
-<div class="container prose">
-  {% if page.is_draft_notice %}<p class="notice" role="note">⚠️ {% translate "Draft: this text is being reviewed by a lawyer and may change." %}</p>{% endif %}
+{% block body_class %}page-info page-legal{% endblock %}
+{% block site_header %}{% include "includes/page_headers.html" with title=page.title %}{% endblock %}
+{% block info_crumb %}{{ page.title }}{% endblock %}
+{% block info_title %}{{ page.title }}{% endblock %}
+{% block info_lead %}<p class="page-meta">{% translate "Updated" %}: {{ page.updated_at|date:"d.m.Y" }}</p>{% endblock %}
+{% block article %}
+{% if page.is_draft_notice %}<div class="banner banner-warning" role="note">{% icon "triangle-alert" %}<span>{% translate "Draft: this text is being reviewed by a lawyer and may change." %}</span></div>{% endif %}
+<div class="legal">
   {% for block in blocks %}
     {% if block.type == "h" %}<h2>{{ block.text }}</h2>
     {% elif block.type == "ul" %}<ul>{% for item in block.items %}<li>{{ item }}</li>{% endfor %}</ul>
     {% else %}<p>{{ block.text|linebreaksbr }}</p>{% endif %}
   {% endfor %}
-  <p class="muted small">{% translate "Updated" %}: {{ page.updated_at|date:"d.m.Y" }}</p>
 </div>
 {% endblock %}

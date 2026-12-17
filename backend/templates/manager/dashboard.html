@@ -2,52 +2,95 @@
 {% load i18n ui %}
 {% block title %}{% translate "Home" %}{% endblock %}
 {% block heading %}{% translate "Today" %}{% endblock %}
-{% block topbar_sub %}<p class="topbar-sub">{% now "d.m.Y" %}</p>{% endblock %}
+{% block topbar_sub %}<p class="topbar-sub">{% icon "calendar" %}{% now "d.m.Y" %} · {% now "l" %}</p>{% endblock %}
 {% block content %}
-{% if missing_rates %}
-<a class="banner banner-warn" href="{% url 'manager:rates' %}">{% translate "Today's currency rate is not entered — prices will use the last rate." %} ({{ missing_rates|join:", " }}) <b>{% translate "Enter rate" %} ›</b></a>
-{% endif %}
+<div class="dash">
+  {% if missing_rates or claims_pending %}
+  <div class="dash-banners">
+    {% if missing_rates %}
+    <a class="banner banner-warning" href="{% url 'manager:rates' %}">{% icon "triangle-alert" %}<span class="banner-text">{% translate "Today's currency rate is not entered — prices will use the last rate." %} ({{ missing_rates|join:", " }})</span><span class="banner-cta">{% translate "Enter rate" %}{% icon "chevron-right" %}</span></a>
+    {% endif %}
+    {% if claims_pending %}
+    <a class="banner banner-info" href="{% url 'manager:payment_claims' %}">{% icon "receipt" %}<span class="banner-text">{% blocktranslate count n=claims_pending %}{{ n }} payment to confirm{% plural %}{{ n }} payments to confirm{% endblocktranslate %}</span><span class="banner-cta">{% translate "Check" %}{% icon "chevron-right" %}</span></a>
+    {% endif %}
+  </div>
+  {% endif %}
 
-{% if claims_pending %}
-<a class="banner banner-pay" href="{% url 'manager:payment_claims' %}">💳 {% blocktranslate count n=claims_pending %}{{ n }} payment to confirm{% plural %}{{ n }} payments to confirm{% endblocktranslate %} <b>{% translate "Check" %} ›</b></a>
-{% endif %}
+  {# KPI 2×2 (planshetda 4 ta qatorda): yangi so'rovlar, avans kutilmoqda, yo'lda, qaytarishlar #}
+  <div class="kpi-grid">
+    <a class="kpi{% if inq.new %} is-attention{% endif %}" href="{% url 'manager:inquiry_list' %}?status=new">
+      <span class="kpi-top"><span class="kpi-label">{% translate "New requests" %}</span><span class="kpi-ico">{% icon "inbox" %}</span></span>
+      <span class="kpi-value" data-count-up>{{ inq.new }}</span>
+      <span class="kpi-sub"><b>{{ inq.in_review }}</b> {% translate "being reviewed" %}</span>
+    </a>
+    <a class="kpi{% if claims_pending %} is-attention{% endif %}" href="{% url 'manager:order_list' %}?status=awaiting">
+      <span class="kpi-top"><span class="kpi-label">{% translate "Awaiting advance" %}</span><span class="kpi-ico">{% icon "wallet" %}</span></span>
+      <span class="kpi-value" data-count-up>{{ orders.awaiting }}</span>
+      <span class="kpi-sub"><b>{{ claims_pending }}</b> {% translate "to confirm" %}</span>
+    </a>
+    <a class="kpi" href="{% url 'manager:order_list' %}?status=progress">
+      <span class="kpi-top"><span class="kpi-label">{% translate "On the way" %}</span><span class="kpi-ico">{% icon "plane" %}</span></span>
+      <span class="kpi-value" data-count-up>{{ orders.progress }}</span>
+      <span class="kpi-sub"><b>{{ orders.arrived }}</b> {% translate "arrived" %}</span>
+    </a>
+    <a class="kpi" href="{% url 'manager:order_list' %}?status=all&amp;returns=1">
+      <span class="kpi-top"><span class="kpi-label">{% translate "Returns" %}</span><span class="kpi-ico">{% icon "rotate-ccw" %}</span></span>
+      <span class="kpi-value" data-count-up>{{ returns_pending }}</span>
+      <span class="kpi-sub"><b>{{ refunds_due }}</b> {% translate "refunds due" %}</span>
+    </a>
+  </div>
 
-<a href="{% url 'manager:inquiry_add' %}" class="btn btn-primary btn-block btn-xl">{% icon "plus" %}{% translate "Quick add request" %}</a>
+  <div class="dash-grid">
+    <div class="dash-main">
+      {# 3 tezkor amal #}
+      <nav class="quick-actions" aria-label="{% translate 'Quick actions' %}">
+        <a class="tile tile-primary" href="{% url 'manager:inquiry_add' %}"><span class="tile-icon">{% icon "plus" %}</span>{% translate "New request" %}</a>
+        <a class="tile" href="{% url 'manager:rates' %}">{% icon "arrow-left-right" size=24 %}{% translate "Currency rates" %}</a>
+        <a class="tile" href="{% url 'manager:payment_claims' %}">{% icon "receipt" size=24 %}{% translate "Payments to confirm" %}{% if claims_pending %}<span class="tile-count">{{ claims_pending }}</span>{% endif %}</a>
+      </nav>
 
-<h2 class="section-title">{% translate "Requests" %}</h2>
-<div class="counters">
-  {% for key, label, count, status, tone in inquiry_cards %}
-  <a class="counter {% if count and tone %}tone-{{ tone }}{% endif %}" href="{% url 'manager:inquiry_list' %}?status={{ status }}">
-    <b>{{ count }}</b><span>{{ label }}</span>
-  </a>
-  {% endfor %}
-</div>
+      <div class="dash-charts">
+        <section class="card chart-card" aria-labelledby="chart-channels">
+          <div class="card-head">
+            <h2 class="card-title" id="chart-channels">{% translate "Requests by channel" %}</h2>
+            <span class="chart-total">{% blocktranslate with days=channel_chart.days %}{{ days }} days{% endblocktranslate %}</span>
+          </div>
+          <ul class="chart-bars" role="img" aria-label="{% translate 'Requests by channel' %}: {% for row in channel_chart.rows %}{{ row.label }} {{ row.count }}{% if not forloop.last %}, {% endif %}{% endfor %}">
+            {% for row in channel_chart.rows %}<li style="--v: {{ row.ratio }}"><span>{{ row.label }}</span><b>{{ row.count }}</b></li>{% endfor %}
+          </ul>
+        </section>
 
-<h2 class="section-title">{% translate "Orders" %}</h2>
-<div class="counters">
-  {% for key, label, count, tone in order_cards %}
-  <a class="counter {% if count and tone %}tone-{{ tone }}{% endif %}" href="{% url 'manager:order_list' %}?status={{ key }}">
-    <b>{{ count }}</b><span>{{ label }}</span>
-  </a>
-  {% endfor %}
-  <a class="counter {% if returns_pending or refunds_due %}tone-warn{% endif %}" href="{% url 'manager:order_list' %}?status=all&amp;returns=1">
-    <b>{{ returns_pending }}{% if refunds_due %}<small> +{{ refunds_due }}</small>{% endif %}</b><span>{% translate "Returns and refunds" %}</span>
-  </a>
-  <a class="counter {% if claims_pending %}tone-hot{% endif %}" href="{% url 'manager:payment_claims' %}">
-    <b>{{ claims_pending }}</b><span>{% translate "Payments to confirm" %}</span>
-  </a>
-</div>
+        <section class="card chart-card" aria-labelledby="chart-week">
+          <div class="card-head">
+            <h2 class="card-title" id="chart-week">{% translate "Last 7 days" %}</h2>
+            <span class="chart-total"><b>{{ week_chart.total }}</b> {% translate "requests" %}</span>
+          </div>
+          <ol class="chart-columns" role="img" aria-label="{% translate 'Requests in the last 7 days' %}: {% for day in week_chart.rows %}{{ day.date|date:'D d.m' }} {{ day.count }}{% if not forloop.last %}, {% endif %}{% endfor %}">
+            {% for day in week_chart.rows %}<li class="{% if day.off %}is-off{% endif %}{% if day.today %} is-today{% endif %}" style="--v: {{ day.ratio }}"><b>{{ day.count }}</b><span>{{ day.date|date:"D" }}</span></li>{% endfor %}
+          </ol>
+          <p class="chart-legend"><i aria-hidden="true"></i>{% translate "Day off or holiday" %}</p>
+        </section>
+      </div>
+    </div>
 
-{% if latest %}
-<h2 class="section-title">{% translate "Waiting for you" %}</h2>
-<div class="list">
-  {% for inquiry in latest %}{% include "manager/partials/inquiry_card.html" %}{% endfor %}
-</div>
-<a class="btn btn-block" href="{% url 'manager:inquiry_list' %}">{% translate "All open requests" %} ›</a>
-{% endif %}
-
-<div class="quick-links">
-  <a class="btn" href="{% url 'manager:rates' %}">{% translate "Currency rates" %}</a>
-  <a class="btn" href="{% url 'manager:holidays' %}">{% translate "Holidays" %}</a>
+    <section class="dash-side" aria-labelledby="latest-title">
+      <div class="section-head">
+        <h2 class="section-title" id="latest-title">{% translate "Waiting for you" %}</h2>
+        <a class="section-link" href="{% url 'manager:inquiry_list' %}">{% translate "All open requests" %}{% icon "chevron-right" %}</a>
+      </div>
+      {% if latest %}
+      <div class="card-list stagger-in">
+        {% for inquiry in latest %}{% include "manager/partials/inquiry_card.html" %}{% endfor %}
+      </div>
+      {% else %}
+      <div class="card empty-state">
+        <span class="empty-state-icon">{% icon "circle-check" %}</span>
+        <h3 class="empty-state-title">{% translate "All caught up" %}</h3>
+        <p class="empty-state-text">{% translate "No new requests are waiting for an answer." %}</p>
+        <a class="btn btn-primary" href="{% url 'manager:inquiry_add' %}">{% icon "plus" %}{% translate "New request" %}</a>
+      </div>
+      {% endif %}
+    </section>
+  </div>
 </div>
 {% endblock %}
