@@ -78,7 +78,7 @@ def test_page_render_with_draft_notice(client):
     assert response.status_code == 200
     html = response.content.decode()
     assert page.title in html
-    assert "⚠️" in html
+    assert 'class="banner banner-warning" role="note"' in html and "⚠" not in html  # emoji o'rniga ikonka
     response = client.get("/ru" + reverse("pages:page", kwargs={"slug": "oferta"}))
     assert "Публичная оферта" in response.content.decode()
 

@@ -240,5 +240,98 @@ test: `apps/manager/tests/test_design_phase3.py`.
 `The part data of %(name)s %(number)s is copied; enter the shipping price and lead time for the new method.`,
 `The shipping prices of the options are recalculated for the new quantity.`,
 `Try another filter or search by number, phone, VIN or part.`, `Vehicle and parts`, `arrived`, `being reviewed`,
-`refunds due`, `to confirm`, `Copied`, `Work`. `Send the updated prices to the customer again` — formada bor edi,
+`refunds due`, `to confirm`. `Send the updated prices to the customer again` — formada bor edi,
 `.po` da tarjimasi tekshirilsin.
+
+## 2-bosqich (mijoz sahifalari) — bajarildi
+
+Barcha mijoz shablonlari (`base`, `includes/`, `pages/`, `inquiries/`, `orders/`, `catalog/`, `customers/`, `telegram_app/`,
+`404`) yangi komponentlarga o'tkazildi; eski klasslar (`.btn-accent/.btn-outline/.btn-link`, `.alert*`, `.notice`,
+`.form-field`, `.totals-bar`, `.kv`, `.quote*`, `.wizard-progress`, `.vehicle-item`) va emoji (✈ ⚠ ⚠️ →) ishlatilmaydi
+(test: `apps/pages/tests/test_customer_design.py`). `site.css` qayta yozildi: qobiq + sahifa bo'limlari, eski sahifa
+uslublari o'chirildi. Biznes mantiqi o'zgarmadi.
+
+**Yangi/qayta yozilgan fayllar**: `includes/page_headers.html` (ichki sahifa: telefonda "orqaga" sarlavhasi, desktopda
+to'liq sarlavha), `includes/form_field.html` (vidjet bo'yicha: `.check`, radio → `.segmented` / `.chips` /
+`stacked=1` → `.radio-list`, fayl → `.upload` oldindan ko'rish bilan), `includes/part_card.html` (butun karta — bitta havola),
+`catalog/_garage_bar.html`, `inquiries/_vehicle_rows.html`, `customers/_otp.html`, `pages/_info_base.html`, `pages/_cta.html`;
+o'chirildi: `pages/_page_header.html`.
+
+**JS (`site.js`)**: usta — qadam animatsiyasi (oldinga/orqaga yo'nalishli `translateX` + `opacity`), stepper `is-new`
+chizilishi, sarlavhadagi "N / 4", avtomobil xulosasi (2-qadam chipi, desktop chap panel), `[data-goto]` "Tahrirlash",
+4-qadamda uchta xulosa kartasi; qism qatorlari qayta raqamlanganda `aria-describedby` ham; garajdan tanlash — chiplar;
+`[data-back]` (shu saytdan kelingan bo'lsa — tarix bo'yicha orqaga); galereya + lightbox (`initGallery`); OTP shakli
+(6 raqam to'lmaguncha "Kirish" o'chiq, qayta yuborish 60 s taymeri); brauzer garaji kartalari yangi ko'rinishda.
+`formatAmount` endi server bilan bir xil ajralmas bo'shliq ishlatadi (narx "tiq"i yuklanishda bekorga ishlamaydi).
+`payment.js`: QR kattalashtirish — `ui.js` pastki varag'i (`dialog.sheet`), nusxa tugmasi ikonkani saqlaydi + toast.
+
+**Python (faqat ko'rinish konteksti)**: `orders/views.py` `_timeline()` — vaqt chizig'i bosqichlariga holat jurnalidan sana;
+bekor qilingan/qaytarilgan buyurtmada jurnalda bor bosqichlar "o'tgan" va oxirida yakuniy (qizil/kulrang) nuqta (§3.5).
+`customers/views.py` `cabinet` — `active_order` (eng so'nggi faol buyurtma kartasi uchun).
+`scripts/responsive_audit.mjs`: so'rov ustasi qadamlari `section[data-step]` bo'yicha (miqdor tugmalari ham `data-step` ishlatadi).
+
+**Chetlanishlar va qarorlar**
+1. **Ichki sahifa sarlavhasi** (§3.8 "Inner pages: back + title"): so'rov ustasi, variantlar, buyurtma, qaytarish, qism,
+   ma'lumot sahifalarida telefon/planshetda (<1024) "orqaga" sarlavhasi, desktopda to'liq menyu (ikkala `<header>` DOM da,
+   biri CSS bilan yashirin — `view-transition-name` to'qnashmaydi). Buyurtma/so'rov sarlavhasida faqat raqam (to'liq "Buyurtma
+   B-2026-000011" + uzun holat belgisi 390px ga sig'masdi); belgi <480px da sahifa sarlavhasi yonida, 480–1023 da ichki sarlavhada.
+2. **Bosh sahifa**: "14 ta viloyatga" o'rniga "O'zbekistonning barcha viloyatlariga taksi yoki kuryer orqali" (son yozilmaydi).
+   "Qanday ishlaydi" 5 emas 4 qadam (spetsifikatsiya): so'rov → narx → avans (foiz sozlamadan) → muddat (kun sozlamadan).
+   Ishonch bloklari: telefonda 2×2 emas, ro'yxat (matnlar uzun, 170px ustunda 8–10 qatorga cho'zilardi), ≥640 — 2×2, ≥1024 — 4.
+   4-blok "VIN bo'yicha tekshiriladi" qo'shildi (spetsifikatsiyada 4 ta, eski sahifada 3 ta edi). **Kategoriya plitkalari**
+   (`category_tree depth=1`, barcha guruhlar, ikonka + qismlar soni) — telefonda 2 qatorli gorizontal lenta (scroll-snap),
+   planshetda 4, desktopda 5 ustun. "Yuk mashinalari" plitkasi `truck-bus` kategoriyasiga olib boradi. Telegram kartasi
+   `biz.telegram_username` yoki bot nomi bo'lsa chiqadi (hech biri bo'lmasa — yo'q).
+3. **So'rov ustasi**: "Transport turi" `select` bo'lib qoldi (spetsifikatsiyada segment) — u HTMX bilan markalar ro'yxatini
+   yangilaydi va turlar soni bazadan keladi. 2-qadamdagi chip garaj sahifasiga emas, 1-qadamga qaytaradi (to'ldirilgan
+   avtomobil xulosasi — foydaliroq). Mockup taklifi (yangi qism kartasida faqat nom va raqam) qilinmadi — 5 maydon darhol
+   ko'rinadi (§7 ruxsat beradi). Desktopda yuborish/keyingi tugmalari forma ostida o'ngda (yopishqoq emas).
+4. **Narx variantlari**: telefonda yopishqoq panel ixcham — Tovar | Yetkazish bir qatorda, keyin Jami va Avans (N%) ajratilgan
+   qatori, keyin tugma (to'rt qator ustma-ust ekranning 40% ini egallardi). Desktopda variantlar 2 ustun, 3+ variant — 3 ustun,
+   "Kerak emas" — to'liq kenglikdagi ingichka karta. Variant kartasidagi olib kelish usuli va muddati ikki qatorda.
+5. **Buyurtma sahifasi**: telefonda to'lov kartasi birinchi (to'lov kerak bo'lsa — asosiy harakat), keyin sana, holat,
+   summalar... (spetsifikatsiyada to'lov summalardan keyin). Desktopda to'lov kartasi keng chap ustunda (420px o'ng ustunda
+   QR + forma juda uzun bo'lib, chap ustun bo'sh qolardi); o'ngda hisobotlar, summalar, yetkazish, qaytarish.
+   "Men to'ladim" ochiq bo'lsa sarlavha-tugma ikkilamchi ko'rinadi (ekranda bitta asosiy tugma). QR kodlar telefonda 3 ustun,
+   bosilsa pastki varaqda oq fonda katta kod + summa + izoh + "Saqlash". `[QABUL QILUVCHI]` kabi ma'lumot faqat sozlamadan.
+6. **Qaytarish sahifasi**: qism bo'yicha jadval o'rniga kartalar (390px da "Qaytariladi" ustuni ekrandan chiqardi);
+   sabab — ustma-ust radio qatorlari (uzun yorliqlar). Qoidalar va namunalar — `return_commission_rule.html` va sozlamalar.
+7. **Katalog**: telefonda filtrlar (tur, marka, model, yil) yig'iladigan "Filtrlar" chipi ostida, kategoriyalar — chiplar
+   (tanlangan guruhda ichki kategoriyalar ikkinchi qatorda); desktopda chap 260px ustun: yig'iladigan guruhlar daraxti
+   (`only_with_parts=True`, sonlar bilan) + filtr shakli. **Skelet** qo'llanmadi — katalog HTMX bilan emas, oddiy sahifa
+   o'tishi (View Transitions) bilan ishlaydi; o'rniga natijalar `stagger-in` bilan chiqadi. Qism kartasi telefonda ro'yxat,
+   ≥640 da panjara; kartada "So'rash" tugmasi olib tashlandi (butun karta — havola; so'rash qism sahifasida).
+8. **Qism sahifasi — galereya**: 4:3 asosiy rasm (telefonda ekran chetidan chetigacha), scroll-snap bilan surish + nuqtalar,
+   planshet/desktopda kichik rasmlar lentasi va (≥1024) sichqoncha bilan ko'rinadigan strelkalar, ← → klaviatura;
+   bosilsa to'liq ekranli lightbox (`<dialog>`, qora fon, surish, strelkalar, Esc / pastga surish bilan yopiladi, fokus
+   qaytadi; ko'rilgan rasm sahifada ham tanlanadi). JS'siz: lenta barmoq bilan suriladi, rasm havolasi katta JPEG ni ochadi.
+   Rasm yo'q bo'lsa — kategoriya ikonkali plitka. "Garajga mosligi" eslatmasi: aniq moslik hisoblanmaydi (garaj bilan
+   solishtirish yo'q) — "So'rovga VIN qo'shing, menejer tekshiradi" eslatmasi.
+9. **Kirish**: Telegram bosqichi sarlavhasida "tavsiya etiladi" belgisi, tugma "Telegramni ochish"; kod bosqichida telefon
+   qatori + "Boshqa raqam", 6 katak OTP (JS'siz — oddiy maydon), "Kirish" 6 raqam kiritilguncha o'chiq, qayta yuborish
+   taymeri 60 s (server ham 1 daqiqa cheklaydi). Telegram tasdiqlagandan keyingi 6 xonali kod ham OTP kataklarida.
+10. **Kabinet**: profil kartasi (tahrirlash — ochiladigan shakl), faol buyurtma kartasi (bosqichlar soniga teng bo'lakli
+    progress, kutilayotgan sana, qolgan summa), buyurtmalar, so'rovlar ("Narxlar yuborildi" so'rovida "Variantlarni tanlang"),
+    sozlamalar: garaj, til (4 segment — havolalar), mavzu (To'q / Yorug' / Tizim — `[data-theme-set]`, JS kerak), chiqish.
+    Desktopda chapda 240px menyu.
+11. **Garaj**: tahrirlash tugmasi yo'q (backendda tahrirlash amali yo'q — faqat tanlash/o'chirish/qo'shish).
+    "Avtomobil qo'shish" — chiziqli tugma, bosilganda shakl ochiladi (garaj bo'sh bo'lsa ochiq).
+12. **Ma'lumot sahifalari**: oltita sahifa (yetkazish, to'lov, qaytarish, aloqa, oferta, maxfiylik) chiplarda / desktopda chap
+    ro'yxatda (spetsifikatsiyada beshta). Avans foizlari va namunalar — kartalar (jadval o'rniga), formula — ajratilgan qator,
+    "qanday to'lash" — raqamlangan qadamlar, qaytarish holatlari — ikonka kartalari. Huquqiy matn 14/1.6, bandlar raqamlangan
+    (`## ` sarlavhalar avtomatik 1., 2., ...). Qoralama belgisi — `.banner-warning` (⚠️ emoji o'rniga).
+13. **Oflayn sahifa** o'zgarmadi (1-bosqich, §5.1 dagi "keshlangan buyurtmalar" yo'q — 14-band).
+14. **Bosish maydoni**: matn ichidagi havolalar (non-kroshka, qism kategoriyasi) `min-height/min-width: 44px` + manfiy margin.
+15. **Planshet (768–899) bosh sahifa hero** bir ustunli (forma ≤560px): spetsifikatsiyadagi ikki ustun 768 da matnga ~270px
+    qoldirib, sarlavha 3–4 qatorga bo'linardi; ikki ustun ≥900px dan. **Buyurtma sahifasi 768–1023 da** to'lov kartasi bo'lsa
+    bitta ustun (≤640px) — QR, nusxa qatorlari va "To'ladim" shakli 350px ustunga sig'maydi; to'lov kerak bo'lmasa — 2 ustun.
+16. **Radio segmentlari ≤4 variant** (5 ta — chiplar): to'lov ilovasi (QR'lar + "Boshqa") 5 ta bo'lganda yorliq so'z
+    o'rtasidan bo'linardi. Planshetda so'rov ustasi paneli suzuvchi karta (radius 20, pastdan 12px).
+17. **Katalog chap ustuni yopishqoq emas**: 20 guruhli daraxt + filtr shakli ekrandan baland; yopishqoq + ichki aylantirish
+    shaklni kesib qo'yardi.
+
+**Yangi tarjima matnlari (msgid)** — `.po` ga qo'shilmadi:
+`From the UAE, China and Russia to order`, `Trucks`, `Checked by VIN`, `Parts catalogue`,
+`Delivery to all regions of Uzbekistan by taxi or courier`, `The manager will contact you with prices.`,
+`Check the request before sending.`, `Recipient`, `Card number`, `Maybe you are looking for`, `Settings`, `Theme`, `Dark`,
+`Light`, `System`. 3-bosqich bilan umumiy (u yerda ham yangi): `Nothing will be refunded`, `Decrease`, `Increase`.

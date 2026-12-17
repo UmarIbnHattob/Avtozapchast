@@ -71,11 +71,11 @@
         {% for order in orders %}
         <li><a class="row-link" href="{{ order.get_public_url }}">
           <span class="row-main">
-            <span class="row-title tabular">{{ order.number }}</span>
+            <span class="row-top"><span class="row-title">{{ order.number }}</span><span class="{{ order|status_badge }}">{{ order.get_status_display }}</span></span>
             <span class="row-meta">{{ order.created_at|date:"d.m.Y" }} · {% translate "Total" %}: {{ order.total|som }}{% if order.expected_to and order.is_active %} · {% blocktranslate with d=order.expected_to|humandate %}expected by {{ d }}{% endblocktranslate %}{% endif %}</span>
             {% if order.due_now %}<span class="row-due">{% translate "Left to pay" %} <span class="price">{{ order.due_now|som }}</span></span>{% endif %}
           </span>
-          <span class="row-side"><span class="{{ order|status_badge }}">{{ order.get_status_display }}</span>{% icon "chevron-right" class="row-chevron" %}</span>
+          {% icon "chevron-right" class="row-chevron" %}
         </a></li>
         {% endfor %}
       </ul>
@@ -94,11 +94,11 @@
         <li class="{% if inq.status == 'quoted' %}is-action{% endif %}">
           <a class="row-link" href="{{ inq.get_public_url }}">
             <span class="row-main">
-              <span class="row-title tabular">{{ inq.number }}</span>
+              <span class="row-top"><span class="row-title">{{ inq.number }}</span><span class="{{ inq|status_badge }}">{{ inq.get_status_display }}</span></span>
               <span class="row-meta">{{ inq.created_at|date:"d.m.Y" }}{% if inq.vehicle_label %} · {{ inq.vehicle_label }}{% endif %}</span>
               <span class="row-meta row-parts">{% for item in inq.items.all %}{{ item.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
             </span>
-            <span class="row-side"><span class="{{ inq|status_badge }}">{{ inq.get_status_display }}</span>{% icon "chevron-right" class="row-chevron" %}</span>
+            {% icon "chevron-right" class="row-chevron" %}
           </a>
           {% if inq.status == "quoted" %}<a class="btn btn-primary btn-block row-cta" href="{{ inq.get_public_url }}">{% translate "Choose options" %}{% icon "arrow-right" %}</a>{% endif %}
         </li>

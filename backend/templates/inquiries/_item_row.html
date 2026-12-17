@@ -11,9 +11,9 @@
     <div class="field{% if item.quantity.errors %} has-error{% endif %}" data-field="{{ item.quantity.html_name }}">
       <label class="field-label" for="{{ item.quantity.id_for_label }}">{{ item.quantity.label }} <span class="required-mark" aria-hidden="true">*</span></label>
       <div class="qty-stepper">
-        <button type="button" data-step="-1" aria-label="−1" tabindex="-1">{% icon "minus" %}</button>
+        <button type="button" data-step="-1" aria-label="{% translate 'Decrease' %}" tabindex="-1">{% icon "minus" %}</button>
         {{ item.quantity }}
-        <button type="button" data-step="1" aria-label="+1" tabindex="-1">{% icon "plus" %}</button>
+        <button type="button" data-step="1" aria-label="{% translate 'Increase' %}" tabindex="-1">{% icon "plus" %}</button>
       </div>
       {% if item.quantity.errors %}<ul class="errorlist" role="alert">{% for e in item.quantity.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
     </div>

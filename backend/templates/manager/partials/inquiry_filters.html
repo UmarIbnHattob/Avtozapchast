@@ -13,9 +13,9 @@
     {% endfor %}
   </nav>
   <nav class="segmented is-5 seg-channel" aria-label="{% translate 'Channel' %}">
-    <a href="{% qs_with querystring channel='' %}"{% if not channel %} aria-current="true"{% endif %}>{% icon "layout-grid" %}<span class="seg-text">{% translate "All" %}</span></a>
+    <a href="{% qs_with querystring channel='' %}" title="{% translate 'All' %}"{% if not channel %} aria-current="true"{% endif %}>{% icon "layout-grid" %}<span class="seg-text">{% translate "All" %}</span></a>
     {% for value, label in channel_chips %}
-    <a href="{% qs_with querystring channel=value %}"{% if channel == value %} aria-current="true"{% endif %}>{% if value == 'site' %}{% icon "globe" %}{% elif value == 'telegram' %}{% icon "send" %}{% elif value == 'phone' %}{% icon "phone" %}{% else %}{% icon "camera" %}{% endif %}<span class="seg-text">{{ label }}</span></a>
+    <a href="{% qs_with querystring channel=value %}" title="{{ label }}"{% if channel == value %} aria-current="true"{% endif %}>{% if value == 'site' %}{% icon "globe" %}{% elif value == 'telegram' %}{% icon "send" %}{% elif value == 'phone' %}{% icon "phone" %}{% else %}{% icon "camera" %}{% endif %}<span class="seg-text">{{ label }}</span></a>
     {% endfor %}
   </nav>
 </div>

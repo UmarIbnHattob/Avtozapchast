@@ -1,7 +1,7 @@
 {% load i18n ui %}{% comment %}
 Bitta maydon (§3.2): yorliq, kiritish, yordam matni, xatolar.
   {% include "includes/form_field.html" with field=form.x %}   (+ help="..." extra_class="...")
-Vidjet turiga qarab: belgilash katakchasi → .check; radio (≤5 variant) → .segmented, ko'p bo'lsa → .chips,
+Vidjet turiga qarab: belgilash katakchasi → .check; radio (≤4 variant) → .segmented, ko'p bo'lsa → .chips (5 ta segmentda yorliq so'z o'rtasidan bo'linardi),
 stacked=1 — uzun yorliqli variantlar ustma-ust (.radio-list);
 fayl → .upload (rasm oldindan ko'rish, ui.js). Qolganlari — oddiy maydon (52px, 16px shrift).
 {% endcomment %}{% with wtype=field.field.widget.input_type %}
@@ -15,8 +15,8 @@ fayl → .upload (rasm oldindan ko'rish, ui.js). Qolganlari — oddiy maydon (52
       <div class="radio-list">
         {% for radio in field %}<label class="radio-row" for="{{ radio.id_for_label }}">{{ radio.tag }}<span class="radio-dot" aria-hidden="true"></span><span>{{ radio.choice_label }}</span></label>{% endfor %}
       </div>
-      {% elif field.field.choices|length <= 5 %}
-      <div class="segmented{% if field.field.choices|length == 5 %} is-5{% endif %}">
+      {% elif field.field.choices|length <= 4 %}
+      <div class="segmented">
         {% for radio in field %}<label for="{{ radio.id_for_label }}">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}
       </div>
       {% else %}

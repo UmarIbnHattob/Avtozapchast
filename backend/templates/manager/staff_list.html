@@ -17,8 +17,8 @@
       <span class="list-row-label">{{ member }}</span>
       <span class="list-row-sub">@{{ member.username }}{% if member.phone %} · {{ member.phone }}{% endif %}</span>
       <span class="list-row-sub">{% include "manager/partials/staff_flags.html" %}</span>
+      <span class="badge role-{{ member.role }}">{{ member.get_role_display }}</span>
     </span>
-    <span class="badge role-{{ member.role }}">{{ member.get_role_display }}</span>
     {% icon "chevron-right" class="list-row-chevron" %}
   </a></li>
   {% endfor %}

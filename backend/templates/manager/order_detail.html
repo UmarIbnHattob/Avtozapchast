@@ -13,7 +13,7 @@
   <section class="card head-card" aria-label="{% translate 'Status' %}">
     <div class="head-row">
       <span class="{{ order|status_badge }} badge-lg">{{ order.get_status_display }}</span>
-      {% if order.inquiry %}<a class="badge badge-neutral badge-lg" href="{% url 'manager:inquiry' order.inquiry_id %}">{% icon "clipboard-list" size=16 %}{{ order.inquiry.number }}</a>{% endif %}
+      {% if order.inquiry %}<a class="btn btn-sm btn-secondary" href="{% url 'manager:inquiry' order.inquiry_id %}">{% icon "clipboard-list" size=16 %}{{ order.inquiry.number }}</a>{% endif %}
     </div>
     <div class="head-meta">
       <span>{% icon "clock" %}{{ order.created_at|date:"d.m.Y H:i" }}</span>

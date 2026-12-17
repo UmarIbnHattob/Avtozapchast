@@ -321,7 +321,7 @@ def test_stylesheets_keep_focused_fields_visible():
     css_dir = settings.BASE_DIR / "static" / "css"
     site = (css_dir / "site.css").read_text(encoding="utf-8")
     manager = (css_dir / "manager.css").read_text(encoding="utf-8")
-    assert "scroll-padding-bottom" in site and ".totals-bar" in site
+    assert "html:has(.sticky-bar) { scroll-padding-bottom" in site
     assert "scroll-padding-bottom" in manager and "scroll-padding-top" in manager
     # Pul summalari raqam o'rtasidan bo'linmaydi
     assert ".kv dd.money { white-space: nowrap;" in manager

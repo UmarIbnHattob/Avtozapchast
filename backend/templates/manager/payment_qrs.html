@@ -14,8 +14,8 @@
     <span class="list-row-text">
       <span class="list-row-label">{{ qr.title }}</span>
       <span class="list-row-sub">{{ qr.get_provider_display }}{% if qr.recipient_name %} · {{ qr.recipient_name }}{% endif %}{% if qr.card_number %} · {{ qr.card_number }}{% endif %}</span>
+      <span class="badge {% if qr.is_active %}badge-soft-success{% else %}badge-outline-neutral{% endif %}">{% if qr.is_active %}{% translate "Shown to customers" %}{% else %}{% translate "Hidden" %}{% endif %}</span>
     </span>
-    <span class="badge {% if qr.is_active %}badge-soft-success{% else %}badge-outline-neutral{% endif %}">{% if qr.is_active %}{% translate "Shown to customers" %}{% else %}{% translate "Hidden" %}{% endif %}</span>
     {% icon "chevron-right" class="list-row-chevron" %}
   </a></li>
   {% endfor %}

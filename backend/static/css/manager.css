@@ -98,7 +98,7 @@ form { margin: 0; }
 .htmx-request .htmx-busy, .htmx-request.htmx-busy { opacity: 0.6; transition: opacity var(--duration-base) var(--ease-standard); }
 
 /* Kalit-qiymat (qisqa ma'lumot): yorliq chapda, qiymat o'ngda; tor ekranda ustma-ust */
-.kv { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 6px var(--space-3); margin: 0; font-size: 14px; }
+.kv { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(65%); gap: 6px var(--space-3); margin: 0; font-size: 14px; }
 .kv dt { color: var(--color-text-muted); min-width: 0; overflow-wrap: anywhere; }
 .kv dd { margin: 0; text-align: right; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .kv dd.money { white-space: nowrap; overflow-wrap: normal; }
@@ -205,10 +205,12 @@ html.has-totals-bar { scroll-padding-bottom: calc(var(--sticky-bottom-h, 96px) +
 .filters { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .filters .chips-scroll { margin-block: -2px; }
 .seg-channel > a .icon { width: 18px; height: 18px; }
-@media (max-width: 379.98px) {
+/* Kanal segmentlari: tor joyda (telefon, planshetdagi 348px ro'yxat ustuni) faqat ikonka (yorliq — ekran o'quvchi va title uchun) */
+.filters { container-type: inline-size; }
+@container (max-width: 439.98px) {
   .seg-channel > a .seg-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
-@media (min-width: 380px) { .seg-channel > a .icon { display: none; } }
+@container (min-width: 440px) { .seg-channel > a .icon { display: none; } }
 .list-count { margin: 0 2px; font-size: 13px; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .card-list { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 
@@ -282,9 +284,9 @@ html.has-totals-bar { scroll-padding-bottom: calc(var(--sticky-bottom-h, 96px) +
 .person-text { min-width: 0; flex: 1; }
 .person-name { display: block; font-size: 17px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .person-sub { display: block; font-size: 13px; color: var(--color-text-muted); overflow-wrap: anywhere; }
-.contact-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(132px, 100%), 1fr)); gap: var(--space-2); margin-top: var(--space-3); }
+.contact-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(168px, 100%), 1fr)); gap: var(--space-2); margin-top: var(--space-3); }
 .contact-actions .btn { min-width: 0; }
-.contact-phone { font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
+.contact-phone { font-variant-numeric: tabular-nums; letter-spacing: 0.01em; white-space: nowrap; }
 
 /* Nusxa qatori: kod / havola + nusxa tugmasi */
 .copy-row { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
@@ -602,7 +604,6 @@ html.has-totals-bar { scroll-padding-bottom: calc(var(--sticky-bottom-h, 96px) +
   .holidays-cols { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; }
   .holidays-cols > .holiday-add { position: sticky; top: calc(var(--topbar-h) + var(--safe-top) + var(--space-4)); }
 }
-.year-switch { display: flex; }
 .year-switch.segmented { width: 100%; }
 
 /* Valyuta kurslari: har valyuta — bitta qator (yorliq "1 USD", maydon "so'm" qo'shimchasi bilan, saqlash) */
@@ -718,3 +719,17 @@ fieldset.plain-card > legend + * { clear: both; }
 .sticky-bar .sticky-bar-actions > form:first-child:not(:last-child) > .btn { white-space: nowrap; overflow-wrap: normal; padding-inline: 16px; }
 .page p.line-sub, .page p.hint, .page p.quote-note, .page p.empty-inline, .page p.list-count, .page p.calc-summary, .page p.chart-legend, .page p.help { margin-bottom: 0; }
 .claim > * { margin: 0; }
+
+/* Audit tuzatishlari: tor ekranlar (280–360px) */
+.calc-head .htmx-indicator { display: none; }
+.htmx-request .calc-head .htmx-indicator, .calc-card.htmx-request .calc-head .htmx-indicator { display: inline-block; }
+.claim > .row-between { flex-wrap: wrap; }
+.claim-amount { flex: none; }
+.link-summary { display: flex !important; width: 100%; }
+.link-summary > .chev { margin-left: auto; }
+.list-row-text .badge { align-self: flex-start; margin-top: 2px; }
+.staff-table .person-name, .staff-table .person-sub { white-space: nowrap; overflow-wrap: normal; }
+.staff-table td:nth-child(4) { min-width: 180px; }
+/* Ochilayotganda aylanayotgan chevron (45°) qatordan chiqmasin */
+.link-summary { padding-right: 4px; }
+.list-row-text .badge { white-space: normal; text-align: left; }

@@ -21,7 +21,7 @@
       {% icon "search" class="search-field-icon" %}
       <input id="s-q" type="search" name="q" value="{{ q }}" placeholder="{% translate 'Part number or name' %}" autocomplete="off" spellcheck="false" enterkeyhint="search"{% if not q %} autofocus{% endif %}>
       {% if vehicle %}<input type="hidden" name="make" value="{{ vehicle.make.pk }}">{% if vehicle.model %}<input type="hidden" name="model" value="{{ vehicle.model.pk }}">{% endif %}{% if vehicle.year %}<input type="hidden" name="year" value="{{ vehicle.year }}">{% endif %}{% elif request.GET.all %}<input type="hidden" name="all" value="1">{% endif %}
-      <button class="btn btn-primary" type="submit">{% translate "Find" %}</button>
+      <button class="btn {% if q %}btn-secondary{% else %}btn-primary{% endif %}" type="submit">{% translate "Find" %}</button>
     </form>
     {% if q %}{% include "catalog/_garage_bar.html" %}{% endif %}
 

@@ -27,7 +27,7 @@ def test_list_shows_only_catalog_parts(client, catalog_part, other_part):
     assert ids(response) == {catalog_part.pk, other_part.pk}
     assert hidden.pk not in ids(response)
     html = response.content.decode()
-    assert f"?part={catalog_part.pk}" in html
+    assert catalog_part.get_absolute_url() in html
     from django.utils import translation
 
     with translation.override("uz"):

@@ -45,7 +45,7 @@
             <div class="amount-row"><span>{% translate "Commission" %}</span><span>− {{ row.calc.commission_amount|som }}</span></div>
             <div class="amount-row is-total"><span>{% translate "Refund" %}</span><span>{{ row.calc.refund_amount|som }}</span></div>
           </div>
-          {% if row.calc.no_refund %}<span class="refund-zero">{% icon "triangle-alert" size=16 %}{% translate "Nothing is refunded" %}</span>{% endif %}
+          {% if row.calc.no_refund %}<span class="refund-zero">{% icon "triangle-alert" size=16 %}{% translate "Nothing will be refunded" %}</span>{% endif %}
         </li>
         {% endfor %}
       </ul>

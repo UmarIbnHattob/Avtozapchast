@@ -425,7 +425,7 @@ def test_photos_dropped_warning(client, region):
     response = client.post(reverse("inquiries:create"), data)
     assert response.status_code == 400
     assert response.context["photos_dropped"]
-    assert 'class="alert alert-warning"' in response.content.decode()
+    assert 'class="banner banner-warning"' in response.content.decode()
     # Matn maydonlari saqlanadi
     assert response.context["form"]["customer_name"].value() == "Bobur"
     response = client.post(reverse("inquiries:create"), wizard_data(region, phone="12"))

@@ -240,7 +240,8 @@ def test_order_page_layout_has_no_grid_overflow_trap():
     from django.conf import settings
 
     css = (Path(settings.BASE_DIR) / "static" / "css" / "site.css").read_text()
-    assert ".grid > *" in css and "min-width: 0" in css
+    # Buyurtma sahifasi ustunlari va kartalardagi qatorlar (dizayn 2-bosqich)
+    assert ".order-main, .order-side { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }" in css
 
 
 def test_order_page_contact_line_hidden_without_contacts(client, order, settings):

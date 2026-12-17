@@ -1,15 +1,17 @@
 {% load i18n zap ui catalog_tags %}{% comment %}
 Qism kartasi (§3.7). Telefonda ro'yxat qatori (96×96 rasm chapda), ≥640px da panjara kartasi (4:3 rasm tepada).
 Ikkala rasm ham chiqadi, keraksizi CSS da yashiriladi (display:none + loading="lazy" — yuklanmaydi).
-Butun karta bosiladi: nom havolasi (.part-card-name) ::after bilan kartani qoplaydi. {% endcomment %}
+Butun karta bitta havola (bosish maydoni — butun karta). {% endcomment %}
 <article class="part-card">
-  <div class="part-card-media" aria-hidden="true">
-    {% part_picture part "thumb" class="part-card-thumb" alt="" %}{% part_picture part "card" class="part-card-img" alt="" %}
-  </div>
-  <div class="part-card-body">
-    {% if part.category %}<span class="part-card-cat">{{ part.category.name }}</span>{% endif %}
-    <h3 class="part-card-title"><a class="part-card-name" href="{{ part.get_absolute_url }}">{{ part.name }}</a></h3>
-    <p class="part-card-meta"><span>{{ part.brand.name }}</span> · <span class="part-number">{{ part.number }}</span></p>
-    <p class="part-card-price">{% if part.approx_price %}<span class="price">≈ {{ part.approx_price|som }}</span>{% else %}<span class="part-card-ask">{% translate "Price on request" %}</span>{% endif %}</p>
-  </div>
+  <a class="part-card-link" href="{{ part.get_absolute_url }}">
+    <span class="part-card-media" aria-hidden="true">
+      {% part_picture part "thumb" class="part-card-thumb" alt="" %}{% part_picture part "card" class="part-card-img" alt="" %}
+    </span>
+    <span class="part-card-body">
+      {% if part.category %}<span class="part-card-cat">{{ part.category.name }}</span>{% endif %}
+      <span class="part-card-name">{{ part.name }}</span>
+      <span class="part-card-meta"><span>{{ part.brand.name }}</span> · <span class="part-number">{{ part.number }}</span></span>
+      <span class="part-card-price">{% if part.approx_price %}<span class="price">≈ {{ part.approx_price|som }}</span>{% else %}<span class="part-card-ask">{% translate "Price on request" %}</span>{% endif %}</span>
+    </span>
+  </a>
 </article>
