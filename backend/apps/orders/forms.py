@@ -102,7 +102,11 @@ class PaymentClaimForm(forms.Form):
     amount = forms.CharField(
         label=_("Amount paid, so'm"),
         max_length=20,
-        widget=forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "off", "placeholder": "1 500 000"}),
+        widget=forms.TextInput(attrs={
+            "inputmode": "numeric", "autocomplete": "off", "placeholder": "1 500 000",
+            # Mijoz tomonidagi tekshiruv (ui.js zapForm, novalidate): noldan katta son — clean_amount bilan bir xil
+            "pattern": r".*[1-9].*", "data-msg-invalid": _("The amount must be greater than zero."),
+        }),
     )
     app = forms.ChoiceField(label=_("Paid with"), widget=forms.RadioSelect)
     receipt = image_field(_("Receipt screenshot"))

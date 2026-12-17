@@ -1,9 +1,12 @@
 {% load static i18n site_tags ui manager_tags %}<!DOCTYPE html>
 {% get_current_language as LANGUAGE_CODE %}
-<html lang="{{ LANGUAGE_CODE|bcp47 }}" data-theme="dark" class="no-js{% if IN_APP %} in-app{% endif %}" data-sw="{% url 'service_worker' %}">
+<html lang="{{ LANGUAGE_CODE|bcp47 }}" data-theme="dark" class="no-js{% if IN_APP %} in-app{% endif %}" data-sw="{% url 'service_worker' %}"{% include "includes/form_i18n.html" %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  {% comment %}View Transitions opt-in — ichki uslubda, birinchi navbatda: tashqi CSS yuklanmasdan oldingi uslub hisobida qoida
+  bo'lmasa, Chromium o'tishni "ViewTransition opt-in disabled" xatosi bilan bekor qilardi (components.css dagi qoida ham qoladi){% endcomment %}
+  <style>@view-transition{navigation:auto}</style>
   {% theme_script %}
   {# Yuqori panel ikkala mavzuda ham to'q ko'k (§1) #}
   <meta name="theme-color" content="#14213D">

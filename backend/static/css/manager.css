@@ -118,8 +118,15 @@ form { margin: 0; }
 }
 .sticky-bar .sticky-bar-actions > form { display: flex; flex: 1 1 auto; min-width: 0; }
 .sticky-bar .sticky-bar-actions > form > .btn { flex: 1; }
-.sticky-bar .sticky-bar-actions > form:first-child:not(:last-child) { flex: 0 1 auto; }
+/* Ikkilamchi (chap) forma tugmasidan torayib ketmaydi — aks holda "Topilmadi" asosiy tugma ostiga kirardi (≤390px);
+   torayadigan — faqat asosiy tugma (yorlig'i 2 qatorga o'tadi, so'z o'rtasidan bo'linmaydi) */
+.sticky-bar .sticky-bar-actions > form:first-child:not(:last-child) { flex: none; }
 .sticky-bar .sticky-bar-actions > form:first-child:not(:last-child) > .btn { min-width: 112px; }
+.sticky-bar .sticky-bar-actions > form:last-child:not(:first-child) > .btn { min-width: 0; overflow-wrap: break-word; padding-inline: 14px; }
+@media (max-width: 389.98px) {
+  .sticky-bar .sticky-bar-actions > form:last-child:not(:first-child) > .btn > .icon { display: none; }
+  .sticky-bar .sticky-bar-actions > form:first-child:not(:last-child) > .btn { min-width: 96px; padding-inline: 12px; }
+}
 .sticky-note { display: flex; align-items: center; gap: var(--space-2); margin: -2px 0 10px; font-size: 13px; font-weight: 500; color: var(--color-warning-text); }
 .sticky-note > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .sticky-note .icon { flex: none; }
@@ -164,17 +171,18 @@ html.has-totals-bar { scroll-padding-bottom: calc(var(--sticky-bottom-h, 96px) +
   .manager-nav {
     top: 0; right: auto; bottom: 0; width: calc(var(--rail-w) + var(--safe-left)); min-height: 0;
     display: flex; flex-direction: column; align-items: stretch; gap: 4px;
-    padding: calc(var(--space-4) + var(--safe-top)) 6px var(--space-4) calc(6px + var(--safe-left));
+    padding: calc(var(--space-4) + var(--safe-top)) 4px var(--space-4) calc(4px + var(--safe-left));
     border-top: 0; border-right: 1px solid var(--color-border); view-transition-name: manager-rail;
   }
-  .manager-nav > a { min-height: 60px; flex: none; padding-left: 2px; padding-right: 2px; border-radius: var(--radius-sm); }
+  .manager-nav > a { min-height: 60px; flex: none; padding-left: 0; padding-right: 0; border-radius: var(--radius-sm); }
   .manager-nav > a:hover { background: var(--color-surface-2); }
   .manager-nav > a[aria-current="page"]:not(.bottom-nav-fab) { background: var(--color-info-soft); }
   .manager-nav > .bottom-nav-fab { order: -1; min-height: 72px; margin-bottom: var(--space-3); justify-content: center; }
   .manager-nav > .bottom-nav-fab:hover { background: transparent; }
   .manager-nav .bottom-nav-fab .fab { width: 52px; height: 52px; margin-top: 0; border-radius: var(--radius); box-shadow: none; }
   .manager-nav > .manager-nav-settings { display: flex !important; margin-top: auto; }
-  .manager-nav .bottom-nav-label { font-size: 10px; overflow-wrap: normal; word-break: normal; hyphens: auto; -webkit-hyphens: auto; }
+  /* 68px ichida (76 − 2×4): so'z o'rtasidan bo'linmaydi — "Буюртмалар" 64px, "созламалари" 66px */
+  .manager-nav .bottom-nav-label { font-size: 10px; overflow-wrap: normal; word-break: keep-all; hyphens: none; -webkit-hyphens: none; }
   .toast-region { left: auto; }
   .topbar { padding-left: max(var(--space-5), calc((100% - 1180px) / 2 + var(--space-5))); padding-right: max(var(--space-5), calc((100% - 1180px) / 2 + var(--space-5))); }
   .has-split .topbar { padding-left: var(--space-5); padding-right: var(--space-5); }
@@ -380,7 +388,8 @@ html.has-totals-bar { scroll-padding-bottom: calc(var(--sticky-bottom-h, 96px) +
 .calc-summary { font-size: 13px; color: var(--color-text-muted); line-height: 1.5; }
 .calc-empty { display: flex; align-items: center; gap: var(--space-2); font-size: 14px; color: var(--color-text-muted); }
 .calc-empty .icon { color: var(--color-accent-text); }
-.preview-error { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: var(--radius-xs); background: var(--color-danger-soft); color: var(--color-danger-text); font-size: 14px; font-weight: 600; }
+/* Qattiq sirt + qizil chegara: ko'k hisob kartasi ustidagi yarim shaffof qizil fonda matn 4.19:1 edi (AA emas) */
+.preview-error { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: var(--radius-xs); background: var(--color-surface); border: 1px solid color-mix(in srgb, var(--color-danger) 55%, transparent); border-left-width: 3px; color: var(--color-danger-text); font-size: 14px; font-weight: 600; }
 .preview-error .icon { width: 18px; height: 18px; flex: none; margin-top: 1px; }
 .preview-error a { color: inherit; }
 .calc-card.htmx-request, .htmx-request .calc-card { opacity: 0.75; transition: opacity var(--duration-base) var(--ease-standard); }
@@ -621,7 +630,7 @@ body.login-page { padding: 0; }
 .login-mark { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 20px; background: var(--color-header-bg); box-shadow: 0 0 0 1px var(--color-border); }
 .login-mark .wordmark-mark { width: 34px; height: 40px; }
 .login-domain { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; color: var(--color-text); }
-.login-domain span { color: var(--color-primary); }
+.login-domain span { color: var(--color-text-muted); } /* to'q sariq faqat CTA va narx uchun (§1.1); yorug'da 2.62:1 edi */
 .login-brand h1 { font-size: var(--font-size-xl); }
 .login-brand p { margin: -6px 0 0; color: var(--color-text-muted); font-size: 14px; }
 .login-card { padding: var(--space-5); }

@@ -115,7 +115,7 @@ hisobotlar, summalar, yetkazish, qaytarish (keng to'lov kartasi chap ustunda —
               <span class="tabular">{{ item.price|som }} × {{ item.quantity }}</span>
             </div>
             {% if item.shipping_label or item.shipping_price %}
-            <div class="order-item-ship">{% icon "plane" size=16 %}<span>{% if item.shipping_label %}{{ item.shipping_label }}{% else %}{% translate "Shipping from abroad" %}{% endif %}</span>{% if item.shipping_price %}<span class="order-item-ship-sum">+ {{ item.shipping_price|som }}</span>{% endif %}</div>
+            <div class="order-item-ship">{% include "manager/partials/ship_icon.html" with method=item.shipping_method size=16 %}<span>{% if item.shipping_label %}{{ item.shipping_label }}{% else %}{% translate "Shipping from abroad" %}{% endif %}</span>{% if item.shipping_price %}<span class="order-item-ship-sum">+ {{ item.shipping_price|som }}</span>{% endif %}</div>
             {% endif %}
           </li>
           {% endfor %}

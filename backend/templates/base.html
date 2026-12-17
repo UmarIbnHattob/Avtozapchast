@@ -1,9 +1,12 @@
 {% load static i18n zap site_tags ui %}<!DOCTYPE html>
 {% get_current_language as LANG %}
-<html lang="{{ LANG|bcp47 }}" data-theme="dark" class="no-js{% if IN_APP %} in-app{% endif %}"{% if TG_MINI_APP %} data-tg{% endif %} data-sw="{% url 'service_worker' %}" data-i18n-take-photo="{% translate 'Take a photo' %}">
+<html lang="{{ LANG|bcp47 }}" data-theme="dark" class="no-js{% if IN_APP %} in-app{% endif %}"{% if TG_MINI_APP %} data-tg{% endif %} data-sw="{% url 'service_worker' %}" data-i18n-take-photo="{% translate 'Take a photo' %}"{% include "includes/form_i18n.html" %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  {% comment %}View Transitions opt-in — ichki uslubda, birinchi navbatda: tashqi CSS yuklanmasdan oldingi uslub hisobida qoida
+  bo'lmasa, Chromium o'tishni "ViewTransition opt-in disabled" xatosi bilan bekor qilardi (components.css dagi qoida ham qoladi){% endcomment %}
+  <style>@view-transition{navigation:auto}</style>
   {% theme_script %}
   <title>{% block title %}{% translate "Rare spare parts for foreign cars to order" %}{% endblock %} — autozapchast.uz</title>
   <meta name="description" content="{% block meta_description %}{% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}We bring rare spare parts for foreign cars and trucks from the UAE, China and Russia to order. Request by VIN, price from the manager, delivery in {{ min }}–{{ max }} business days to all regions of Uzbekistan.{% endblocktranslate %}{% endblock %}">

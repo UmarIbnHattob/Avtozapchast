@@ -64,7 +64,7 @@ JS'siz: OTP o'rniga oddiy maydon (.no-js-only), taymer yo'q. {% endcomment %}
         </form>
       {% else %}
         <p class="auth-text">{% translate "We will send the code to Telegram if your number is linked to our bot, otherwise by SMS." %}</p>
-        <form method="post" action="{% url 'customers:send_code' %}">
+        <form method="post" action="{% url 'customers:send_code' %}" data-validate novalidate>
           {% csrf_token %}
           {% if phone_form.non_field_errors %}<ul class="errorlist nonfield" role="alert">{% for e in phone_form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
           {% include "includes/form_field.html" with field=phone_form.phone %}

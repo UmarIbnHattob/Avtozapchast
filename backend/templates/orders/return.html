@@ -17,7 +17,7 @@
     <h1>{% translate "Request a return" %}</h1>
     <p class="lead">{% blocktranslate with d=return_deadline|humandate %}You can request a return until {{ d }}.{% endblocktranslate %}</p>
   </div>
-  <form method="post" enctype="multipart/form-data" class="return-form">
+  <form method="post" enctype="multipart/form-data" class="return-form" data-validate novalidate>
     {% csrf_token %}
     {% if form.non_field_errors %}<ul class="errorlist nonfield" role="alert">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
     <section class="card">

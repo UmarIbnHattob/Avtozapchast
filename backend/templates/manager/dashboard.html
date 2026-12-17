@@ -21,22 +21,22 @@
     <a class="kpi{% if inq.new %} is-attention{% endif %}" href="{% url 'manager:inquiry_list' %}?status=new">
       <span class="kpi-top"><span class="kpi-label">{% translate "New requests" %}</span><span class="kpi-ico">{% icon "inbox" %}</span></span>
       <span class="kpi-value" data-count-up>{{ inq.new }}</span>
-      <span class="kpi-sub"><b>{{ inq.in_review }}</b> {% translate "being reviewed" %}</span>
+      <span class="kpi-sub">{% blocktranslate count n=inq.in_review %}<b>{{ n }}</b> being reviewed{% plural %}<b>{{ n }}</b> being reviewed{% endblocktranslate %}</span>
     </a>
     <a class="kpi{% if claims_pending %} is-attention{% endif %}" href="{% url 'manager:order_list' %}?status=awaiting">
       <span class="kpi-top"><span class="kpi-label">{% translate "Awaiting advance" %}</span><span class="kpi-ico">{% icon "wallet" %}</span></span>
       <span class="kpi-value" data-count-up>{{ orders.awaiting }}</span>
-      <span class="kpi-sub"><b>{{ claims_pending }}</b> {% translate "to confirm" %}</span>
+      <span class="kpi-sub">{% blocktranslate count n=claims_pending %}<b>{{ n }}</b> to confirm{% plural %}<b>{{ n }}</b> to confirm{% endblocktranslate %}</span>
     </a>
     <a class="kpi" href="{% url 'manager:order_list' %}?status=progress">
       <span class="kpi-top"><span class="kpi-label">{% translate "On the way" %}</span><span class="kpi-ico">{% icon "plane" %}</span></span>
       <span class="kpi-value" data-count-up>{{ orders.progress }}</span>
-      <span class="kpi-sub"><b>{{ orders.arrived }}</b> {% translate "arrived" %}</span>
+      <span class="kpi-sub">{% blocktranslate count n=orders.arrived %}<b>{{ n }}</b> arrived{% plural %}<b>{{ n }}</b> arrived{% endblocktranslate %}</span>
     </a>
     <a class="kpi" href="{% url 'manager:order_list' %}?status=all&amp;returns=1">
       <span class="kpi-top"><span class="kpi-label">{% translate "Returns" %}</span><span class="kpi-ico">{% icon "rotate-ccw" %}</span></span>
       <span class="kpi-value" data-count-up>{{ returns_pending }}</span>
-      <span class="kpi-sub"><b>{{ refunds_due }}</b> {% translate "refunds due" %}</span>
+      <span class="kpi-sub">{% blocktranslate count n=refunds_due %}<b>{{ n }}</b> refund due{% plural %}<b>{{ n }}</b> refunds due{% endblocktranslate %}</span>
     </a>
   </div>
 
@@ -53,7 +53,7 @@
         <section class="card chart-card" aria-labelledby="chart-channels">
           <div class="card-head">
             <h2 class="card-title" id="chart-channels">{% translate "Requests by channel" %}</h2>
-            <span class="chart-total">{% blocktranslate with days=channel_chart.days %}{{ days }} days{% endblocktranslate %}</span>
+            <span class="chart-total">{% blocktranslate count days=channel_chart.days %}{{ days }} day{% plural %}{{ days }} days{% endblocktranslate %}</span>
           </div>
           <ul class="chart-bars" role="img" aria-label="{% translate 'Requests by channel' %}: {% for row in channel_chart.rows %}{{ row.label }} {{ row.count }}{% if not forloop.last %}, {% endif %}{% endfor %}">
             {% for row in channel_chart.rows %}<li style="--v: {{ row.ratio }}"><span>{{ row.label }}</span><b>{{ row.count }}</b></li>{% endfor %}
@@ -63,7 +63,7 @@
         <section class="card chart-card" aria-labelledby="chart-week">
           <div class="card-head">
             <h2 class="card-title" id="chart-week">{% translate "Last 7 days" %}</h2>
-            <span class="chart-total"><b>{{ week_chart.total }}</b> {% translate "requests" %}</span>
+            <span class="chart-total">{% blocktranslate count counter=week_chart.total %}{{ counter }} request{% plural %}{{ counter }} requests{% endblocktranslate %}</span>
           </div>
           <ol class="chart-columns" role="img" aria-label="{% translate 'Requests in the last 7 days' %}: {% for day in week_chart.rows %}{{ day.date|date:'D d.m' }} {{ day.count }}{% if not forloop.last %}, {% endif %}{% endfor %}">
             {% for day in week_chart.rows %}<li class="{% if day.off %}is-off{% endif %}{% if day.today %} is-today{% endif %}" style="--v: {{ day.ratio }}"><b>{{ day.count }}</b><span>{{ day.date|date:"D" }}</span></li>{% endfor %}

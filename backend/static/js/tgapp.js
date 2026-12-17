@@ -1,6 +1,7 @@
 /* autozapchast.uz — Telegram Mini App ichida sayt.
    Faqat Telegram ichida ishlaydi (Telegram.WebApp.initData bo'sh bo'lmasa); oddiy brauzerda hech narsa qilmaydi.
-   - mavzu: colorScheme → <html data-theme>, themeParams → dizayn tokenlari; brend to'q sariq CTA va sarlavha o'zgarmaydi;
+   - mavzu: colorScheme → <html data-theme>, themeParams → dizayn tokenlari (faqat AA kontrastga yetsa — contrast.js);
+     brend to'q sariq CTA va sarlavha o'zgarmaydi;
    - viewportStableHeight va xavfsiz hududlar (safeAreaInset + contentSafeAreaInset) → CSS o'zgaruvchilari;
    - Telegram "Orqaga" tugmasi (tarix bo'lsa), t.me havolalari — openTelegramLink, tashqi havolalar — openLink;
    - asosiy tugmalarda yengil tebranish (haptic), forma to'ldirilayotganda yopishdan oldin tasdiqlash;
@@ -45,33 +46,23 @@
   }
 
   // --- Mavzu va o'lchamlar ---
+  // Telegram ranglari → dizayn tokenlari. Sirtlar (fon, kartalar, maydonlar) Telegram'niki bo'ladi; matn, havola va
+  // ko'k tanlov rangi esa FAQAT shu sirtlarda WCAG AA ga yetsa (matn 4.5:1, UI 3:1) — aks holda token qiymati, u ham
+  // yetmasa yorqinligi to'g'rilangan rang (contrast.js). Brend to'q sariq tugma va sarlavha rangi o'zgarmaydi.
   function applyTheme(wa) {
     var tp = wa.themeParams || {};
     var scheme = wa.colorScheme === "light" ? "light" : "dark";
     root.setAttribute("data-tg-scheme", scheme);
     // Dizayn tizimi mavzusi Telegram'nikiga teng (sayt tugmasi Mini App'da yashirin); ui.js boshqaruvlarni yangilaydi
     if (window.zapApplyTheme) window.zapApplyTheme(scheme); else root.setAttribute("data-theme", scheme);
-    // Telegram ranglari → dizayn tokenlari (fon, sirtlar, matn, chiziqlar, havolalar, ikkilamchi ko'k tugmalar).
-    // Brend to'q sariq asosiy tugma (--color-primary), narx rangi va sarlavha rangi o'zgarmaydi.
-    var map = [
-      ["--color-bg", tp.secondary_bg_color || tp.bg_color],
-      ["--color-input-bg", tp.bg_color],
-      ["--color-surface", tp.section_bg_color || tp.bg_color],
-      ["--color-glass", tp.section_bg_color || tp.bg_color],
-      ["--color-surface-2", tp.secondary_bg_color],
-      ["--color-text", tp.text_color],
-      ["--color-text-muted", tp.subtitle_text_color || tp.hint_color],
-      ["--color-border", tp.section_separator_color],
-      ["--color-link", tp.link_color],
-      // Ko'k (tanlangan holat, chiplar) — Telegram tugma rangi va uning matni (kontrast juftlik)
-      ["--color-accent", tp.button_color],
-      ["--color-accent-contrast", tp.button_text_color],
-      ["--color-danger-text", tp.destructive_text_color]
-    ];
-    map.forEach(function (pair) {
-      if (pair[1] && COLOR_RE.test(pair[1])) root.style.setProperty(pair[0], pair[1]);
-      else root.style.removeProperty(pair[0]);
-    });
+    // Avval oldingi moslashlar olib tashlanadi — tokenlarning o'z qiymatlari o'qiladi
+    var C = window.zapContrast;
+    if (C) {
+      C.THEME_KEYS.forEach(function (k) { root.style.removeProperty(k); });
+      var tokenStyle = window.getComputedStyle(root);
+      var colors = C.telegramTheme(tp, function (k) { return tokenStyle.getPropertyValue(k).trim(); });
+      Object.keys(colors).forEach(function (k) { root.style.setProperty(k, colors[k]); });
+    }
     // Telegram sarlavhasi va foni sayt bilan bir xil rangda (sarlavha — brend rangi)
     var cs = window.getComputedStyle(root);
     var header = cs.getPropertyValue("--color-header-bg").trim();

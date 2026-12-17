@@ -70,21 +70,45 @@
     format();
   });
 
+  // Server shaklni xato bilan qaytardi: shakl ochiq, ekranda; fokus — birinchi xato maydonda (bo'lmasa — xatolar
+  // xulosasida). Toast server xabaridan (messages) chiqadi
+  document.querySelectorAll(".pay-form[data-has-errors]").forEach(function (form) {
+    var first = form.querySelector('[aria-invalid="true"], .has-error input, .has-error select, .has-error textarea');
+    var summary = form.querySelector("[data-error-summary]");
+    if (first && window.zapForm) { window.zapForm.focus(first); return; }
+    var details = form.closest("details");
+    if (details) details.open = true;
+    if (summary) {
+      summary.scrollIntoView({ block: "start" });
+      summary.focus({ preventScroll: true });
+    }
+  });
+
   document.querySelectorAll("form[data-once]").forEach(function (form) {
-    form.addEventListener("submit", function () {
+    form.addEventListener("submit", function (event) {
       var btn = form.querySelector("button[type=submit]");
       if (!btn) return;
       setTimeout(function () {
+        if (event.defaultPrevented || btn.disabled) return; // mijoz tekshiruvi to'xtatgan bo'lsa — tugma faol qoladi
         btn.disabled = true;
+        btn.setAttribute("data-locked", "1");
         btn.classList.add("is-sending");
-        if (btn.getAttribute("data-sending")) btn.textContent = btn.getAttribute("data-sending");
+        if (btn.getAttribute("data-sending")) {
+          btn.setAttribute("data-label", btn.innerHTML);
+          btn.textContent = btn.getAttribute("data-sending");
+        }
       }, 0);
     });
   });
 
-  // Orqaga qaytilganda (bfcache) tugma yana faol bo'lsin
+  // Orqaga qaytilganda (bfcache): faqat shu skript o'chirgan tugmalar qayta yoqiladi (ui.js — data-locked),
+  // bu yerda faqat yorliq tiklanadi
   window.addEventListener("pageshow", function (event) {
     if (!event.persisted) return;
-    document.querySelectorAll("form[data-once] button[disabled]").forEach(function (b) { b.disabled = false; });
+    document.querySelectorAll("form[data-once] button[data-label]").forEach(function (b) {
+      b.innerHTML = b.getAttribute("data-label");
+      b.removeAttribute("data-label");
+      b.classList.remove("is-sending");
+    });
   });
 })();

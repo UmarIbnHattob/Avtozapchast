@@ -66,7 +66,7 @@ main:focus { outline: none; }
 .app-header-inner-page .app-header-inner { gap: var(--space-2); }
 .app-header-title { flex: 1; min-width: 0; margin: 0; font-size: 17px; font-weight: 600; color: var(--color-header-text);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.app-header-meta { font-size: 13px; font-weight: 600; color: var(--color-footer-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.app-header-meta { font-size: 13px; font-weight: 600; color: var(--color-footer-text); font-variant-numeric: normal; white-space: nowrap; }
 .app-header-inner-page .badge { flex: none; }
 /* Ichki sahifa: telefon/planshetda "orqaga" sarlavhasi, desktopda to'liq sarlavha (includes/page_headers.html) */
 @media (max-width: 1023.98px) { .app-header--wide-only { display: none; } }
@@ -108,17 +108,17 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .footer-grid { display: grid; gap: var(--space-5); }
 @media (min-width: 720px) { .footer-grid { grid-template-columns: 1.4fr 1fr 1fr; } }
 .footer-grid ul { list-style: none; padding: 0; margin: 0; }
-.footer-grid li a, .footer-social a { display: inline-flex; align-items: center; min-height: 44px; }
+.footer-grid li a, .footer-social a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; } /* qisqa yorliq ("Алоқа") ham ≥44px */
 .footer-about p { max-width: 46ch; }
 .footer-line { display: flex; align-items: center; gap: var(--space-2); margin: 0; min-height: 32px; }
-.footer-line a { min-height: 44px; display: inline-flex; align-items: center; }
+.footer-line a { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; }
 .footer-social { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); margin: var(--space-2) 0 0; }
 .footer-bottom {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4);
   margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 .footer-langs { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); }
-.footer-langs a { display: inline-flex; align-items: center; min-height: 44px; }
+.footer-langs a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
 .footer-langs a[aria-current="true"] { color: #EAF0FA; font-weight: 600; }
 .site-footer .footer-install { color: var(--color-footer-text); border-color: rgba(255, 255, 255, 0.2); }
 .site-footer .footer-install:hover { color: #EAF0FA; text-decoration: none; }
@@ -138,8 +138,12 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .hp-field { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .field-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: 6px; }
 .field-fieldset > legend { padding: 0; margin-bottom: 6px; }
-.form-grid { display: grid; gap: 0 var(--space-4); }
+/* Maydonlar orasidagi 16px masofani grid o'zi beradi (row-gap); maydonning o'z pastki chekkasi grid ichida 0 —
+   aks holda telefonda (bir ustun) gridning oxirgi maydonidan keyingi maydongacha 0px qolardi */
+.form-grid { display: grid; gap: var(--space-4); margin-bottom: var(--space-4); }
+.form-grid:last-child { margin-bottom: 0; }
 .form-grid > * { min-width: 0; }
+.form-grid > .field, .form-grid > .form-field { margin-bottom: 0; }
 @media (min-width: 640px) { .form-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Sahifa: sarlavha bloki + kontent. Telefonda 20px tepadan, desktopda 32 */
@@ -153,7 +157,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 @media (min-width: 1024px) { .page-head h1 { font-size: 28px; } }
 .page-head-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 .page-head-row > h1 { margin: 0; min-width: 0; }
-.page-meta { font-size: var(--font-size-sm); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.page-meta { font-size: var(--font-size-sm); color: var(--color-text-muted); font-variant-numeric: normal; } /* so'rov raqami: chiziqcha cho'zilmasin */
 .page-meta a { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0; }
 .lead { font-size: 16px; line-height: 1.5; color: var(--color-text-muted); max-width: 60ch; }
 @media (min-width: 1024px) { .lead { font-size: 17px; } }
@@ -174,7 +178,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .section-head h2 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
 @media (min-width: 1024px) { .section-head h2 { font-size: 28px; letter-spacing: -0.02em; } .section-head { margin-bottom: var(--space-5); } }
 .section-sub { margin: var(--space-1) 0 0; color: var(--color-text-muted); max-width: 62ch; font-size: var(--font-size-sm); }
-.section-link { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 44px; font-weight: 600; font-size: 14px;
+.section-link { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; flex: none; min-height: 44px; min-width: 44px; font-weight: 600; font-size: 14px;
   color: var(--color-link); text-decoration: none; white-space: nowrap; }
 .section-link:hover { text-decoration: underline; }
 .section-link .icon { transition: transform var(--duration-base) var(--ease-standard); }
@@ -198,12 +202,15 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
   .info-rows > div { grid-template-columns: minmax(120px, 38%) minmax(0, 1fr); gap: var(--space-3); align-items: baseline; }
   .info-rows dd { text-align: right; }
 }
-.info-rows .vin, .info-rows .part-number { font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+.info-rows .vin { font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+.info-rows .part-number { font-variant-numeric: normal; letter-spacing: 0.02em; }
 
 /* Ichki eslatma qutisi (ma'lumot, tushuntirish) — banner ko'rinishi, lekin oddiy matn og'irligida */
 .note { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--radius-sm);
   background: var(--color-surface-2); color: var(--color-text); font-size: 14px; line-height: 1.5; }
 .note > .icon { flex: none; margin-top: 1px; color: var(--color-accent-text); }
+/* Havola surface-2 fonida: --color-link (#2563EB) yorug'da 4.36:1 — AA uchun to'qroq ko'k (5.66:1) */
+.note a:not(.btn), .note-warning a:not(.btn) { color: var(--color-accent-text); text-decoration: underline; }
 .note > div { min-width: 0; }
 .note > div > :last-child, .note > :last-child { margin-bottom: 0; }
 .note ul { margin: var(--space-1) 0 0; padding-left: 1.1rem; display: grid; gap: 4px; }
@@ -430,7 +437,7 @@ html:has(.sticky-bar) { scroll-padding-bottom: calc(var(--sticky-bottom-h, 10rem
 .part-card-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .part-card-cat { font-size: 12px; font-weight: 500; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .part-card-name { font-size: 15px; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.part-card-meta { font-size: var(--font-size-sm); color: var(--color-text-muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.part-card-meta { font-size: var(--font-size-sm); color: var(--color-text-muted); font-variant-numeric: normal; overflow-wrap: anywhere; }
 .part-card-price { margin-top: auto; padding-top: var(--space-2); font-size: 16px; }
 .part-card-price .price { white-space: normal; } /* tor ekranda "so'm" keyingi qatorga o'tadi (raqam ajralmas bo'shliq bilan bo'linmaydi) */
 .part-card-ask { font-size: 14px; font-weight: 500; color: var(--color-text-muted); }
@@ -513,7 +520,7 @@ html:has(.sticky-bar) { scroll-padding-bottom: calc(var(--sticky-bottom-h, 10rem
 .review-parts li:last-child { padding-bottom: 0; }
 .review-part-name { font-weight: 500; overflow-wrap: anywhere; }
 .review-part-qty { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
-.review-part-meta { grid-column: 1 / -1; font-size: var(--font-size-sm); color: var(--color-text-muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.review-part-meta { grid-column: 1 / -1; font-size: var(--font-size-sm); color: var(--color-text-muted); font-variant-numeric: normal; overflow-wrap: anywhere; }
 .consent-card { padding-block: var(--space-2); }
 
 /* Yopishqoq panel: telefonda ekran pastida (forma ichida), desktopda forma ostida oddiy qator */
@@ -734,7 +741,8 @@ html:has(.totals-panel) { scroll-padding-bottom: calc(var(--sticky-bottom-h, 12r
 .plate { font-variant-numeric: tabular-nums; letter-spacing: 0.04em; font-weight: 600; }
 
 /* ============================== QR orqali to'lov kartasi (payment.js) ============================== */
-.pay-card { border-color: color-mix(in srgb, var(--color-primary) 40%, transparent); display: grid; gap: var(--space-4); }
+/* minmax(0,1fr): ustun ichidagi nowrap matn (buyurtma raqami) kartani ekrandan kengaytirmaydi (Fold 280px da +2px edi) */
+.pay-card { border-color: color-mix(in srgb, var(--color-primary) 40%, transparent); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .pay-card > * { margin: 0; }
 .pay-head { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: var(--space-3); align-items: start; }
 .pay-head > div > * { margin: 0; }
@@ -748,9 +756,10 @@ html:has(.totals-panel) { scroll-padding-bottom: calc(var(--sticky-bottom-h, 12r
 .pay-copy-text { display: grid; gap: 2px; min-width: 0; }
 .pay-label { font-size: var(--font-size-sm); color: var(--color-text-muted); }
 .pay-sum { font-size: clamp(24px, 4vw + 10px, 30px); font-weight: 700; letter-spacing: -0.015em; font-variant-numeric: tabular-nums; line-height: 1.15; color: var(--color-price); }
-.pay-ref { font-family: var(--font-sans); font-size: 18px; font-weight: 700; background: none; padding: 0; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+.pay-ref { font-family: var(--font-sans); font-size: 18px; font-weight: 700; background: none; padding: 0; letter-spacing: 0.02em; font-variant-numeric: normal; } /* "B-2026-000026" — chiziqcha atrofida bo'shliq ko'rinmasin */
 .pay-copy { flex: none; }
 .pay-ref { white-space: nowrap; }
+@container (max-width: 300px) { .pay-ref { font-size: 16px; letter-spacing: 0; } }
 /* Tor kartada (telefon) nusxa tugmasi faqat ikonka (aria-label bor) — summa bir qatorda qoladi */
 .pay-card { container-type: inline-size; }
 @container (max-width: 440px) {
@@ -819,7 +828,7 @@ html:has(.totals-panel) { scroll-padding-bottom: calc(var(--sticky-bottom-h, 12r
 .refund-card { display: grid; gap: 6px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--color-surface-2); }
 .refund-card-name { font-weight: 600; overflow-wrap: anywhere; }
 .refund-card .amounts { font-size: 14px; gap: 4px; }
-.refund-card .amount-row.is-total > :last-child { color: var(--color-price); font-weight: 700; }
+.refund-card .amount-row.is-total > :last-child { color: var(--color-price-strong); font-weight: 700; }
 .refund-card .amount-row > :last-child { white-space: nowrap; }
 .refund-card.is-zero .amount-row.is-total > :last-child { color: var(--color-danger-text); }
 .refund-zero { display: flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 600; color: var(--color-danger-text); }
@@ -961,7 +970,7 @@ html:has(.totals-panel) { scroll-padding-bottom: calc(var(--sticky-bottom-h, 12r
 .part-badges .overline { margin: 0; }
 .part-title h1 { margin: 6px 0 4px; font-size: 24px; line-height: 1.25; letter-spacing: -0.015em; }
 @media (min-width: 1024px) { .part-title h1 { font-size: 30px; letter-spacing: -0.02em; } }
-.part-sub { color: var(--color-text-muted); font-size: 15px; font-variant-numeric: tabular-nums; }
+.part-sub { color: var(--color-text-muted); font-size: 15px; font-variant-numeric: normal; }
 .price-card { display: grid; gap: var(--space-2); }
 .price-card > * { margin: 0; }
 .price-card-value .price { font-size: 28px; letter-spacing: -0.015em; }

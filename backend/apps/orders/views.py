@@ -98,6 +98,13 @@ def public(request, token):
     return _render_public(request, _get_order(token))
 
 
+def _claim_error(request, order, form, status=400):
+    """"To'ladim" shakli xato bilan: sahifa qayta chiziladi, xato toasti chiqadi (shakl manzili #pay-form —
+    brauzer shaklga tushadi, payment.js birinchi xato maydonga fokus qiladi)."""
+    messages.error(request, _("The payment report was not sent. Please correct the errors in the form."))
+    return _render_public(request, order, form, status=status)
+
+
 @never_cache
 @require_POST
 def payment_claim(request, token):
@@ -114,9 +121,9 @@ def payment_claim(request, token):
     ):
         form.is_valid()
         form.add_error(None, _("Too many attempts. Please try again later."))
-        return _render_public(request, order, form, status=429)
+        return _claim_error(request, order, form, status=429)
     if not form.is_valid():
-        return _render_public(request, order, form, status=400)
+        return _claim_error(request, order, form)
     hit(order_key, CLAIM_WINDOW)
     hit(ip_key, CLAIM_WINDOW)
     cd = form.cleaned_data
@@ -129,7 +136,7 @@ def payment_claim(request, token):
             return redirect(order.get_public_url() + "#pay")
         for msg in exc.messages:
             form.add_error(None, msg)
-        return _render_public(request, order, form, status=400)
+        return _claim_error(request, order, form)
     messages.success(
         request,
         _("Thank you! We have received your payment report. The manager will check it and confirm the payment."),

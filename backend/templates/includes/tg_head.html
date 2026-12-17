@@ -1,3 +1,4 @@
 {% load static %}{# Telegram Mini App: rasmiy skript faqat Mini App sessiyasida yoki /tg/ sahifasida; tgapp.js o'zi aniqlaydi (initData yo'q bo'lsa hech narsa qilmaydi) #}
 {% if TG_MINI_APP or tg_force_script %}<script src="https://telegram.org/js/telegram-web-app.js"></script>{% endif %}
+<script src="{% static 'js/contrast.js' %}" defer></script>
 <script src="{% static 'js/tgapp.js' %}" defer></script>

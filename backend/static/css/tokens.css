@@ -115,6 +115,7 @@
 
   /* --- Qo'shimcha --- */
   --color-input-bg: #0B1426;                          /* §3.2: maydon foni = --color-bg (yorug'da oq) */
+  --color-price-strong: #FF6B35;                      /* narx matni surface-2 / yumshoq fon ustida (yorug'da to'qroq) */
   --color-neutral-text: #EAF0FA;                      /* §3.6 neytral belgi matni */
   --color-outline-neutral: rgba(255, 255, 255, 0.28); /* §3.6 "outline neutral" */
   --color-outline-success: rgba(74, 222, 128, 0.5);   /* §3.6 "outline success" */
@@ -169,6 +170,7 @@
 
   /* --- Qo'shimcha --- */
   --color-input-bg: #FFFFFF;
+  --color-price-strong: #B43C0B;  /* #C2410C surface-2 da 4.37:1 — AA uchun to'qroq (oqda 5.85, surface-2 da 4.93) */
   --color-neutral-text: #3B4A66;
   --color-outline-neutral: rgba(20, 33, 61, 0.3);
   --color-outline-success: #15803D;

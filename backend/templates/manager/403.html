@@ -1,0 +1,15 @@
+{% extends "manager/base.html" %}
+{% load i18n ui %}
+{% block body_class %}page-narrow{% endblock %}
+{% block title %}{% translate "Access denied" %}{% endblock %}
+{% block heading %}{% translate "Access denied" %}{% endblock %}
+{% block topbar_action %}{% if access_level == "owner" %}<span class="topbar-badge">{% translate "Owner only" %}</span>{% elif access_level == "admin" %}<span class="topbar-badge">{% translate "Owner and administrators" %}</span>{% endif %}{% endblock %}
+{% block content %}
+{# Menejer paneli 403: rolga yopiq sahifa (xodimlar, sozlamalar, QR kodlar, AI xarajat) — panel qobig'ida, orqaga yo'l bilan #}
+<div class="empty-state error-state">
+  <span class="empty-state-icon" aria-hidden="true">{% icon "shield" size=24 %}</span>
+  <h2 class="empty-state-title">{% if access_level == "owner" %}{% translate "This page is available only to the owner." %}{% elif access_level == "admin" %}{% translate "This page is available only to the owner and administrators." %}{% else %}{% translate "You do not have permission to open this page." %}{% endif %}</h2>
+  <p class="empty-state-text">{% blocktranslate with role=request.user.get_role_display %}Your role: {{ role }}. Ask the owner if you need access.{% endblocktranslate %}</p>
+  <a class="btn btn-primary btn-lg" href="{% url 'manager:dashboard' %}">{% icon "layout-dashboard" %}{% translate "Back to the dashboard" %}</a>
+</div>
+{% endblock %}

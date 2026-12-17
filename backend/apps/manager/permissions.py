@@ -39,7 +39,7 @@ def admin_required(view):
     @staff_required
     def wrapper(request, *args, **kwargs):
         if not request.user.is_admin_role:
-            raise PermissionDenied
+            raise PermissionDenied("admin")  # 403 sahifasida "Ega va administratorlar" (apps/core/views.py)
         return view(request, *args, **kwargs)
 
     return wrapper
@@ -52,7 +52,7 @@ def owner_required(view):
     @staff_required
     def wrapper(request, *args, **kwargs):
         if not is_owner(request.user):
-            raise PermissionDenied
+            raise PermissionDenied("owner")
         return view(request, *args, **kwargs)
 
     return wrapper

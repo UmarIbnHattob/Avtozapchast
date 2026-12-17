@@ -58,13 +58,15 @@
     if (form.hasAttribute("data-no-lock")) return;
     // Ikki marta bosilishidan himoya (tugma qiymati yuborilgandan keyin o'chiriladi)
     setTimeout(function () {
-      form.querySelectorAll("button[type=submit], button:not([type])").forEach(function (b) { b.disabled = true; });
+      if (event.defaultPrevented) return; // yuborish to'xtatildi (tekshiruv, HTMX) — tugmalar faol qoladi
+      // Faqat hozir faol tugmalar o'chiriladi va belgilanadi (data-locked): server o'chirib bergan tugmalar
+      // (masalan, variant yo'q bo'lsa "Narxlarni yuborish") bfcache'dan qaytganda ham o'chiq qoladi — ui.js
+      form.querySelectorAll("button[type=submit], button:not([type])").forEach(function (b) {
+        if (b.disabled) return;
+        b.disabled = true;
+        b.setAttribute("data-locked", "1");
+      });
     }, 0);
-  });
-
-  // Sahifa orqaga qaytilganda (bfcache) tugmalar yana faol bo'lsin
-  window.addEventListener("pageshow", function () {
-    document.querySelectorAll("button[disabled]").forEach(function (b) { b.disabled = false; });
   });
 
   // Yetkazib beruvchi tanlanganda — uning valyutasi va ustama foizi

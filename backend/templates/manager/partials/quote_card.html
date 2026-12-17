@@ -8,7 +8,7 @@
   {% if quote.part_number %}<div class="option-card-number">{{ quote.part_number }}</div>{% endif %}
   <div class="amounts">
     <div class="amount-row"><span>{% translate "Part price" %}{% if item.quantity > 1 %}<span class="amount-sub">{{ quote.sale_price|som }} × {{ item.quantity }}</span>{% endif %}</span><span>{{ quote.line_total|som }}</span></div>
-    <div class="amount-row"><span>{% include "manager/partials/ship_icon.html" with method=quote.shipping_method %}{{ quote.shipping_label|default:"—" }}<span class="amount-sub">{{ quote.lead_time_min }}–{{ quote.lead_time_max }} {% translate "bus. days" %}</span></span><span>{{ quote.shipping_price|som }}</span></div>
+    <div class="amount-row"><span>{% include "manager/partials/ship_icon.html" with method=quote.shipping_method %}{{ quote.shipping_label|default:"—" }}<span class="amount-sub">{% blocktranslate count max=quote.lead_time_max with min=quote.lead_time_min %}{{ min }}–{{ max }} business day{% plural %}{{ min }}–{{ max }} business days{% endblocktranslate %}</span></span><span>{{ quote.shipping_price|som }}</span></div>
   </div>
   <div class="option-card-total"><span>{% translate "Total" %}</span><span class="price">{{ quote.customer_total|som }}</span></div>
   <div class="quote-profit">

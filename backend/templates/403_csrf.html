@@ -1,0 +1,24 @@
+{% load i18n %}<!DOCTYPE html>
+{% get_current_language as LANG %}<html lang="{% if LANG == 'uz-cyrl' %}uz-Cyrl{% else %}{{ LANG|default:'uz' }}{% endif %}" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#14213D">
+<title>{% translate "The form has expired" %} — autozapchast.uz</title>
+{# CSRF xatosi (Django csrf_failure): kontekst protsessorlarisiz chiziladi — 500 kabi mustaqil sahifa, ikkala mavzu #}
+{% include "mobile/_standalone_style.html" %}
+</head>
+<body>
+<header><a class="brand" href="/">{% include "includes/logo_mark.html" %}<span>autozapchast<b>.uz</b></span></a></header>
+<main>
+  <div class="box">
+    <p class="num" aria-hidden="true">403</p>
+    <h1>{% translate "The form has expired" %}</h1>
+    <p>{% translate "The page was open for too long or cookies are turned off in your browser. Go back, refresh the page and send the form again." %}</p>
+    <button type="button" class="btn" onclick="history.back()">{% translate "Back" %}</button>
+    <a class="btn btn-secondary" href="/">{% translate "Home" %}</a>
+  </div>
+</main>
+</body>
+</html>

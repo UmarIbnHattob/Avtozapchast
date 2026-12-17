@@ -5,6 +5,9 @@ from django.conf.urls.i18n import i18n_patterns
 from django.contrib import admin
 from django.urls import include, path, re_path
 
+# 403: tarjima qilingan, dizayn tizimidagi sahifa (menejer panelida — panel qobig'ida)
+handler403 = "apps.core.views.permission_denied"
+
 # Caddyfile dagi /media/* sarlavhasi bilan bir xil
 MEDIA_CSP = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"
 

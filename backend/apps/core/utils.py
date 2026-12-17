@@ -5,7 +5,7 @@ Muhim: qism raqamini tozalash funksiyasi faqat shu yerda (CLAUDE.md: "Raqamni to
 
 import datetime as dt
 import re
-from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal, InvalidOperation
 
 # --- Qism raqami ---------------------------------------------------------------
 
@@ -102,6 +102,25 @@ def format_amount(amount) -> str:
         return str(amount)
     sign = "-" if number < 0 else ""
     return sign + f"{abs(number):,}".replace(",", " ")
+
+
+def format_decimal(value, max_places: int = 4) -> str:
+    """Kurs va boshqa kasr sonlar: Decimal('12650.00') → "12 650", Decimal('12650.50') → "12 650.5".
+    Hech qachon eksponentli ko'rinish (1.265E+4) yo'q; minglik — ajralmas bo'shliq, kasr — nuqta, oxirgi nollarsiz."""
+    if value is None or value == "":
+        return ""
+    try:
+        number = Decimal(str(value))
+    except (InvalidOperation, ValueError):
+        return str(value)
+    if not number.is_finite():
+        return str(value)
+    number = number.quantize(Decimal(1).scaleb(-max_places), rounding=ROUND_HALF_UP)
+    text = f"{abs(number):f}"
+    whole, _sep, frac = text.partition(".")
+    frac = frac.rstrip("0")
+    sign = "-" if number < 0 else ""
+    return sign + f"{int(whole):,}".replace(",", "\u00a0") + (f".{frac}" if frac else "")
 
 
 # --- Ish kunlari --------------------------------------------------------------------

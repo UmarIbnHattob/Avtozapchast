@@ -1,5 +1,5 @@
 {% load i18n zap ui %}
-{# Mijozning QR to'lov xabari: summa, chek rasmi, tasdiqlash / rad etish. Parametrlar: claim, next ("list" — ro'yxatga qaytish), show_order #}
+{# Mijozning QR to'lov xabari: summa, chek rasmi, tasdiqlash / rad etish. Parametrlar: claim, next ("list" — ro'yxatga qaytish), show_order, primary_pk #}
 <article class="claim{% if claim.status == 'pending' %} is-pending{% endif %}" id="claim-{{ claim.pk }}">
   <div class="row-between">
     <span class="claim-amount">{{ claim.amount|som }}</span>
@@ -27,7 +27,8 @@
         {% if claim.order.status == 'awaiting_advance' %}
         <label class="check"><input type="checkbox" name="confirm_advance" checked><span>{% translate "Also confirm the advance payment if it is now paid in full" %}</span></label>
         {% endif %}
-        <button class="btn btn-primary btn-block">{% icon "check" %}{% translate "Confirm payment" %}</button>
+        {# Buyurtma sahifasida faqat birinchi kutilayotgan xabar asosiy tugma bilan (primary_pk), ro'yxatda — har biri #}
+        <button class="btn {% if primary_pk and primary_pk != claim.pk %}btn-secondary{% else %}btn-primary{% endif %} btn-block">{% icon "check" %}{% translate "Confirm payment" %}</button>
       </form>
       <button type="button" class="btn btn-danger btn-block" data-sheet-open="reject-claim-{{ claim.pk }}">{% icon "x" %}{% translate "Reject" %}…</button>
     </div>

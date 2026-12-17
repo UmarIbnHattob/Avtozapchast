@@ -257,6 +257,132 @@
     return toast;
   };
 
+  // ---------------------------------------------------------------- Maydon xatolari (§3.2) — brauzer pufakchasi o'rniga
+  // Qizil chegara (.has-error + aria-invalid) va maydon ostida sahifa tilidagi xabar (.errorlist). Matnlar <html>
+  // dagi data-i18n-* (gettext) dan; maydonning o'z matni — data-msg-required / data-msg-invalid.
+  // Ishlatish: form[data-validate] (yuborishda avtomatik; data-validate-toast — xato toasti ham) yoki
+  // zapForm.validate(scope, custom) → birinchi xato maydon (yoki null), zapForm.focus(control).
+  function i18n(name, fallback) { return root.getAttribute("data-i18n-" + name) || fallback || ""; }
+  function fieldBox(control) {
+    return control.closest(".field") || control.closest(".field-fieldset") || control.parentNode;
+  }
+  function groupOf(control) {
+    if (control.type !== "radio" || !control.name) return [control];
+    var scope = control.form || document;
+    return all('input[type=radio][name="' + control.name.replace(/"/g, '\\"') + '"]', scope);
+  }
+  function skipControl(c) {
+    return c.disabled || /^(hidden|submit|button|reset|image)$/.test(c.type) || !!c.closest("[hidden], .hp-field, [data-novalidate]");
+  }
+  function controlMessage(c) {
+    var group = groupOf(c);
+    var required = group.some(function (x) { return x.required || x.hasAttribute("data-required"); });
+    var custom = c.getAttribute("data-msg-required");
+    if (c.type === "radio" || c.type === "checkbox") {
+      var checked = group.some(function (x) { return x.checked; });
+      return required && !checked ? custom || i18n("required", "This field is required.") : "";
+    }
+    if (c.type === "file") return required && !(c.files && c.files.length) ? custom || i18n("required") : "";
+    var value = (c.value || "").trim();
+    if (!value) return required ? custom || i18n("required", "This field is required.") : "";
+    var v = c.validity || {};
+    var limit;
+    if (v.rangeUnderflow) { limit = c.min; return i18n("min").replace("%(limit_value)s", limit); }
+    if (v.rangeOverflow) { limit = c.max; return i18n("max").replace("%(limit_value)s", limit); }
+    if (v.typeMismatch || v.patternMismatch || v.badInput || v.stepMismatch || v.tooLong || v.tooShort || v.customError) {
+      return c.getAttribute("data-msg-invalid") || c.validationMessage && v.customError && c.validationMessage.trim() || i18n("invalid", "Enter a valid value.");
+    }
+    return "";
+  }
+  function clearError(control) {
+    var box = fieldBox(control);
+    if (!box) return;
+    box.classList.remove("has-error");
+    all(".errorlist:not(.nonfield)", box).forEach(function (ul) {
+      // Faqat shu maydonning xatolari (ichki formset maydonlari emas)
+      if (ul.closest(".field, .field-fieldset") === box || ul.parentNode === box) ul.parentNode.removeChild(ul);
+    });
+    groupOf(control).forEach(function (x) {
+      x.removeAttribute("aria-invalid");
+      var ids = (x.getAttribute("aria-describedby") || "").split(/\s+/).filter(function (id) { return id && !/_cerror$/.test(id); });
+      if (ids.length) x.setAttribute("aria-describedby", ids.join(" ")); else x.removeAttribute("aria-describedby");
+    });
+  }
+  function setError(control, message) {
+    clearError(control);
+    if (!message) return;
+    var box = fieldBox(control);
+    var group = groupOf(control);
+    var id = (group[0].name || group[0].id || "field").replace(/[^\w-]/g, "_") + "_cerror";
+    var ul = document.createElement("ul");
+    ul.className = "errorlist";
+    ul.id = id;
+    var li = document.createElement("li");
+    li.textContent = message;
+    ul.appendChild(li);
+    box.classList.add("has-error");
+    box.appendChild(ul);
+    group.forEach(function (x) {
+      x.setAttribute("aria-invalid", "true");
+      var ids = (x.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+      ids.push(id);
+      x.setAttribute("aria-describedby", ids.join(" "));
+    });
+  }
+  function validateScope(scope, custom) {
+    var first = null;
+    var seen = {};
+    all("input, select, textarea", scope).forEach(function (c) {
+      if (skipControl(c)) return;
+      if (c.type === "radio") {
+        if (seen[c.name]) return;
+        seen[c.name] = true;
+      }
+      var message = controlMessage(c) || (custom ? custom(c) || "" : "");
+      setError(c, message);
+      if (message && !first) first = c;
+    });
+    return first;
+  }
+  function focusControl(control) {
+    if (!control) return;
+    // Yopiq <details> ichida bo'lsa — ochiladi
+    for (var d = control.closest("details"); d; d = d.parentNode.closest ? d.parentNode.closest("details") : null) d.open = true;
+    var group = groupOf(control);
+    var target = group.filter(function (x) { return x.checked; })[0] || group[0];
+    var box = fieldBox(control) || control;
+    // Maydon (yorlig'i bilan) ekran o'rtasida — yopishqoq sarlavha, xato toasti va pastki panel ostida qolmaydi;
+    // ekrandan baland maydon — yuqoridan (.field scroll-margin-top + html scroll-padding-top)
+    // Darhol (smooth emas): fokusdan keyin pwa.js revealFocused maydon hali ko'rinmasa sahifani o'zi surib, silliq
+    // aylantirishni to'xtatib qo'yardi — yorliq sarlavha ostida qolardi
+    var tall = box.getBoundingClientRect().height > window.innerHeight * 0.5;
+    box.scrollIntoView({ block: tall ? "start" : "center", behavior: "auto" });
+    try { target.focus({ preventScroll: true }); } catch (e) { target.focus(); }
+  }
+  window.zapForm = { validate: validateScope, setError: setError, clearError: clearError, focus: focusControl, message: controlMessage };
+
+  // Yozish/tanlash bilan xato tozalanadi (maydon endi to'g'ri bo'lsa); server xatosi ham
+  function revalidate(e) {
+    var c = e.target;
+    if (!c || !c.closest || skipControl(c)) return;
+    var box = c.closest(".has-error") || (c.getAttribute("aria-invalid") === "true" ? c : null);
+    if (!box) return;
+    if (!controlMessage(c)) clearError(c);
+  }
+  document.addEventListener("input", revalidate);
+  document.addEventListener("change", revalidate);
+
+  document.addEventListener("submit", function (e) {
+    var form = e.target;
+    if (!form || !form.hasAttribute || !form.hasAttribute("data-validate")) return;
+    var first = validateScope(form);
+    if (!first) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    focusControl(first);
+    if (form.hasAttribute("data-validate-toast")) window.zapToast(i18n("form-errors", "Please correct the errors in the form."), "error");
+  }, true);
+
   // ---------------------------------------------------------------- Segment indikatori
   function segmentsRefresh(scope) {
     all(".segmented", scope).forEach(function (seg) {
@@ -361,8 +487,12 @@
       btn.setAttribute("aria-busy", "true");
     }, 0);
   });
-  window.addEventListener("pageshow", function () {
+  window.addEventListener("pageshow", function (e) {
     all(".btn.is-loading").forEach(function (b) { b.classList.remove("is-loading"); b.removeAttribute("aria-busy"); });
+    // Ikki marta yuborishdan himoya o'chirgan tugmalar (data-locked) — faqat bfcache'dan qaytganda qayta yoqiladi.
+    // Server shablonda o'chirib bergan tugmalarga (data-locked yo'q) tegilmaydi.
+    if (!e.persisted) return;
+    all("button[data-locked]").forEach(function (b) { b.disabled = false; b.removeAttribute("data-locked"); });
   });
 
   // ---------------------------------------------------------------- Oflayn banner
@@ -483,6 +613,7 @@
     all("[data-otp]", scope).forEach(bindOtp);
     all(".qty-stepper", scope).forEach(updateQty);
     all(".upload[data-upload]", scope).forEach(bindUpload);
+    all("form[data-validate]", scope).forEach(function (f) { f.noValidate = true; });
     observeTicks(scope);
     stagger(scope);
     segmentsRefresh(scope);

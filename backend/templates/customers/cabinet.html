@@ -29,7 +29,7 @@
       </div>
       <details class="profile-edit"{% if form.errors %} open{% endif %}>
         <summary class="btn btn-secondary btn-block">{% icon "pencil" size=16 %}{% translate "Edit" %}{% icon "chevron-down" size=16 class="profile-edit-chevron" %}</summary>
-        <form method="post" class="profile-form">
+        <form method="post" class="profile-form" data-validate novalidate>
           {% csrf_token %}
           <div class="form-grid form-grid-2">
             {% include "includes/form_field.html" with field=form.name %}

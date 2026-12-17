@@ -221,8 +221,8 @@
         var year = form.querySelector("[name=year]");
         var vin = form.querySelector("[name=vin]");
         var title = form.querySelector("[name=title]");
-        if (!make.value) { make.setCustomValidity(" "); make.reportValidity(); make.setCustomValidity(""); make.focus(); return; }
-        if (!year.checkValidity()) { year.reportValidity(); return; }
+        // Majburiy maydonlar, yil va VIN — ui.js zapForm (form[data-validate], maydon ostida xato) shu ishlovchidan oldin
+        if (window.zapForm && window.zapForm.validate(form)) return;
         var v = {
           id: Date.now(),
           make: parseInt(make.value, 10),
@@ -367,57 +367,50 @@
       }
     }
 
+    // Qadam tekshiruvi: brauzer pufakchasi o'rniga maydon ostida xato (ui.js zapForm, §3.2) — serverdagi qoidalar bilan
+    // bir xil: majburiy maydonlar, VIN formati, telefon (normalize_phone), ustaxona nomi
+    function customCheck(c) {
+      if (c.name === "vin") {
+        var cleanVin = (c.value || "").toUpperCase().replace(/\s+/g, "");
+        c.value = cleanVin;
+        return cleanVin && !/^[A-Z0-9-]{5,20}$/.test(cleanVin) ? form.getAttribute("data-i18n-vin") : "";
+      }
+      if (c.name === "phone" && c.value.trim()) {
+        var raw = c.value.trim();
+        var digits = raw.replace(/\D/g, "");
+        var okPhone = digits.length === 9 || (digits.length === 12 && digits.indexOf("998") === 0) ||
+          (raw.charAt(0) === "+" && digits.length >= 10 && digits.length <= 15 && digits.indexOf("998") !== 0);
+        return okPhone ? "" : form.getAttribute("data-i18n-phone");
+      }
+      if (c.name === "workshop_name") {
+        var type = form.querySelector("input[name=customer_type]:checked");
+        if (type && type.value === "workshop" && !(c.value || "").trim()) return window.zapForm.message(c) ||
+          document.documentElement.getAttribute("data-i18n-required");
+      }
+      return "";
+    }
+
     function validateStep(n) {
       var step = steps[n - 1];
-      var fields = step.querySelectorAll("input, select, textarea");
-      for (var i = 0; i < fields.length; i++) {
-        var f = fields[i];
-        if (f.type === "hidden" || f.closest("[hidden]") || f.closest(".hp-field")) continue;
-        if (!f.checkValidity()) { f.reportValidity(); f.focus(); return false; }
+      if (!window.zapForm) return true; // server baribir tekshiradi
+      var first = window.zapForm.validate(step, customCheck);
+      if (first) {
+        stepError(step, "");
+        window.zapForm.focus(first);
+        return false;
       }
       if (n === 1) {
         var vin = form.querySelector("[name=vin]");
-        var cleanVin = (vin.value || "").toUpperCase().replace(/\s+/g, "");
-        vin.value = cleanVin;
-        if (cleanVin && !/^[A-Z0-9-]{5,20}$/.test(cleanVin)) {
-          stepError(step, form.getAttribute("data-i18n-vin"));
-          vin.focus();
-          return false;
-        }
         var model = form.querySelector("[name=model]");
         var text = form.querySelector("[name=vehicle_text]");
-        if (!cleanVin && !model.value && !(text.value || "").trim()) {
+        if (!(vin.value || "").trim() && !model.value && !(text.value || "").trim()) {
           stepError(step, form.getAttribute("data-i18n-vehicle"));
-          vin.focus();
+          var box = step.querySelector("[data-step-error]");
+          if (box) box.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+          vin.focus({ preventScroll: true });
           return false;
         }
         stepError(step, "");
-      }
-      if (n === 3) {
-        // Telefon: serverdagi normalize_phone bilan bir xil qoida (9 xona, 998 + 9 xona yoki + bilan xalqaro)
-        var phoneEl = form.querySelector("[name=phone]");
-        if (phoneEl && phoneEl.value.trim()) {
-          var raw = phoneEl.value.trim();
-          var digits = raw.replace(/\D/g, "");
-          var okPhone = digits.length === 9 || (digits.length === 12 && digits.indexOf("998") === 0) ||
-            (raw.charAt(0) === "+" && digits.length >= 10 && digits.length <= 15 && digits.indexOf("998") !== 0);
-          if (!okPhone) {
-            phoneEl.setCustomValidity(form.getAttribute("data-i18n-phone") || " ");
-            phoneEl.reportValidity();
-            phoneEl.setCustomValidity("");
-            phoneEl.focus();
-            return false;
-          }
-        }
-        var type = form.querySelector("input[name=customer_type]:checked");
-        var ws = form.querySelector("[name=workshop_name]");
-        if (type && type.value === "workshop" && !(ws.value || "").trim()) {
-          ws.setCustomValidity(form.getAttribute("data-i18n-required"));
-          ws.reportValidity();
-          ws.setCustomValidity("");
-          ws.focus();
-          return false;
-        }
       }
       return true;
     }
@@ -674,7 +667,11 @@
     update();
     form.addEventListener("submit", function () {
       var btn = form.querySelector("button[type=submit]");
-      if (btn) setTimeout(function () { btn.disabled = true; }, 0);
+      if (btn) setTimeout(function () {
+        if (btn.disabled) return;
+        btn.disabled = true;
+        btn.setAttribute("data-locked", "1"); // bfcache'dan qaytganda ui.js qayta yoqadi
+      }, 0);
     });
   }
 

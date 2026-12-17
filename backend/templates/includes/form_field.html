@@ -29,7 +29,7 @@ fayl → .upload (rasm oldindan ko'rish, ui.js). Qolganlari — oddiy maydon (52
     <span class="field-label" id="{{ field.id_for_label }}_label">{{ field.label }}{% if field.field.required %} <span class="required-mark" aria-hidden="true">*</span>{% endif %}</span>
     <div class="upload" data-upload data-i18n-remove="{% translate 'Remove' %}">
       <label class="upload-add" for="{{ field.id_for_label }}">
-        <input type="file" name="{{ field.html_name }}" id="{{ field.id_for_label }}"{% if field.field.widget.attrs.accept %} accept="{{ field.field.widget.attrs.accept }}"{% endif %}{% if field.field.required %} required{% endif %} aria-describedby="{{ field.id_for_label }}_label{% if help or field.help_text %} {{ field.id_for_label }}_help{% endif %}">
+        <input type="file" name="{{ field.html_name }}" id="{{ field.id_for_label }}"{% if field.field.widget.attrs.accept %} accept="{{ field.field.widget.attrs.accept }}"{% endif %}{% if field.field.required %} required data-msg-required="{{ field.field.error_messages.required }}"{% endif %}{% if field.errors %} aria-invalid="true"{% endif %} aria-describedby="{{ field.id_for_label }}_label{% if help or field.help_text %} {{ field.id_for_label }}_help{% endif %}">
         {% icon "camera" size=24 %}<span>{% translate "Photo" %}</span>
       </label>
     </div>

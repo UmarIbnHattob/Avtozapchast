@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load i18n ui %}
+{% block title %}{% translate "Access denied" %}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block seo_links %}{% endblock %}
+{% block content %}
+{# 403 (404 bilan bir xil tuzilish): raqam, sarlavha, bitta jumla; asosiy — "Bosh sahifaga", ikkilamchi — "Buyurtmani topish" #}
+<div class="container error-page">
+  <p class="error-code" aria-hidden="true">403</p>
+  <h1>{% translate "Access denied" %}</h1>
+  <p class="muted">{% translate "You do not have permission to open this page." %}</p>
+  <div class="error-actions">
+    <a class="btn btn-primary btn-lg" href="{% url 'pages:home' %}">{% icon "house" %}{% translate "Home" %}</a>
+    <a class="btn btn-secondary btn-lg" href="{% url 'orders:lookup' %}">{% icon "package" %}{% translate "Find my order" %}</a>
+  </div>
+</div>
+{% endblock %}

@@ -52,6 +52,7 @@ const DEVICES = {
   small320: custom(320, 568, devices['iPhone SE'].userAgent, 2),
   s8: dev('Galaxy S8'), // 360×740
   se: dev('iPhone SE (3rd gen)'), // 375×667
+  i390: dev('iPhone 13'), // 390×844 — asosiy telefon kengligi (§2.2)
   pixel7: dev('Pixel 7'), // 412×915
   promax: dev('iPhone 15 Pro Max'), // 430×932
   'se-land': dev('iPhone SE (3rd gen) landscape'), // 667×375

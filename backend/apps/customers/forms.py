@@ -102,7 +102,12 @@ class GarageVehicleForm(forms.Form):
     )
     vin = forms.CharField(
         label=_("VIN or frame number"), max_length=20, required=False,
-        widget=forms.TextInput(attrs={"autocapitalize": "characters", "spellcheck": "false"}),
+        widget=forms.TextInput(attrs={
+            "autocapitalize": "characters", "spellcheck": "false",
+            # Mijoz tomonidagi tekshiruv (ui.js zapForm): bo'shliqlarsiz 5–20 lotin harf, raqam yoki "-" — clean_vin bilan bir xil
+            "pattern": r"\s*([A-Za-z0-9\-]\s*){5,20}",
+            "data-msg-invalid": _("Check the VIN: 5–20 Latin letters and digits (a frame number may contain a hyphen)."),
+        }),
     )
     title = forms.CharField(
         label=_("Name (optional)"), max_length=150, required=False,

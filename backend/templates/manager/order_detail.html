@@ -56,7 +56,7 @@
         <input type="text" id="transition-note" name="note" maxlength="500">
       </div>
       {% with first=transitions.0 %}
-      <button class="btn btn-primary btn-lg" name="status" value="{{ first.value }}"
+      <button class="btn {% if primary_action == 'status' %}btn-primary{% else %}btn-secondary{% endif %} btn-lg" name="status" value="{{ first.value }}"
         {% if first == 'completed' %}data-confirm-click="{% translate 'Mark the order as completed?' %}"{% endif %}>{% icon "arrow-right" %}{{ first.label }}</button>
       {% endwith %}
     </form>
@@ -96,7 +96,7 @@
     <form method="post" action="{% url 'manager:order_confirm_advance' order.pk %}" class="stack" data-confirm="{% translate 'Confirm the advance payment and notify the customer?' %}">{% csrf_token %}
       {% include "manager/partials/field.html" with field=advance_form.paid_on %}
       {% if order.advance_due and order.amount_paid %}{% include "manager/partials/field.html" with field=advance_form.allow_partial %}{% endif %}
-      <button class="btn btn-primary btn-block btn-lg">{% icon "check" %}{% translate "Confirm advance payment" %}</button>
+      <button class="btn {% if primary_action == 'advance' %}btn-primary{% else %}btn-secondary{% endif %} btn-block btn-lg">{% icon "check" %}{% translate "Confirm advance payment" %}</button>
     </form>
     {% if order.advance_due %}<p class="hint">{% translate "First record the payment below, then confirm." %}</p>{% endif %}
   </section>
@@ -136,7 +136,7 @@
     {% if claims %}
     <div class="claims-group">
       <h3 class="section-title">{% translate "Customer payment reports (QR)" %}</h3>
-      {% for claim in claims %}{% include "manager/partials/payment_claim.html" %}{% endfor %}
+      {% for claim in claims %}{% include "manager/partials/payment_claim.html" with primary_pk=primary_claim_pk %}{% endfor %}
     </div>
     {% endif %}
     <div class="line-list">
@@ -174,7 +174,7 @@
         </div>
         {% include "manager/partials/field.html" with field=payment_form.note %}
         {% include "manager/partials/field.html" with field=payment_form.allow_overpayment %}
-        <button class="btn btn-primary btn-block">{% translate "Save payment" %}</button>
+        <button class="btn {% if primary_action == 'payment' %}btn-primary{% else %}btn-secondary{% endif %} btn-block">{% translate "Save payment" %}</button>
       </form>
     </details>
     {% endif %}

@@ -59,6 +59,8 @@ const ICONS = [
   'circle-x', 'circle-help', 'message-circle', 'external-link', 'inbox', 'refresh-cw', 'key-round', 'lock', 'ban',
   'percent', 'store', 'smartphone', 'history', 'list', 'sliders-horizontal', 'eye', 'wrench', 'hash', 'monitor',
   'user-plus', 'undo-2', 'loader-circle',
+  // olib kelish usuli ikonkalari (manager/partials/ship_icon.html: havo, avto, temir yo'l, dengiz)
+  'train-front', 'ship',
   // katalog kategoriyalari (apps/catalog/models.CategoryIcon)
   'circle-dot', 'cog', 'zap', 'fuel', 'filter', 'droplet', 'thermometer', 'wind', 'move-vertical', 'life-buoy', 'disc',
   'battery', 'lightbulb', 'armchair', 'fan', 'cloud-rain', 'gauge', 'layers',

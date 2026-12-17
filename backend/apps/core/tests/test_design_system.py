@@ -255,3 +255,24 @@ def test_motion_respects_reduced_motion():
     assert css.count("prefers-reduced-motion") >= 1
     # backdrop-filter hech qachon animatsiya/transition qilinmaydi
     assert not re.search(r"transition[^;]*backdrop-filter", css)
+
+
+# --- Telegram Mini App kontrast yordamchisi (contrast.js) ----------------------------------
+def test_contrast_helper_node_script():
+    """`scripts/contrast_test.mjs`: WCAG formulasi va Telegram mavzusini moslash doim AA ga javob beradi."""
+    import shutil
+    import subprocess
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node o'rnatilmagan")
+    script = settings.BASE_DIR.parent / "scripts" / "contrast_test.mjs"
+    result = subprocess.run([node, str(script)], capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_tgapp_loads_contrast_helper_first(client):
+    from django.template.loader import render_to_string
+
+    html = render_to_string("includes/tg_head.html", {"TG_MINI_APP": True})
+    assert html.index("js/contrast.js") < html.index("js/tgapp.js")

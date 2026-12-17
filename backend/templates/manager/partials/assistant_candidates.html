@@ -26,7 +26,7 @@
       </span>
       <span class="assist-facts">
         {% if row.kind_label %}<span class="assist-fact">{{ row.kind_label }}</span>{% endif %}
-        {% if c.lead_time_min %}<span class="assist-fact">{% if c.lead_time_min == c.lead_time_max %}{{ c.lead_time_min }}{% else %}{{ c.lead_time_min }}–{{ c.lead_time_max }}{% endif %} {% translate "days" %}</span>{% endif %}
+        {% if c.lead_time_min %}<span class="assist-fact">{% if c.lead_time_min == c.lead_time_max or not c.lead_time_max %}{% blocktranslate count n=c.lead_time_min %}{{ n }} day{% plural %}{{ n }} days{% endblocktranslate %}{% else %}{% blocktranslate count max=c.lead_time_max with min=c.lead_time_min %}{{ min }}–{{ max }} day{% plural %}{{ min }}–{{ max }} days{% endblocktranslate %}{% endif %}</span>{% endif %}
         {% if row.country_label %}<span class="assist-fact">{{ row.country_label }}</span>{% endif %}
       </span>
       {% if c.notes %}<span class="assist-notes">{{ c.notes|join:" · " }}</span>{% endif %}

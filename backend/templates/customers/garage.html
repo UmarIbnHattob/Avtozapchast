@@ -67,11 +67,12 @@ Ro'yxatdan o'tmagan mijozda ro'yxatni site.js chizadi (brauzer garaji, localStor
   </div>
   {% endif %}
 
-  <details class="garage-add"{% if form.errors or request.customer and not vehicles %} open{% endif %} id="add">
+  {# Ro'yxatdan o'tmagan mijoz garaji faqat brauzerda (JS) — JS'siz qo'shish tugmasi ko'rinmaydi (ishlamas edi) #}
+  <details class="garage-add{% if not request.customer %} js-only{% endif %}"{% if form.errors or request.customer and not vehicles %} open{% endif %} id="add">
     <summary class="btn btn-add btn-lg btn-block">{% icon "plus" %}{% translate "Add a vehicle" %}</summary>
     <section class="card garage-add-card" aria-labelledby="add-title">
       <h2 class="card-title" id="add-title">{% translate "Add a vehicle" %}</h2>
-      <form method="post" {% if not request.customer %}data-local-garage-form{% endif %}>
+      <form method="post" data-validate novalidate{% if not request.customer %} data-local-garage-form{% endif %}>
         {% csrf_token %}
         <input type="hidden" name="action" value="add">
         {% if form.non_field_errors %}<ul class="errorlist nonfield">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}

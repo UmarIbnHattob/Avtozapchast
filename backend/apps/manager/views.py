@@ -30,7 +30,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.core.models import BusinessSettings, Holiday
-from apps.core.utils import clean_part_number, format_amount, is_uzbek_phone, latin_to_cyrillic, round_up_to
+from apps.core.utils import clean_part_number, format_amount, format_decimal, is_uzbek_phone, latin_to_cyrillic, round_up_to
 from apps.customers.models import Customer
 from apps.customers.security import client_ip, hit, rate_limited
 from apps.inquiries import services as inquiry_services
@@ -1045,9 +1045,22 @@ def order_detail(request, pk):
     }
     public_url = _public_url(order)
     claims = list(order.payment_claims.select_related("payment", "decided_by", "qr").order_by("-created_at"))
+    # Ekranda bitta asosiy (to'q sariq) tugma (§3.1): tasdiq kutayotgan to'lov xabari → to'lovni yozish (avans
+    # to'lanmagan) → avansni tasdiqlash → keyingi holat. Qolganlari ikkilamchi
+    first_pending = next((claim for claim in claims if claim.status == PaymentClaim.Status.PENDING), None)
+    if first_pending:
+        primary_action = "claim"
+    elif is_awaiting and order.advance_due:
+        primary_action = "payment"
+    elif is_awaiting:
+        primary_action = "advance"
+    else:
+        primary_action = "status"
     return render(request, "manager/order_detail.html", {
         "order": order,
         "claims": claims,
+        "primary_action": primary_action,
+        "primary_claim_pk": first_pending.pk if first_pending else None,
         # Tasdiq kutayotgan "To'ladim" xabarlari — bor bo'lsa bekor qilish tugmasi o'chiq (servis ham rad etadi)
         "pending_claims": sum(1 for claim in claims if claim.status == PaymentClaim.Status.PENDING),
         "customer": order.customer,
@@ -1467,7 +1480,7 @@ def rates(request):
         if form.is_valid():
             rate = form.save()
             messages.success(request, _("Rate saved: %(currency)s = %(rate)s so'm.") % {
-                "currency": rate.currency, "rate": rate.rate.normalize()})
+                "currency": rate.currency, "rate": format_decimal(rate.rate)})
             return redirect("manager:rates")
         _form_errors(request, form)
     today = timezone.localdate()
