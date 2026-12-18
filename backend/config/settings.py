@@ -261,7 +261,11 @@ CELERY_BEAT_SCHEDULE = {
 
 # --- Telegram va SMS ---------------------------------------------------------------
 TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN", default="")
-TELEGRAM_BOT_USERNAME = env("TELEGRAM_BOT_USERNAME", default="")
+# "@bot", "https://t.me/bot" ko'rinishida yozilsa ham faqat foydalanuvchi nomi olinadi (havola buzilmasin)
+TELEGRAM_BOT_USERNAME = (
+    env("TELEGRAM_BOT_USERNAME", default="").strip().removeprefix("https://").removeprefix("http://")
+    .removeprefix("t.me/").removeprefix("telegram.me/").strip("/").lstrip("@").strip()
+)
 # console — xabarlar faqat logga yoziladi (ishlab chiqish uchun); eskiz — Eskiz.uz orqali
 SMS_BACKEND = env("SMS_BACKEND", default="console")
 ESKIZ_EMAIL = env("ESKIZ_EMAIL", default="")

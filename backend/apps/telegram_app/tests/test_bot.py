@@ -90,3 +90,18 @@ def test_contact_during_other_flow_binds_and_keeps_state(telegram, region):
     assert customer.telegram_id == TG_ID and customer.telegram_verified_at <= timezone.now()
     # So'rov davom etadi: VIN qadami
     assert "Step 2" in _texts(telegram("JTMHV05J604123456"))
+
+
+# --- Bot nomi tekshiruvi (saytdagi kirish havolasi to'g'ri botga olib borishi uchun) ---
+
+
+@pytest.mark.parametrize(
+    "configured, actual, ok",
+    [("autozapchast_bot", "AutoZapchast_bot", True), ("", "autozapchast_bot", False), ("boshqa_bot", "autozapchast_bot", False)],
+)
+def test_check_username(settings, configured, actual, ok):
+    from bot.main import _check_username
+
+    settings.TELEGRAM_BOT_USERNAME = configured
+    assert _check_username(actual) is ok
+

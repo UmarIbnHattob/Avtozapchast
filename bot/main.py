@@ -159,6 +159,28 @@ async def _set_menu_button(bot) -> None:
         logger.warning("Menyu tugmasi o'rnatilmadi: %s", exc)
 
 
+def _check_username(actual: str | None) -> bool:
+    """Saytdagi "Telegram orqali kirish" havolasi TELEGRAM_BOT_USERNAME ga olib boradi.
+    U tokendagi botdan farq qilsa, mijoz boshqa botga tushadi va kirish ishlamaydi — buni aniq yozamiz."""
+    from django.conf import settings
+
+    configured = (settings.TELEGRAM_BOT_USERNAME or "").lstrip("@").strip()
+    if not configured:
+        logger.error(
+            "TELEGRAM_BOT_USERNAME bo'sh: saytda Telegram orqali kirish tugmasi ko'rinmaydi. "
+            ".env ga TELEGRAM_BOT_USERNAME=%s yozing va `docker compose up -d` qiling.", actual,
+        )
+        return False
+    if actual and configured.lower() != actual.lower():
+        logger.error(
+            "TELEGRAM_BOT_USERNAME=%s, lekin token @%s botiga tegishli: saytdagi kirish havolasi boshqa botga "
+            "olib boradi. .env da TELEGRAM_BOT_USERNAME=%s qiling va `docker compose up -d` qiling.",
+            configured, actual, actual,
+        )
+        return False
+    return True
+
+
 async def run_polling(token: str) -> None:
     from aiogram import Bot
     from aiogram.client.default import DefaultBotProperties
@@ -170,6 +192,12 @@ async def run_polling(token: str) -> None:
     try:
         me = await bot.get_me()
         logger.info("Bot ishga tushdi: @%s (FSM: %s)", me.username, type(storage).__name__)
+        _check_username(me.username)
+        # Avval webhook o'rnatilgan bo'lsa getUpdates ishlamaydi (Conflict) — polling'dan oldin o'chiramiz
+        try:
+            await bot.delete_webhook(drop_pending_updates=False)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Webhook o'chirilmadi: %s", exc)
         await _set_commands(bot)
         await _set_menu_button(bot)
         heartbeat = asyncio.create_task(_heartbeat())
