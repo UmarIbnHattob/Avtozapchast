@@ -326,7 +326,7 @@ docker compose up -d --build
 
 ### 8. Zaxira nusxa va tiklash
 
-`backup` xizmati har kuni (konteyner ishga tushgan vaqtdan boshlab 24 soatda bir) `./backups` papkasiga
+`backup` xizmati konteyner ishga tushganda va har kuni `BACKUP_AT` da (standart 03:00, Toshkent vaqti) `./backups` papkasiga
 `db-YYYY-MM-DD_HHMM.dump` (baza) va `media-....tar.gz` (ochiq rasmlar) yozadi; 14 kundan eskilari o'chiriladi
 (`BACKUP_KEEP_DAYS`). Mijozlarning shaxsiy rasmlari (texpasport) ataylab zaxiralanmaydi — ular muddat o'tgach baribir o'chiriladi.
 

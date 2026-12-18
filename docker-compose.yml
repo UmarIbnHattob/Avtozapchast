@@ -159,6 +159,8 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD .env da yozilishi shart}
       PGDATABASE: ${POSTGRES_DB:-zapchast}
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_AT: ${BACKUP_AT:-03:00}
+      TZ: ${BACKUP_TZ:-Asia/Tashkent}
     volumes:
       - ./backups:/backups
       - ./docker/backup.sh:/backup.sh:ro
@@ -166,7 +168,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    # Har kuni: baza (pg_dump, custom format — siqilgan) va ochiq media arxivi; BACKUP_KEEP_DAYS dan eskilari o'chiriladi
+    # Ishga tushganda va har kuni BACKUP_AT da: baza (pg_dump, custom format — siqilgan) va ochiq media arxivi; BACKUP_KEEP_DAYS dan eskilari o'chiriladi
     entrypoint: ["bash", "/backup.sh"]
     logging: *logging
 
