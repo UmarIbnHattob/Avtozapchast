@@ -1,0 +1,29 @@
+# Bir serverda bir nechta sayt: 80/443 portlarni va HTTPS ni umumiy proksi (deploy/edge/) egallaydi,
+# bu sayt esa tashqariga hech qanday port ochmaydi va umumiy proksiga "edge" Docker tarmog'i orqali ulanadi.
+# Ishga tushirish (avval deploy/edge/ dagi proksi ishga tushgan bo'lishi kerak):
+#   docker compose -f docker-compose.yml -f docker-compose.edge.yml up -d --build
+# Har safar ikkala faylni yozmaslik uchun .env ga: COMPOSE_FILE=docker-compose.yml:docker-compose.edge.yml
+# Batafsil: README.md, "Bir serverda bir nechta sayt".
+services:
+  web:
+    networks:
+      default:
+        # Noyob nom: umumiy tarmoqda boshqa saytning "web" xizmati bilan adashmaslik uchun
+        aliases: ["${EDGE_ALIAS:-autozapchast}-app"]
+
+  caddy:
+    ports: !reset []
+    environment:
+      APP_UPSTREAM: "${EDGE_ALIAS:-autozapchast}-app:8000"
+    volumes:
+      - ./docker/caddy/Caddyfile.edge:/etc/caddy/Caddyfile:ro
+    networks:
+      default:
+      edge:
+        # Umumiy proksi saytga shu nom bilan murojaat qiladi: reverse_proxy autozapchast-front:80
+        aliases: ["${EDGE_ALIAS:-autozapchast}-front"]
+
+networks:
+  edge:
+    external: true
+    name: ${EDGE_NETWORK:-edge}

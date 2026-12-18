@@ -1,0 +1,11 @@
+# autozapchast.uz — sayt /opt/autozapchast da, docker-compose.edge.yml bilan ishga tushirilgan.
+# "autozapchast-front" — sayt Caddy'sining edge tarmog'idagi nomi (.env dagi EDGE_ALIAS + "-front").
+www.autozapchast.uz {
+	import site_defaults
+	redir https://autozapchast.uz{uri} permanent
+}
+
+autozapchast.uz {
+	import site_defaults
+	reverse_proxy autozapchast-front:80
+}

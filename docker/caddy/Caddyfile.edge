@@ -1,0 +1,18 @@
+# Umumiy proksi ortidagi rejim (bir serverda bir nechta sayt): docker-compose.edge.yml shu faylni ulaydi.
+# HTTPS sertifikatlari, 80/443 portlar va www → asosiy domen yo'naltirishi — umumiy proksida (deploy/edge/).
+# Bu Caddy faqat ichki Docker tarmog'ida oddiy HTTP (:80) eshitadi, tashqariga port ochmaydi.
+{
+	auto_https off
+	admin off
+	servers {
+		# Umumiy proksi yuborgan X-Forwarded-For / X-Forwarded-Proto ga ishoniladi (faqat ichki Docker tarmoqlari).
+		# Busiz Django barcha mijozlarni bitta IP (proksi) deb ko'radi va https so'rovni http deb o'ylab
+		# cheksiz yo'naltirishga tushadi.
+		trusted_proxies static private_ranges
+		client_ip_headers X-Forwarded-For
+	}
+}
+
+:80 {
+	import site.caddy
+}

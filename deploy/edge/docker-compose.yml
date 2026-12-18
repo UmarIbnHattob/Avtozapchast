@@ -1,0 +1,37 @@
+# Umumiy proksi: bitta serverdagi barcha saytlar uchun 80/443 portlar va HTTPS (Let's Encrypt).
+# Serverda bitta nusxa bo'ladi, masalan /opt/edge papkasida. Har bir sayt — alohida papka va alohida
+# Docker Compose loyihasi (o'z bazasi, Redis, fayllari); saytlar bu proksiga "edge" tarmog'i orqali ulanadi.
+#   cd /opt/edge && docker compose up -d
+# Yangi sayt qo'shish: sites/ papkasiga <nom>.caddy fayli → docker compose restart caddy
+# Batafsil: autozapchast README.md, "Bir serverda bir nechta sayt".
+name: edge
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./sites:/etc/caddy/sites:ro
+      - data:/data
+      - config:/config
+    networks:
+      - edge
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+networks:
+  edge:
+    # Saytlar shu nom bilan ulanadi (ularning docker-compose.edge.yml faylida external: true)
+    name: edge
+
+volumes:
+  data:     # sertifikatlar — o'chirmang (Let's Encrypt cheklovlari bor)
+  config:

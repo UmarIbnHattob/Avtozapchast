@@ -8,3 +8,5 @@ Pillow==13.0.0
 django-environ==0.14.0
 gunicorn==27.0.1
 whitenoise==6.12.0
+# kombu 5.7 (Celery) Redis transportida packaging ishlatadi, lekin uni bog'liqlik sifatida yozmagan — busiz worker/beat ishga tushmaydi
+packaging==26.4

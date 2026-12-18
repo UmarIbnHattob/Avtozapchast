@@ -8,7 +8,7 @@ from django.urls import include, path, re_path
 # 403: tarjima qilingan, dizayn tizimidagi sahifa (menejer panelida — panel qobig'ida)
 handler403 = "apps.core.views.permission_denied"
 
-# Caddyfile dagi /media/* sarlavhasi bilan bir xil
+# docker/caddy/site.caddy dagi /media/* sarlavhasi bilan bir xil
 MEDIA_CSP = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"
 
 urlpatterns = [

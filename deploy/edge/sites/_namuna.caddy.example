@@ -1,0 +1,25 @@
+# Namuna: boshqa sayt. Nusxa oling: cp _namuna.caddy.example boshqasayt.caddy — va nomlarni almashtiring.
+# Saytning bitta "old" konteyneri (Caddy, nginx yoki ilovaning o'zi) edge tarmog'iga noyob nom (alias) bilan
+# ulanadi va portni tashqariga OCHMAYDI (ports: yo'q). Bazasi, Redis va boshqa xizmatlari edge'ga ulanmaydi.
+#
+#   services:
+#     app:
+#       networks:
+#         default:
+#         edge:
+#           aliases: ["boshqasayt-front"]
+#   networks:
+#     edge:
+#       external: true
+#
+# Agar sayt ilovasi o'zi X-Forwarded-Proto va X-Forwarded-For ni o'qisa — u faqat shu proksiga ishonishi kerak.
+
+www.boshqasayt.uz {
+	import site_defaults
+	redir https://boshqasayt.uz{uri} permanent
+}
+
+boshqasayt.uz {
+	import site_defaults
+	reverse_proxy boshqasayt-front:8000
+}

@@ -212,7 +212,7 @@ MOBILE_APPLE_TEAM_ID = env("MOBILE_APPLE_TEAM_ID", default="")
 MOBILE_IOS_BUNDLE_ID = env("MOBILE_IOS_BUNDLE_ID", default="uz.autozapchast.app")
 MOBILE_IOS_MANAGER_BUNDLE_ID = env("MOBILE_IOS_MANAGER_BUNDLE_ID", default="uz.autozapchast.manager")
 # Saytdan yuklab olinadigan Android ilova (APK, do'konlarsiz): admin'da yuklanadigan faylning eng katta hajmi (MB).
-# Caddyfile dagi request_body chegarasi bundan katta bo'lishi shart. Katta fayl Django'da vaqtinchalik faylga yoziladi
+# docker/caddy/site.caddy dagi request_body chegarasi bundan katta bo'lishi shart. Katta fayl Django'da vaqtinchalik faylga yoziladi
 # (FILE_UPLOAD_MAX_MEMORY_SIZE dan katta yuklamalar xotiraga olinmaydi).
 MOBILE_APK_MAX_MB = env.int("MOBILE_APK_MAX_MB", default=150)
 

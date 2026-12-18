@@ -57,7 +57,8 @@ services:
       <<: *app-env
       RUN_SETUP: "1"  # migrate, compilemessages, collectstatic
     # gthread: sekin mobil yuklashlar workerni to'liq band qilmaydi (Caddy ham so'rov tanasini buferlaydi)
-    command: ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--worker-class", "gthread", "--threads", "4", "--timeout", "120", "--access-logfile", "-"]
+    # Worker soni .env dan (GUNICORN_WORKERS): bitta serverda bir nechta sayt bo'lsa 2 tavsiya etiladi
+    command: ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "${GUNICORN_WORKERS:-3}", "--worker-class", "gthread", "--threads", "${GUNICORN_THREADS:-4}", "--timeout", "120", "--access-logfile", "-"]
     volumes:
       - static:/app/data/static
       - media:/app/data/media
@@ -77,7 +78,7 @@ services:
 
   worker:
     <<: *app
-    command: ["celery", "-A", "config", "worker", "--loglevel", "INFO", "--concurrency", "2"]
+    command: ["celery", "-A", "config", "worker", "--loglevel", "INFO", "--concurrency", "${CELERY_CONCURRENCY:-2}"]
     volumes:
       - media:/app/data/media
       - private_media:/app/data/private_media
@@ -138,6 +139,7 @@ services:
       SITE_DOMAIN: ${SITE_DOMAIN:-autozapchast.uz}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./docker/caddy/site.caddy:/etc/caddy/site.caddy:ro
       - ./docker/caddy/errors:/srv/errors:ro
       - static:/srv/static:ro
       - media:/srv/media:ro

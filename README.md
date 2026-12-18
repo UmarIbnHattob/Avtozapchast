@@ -128,6 +128,48 @@ Hamma narsa Docker Compose orqali ishlaydi: `db` (PostgreSQL 16), `redis`, `web`
 Domen panelida ikkita `A` yozuv: `autozapchast.uz` va `www.autozapchast.uz` → server IP manzili.
 DNS yangilangandan keyin Caddy Let's Encrypt sertifikatini o'zi oladi va yangilab turadi; `www` asosiy domenga yo'naltiriladi.
 
+`AAAA` (IPv6) yozuv **qo'shmang**. Docker IPv6 ulanishlarda mijozning haqiqiy IP manzilini yashiradi — hamma IPv6
+mijozlar bitta manzildan kelgandek ko'rinadi va urinishlar cheklovi (rate limit) ularni birga sanaydi. Tekshirish:
+`dig +short autozapchast.uz A` → server IP, `dig +short autozapchast.uz AAAA` → bo'sh.
+
+### 2a. Bir serverda bir nechta sayt (umumiy proksi)
+
+Server faqat shu sayt uchun bo'lsa — bu bo'limni o'tkazib yuboring (sayt o'z Caddy'si bilan 80/443 ni o'zi oladi).
+
+Bir serverda bir nechta sayt bo'lsa, 80/443 portlarni faqat bitta **umumiy proksi** (`edge`) egallaydi. U HTTPS
+sertifikatlarini oladi va so'rovni domen bo'yicha kerakli saytga uzatadi. Har bir sayt — alohida Docker Compose
+loyihasi: o'z bazasi, Redis'i, tarmog'i va volume'lari bilan. Saytlar bir-birining bazasini ko'rmaydi; umumiy `edge`
+tarmog'ida har saytning faqat old eshigi (`<nom>-front`) ko'rinadi.
+
+```
+internet ─► edge (Caddy, 80/443, TLS) ─┬─► autozapchast-front ─► web, worker, db, redis… (autozapchast tarmog'i)
+                                       ├─► sayt2-front ─► … (sayt2 tarmog'i)
+                                       └─► sayt3-front ─► … (sayt3 tarmog'i)
+```
+
+1. Umumiy proksi (bir marta):
+   ```bash
+   mkdir -p /opt/edge && cp -r /opt/autozapchast/deploy/edge/. /opt/edge/
+   nano /opt/edge/Caddyfile            # email qatorini oching (Let's Encrypt ogohlantirishlari uchun)
+   cd /opt/edge && docker compose up -d
+   ```
+2. Shu sayt `.env` ida (3-bo'lim) qo'shimcha qatorlarni oching:
+   ```
+   COMPOSE_FILE=docker-compose.yml:docker-compose.edge.yml
+   GUNICORN_WORKERS=2
+   CELERY_CONCURRENCY=1
+   ```
+   Shunda saytning ichki Caddy'si port ochmaydi, `edge` tarmog'iga `autozapchast-front` nomi bilan ulanadi va
+   mijozning haqiqiy IP manzili va `https` belgisini proksidan qabul qiladi. Qolgan buyruqlar (`docker compose up -d`
+   va h.k.) o'zgarmaydi.
+3. Boshqa sayt qo'shish: `/opt/edge/sites/_namuna.caddy.example` dan nusxa oling (`<nom>.caddy`), domen va
+   `<nom>-front:80` ni yozing, so'ng `cd /opt/edge && docker compose restart caddy`. Boshqa saytning compose faylida
+   ham `ports:` bo'lmasligi va old xizmati `edge` tarmog'iga `<nom>-front` taxallusi bilan ulanishi kerak.
+
+Muhim: saytlarning compose fayllarida `ports:` ochmang (faqat `edge` ochadi). Docker portlari `ufw` ni chetlab
+o'tadi — ochilgan port internetga ham ochiq bo'ladi. Xotira: bitta sayt (2 worker bilan) taxminan 400 MB ishlatadi,
+8 GB serverda 3 sayt bemalol sig'adi.
+
 ### 3. Kod va `.env`
 
 ```bash
@@ -221,7 +263,7 @@ sikli har 30 soniyada yangilaydigan fayl (`python -m bot.main --health`). Biror 
 `docker compose logs <xizmat>`.
 
 Yuklash chegarasi: Caddy so'rov tanasini 220 MB gacha qabul qiladi (shakldagi 21 ta rasm × 10 MB) — `UPLOAD_MAX_IMAGE_MB`
-o'zgartirilsa, `Caddyfile` dagi `max_size` ni ham moslang. Undan katta so'rovga 4 tilda tushunarli 413 sahifa ko'rsatiladi.
+o'zgartirilsa, `docker/caddy/site.caddy` dagi `max_size` ni ham moslang. Undan katta so'rovga 4 tilda tushunarli 413 sahifa ko'rsatiladi.
 
 ### 6. Boshlang'ich ma'lumotlar va hisoblar
 

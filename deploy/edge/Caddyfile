@@ -1,0 +1,18 @@
+# Umumiy proksi. Har bir sayt sozlamasi alohida faylda: sites/<nom>.caddy
+# Faqat ".caddy" bilan tugaydigan fayllar o'qiladi (namuna: sites/_namuna.caddy.example).
+# Tekshirish: docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile
+{
+	# Ixtiyoriy: sertifikat muddati haqida Let's Encrypt xabarlari uchun email
+	# email siz@example.com
+}
+
+# Barcha saytlar uchun umumiy sozlamalar
+(site_defaults) {
+	header -Server
+	log {
+		output stdout
+		format console
+	}
+}
+
+import sites/*.caddy

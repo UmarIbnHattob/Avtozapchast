@@ -406,7 +406,7 @@ def test_admin_group_permissions_include_app_release():
 
 
 def test_caddy_and_upload_limits():
-    caddy = (REPO / "Caddyfile").read_text()
+    caddy = (REPO / "docker" / "caddy" / "site.caddy").read_text()
     limit = int(re.search(r"request_body \{\s*max_size (\d+)MB", caddy).group(1))
     assert limit > settings.MOBILE_APK_MAX_MB  # admin'da 150 MB APK yuklash Caddy'dan o'tadi
     assert "application/vnd.android.package-archive" in caddy
