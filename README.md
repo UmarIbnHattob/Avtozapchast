@@ -119,6 +119,9 @@ Hamma narsa Docker Compose orqali ishlaydi: `db` (PostgreSQL 16), `redis`, `web`
 
 ### 1. Server
 
+Tez yo'l (yangi Ubuntu server, bitta yoki bir nechta sayt): `git clone https://github.com/UmarIbnHattob/Avtozapchast.git /opt/autozapchast && bash /opt/autozapchast/deploy/bootstrap.sh`.
+Skript devor, Docker, umumiy proksi (2a-bo'lim), tasodifiy kalitlar bilan `.env` va saytni o'zi tayyorlaydi; keyin 6-bo'limga o'ting.
+
 - Chet eldagi Linux server (masalan, Ubuntu 24.04), kamida 2 GB RAM, 20 GB disk.
 - Docker o'rnatish: `curl -fsSL https://get.docker.com | sh`
 - Faqat 22 (SSH), 80 va 443 portlari ochiq bo'lsin (masalan, `ufw allow 22,80,443/tcp && ufw allow 443/udp && ufw enable`).
