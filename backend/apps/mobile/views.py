@@ -43,10 +43,8 @@ MASKABLE_SIZES = (192, 512)
 PRECACHE_STATIC = (
     # Dizayn tizimi (ikkala panel uchun umumiy)
     "fonts/inter/inter.css",
-    "fonts/inter/inter-latin-400-normal.woff2",
-    "fonts/inter/inter-latin-600-normal.woff2",
-    "fonts/inter/inter-cyrillic-400-normal.woff2",
-    "fonts/inter/inter-cyrillic-600-normal.woff2",
+    "fonts/inter/inter-latin-wght-normal.woff2",
+    "fonts/inter/inter-cyrillic-wght-normal.woff2",
     "css/tokens.css",
     "css/components.css",
     "js/ui.js",
@@ -56,12 +54,9 @@ PRECACHE_STATIC = (
     "js/site.js",
     "js/htmx.min.js",
     "js/pwa.js",
-    # Menejer paneli
-    "css/manager.css",
-    "js/manager.js",
     "img/icons/favicon.svg",
-    "img/icons/icon-192.png",
-    "img/icons/manager-icon-192.png",
+    # Menejer paneli fayllari (manager.css/js) bu yerda yo'q: mijoz ularni bekorga yuklamasin —
+    # panel ochilganda fetch paytida o'zi keshlanadi
 )
 
 

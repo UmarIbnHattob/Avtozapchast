@@ -148,8 +148,8 @@ def test_customer_base_renders_with_design_system(client, lang):
     assert "prefers-color-scheme: light" in head
     order = [head.index(f"/static/{p}") for p in ("fonts/inter/inter.css", "css/tokens.css", "css/components.css", "css/site.css")]
     assert order == sorted(order)
-    assert 'rel="preload" href="/static/fonts/inter/inter-latin-400-normal.woff2" as="font"' in head
-    assert ("inter-cyrillic-400" in head) == (lang in ("ru", "uz-cyrl"))
+    assert 'rel="preload" href="/static/fonts/inter/inter-latin-wght-normal.woff2" as="font"' in head
+    assert ("inter-cyrillic-wght" in head) == (lang in ("ru", "uz-cyrl"))
     assert 'name="theme-color" content="#14213D"' in head
     assert "js/ui.js" in head
     # Qobiq: sarlavha, pastki menyu (5 joy), varaqlar, toast hududi, oflayn banner
@@ -241,12 +241,12 @@ def test_standalone_pages_use_new_palette():
 
 def test_font_files_and_unicode_ranges():
     css = (STATIC / "fonts" / "inter" / "inter.css").read_text(encoding="utf-8")
-    assert css.count("@font-face") == 16 and css.count("font-display:swap") == 16
+    assert css.count("@font-face") == 4 and css.count("font-display:swap") == 4
+    assert css.count("font-weight:400 700") == 4  # bitta o'zgaruvchan fayl — barcha qalinliklar
     # Kirill-ext (ў қ ғ ҳ) va lotin (o‘ ʼ) diapazonlari
     assert "U+0460-052F" in css and "U+02BB-02BC" in css and "U+2000-206F" in css
     for subset in ("latin", "latin-ext", "cyrillic", "cyrillic-ext"):
-        for weight in (400, 500, 600, 700):
-            assert (STATIC / "fonts" / "inter" / f"inter-{subset}-{weight}-normal.woff2").is_file()
+        assert (STATIC / "fonts" / "inter" / f"inter-{subset}-wght-normal.woff2").is_file()
 
 
 def test_motion_respects_reduced_motion():

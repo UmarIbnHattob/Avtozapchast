@@ -1,6 +1,7 @@
 """Katalog qidiruvi (raqam, nom, kategoriya nomlari va kalit so'zlari) va garaj bo'yicha filtr."""
 
 import re
+import uuid
 from difflib import SequenceMatcher
 from functools import lru_cache
 
@@ -172,6 +173,21 @@ def category_search_index() -> list[tuple[int, int, list[tuple[str, ...]]]]:
 
 def clear_category_search_index() -> None:
     cache.delete(CATEGORY_INDEX_KEY)
+
+
+# --- Sahifa bo'laklari keshi ({% cache %}): kategoriya yoki qism o'zgarsa versiya almashadi ---------------
+
+CATALOG_VERSION_KEY = "catalog:version"
+
+
+def bump_catalog_version() -> str:
+    version = uuid.uuid4().hex[:12]
+    cache.set(CATALOG_VERSION_KEY, version, None)
+    return version
+
+
+def catalog_version() -> str:
+    return cache.get(CATALOG_VERSION_KEY) or bump_catalog_version()
 
 
 def _score_term(query_tokens: list[str], query_folded: str, term: tuple[str, ...]) -> tuple[bool, int, int]:

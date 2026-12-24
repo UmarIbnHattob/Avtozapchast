@@ -26,7 +26,7 @@ def _int_or_none(value):
 
 
 def catalog_queryset():
-    return Part.objects.filter(show_in_catalog=True).select_related("brand", "category").prefetch_related("images")
+    return Part.objects.filter(show_in_catalog=True).select_related("brand", "category__parent__parent").prefetch_related("images")
 
 
 def _vehicle_filter(request):

@@ -43,11 +43,16 @@ def icon(name, size=20, label="", **attrs):
         # Shablonlardagi nomlar testda tekshiriladi (test_templates_use_known_icons_only).
         logger.warning("Noma'lum ikonka: %r (tools/design-assets/build.mjs dagi ICONS ro'yxatiga qo'shing)", name)
         name = FALLBACK_ICON
-    size = int(size)
+    return _icon_html(static(SPRITE), name, int(size), str(label), str(attrs.get("class") or ""))
+
+
+@lru_cache(maxsize=2048)
+def _icon_html(sprite: str, name: str, size: int, label: str, css: str):
+    """Bir sahifada 60–130 ta ikonka bor, turlari esa oz — tayyor HTML xotiradan olinadi."""
     classes = "icon" + (f" icon-{size}" if size in ICON_SIZES and size != 20 else "")
-    if attrs.get("class"):
-        classes += " " + attrs["class"]
-    href = f"{static(SPRITE)}#{name}"
+    if css:
+        classes += " " + css
+    href = f"{sprite}#{name}"
     if label:
         a11y = format_html('role="img" aria-label="{}"', label)
     else:

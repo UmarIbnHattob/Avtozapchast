@@ -4,7 +4,9 @@
  *  - HTML sahifalar HECH QACHON keshlanmaydi (shaxsiy kabinet, menejer paneli, /sorov/<token>,
  *    /buyurtma/<token> — barchasi shaxsiy). Navigatsiya: avval tarmoq, tarmoq bo'lmasa — offline sahifa.
  *  - Faqat GET. POST va boshqa usullar, HTMX so'rovlari, boshqa domenlar, /media/ — SW aralashmaydi.
- *  - Statik fayllar (/static/): stale-while-revalidate (nomlar xeshlangan — eskisi xalaqit bermaydi).
+ *    Navigation preload: so'rov SW uyg'onishini kutmasdan darhol yuboriladi (telefonda 50–300 ms tejaydi).
+ *  - Statik fayllar (/static/): nomi xeshlangani — faqat keshdan (mazmuni o'zgarmaydi, tarmoqqa chiqilmaydi);
+ *    xeshsizi — stale-while-revalidate.
  *  - Kesh nomlari versiyali; yangi SW faollashganda eskilari o'chiriladi.
  */
 "use strict";
@@ -17,11 +19,15 @@ const OFFLINE_URLS = {{ offline_json|safe }};
 const DEFAULT_LANG = {{ default_lang|safe }};
 const LANG_PREFIXES = {{ lang_prefixes_json|safe }};
 const STATIC_URL = {{ static_url|safe }};
+const HASHED = /\.[0-9a-f]{12}\.[A-Za-z0-9]+$/;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     Promise.all([
-      caches.open(STATIC_CACHE).then((c) => c.addAll(PRECACHE.map((u) => new Request(u, { cache: "reload" })))),
+      caches.open(STATIC_CACHE).then((c) => 
+        // Xeshlangan fayl sahifa bilan allaqachon yuklangan — brauzer keshidan olinadi, ikkinchi marta yuklanmaydi
+        c.addAll(PRECACHE.map((u) => new Request(u, { cache: HASHED.test(u) ? "default" : "reload" })))
+      ),
       caches.open(OFFLINE_CACHE).then((c) =>
         c.addAll(Object.values(OFFLINE_URLS).map((u) => new Request(u, { cache: "reload", credentials: "omit" })))
       ),
@@ -41,6 +47,7 @@ self.addEventListener("activate", (event) => {
             .map((k) => caches.delete(k))
         )
       )
+      .then(() => self.registration.navigationPreload && self.registration.navigationPreload.enable())
       .then(() => self.clients.claim())
   );
 });
@@ -55,10 +62,11 @@ function offlineUrlFor(pathname) {
   return OFFLINE_URLS[lang] || OFFLINE_URLS[DEFAULT_LANG];
 }
 
-async function networkFirstNavigation(request) {
+async function networkFirstNavigation(event) {
+  const request = event.request;
   try {
     // Javob keshga YOZILMAYDI — faqat tarmoqdan
-    return await fetch(request);
+    return (await event.preloadResponse) || (await fetch(request));
   } catch (err) {
     const cached = await caches.match(offlineUrlFor(new URL(request.url).pathname), { cacheName: OFFLINE_CACHE });
     return cached || Response.error();
@@ -68,6 +76,7 @@ async function networkFirstNavigation(request) {
 async function staleWhileRevalidate(event) {
   const cache = await caches.open(STATIC_CACHE);
   const cached = await cache.match(event.request);
+  if (cached && HASHED.test(new URL(event.request.url).pathname)) return cached;
   const network = fetch(event.request)
     .then((resp) => {
       if (resp && resp.status === 200 && resp.type === "basic") cache.put(event.request, resp.clone());
@@ -88,7 +97,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (request.headers.get("HX-Request")) return;
   if (request.mode === "navigate") {
-    event.respondWith(networkFirstNavigation(request));
+    event.respondWith(networkFirstNavigation(event));
     return;
   }
   if (url.pathname.startsWith(STATIC_URL) && !url.search) {

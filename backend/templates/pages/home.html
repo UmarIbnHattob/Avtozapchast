@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n zap ui catalog_tags %}
+{% load i18n zap ui catalog_tags cache %}
 {% block body_class %}page-home{% endblock %}
 {% block content %}
 {# Bosh sahifa (§5.1 Home): hero + tezkor forma + qism raqami qidiruvi → tezkor amallar → qanday ishlaydi → ishonch → kategoriyalar → namunalar → Telegram #}
@@ -98,6 +98,8 @@
 </section>
 
 <div class="container home-sections">
+  {% catalog_version as cv %}
+  {% cache 300 home_categories LANG cv %}
   {% category_tree depth=1 as groups %}
   {% if groups %}
   <section class="home-section" aria-labelledby="cats-title">
@@ -116,6 +118,7 @@
     </ul>
   </section>
   {% endif %}
+  {% endcache %}
 
   {% if latest_parts %}
   <section class="home-section" aria-labelledby="cat-title">
@@ -127,7 +130,7 @@
       <a class="section-link" href="{% url 'catalog:list' %}">{% translate "All" %}{% icon "arrow-right" size=16 %}</a>
     </div>
     <div class="parts-grid home-parts">
-      {% for part in latest_parts|slice:":4" %}{% include "includes/part_card.html" %}{% endfor %}
+      {% for part in latest_parts %}{% include "includes/part_card.html" %}{% endfor %}
     </div>
   </section>
   {% endif %}

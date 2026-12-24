@@ -324,6 +324,15 @@ cd /opt/autozapchast && git pull
 docker compose up -d --build
 ```
 
+Caddy sozlamasi (`docker/caddy/`, `Caddyfile`) o'zgargan bo'lsa: `docker compose up -d --force-recreate caddy` — oddiy `up -d`
+eski faylni ko'rib turaveradi. Rasm o'lchamlari o'zgargan bo'lsa: `docker compose exec web python manage.py rebuild_part_images --missing`.
+
+**Tezlik uchun nima qilingan** (o'zgartirganda buzib qo'ymang; testlar: `apps/core/tests/test_performance.py`):
+CSS/JS `collectstatic` da siqiladi (`apps/core/storage.py`) va brotli bilan beriladi; xeshlangan fayllar 1 yil keshlanadi; shrift —
+bitta o'zgaruvchan fayl; kategoriya bo'laklari keshda (qism yoki kategoriya saqlansa darhol yangilanadi, `QuerySet.update()` bilan
+o'zgartirilsa — 5 daqiqagacha); har bir Gunicorn worker mijoz qabul qilishdan oldin "isitiladi" (`backend/gunicorn.conf.py`); ochiq sahifalar
+havolaga olib borilganda oldindan yuklanadi (`includes/speculation_rules.html`).
+
 ### 8. Zaxira nusxa va tiklash
 
 `backup` xizmati konteyner ishga tushganda va har kuni `BACKUP_AT` da (standart 03:00, Toshkent vaqti) `./backups` papkasiga

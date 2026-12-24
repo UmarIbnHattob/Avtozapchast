@@ -7,7 +7,7 @@ Yuklangan har bir rasm:
 3. "asl nusxa" (master) sifatida saqlanadi — uzun tomoni ko'pi bilan 2400 px, shaffof bo'lsa PNG, aks holda JPEG;
 4. bir xil rangli (oq/och) chetlari kesiladi, och fon plitka rangiga (#EAF0FA) almashtiriladi;
 5. o'lchamlar (rendition) yasaladi: qism markazda, to'liq ko'rinadi (hech qachon kesilmaydi), atrofida ~6% bo'sh joy:
-   thumb 192×192, card 640×480, large 1600×1200 — WebP (sifat 82) va JPEG (zaxira).
+   thumb 192×192, card 640×480, medium 960×720, large 1600×1200 — WebP (sifat 82) va JPEG (zaxira).
 
 Fayl nomlarida mazmun xeshi bor (`<id>-<xesh>-v<versiya>-<o'lcham>.webp`) — brauzer keshi rasm o'zgarganda yangilanadi.
 """
@@ -39,10 +39,11 @@ TILE_COLOR = (0xEA, 0xF0, 0xFA)  # --color-tile: ikkala mavzuda ham rasm ostidag
 RENDITIONS: dict[str, tuple[int, int]] = {
     "thumb": (192, 192),  # telefon ro'yxati (96×96 css, 2x)
     "card": (640, 480),  # katalog to'ri, 4:3
+    "medium": (960, 720),  # telefonda qism sahifasi (390–430 px, 2–3x) — 1600 px faylni yuklamaslik uchun
     "large": (1600, 1200),  # qism sahifasi / kattalashtirish, 4:3
 }
 # O'lcham bo'yicha maksimal kattalashtirish (kichik rasm juda xira bo'lib ketmasin)
-MAX_UPSCALE = {"thumb": 4.0, "card": 3.0, "large": 2.0}
+MAX_UPSCALE = {"thumb": 4.0, "card": 3.0, "medium": 2.5, "large": 2.0}
 PADDING = 0.06
 MASTER_MAX_SIDE = 2400
 WEBP_QUALITY = 82

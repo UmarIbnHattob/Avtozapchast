@@ -123,7 +123,9 @@ DATABASES = {
         "DATABASE_URL", default="postgres://zapchast:zapchast@localhost:5432/zapchast"
     )
 }
-DATABASES["default"]["CONN_MAX_AGE"] = env.int("DB_CONN_MAX_AGE", default=60)
+# Ulanish so'rovlar orasida saqlanadi (qayta ulanish ~5–20 ms); uzilgan bo'lsa Django o'zi qayta ulanadi
+DATABASES["default"]["CONN_MAX_AGE"] = env.int("DB_CONN_MAX_AGE", default=600)
+DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
 # Bir nechta test jarayoni parallel ishlashi uchun test bazasi nomini o'zgartirish mumkin
 DATABASES["default"]["TEST"] = {"NAME": env("TEST_DB_NAME", default="test_zapchast")}
 
@@ -192,7 +194,7 @@ STORAGES = {
         "BACKEND": (
             "django.contrib.staticfiles.storage.StaticFilesStorage"
             if DEBUG
-            else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+            else "apps.core.storage.MinifiedManifestStaticFilesStorage"
         )
     },
 }
@@ -201,7 +203,7 @@ STORAGES = {
 # Native ilova WebView'i User-Agent oxiriga shu belgini qo'shadi (mobile/capacitor.config.ts → appendUserAgent)
 MOBILE_APP_UA_TOKEN = "AutozapchastApp/"
 # Service worker keshini majburan yangilash uchun (sw.js shablonini o'zgartirganda oshiring)
-MOBILE_SW_REVISION = 1
+MOBILE_SW_REVISION = 2
 # Android App Links (/.well-known/assetlinks.json) — imzo kaliti SHA-256 barmoq izlari (vergul bilan):
 # Google Play Console → Setup → App integrity → "App signing key certificate" + yuklash kaliti.
 MOBILE_ANDROID_PACKAGE = env("MOBILE_ANDROID_PACKAGE", default="uz.autozapchast.app")

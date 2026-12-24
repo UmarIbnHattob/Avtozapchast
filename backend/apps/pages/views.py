@@ -17,9 +17,9 @@ from .models import Page
 def home(request):
     parts = (
         Part.objects.filter(show_in_catalog=True)
-        .select_related("brand")
+        .select_related("brand", "category__parent__parent")
         .prefetch_related("images")
-        .order_by("-created_at")[:8]
+        .order_by("-created_at")[:4]
     )
     return render(request, "pages/home.html", {"latest_parts": parts, "regions_count": Region.objects.filter(is_active=True).count()})
 

@@ -6,7 +6,7 @@
   ``.icon_name``, ``.get_absolute_url``. Parametrlar: ``only_with_parts=True`` (qismi borlarigina), ``depth=1|2|3``.
 - ``{% part_picture image "card" %}`` — ``<picture>`` (WebP + JPEG zaxira, aniq width/height, lazy). ``image`` —
   PartImage yoki Part (asosiy rasmi olinadi) yoki None (kategoriya ikonkali plitka). O'lchamlar: thumb 192×192,
-  card 640×480, large 1600×1200. Qo'shimcha: ``class="..."``, ``sizes="..."``, ``alt="..."``, ``eager=True``
+  card 640×480, medium 960×720, large 1600×1200. Qo'shimcha: ``class="..."``, ``sizes="..."``, ``alt="..."``, ``eager=True``
   (birinchi ekrandagi rasm: loading="eager" fetchpriority="high"), ``icon="..."`` (zaxira ikonka).
 - ``{% suggested_categories q as cats %}`` — "Balki siz shu kategoriyani qidiryapsiz?" (eng ko'pi 3 ta).
 """
@@ -20,6 +20,7 @@ from django.utils.translation import gettext as _
 
 from ..images import RENDITIONS
 from ..models import DEFAULT_CATEGORY_ICON, Category, Part, PartImage
+from ..services import catalog_version as get_catalog_version
 from ..services import match_categories
 
 register = template.Library()
@@ -33,12 +34,18 @@ DEFAULT_SIZES = {
     "large": "(min-width: 1024px) 50vw, 100vw",
 }
 # srcset ga qo'shiladigan o'lchamlar (kichigidan kattasiga)
-SRCSET = {"thumb": ("thumb",), "card": ("card", "large"), "large": ("card", "large")}
+SRCSET = {"thumb": ("thumb",), "card": ("card", "medium", "large"), "large": ("card", "medium", "large")}
 
 
 @register.simple_tag
 def category_tree(only_with_parts=False, depth=3):
     return Category.objects.tree(only_with_parts=bool(only_with_parts), max_depth=int(depth) if depth else None)
+
+
+@register.simple_tag
+def catalog_version():
+    """Kesh kaliti uchun: ``{% catalog_version as cv %}{% cache 300 nom LANG cv %}…{% endcache %}``."""
+    return get_catalog_version()
 
 
 @register.simple_tag
@@ -75,8 +82,8 @@ def _placeholder(size: str, label: str, icon: str, css: str):
 
 @register.simple_tag
 def part_picture(obj, size="card", **kwargs):
-    if size not in RENDITIONS:
-        raise template.TemplateSyntaxError(f"part_picture: noma'lum o'lcham {size!r} ({', '.join(RENDITIONS)})")
+    if size not in SRCSET:
+        raise template.TemplateSyntaxError(f"part_picture: noma'lum o'lcham {size!r} ({', '.join(SRCSET)})")
     css = kwargs.get("class", "")
     icon = kwargs.get("icon", "")
     image = obj
@@ -100,7 +107,8 @@ def part_picture(obj, size="card", **kwargs):
             '<picture class="{}"><img src="{}" width="{}" height="{}" alt="{}" {} decoding="async"></picture>',
             classes, main.jpg, main.width, main.height, alt, loading,
         )
-    variants = [image.rendition(name) for name in SRCSET[size]]
+    # Eski rasmlarda yangi o'lcham hali yasalmagan bo'lishi mumkin (rebuild_part_images --missing) — tashlab ketiladi
+    variants = [v for v in (image.rendition(name) for name in SRCSET[size]) if v.webp]
     if len(variants) == 1:
         webp_srcset, jpg_srcset, sizes_attr = variants[0].webp, variants[0].jpg, ""
     else:

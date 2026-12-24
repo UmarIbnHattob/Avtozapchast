@@ -26,8 +26,10 @@ header {
 handle_path /static/* {
 	root * /srv/static
 	@hashed path_regexp \.[0-9a-f]{12}\.[A-Za-z0-9]+$
-	header Cache-Control "public, max-age=86400"
+	# Ikki shart bir-birini inkor qilishi kerak: Caddy shartsiz `header` ni oxirida bajaradi va u hammasini bosib ketadi
+	@plain not path_regexp \.[0-9a-f]{12}\.[A-Za-z0-9]+$
 	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	header @plain Cache-Control "public, max-age=86400"
 	file_server {
 		precompressed br gzip
 	}
@@ -36,7 +38,11 @@ handle_path /static/* {
 # Ochiq media (katalog rasmlari). Mijozlarning shaxsiy rasmlari (private_media) bu yerda YO'Q.
 handle_path /media/* {
 	root * /srv/media
-	header Cache-Control "public, max-age=604800"
+	# Qism rasmlari nomida mazmun xeshi bor (<id>-<xesh>-v1-card.webp) — bir yil, qolganlari bir hafta
+	@part_image path_regexp -[0-9a-f]{12}(-v[0-9]+-[a-z]+)?\.(webp|jpg|png)$
+	@other_media not path_regexp -[0-9a-f]{12}(-v[0-9]+-[a-z]+)?\.(webp|jpg|png)$
+	header @part_image Cache-Control "public, max-age=31536000, immutable"
+	header @other_media Cache-Control "public, max-age=604800"
 	# Yuklangan fayl (masalan, SVG) brauzerda skript sifatida ishlamasin
 	header Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"
 	# Mijoz Android ilovasi (media/apps/*.apk). Odatda /ilova/yuklab-olish/ orqali (Django: yuklab olishlar soni,

@@ -1,7 +1,7 @@
-"""Qism rasmlarining o'lchamlarini (thumb/card/large, WebP + JPEG) qayta yasaydi.
+"""Qism rasmlarining o'lchamlarini (thumb/card/medium/large, WebP + JPEG) qayta yasaydi.
 
     python manage.py rebuild_part_images              # barchasi
-    python manage.py rebuild_part_images --missing    # faqat ishlov berilmaganlari (eski yuklanganlar)
+    python manage.py rebuild_part_images --missing    # faqat biror o'lchami yo'qlari (eski yuklanganlar)
     python manage.py rebuild_part_images --part 15    # bitta qism rasmlari
     python manage.py rebuild_part_images --reencode   # master (asl nusxa) ham qayta yoziladi: EXIF/GPS tozalanadi
 
@@ -10,7 +10,9 @@ Ishlov berilmagan (eski) rasmlarda master har doim qayta yoziladi — metama'lum
 
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.db.models import Q
 
+from apps.catalog.images import RENDITIONS
 from apps.catalog.models import PartImage
 
 
@@ -27,7 +29,10 @@ class Command(BaseCommand):
         if options["part"]:
             qs = qs.filter(part_id__in=options["part"])
         if options["missing"]:
-            qs = qs.filter(content_hash="")
+            lacking = Q(content_hash="")
+            for size in RENDITIONS:
+                lacking |= ~Q(renditions__has_key=size)
+            qs = qs.filter(lacking)
         ok = failed = 0
         for image in qs.iterator(chunk_size=100):
             if not image.image:

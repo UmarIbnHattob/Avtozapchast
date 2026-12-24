@@ -10,7 +10,7 @@ animatsiya, mijoz va menejer qobig'i (sarlavha, pastki menyu, footer, toast, var
 | Fayl | Nima |
 |---|---|
 | `backend/static/css/tokens.css` | §1 tokenlari o'zgarishsiz + qo'shimcha tokenlar (pastda). Ikkala bazada birinchi yuklanadi |
-| `backend/static/fonts/inter/` | Inter 5.3.2 WOFF2 (400/500/600/700 × latin, latin-ext, cyrillic, cyrillic-ext) + `inter.css` (`font-display: swap`, `unicode-range`) |
+| `backend/static/fonts/inter/` | Inter 5.3.2 o'zgaruvchan (variable, 400–700) WOFF2 (latin, latin-ext, cyrillic, cyrillic-ext) + `inter.css` (`font-display: swap`, `unicode-range`) |
 | `backend/static/img/icons.svg` | Lucide 1.93 sprayti (95 ta `<symbol id="nom">`, shu jumladan katalog kategoriyalari ikonkalari) |
 | `tools/design-assets/` | Shrift va spraytni qayta yaratish: `npm ci && npm run build` (ikonka qo'shish — `build.mjs` dagi `ICONS`) |
 | `backend/static/css/components.css` | Umumiy komponentlar + animatsiya (§3, §4) — mijoz va menejer uchun bitta fayl |

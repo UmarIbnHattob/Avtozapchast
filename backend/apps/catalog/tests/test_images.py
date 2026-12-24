@@ -317,7 +317,8 @@ def test_part_picture_tag_card(part):
     html = render('{% part_picture image "card" %}', image=image)
     card, large = image.card, image.large
     assert html.startswith('<picture class="part-picture part-picture--card">')
-    assert f'<source type="image/webp" srcset="{card.webp} 640w, {large.webp} 1600w"' in html
+    medium = image.rendition("medium")
+    assert f'<source type="image/webp" srcset="{card.webp} 640w, {medium.webp} 960w, {large.webp} 1600w"' in html
     assert f'src="{card.jpg}"' in html and 'width="640" height="480"' in html
     assert 'loading="lazy"' in html and 'decoding="async"' in html and 'alt="Brake pads"' in html
     assert "sizes=" in html
@@ -354,3 +355,24 @@ def test_gallery_data(part):
     assert len(data) == 2
     assert set(data[0]) == {"alt", "thumb", "card", "large"}
     assert data[0]["large"]["width"] == 1600 and data[0]["large"]["webp"].endswith(".webp")
+
+
+# --- Oraliq o'lcham (medium): telefon 1600 px faylni yuklamasin -------------------------------------------
+
+
+def test_medium_rendition_in_srcset_and_backfill(part):
+    from django.core.management import call_command
+
+    from apps.catalog.templatetags.catalog_tags import part_picture
+
+    image = add_image(part)
+    assert "-medium.webp 960w" in part_picture(image, "large")
+    # Yangi o'lchamdan oldin yuklangan rasm: srcset'da asl fayl chiqmaydi, --missing uni to'ldiradi
+    old = {k: v for k, v in image.renditions.items() if k != "medium"}
+    PartImage.objects.filter(pk=image.pk).update(renditions=old)
+    image.refresh_from_db()
+    html = part_picture(image, "large")
+    assert "960w" not in html and "640w" in html and "1600w" in html
+    call_command("rebuild_part_images", "--missing")
+    image.refresh_from_db()
+    assert set(image.renditions) == set(pipeline.RENDITIONS)

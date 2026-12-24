@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Dizayn tizimi statik fayllari (design/design-system.md §2.1, §2.4):
-//   1) Inter shrifti — WOFF2, 400/500/600/700, latin, latin-ext, cyrillic, cyrillic-ext →
-//      backend/static/fonts/inter/*.woff2 + inter.css (@font-face, font-display: swap, unicode-range)
+//   1) Inter shrifti — o'zgaruvchan (variable, 400–700) WOFF2: latin, latin-ext, cyrillic, cyrillic-ext →
+//      backend/static/fonts/inter/*.woff2 + inter.css (@font-face, font-display: swap, unicode-range).
+//      Har bir yozuv uchun bitta fayl barcha qalinliklarni beradi — 4 ta alohida fayl o'rniga (2 barobar kam trafik)
 //   2) Lucide ikonkalari → backend/static/img/icons.svg (<symbol id="nom">, faqat ICONS ro'yxatidagilar)
 //
 // Ishlatish:  cd tools/design-assets && npm ci && npm run build
 // Yangi ikonka kerak bo'lsa — ICONS ro'yxatiga qo'shing va qayta ishga tushiring (emoji ishlatilmaydi).
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,34 +17,32 @@ const modules = join(here, 'node_modules');
 const staticDir = join(repo, 'backend', 'static');
 
 // --- 1) Inter ---
-const WEIGHTS = [400, 500, 600, 700];
 const SUBSETS = ['latin', 'latin-ext', 'cyrillic', 'cyrillic-ext'];
-const fontSrc = join(modules, '@fontsource', 'inter');
+const fontSrc = join(modules, '@fontsource-variable', 'inter');
 const fontOut = join(staticDir, 'fonts', 'inter');
 mkdirSync(fontOut, { recursive: true });
 
-function unicodeRange(weight, subset) {
-  const css = readFileSync(join(fontSrc, `${weight}.css`), 'utf8');
-  const block = css.split(`/* inter-${subset}-${weight}-normal */`)[1];
+function unicodeRange(subset) {
+  const css = readFileSync(join(fontSrc, 'index.css'), 'utf8');
+  const block = css.split(`/* inter-${subset}-wght-normal */`)[1];
   const m = block && /unicode-range:\s*([^;]+);/.exec(block);
-  if (!m) throw new Error(`unicode-range topilmadi: ${subset} ${weight}`);
+  if (!m) throw new Error(`unicode-range topilmadi: ${subset}`);
   return m[1].trim();
 }
 
 const version = JSON.parse(readFileSync(join(fontSrc, 'package.json'), 'utf8')).version;
-let css = `/* Inter ${version} (@fontsource/inter) — SIL Open Font License 1.1 (LICENSE.txt).
+let css = `/* Inter ${version} (@fontsource-variable/inter) — SIL Open Font License 1.1 (LICENSE.txt).
    Avtomatik yaratilgan: tools/design-assets/build.mjs — qo'lda tahrirlamang. */\n`;
+for (const old of readdirSync(fontOut)) if (old.endsWith('.woff2')) rmSync(join(fontOut, old));
 for (const subset of SUBSETS) {
-  for (const weight of WEIGHTS) {
-    const file = `inter-${subset}-${weight}-normal.woff2`;
-    copyFileSync(join(fontSrc, 'files', file), join(fontOut, file));
-    css += `@font-face{font-family:"Inter";font-style:normal;font-weight:${weight};font-display:swap;` +
-      `src:url("${file}") format("woff2");unicode-range:${unicodeRange(weight, subset)}}\n`;
-  }
+  const file = `inter-${subset}-wght-normal.woff2`;
+  copyFileSync(join(fontSrc, 'files', file), join(fontOut, file));
+  css += `@font-face{font-family:"Inter";font-style:normal;font-weight:400 700;font-display:swap;` +
+    `src:url("${file}") format("woff2");unicode-range:${unicodeRange(subset)}}\n`;
 }
 writeFileSync(join(fontOut, 'inter.css'), css);
 copyFileSync(join(fontSrc, 'LICENSE'), join(fontOut, 'LICENSE.txt'));
-console.log(`fonts/inter: ${SUBSETS.length * WEIGHTS.length} WOFF2 + inter.css`);
+console.log(`fonts/inter: ${SUBSETS.length} WOFF2 + inter.css`);
 
 // --- 2) Lucide sprayt ---
 // §2.4 dagi ro'yxat + loyihada kerak bo'lganlar (QR to'lov, nusxa, chek, yuklash, AI = cpu, va h.k.)

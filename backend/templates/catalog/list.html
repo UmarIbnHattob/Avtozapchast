@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n zap ui catalog_tags %}
+{% load i18n zap ui catalog_tags cache %}
 {% block title %}{% if category %}{{ category.name }} — {% endif %}{% translate "Catalogue of spare parts" %}{% endblock %}
 {% block meta_description %}{% translate "Examples of rare spare parts for foreign cars and trucks that we have brought to order. Approximate prices and lead times." %}{% endblock %}
 {% block robots %}{% if request.GET.make or request.GET.q or request.GET.page or request.GET.all %}<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
@@ -8,7 +8,8 @@
 {% block content %}
 {% comment %} Katalog (§5.1 Catalog): sarlavha + qidiruv → garaj paneli → kategoriya chiplari (telefon/planshet) → natijalar soni → kartalar.
 Desktopda (≥1024) chapda 260px ustun: kategoriyalar daraxti (yig'iladigan guruhlar) va filtrlar. {% endcomment %}
-{% category_tree only_with_parts=True as groups %}
+{# Daraxt va chiplar keshda: til + joriy kategoriya + katalog versiyasi (qism/kategoriya saqlansa darhol yangilanadi) #}
+{% catalog_version as cv %}
 <div class="container page catalog-page">
   <div class="page-head">
     <ol class="crumbs" aria-label="{% translate 'Breadcrumbs' %}">
@@ -23,6 +24,8 @@ Desktopda (≥1024) chapda 260px ustun: kategoriyalar daraxti (yig'iladigan guru
 
   <div class="catalog-layout">
     <aside class="catalog-aside" aria-label="{% translate 'Filters' %}">
+      {% cache 300 catalog_tree LANG cv category.pk %}
+      {% category_tree only_with_parts=True as groups %}
       {% if groups %}
       <nav class="cat-tree" aria-label="{% translate 'Category' %}">
         <p class="overline">{% translate "Category" %}</p>
@@ -42,6 +45,7 @@ Desktopda (≥1024) chapda 260px ustun: kategoriyalar daraxti (yig'iladigan guru
         {% endfor %}
       </nav>
       {% endif %}
+      {% endcache %}
 
       <details class="filters filters-fold" open>
         <summary class="chip">{% icon "sliders-horizontal" size=16 %}{% translate "Filters" %}{% if vtype or vehicle or q %}<span class="filters-dot" aria-hidden="true"></span>{% endif %}</summary>
@@ -90,6 +94,8 @@ Desktopda (≥1024) chapda 260px ustun: kategoriyalar daraxti (yig'iladigan guru
 
       {% include "catalog/_garage_bar.html" %}
 
+      {% cache 300 catalog_chips LANG cv category.pk %}
+      {% category_tree only_with_parts=True as groups %}
       {% if groups %}
       <nav class="cat-chips" aria-label="{% translate 'Category' %}">
         <div class="chips chips-scroll">
@@ -103,6 +109,7 @@ Desktopda (≥1024) chapda 260px ustun: kategoriyalar daraxti (yig'iladigan guru
         {% endif %}{% endfor %}
       </nav>
       {% endif %}
+      {% endcache %}
 
       {% if suggested_categories %}
       <div class="suggest">

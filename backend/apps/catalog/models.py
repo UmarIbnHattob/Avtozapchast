@@ -84,7 +84,13 @@ class CategoryQuerySet(models.QuerySet):
 
         only_with_parts=True — qismi yo'q tugunlar tushirib qoldiriladi. max_depth=1 — faqat guruhlar.
         Jami 2 ta so'rov."""
-        nodes = list(self.order_by("sort_order", "pk"))
+        # Uzun matnlar (4 tildagi kalit so'zlar va tavsif) daraxtga kerak emas — bazadan o'qilmaydi
+        heavy = [f.name for f in self.model._meta.concrete_fields if f.name.startswith(("keywords", "description"))]
+        nodes = list(self.order_by("sort_order", "pk").defer(*heavy))
+        by_id = {node.pk: node for node in nodes}
+        for node in nodes:
+            if node.parent_id in by_id:
+                node.parent = by_id[node.parent_id]  # icon_name / breadcrumbs qo'shimcha so'rov qilmasin
         counts = dict(
             Part.objects.filter(show_in_catalog=True, category__isnull=False)
             .values_list("category_id")
@@ -491,7 +497,7 @@ class PartImage(models.Model):
         return bool((self.renditions or {}).get("card", {}).get("jpg"))
 
     def as_dict(self) -> dict:
-        return {"alt": self.alt_text, **{size: self.rendition(size).as_dict() for size in image_pipeline.RENDITIONS}}
+        return {"alt": self.alt_text, **{size: self.rendition(size).as_dict() for size in ("thumb", "card", "large")}}
 
 
 class PartCross(models.Model):

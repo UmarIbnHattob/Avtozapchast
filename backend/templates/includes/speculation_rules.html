@@ -1,0 +1,5 @@
+{% comment %}Oldindan yuklash (Speculation Rules, Chrome/Android/Edge): mijoz havolaga barmoq qo'yishi yoki sichqonchani olib
+borishi bilan sahifa HTML'i yuklab qo'yiladi — bosilganda deyarli darhol ochiladi. Qo'llamaydigan brauzer e'tiborsiz qoldiradi.
+Faqat ochiq, holatni o'zgartirmaydigan sahifalar ro'yxati (kirish, kabinet, APK yuklab olish, menejer paneli — YO'Q).{% endcomment %}
+{% url 'pages:home' as u_home %}{% url 'catalog:list' as u_catalog %}{% url 'catalog:search' as u_search %}{% url 'inquiries:create' as u_create %}{% url 'pages:delivery' as u_delivery %}{% url 'pages:payment' as u_payment %}{% url 'pages:returns' as u_returns %}{% url 'pages:contacts' as u_contacts %}
+<script type="speculationrules">{"prefetch":[{"source":"document","eagerness":"moderate","where":{"and":[{"href_matches":["{{ u_home }}","{{ u_catalog }}*","{{ u_create }}","{{ u_create }}?*","{{ u_delivery }}","{{ u_payment }}","{{ u_returns }}","{{ u_contacts }}"]},{"not":{"href_matches":"{{ u_search }}*"}}]}}]}</script>

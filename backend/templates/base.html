@@ -35,6 +35,7 @@
   <script src="{% static 'js/ui.js' %}" defer></script>
   <script src="{% static 'js/site.js' %}" defer></script>
   {% include "includes/tg_head.html" %}
+  {% include "includes/speculation_rules.html" %}
   {% block extra_head %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
