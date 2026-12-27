@@ -16,7 +16,7 @@ from apps.orders.models import Order, OrderCancellation, Payment, ReturnRequest
 
 def _order(quoted_inquiry):
     quotes = list(Quote.objects.filter(item__inquiry=quoted_inquiry).order_by("id"))
-    return services.create_order_from_quotes(quoted_inquiry, [quotes[0], quotes[2]])
+    return services.confirm_order(services.create_order_from_quotes(quoted_inquiry, [quotes[0], quotes[2]]))
 
 
 def _paid(order, user):
@@ -319,7 +319,7 @@ def _committed_order(completed=False):
     add_quote(items[0], 5_000_000)
     add_quote(items[1], 200_000)
     inquiry.set_status(Inquiry.Status.QUOTED)
-    order = services.create_order_from_quotes(inquiry, list(Quote.objects.filter(item__inquiry=inquiry)))
+    order = services.confirm_order(services.create_order_from_quotes(inquiry, list(Quote.objects.filter(item__inquiry=inquiry))))
     order = _completed(order, user) if completed else _paid(order, user)
     return order, user
 

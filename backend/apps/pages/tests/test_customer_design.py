@@ -13,7 +13,7 @@ from django.utils import timezone
 from apps.catalog.models import Category
 from apps.catalog.tests.test_images import add_image
 from apps.orders.models import Order, PaymentQR
-from apps.orders.services import create_order_from_quotes
+from apps.orders.services import confirm_order, create_order_from_quotes
 from conftest import make_png
 
 pytestmark = pytest.mark.django_db
@@ -26,7 +26,7 @@ CUSTOMER_DIRS = ("pages", "inquiries", "orders", "catalog", "customers", "telegr
 def order(quoted_inquiry, region):
     items = list(quoted_inquiry.items.all())
     quotes = [items[0].quotes.get(kind="original"), items[1].quotes.get()]
-    return create_order_from_quotes(quoted_inquiry, quotes, region=region, city="Yunusobod")
+    return confirm_order(create_order_from_quotes(quoted_inquiry, quotes, region=region, city="Yunusobod"))
 
 
 # --- Qism sahifasi: galereya --------------------------------------------------------------------------

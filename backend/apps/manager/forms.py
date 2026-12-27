@@ -373,6 +373,15 @@ class ConfirmAdvanceForm(forms.Form):
         return not_in_future(self.cleaned_data.get("paid_on"))
 
 
+class AdvancePercentForm(forms.Form):
+    """Oldindan to'lov foizi: buyurtmani tasdiqlashda yoki to'lov kelguncha tuzatishda."""
+
+    percent = forms.IntegerField(
+        label=_("Advance payment, %"), min_value=1, max_value=100,
+        widget=forms.TextInput(attrs={**NUM, "maxlength": 3, "data-percent-input": True}),
+    )
+
+
 class DeliveryFeeForm(forms.Form):
     delivery_fee = MoneyField(
         label=_("Delivery to the region, so'm"), min_value=0, widget=forms.TextInput(attrs=NUM)

@@ -31,7 +31,9 @@ def _default_language():
 def order(quoted_inquiry, region):
     items = list(quoted_inquiry.items.all())
     quotes = [items[0].quotes.get(kind="original"), items[1].quotes.get()]
-    return order_services.create_order_from_quotes(quoted_inquiry, quotes, region=region, city="Yunusobod")
+    return order_services.confirm_order(
+        order_services.create_order_from_quotes(quoted_inquiry, quotes, region=region, city="Yunusobod")
+    )
 
 
 @pytest.fixture

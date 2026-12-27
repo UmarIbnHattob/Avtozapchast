@@ -14,6 +14,7 @@
 </div>
 <p class="fact-caption">{% translate "Goods total" %} → {% translate "Advance payment" %}</p>
 <p>{% if biz.advance_includes_shipping %}{% translate "The advance percent is taken from the goods total and the shipping from abroad. Delivery to the region is not included." %}{% else %}{% translate "The advance percent is taken from the goods total only. Shipping from abroad and delivery to the region are separate amounts and are not included in the advance." %}{% endif %}{% if biz.threshold_includes_delivery %} {% translate "When choosing the percent, shipping and delivery to the region are added to the goods total." %}{% endif %}</p>
+<p>{% translate "For some parts the manager may set a different percentage (up to 100%): you will see the final amount before you pay." %} {% translate "You can also pay more than the minimum in advance if you wish." %}</p>
 <p>{% translate "The order total = goods + shipping from abroad + delivery to the region." %}</p>
 <p>{% translate "The remaining amount is paid when the part arrives, before it is handed over or sent to your region." %}</p>
 

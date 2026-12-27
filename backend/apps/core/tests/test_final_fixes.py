@@ -33,7 +33,7 @@ def _order(quoted_inquiry, methods=None):
         quote.shipping_method = method
         quote.shipping_price = 50_000
         quote.save()
-    return order_services.create_order_from_quotes(quoted_inquiry, chosen)
+    return order_services.confirm_order(order_services.create_order_from_quotes(quoted_inquiry, chosen))
 
 
 # --- format_decimal (kurs toasti) -----------------------------------------------------------

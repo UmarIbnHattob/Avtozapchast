@@ -10,7 +10,7 @@ from django.utils import translation
 from apps.accounts.models import User
 from apps.core.models import BusinessSettings, Region
 from apps.manager.menu import ADMIN_SECTIONS, admin_url
-from apps.orders.services import create_order_from_quotes
+from apps.orders.services import confirm_order, create_order_from_quotes
 
 pytestmark = pytest.mark.django_db
 PASSWORD = "Sinov-parol-77"
@@ -33,7 +33,7 @@ def owner_client(client):
 def order(quoted_inquiry, region):
     items = list(quoted_inquiry.items.all())
     quotes = [items[0].quotes.get(kind="original"), items[1].quotes.get()]
-    return create_order_from_quotes(quoted_inquiry, quotes, region=region, city="Yunusobod")
+    return confirm_order(create_order_from_quotes(quoted_inquiry, quotes, region=region, city="Yunusobod"))
 
 
 def test_admin_pages_use_panel_shell(owner_client):

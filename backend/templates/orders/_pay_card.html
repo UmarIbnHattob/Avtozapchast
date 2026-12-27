@@ -9,6 +9,7 @@ Summa va buyurtma raqami nusxalanadi (payment.js), QR bosilsa pastki varaqda kat
       <h2 class="card-title" id="pay-title">{% if due.is_advance %}{% translate "Pay the advance payment" %}{% else %}{% translate "Pay the remaining amount" %}{% endif %}</h2>
       {% if due.is_advance %}
       <p class="pay-head-text">{% if biz.advance_includes_shipping %}{% blocktranslate with p=order.advance_percent %}Advance payment is {{ p }}% of the goods and shipping total.{% endblocktranslate %}{% else %}{% blocktranslate with p=order.advance_percent %}Advance payment is {{ p }}% of the goods total.{% endblocktranslate %} {% translate "Shipping from abroad and delivery to the region are paid with the remaining amount." %}{% endif %}
+        {% if due.amount > due.minimum %}{% blocktranslate with a=due.minimum|som %}You chose a larger amount; the minimum is {{ a }}.{% endblocktranslate %}{% endif %}
         {% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}After the advance payment is received the part arrives in {{ min }}–{{ max }} business days.{% endblocktranslate %}</p>
       {% endif %}
     </div>
@@ -43,6 +44,12 @@ Summa va buyurtma raqami nusxalanadi (payment.js), QR bosilsa pastki varaqda kat
         aria-label="{% translate 'Copy the order number' %}">{% icon "copy" size=16 %}<span>{% translate "Copy" %}</span></button>
     </div>
   </div>
+
+  {% if can_change_advance %}
+  <form method="post" action="{% url 'orders:advance_amount' order.token %}" data-advance-form novalidate>{% csrf_token %}
+    {% include "orders/_advance_other.html" with min=due.minimum max=due.max_claim submit=1 %}
+  </form>
+  {% endif %}
 
   {% if qrs %}
   <ul class="pay-qrs" role="list">

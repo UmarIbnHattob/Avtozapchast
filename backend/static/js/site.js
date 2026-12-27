@@ -303,6 +303,60 @@
     // Server (core.utils.format_amount) bilan bir xil: minglik ajratuvchi — ajralmas bo'shliq
     return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") + " " + currency;
   }
+  // --- "Boshqa summa": oldindan to'lov uchun eng kam summadan jamigacha (orders/_advance_other.html) ---
+  function initAdvanceOther() {
+    document.querySelectorAll("[data-advance-other]").forEach(function (box) {
+      var input = box.querySelector("input");
+      var range = box.querySelector("[data-advance-range]");
+      var form = box.closest("form");
+      if (!input || !form) return;
+      var currency = box.getAttribute("data-currency") || "";
+      function limit(name) { return Number(box.getAttribute("data-" + name)) || 0; }
+      function fill(name) {
+        return (box.getAttribute(name) || "").replace("{min}", formatAmount(limit("min"), currency))
+          .replace("{max}", formatAmount(limit("max"), currency));
+      }
+      function check() {
+        var raw = input.value.trim();
+        if (!raw) return "";
+        var text = raw.replace(/\s+/g, "");
+        if (!/^\d+$/.test(text)) return fill("data-error-number");
+        if (Number(text) < limit("min")) return fill("data-error-min");
+        if (Number(text) > limit("max")) return fill("data-error-max");
+        return "";
+      }
+      function show() {
+        var message = check();
+        if (window.zapForm) { if (message) window.zapForm.setError(input, message); else window.zapForm.clearError(input); }
+        return message;
+      }
+      // Tanlov o'zgarsa (options sahifasi) chegaralar yangilanadi; hali variant tanlanmagan bo'lsa — yashirin
+      box.zapRefresh = function () {
+        box.hidden = !limit("min");
+        if (range) range.textContent = fill("data-range");
+        if (input.value.trim()) show();
+      };
+      input.addEventListener("input", function () { if (window.zapForm) window.zapForm.clearError(input); });
+      input.addEventListener("blur", function () {
+        var text = input.value.replace(/\s+/g, "");
+        if (/^\d+$/.test(text)) input.value = formatAmount(Number(text), "").trim();
+        show();
+      });
+      // Yopilsa — tanlov bekor: eng kam summa to'lanadi
+      box.addEventListener("toggle", function () {
+        if (box.open) { input.focus({ preventScroll: true }); return; }
+        input.value = "";
+        if (window.zapForm) window.zapForm.clearError(input);
+      });
+      form.addEventListener("submit", function (e) {
+        if (box.hidden || !show()) return;
+        e.preventDefault();
+        if (window.zapForm) window.zapForm.focus(input); else input.focus();
+      });
+      box.zapRefresh();
+    });
+  }
+
   function initQuoteForm() {
     var form = document.querySelector("[data-quote-form]");
     if (!form) return;
@@ -331,10 +385,17 @@
       setText("[data-total]", formatAmount(goods + shipping, currency));
       setText("[data-advance]", formatAmount(advance, currency));
       setText("[data-advance-percent]", percent);
+      var other = form.querySelector("[data-advance-other]");
+      if (other && other.zapRefresh) {
+        other.setAttribute("data-min", advance);
+        other.setAttribute("data-max", goods + shipping);
+        other.zapRefresh();
+      }
     }
     form.addEventListener("change", update);
     update();
-    form.addEventListener("submit", function () {
+    form.addEventListener("submit", function (e) {
+      if (e.defaultPrevented) return; // "Boshqa summa" xatosi
       var btn = form.querySelector("button[type=submit]");
       if (btn) setTimeout(function () {
         if (btn.disabled) return;
@@ -569,6 +630,7 @@
   syncGarage();
   initLocalGarage();
   initRequestForm();
+  initAdvanceOther();
   initQuoteForm();
   initGallery();
   initOtpForms();

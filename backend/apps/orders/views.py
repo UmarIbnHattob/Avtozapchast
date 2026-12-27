@@ -9,13 +9,17 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from apps.core.models import BusinessSettings
+from apps.core.utils import format_amount
 from apps.customers.security import client_ip, hit, rate_limited
 from apps.inquiries.models import Inquiry
 
-from .forms import OrderLookupForm, PaymentClaimForm, ReturnRequestForm
+from .forms import OrderLookupForm, PaymentClaimForm, ReturnRequestForm, parse_amount
 from .models import Order, PaymentClaim, ReturnRequest
 from .payments import active_qrs, create_payment_claim, payment_due
-from .services import can_request_return, create_return_request, return_deadline_for, return_preview
+from .services import (
+    advance_is_open, can_request_return, create_return_request, return_deadline_for, return_preview,
+    set_requested_advance,
+)
 
 LOOKUP_RATE_LIMIT = 10
 LOOKUP_WINDOW = 60 * 60
@@ -82,6 +86,9 @@ def _render_public(request, order, claim_form=None, status=200):
             "return_deadline": return_deadline_for(order),
             "is_new": bool(request.GET.get("new")),
             "show_telegram": not order.customer.telegram_id,
+            "awaiting_confirmation": order.status == Order.Status.AWAITING_CONFIRMATION,
+            # "Boshqa summa": faqat oldindan to'lov, hali hech narsa to'lanmagan va xabar yuborilmagan
+            "can_change_advance": bool(due and due.is_advance and advance_is_open(order)),
             "awaiting_advance": order.status == Order.Status.AWAITING_ADVANCE,
             "due": due,
             # QR rasmi borlar — kod bo'lib, faqat kartalar — nusxalanadigan qator bo'lib chiqadi
@@ -98,6 +105,22 @@ def _render_public(request, order, claim_form=None, status=200):
 @never_cache
 def public(request, token):
     return _render_public(request, _get_order(token))
+
+
+@never_cache
+@require_POST
+def advance_amount(request, token):
+    """Mijoz: oldindan to'lov uchun boshqa summa (eng kam summadan jamigacha). Bo'sh — eng kam summa."""
+    order = _get_order(token)
+    raw = (request.POST.get("advance_amount") or "").strip()
+    try:
+        order = set_requested_advance(order, parse_amount(raw) if raw else order.advance_amount)
+    except ValidationError as exc:
+        for msg in exc.messages:
+            messages.error(request, msg)
+    else:
+        messages.success(request, _("Amount to pay: %(amount)s so'm.") % {"amount": format_amount(order.planned_advance)})
+    return redirect(order.get_public_url() + "#pay")
 
 
 def _claim_error(request, order, form, status=400):

@@ -46,7 +46,7 @@ def test_delivery_counts_only_when_enabled():
 def _create_order(quoted_inquiry, pick=(0, 2)):
     quotes = list(Quote.objects.filter(item__inquiry=quoted_inquiry).order_by("id"))
     chosen = [quotes[i] for i in pick]
-    return services.create_order_from_quotes(quoted_inquiry, chosen)
+    return services.confirm_order(services.create_order_from_quotes(quoted_inquiry, chosen))
 
 
 def test_create_order_from_quotes(quoted_inquiry):
@@ -58,7 +58,8 @@ def test_create_order_from_quotes(quoted_inquiry):
     assert order.status == Order.Status.AWAITING_ADVANCE
     quoted_inquiry.refresh_from_db()
     assert quoted_inquiry.status == Inquiry.Status.ACCEPTED
-    assert order.status_logs.count() == 1
+    # Mijoz buyurtmasi menejer tasdig'ini kutadi, keyin oldindan to'lov (ikkalasi ham tarixda)
+    assert list(order.status_logs.order_by("id").values_list("status", flat=True)) == ["to_confirm", "awaiting_advance"]
 
 
 def test_cannot_choose_two_options_for_same_part(quoted_inquiry):

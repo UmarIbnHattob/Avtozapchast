@@ -289,6 +289,8 @@ def _cabinet_orders(customer):
     )
     for order in orders:
         active = order.status not in (Order.Status.COMPLETED, Order.Status.CANCELLED, Order.Status.RETURNED)
+        # Menejer tasdiqlamaguncha mijozdan to'lov so'ralmaydi
+        active = active and order.status != Order.Status.AWAITING_CONFIRMATION
         order.due_now = max(0, order.total - order.paid_sum) if active else 0
         # Oldindan to'lov kutilayotganda mijozga hozir to'lanadigan summa ko'rsatiladi (butun qarz emas)
         order.advance_now = (

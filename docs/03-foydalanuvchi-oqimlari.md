@@ -100,6 +100,21 @@ panelidagi "Biznes sozlamalari"da egasi o'zgartiradi):
 - "Oldindan to'lov chet eldan olib kelishni ham qamraydi" (`advance_includes_shipping`) — standart **o'chiq**
   (yoqilsa foiz tovar + olib kelish summasidan olinadi; viloyatga yetkazish baribir kirmaydi).
 
+### Menejer tasdig'i, boshqa foiz va "Boshqa summa"
+
+Biznes egasi qoidasi (2026-12-27):
+
+```
+Mijoz variantni tanlab buyurtma beradi → "Menejer tasdig'i kutilmoqda" (to'lov hali so'ralmaydi)
+   → menejer buyurtmani tekshirib tasdiqlaydi va foizni belgilaydi: 30%, 50%, 100% yoki istalgan 1–100%
+   → mijozga aniq summa bilan xabar boradi → "Oldindan to'lov kutilmoqda"
+```
+
+- Foiz yuqoridagi sozlama bilan bir xil bazadan (standart — faqat tovar summasidan) olinadi, 100% bo'lsa ham.
+- Mijoz to'lov yubormaguncha menejer foizni o'zgartira oladi; mijozga yangi summa haqida xabar boradi.
+- Mijoz "Boshqa summa" orqali ko'proq to'lashi mumkin: eng kam oldindan to'lovdan buyurtma jamisigacha.
+  Kam summa qabul qilinmaydi. Menejer belgilagan summa kattaroq bo'lsa, o'sha so'raladi.
+
 ### Muddat
 
 Umumiy oraliq: **5–21 ish kuni**, **oldindan to'lov qabul qilingan kundan** hisoblanadi. Aniq muddat har bir

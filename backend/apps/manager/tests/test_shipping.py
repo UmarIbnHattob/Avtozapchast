@@ -203,7 +203,7 @@ def test_order_detail_shows_shipping_breakdown(staff_client, inquiry):
     items = list(inquiry.items.all())
     air = add_quote(items[0], 5_000_000, shipping_price=600_000, shipping_cost=500_000)
     inquiry.set_status(Inquiry.Status.QUOTED)
-    order = order_services.create_order_from_quotes(inquiry, [air])
+    order = order_services.confirm_order(order_services.create_order_from_quotes(inquiry, [air]))
     response = staff_client.get(reverse("manager:order", kwargs={"pk": order.pk}))
     assert response.status_code == 200
     html = response.content.decode()

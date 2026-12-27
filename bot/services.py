@@ -753,5 +753,6 @@ def open_counts() -> dict:
     return {
         "new": Inquiry.objects.filter(status=Inquiry.Status.NEW).count(),
         "open": Inquiry.objects.filter(status__in=Inquiry.OPEN_STATUSES).count(),
+        "to_confirm": Order.objects.filter(status=Order.Status.AWAITING_CONFIRMATION).count(),
         "awaiting_advance": Order.objects.filter(status=Order.Status.AWAITING_ADVANCE).count(),
     }

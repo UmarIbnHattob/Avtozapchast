@@ -38,7 +38,7 @@ def owner_client(client, django_user_model):
 @pytest.fixture
 def order(quoted_inquiry):
     quotes = list(Quote.objects.filter(item__inquiry=quoted_inquiry).order_by("id"))
-    return order_services.create_order_from_quotes(quoted_inquiry, [quotes[0], quotes[2]])
+    return order_services.confirm_order(order_services.create_order_from_quotes(quoted_inquiry, [quotes[0], quotes[2]]))
 
 
 @pytest.fixture

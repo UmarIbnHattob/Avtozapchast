@@ -5,10 +5,13 @@
 {% block topbar_sub %}<p class="topbar-sub">{% icon "calendar" %}{% now "d.m.Y" %} · {% now "l" %}</p>{% endblock %}
 {% block content %}
 <div class="dash">
-  {% if missing_rates or claims_pending %}
+  {% if missing_rates or claims_pending or orders.to_confirm %}
   <div class="dash-banners">
     {% if missing_rates %}
     <a class="banner banner-warning" href="{% url 'manager:rates' %}">{% icon "triangle-alert" %}<span class="banner-text">{% translate "Today's currency rate is not entered — prices will use the last rate." %} ({{ missing_rates|join:", " }})</span><span class="banner-cta">{% translate "Enter rate" %}{% icon "chevron-right" %}</span></a>
+    {% endif %}
+    {% if orders.to_confirm %}
+    <a class="banner banner-info" href="{% url 'manager:order_list' %}?status=to_confirm">{% icon "clipboard-list" %}<span class="banner-text">{% blocktranslate count n=orders.to_confirm %}{{ n }} order to confirm{% plural %}{{ n }} orders to confirm{% endblocktranslate %}</span><span class="banner-cta">{% translate "Check" %}{% icon "chevron-right" %}</span></a>
     {% endif %}
     {% if claims_pending %}
     <a class="banner banner-info" href="{% url 'manager:payment_claims' %}">{% icon "receipt" %}<span class="banner-text">{% blocktranslate count n=claims_pending %}{{ n }} payment to confirm{% plural %}{{ n }} payments to confirm{% endblocktranslate %}</span><span class="banner-cta">{% translate "Check" %}{% icon "chevron-right" %}</span></a>

@@ -144,8 +144,8 @@ async def panel(message: Message):
     url = settings.SITE_URL + "/manager/"
     counts = await db(services.open_counts)
     text = _(
-        "New requests: %(new)s\nOpen requests: %(open)s\nOrders awaiting advance payment: %(awaiting)s"
-    ) % {"new": counts["new"], "open": counts["open"], "awaiting": counts["awaiting_advance"]}
+        "New requests: %(new)s\nOpen requests: %(open)s\nOrders to confirm: %(to_confirm)s\nOrders awaiting advance payment: %(awaiting)s"
+    ) % {"new": counts["new"], "open": counts["open"], "to_confirm": counts["to_confirm"], "awaiting": counts["awaiting_advance"]}
     if not services.is_button_url(url):
         text += "\n" + esc(url)
     await message.answer(text, reply_markup=kb.url_kb([(_("Open the manager panel"), url)]))

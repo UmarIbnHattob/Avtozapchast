@@ -1,0 +1,12 @@
+{% load i18n zap ui %}{# "Boshqa summa": eng kam oldindan to'lovdan jamigacha (site.js initAdvanceOther tekshiradi, server ham). Parametrlar: min, max, value, submit=1 — alohida shaklda saqlash tugmasi #}
+<details class="advance-other" data-advance-other data-min="{{ min }}" data-max="{{ max }}" data-currency="{% translate "so'm" %}"
+         data-range="{% translate 'From {min} to {max}' %}" data-error-min="{% translate 'The amount cannot be less than {min}.' %}"
+         data-error-max="{% translate 'The amount cannot be more than {max}.' %}" data-error-number="{% translate 'Enter the amount in digits.' %}"{% if value %} open{% endif %}>
+  <summary class="advance-other-toggle">{% icon "pencil" size=16 %}<span>{% translate "Other amount" %}</span>{% icon "chevron-down" size=16 class="chev" %}</summary>
+  <div class="field">
+    <label class="field-label" for="advance-amount">{% translate "How much do you want to pay in advance?" %}</label>
+    <input type="text" id="advance-amount" name="advance_amount" inputmode="numeric" autocomplete="off" maxlength="20" value="{{ value }}" aria-describedby="advance-range">
+    <p class="help" id="advance-range" data-advance-range>{% blocktranslate with a=min|som b=max|som %}From {{ a }} to {{ b }}{% endblocktranslate %}</p>
+  </div>
+  {% if submit %}<button class="btn btn-secondary btn-block">{% translate "Save the amount" %}</button>{% endif %}
+</details>

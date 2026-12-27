@@ -556,6 +556,28 @@ html:has(.sticky-bar) { scroll-padding-bottom: calc(var(--sticky-bottom-h, 10rem
 .totals-panel .is-highlight > :last-child { font-size: 17px; }
 .totals-panel .sticky-bar-actions .btn { width: 100%; }
 .options-layout > .totals-panel { margin: 0 calc(-1 * var(--gutter)); }
+/* "Boshqa summa" (orders/_advance_other.html): jami paneli va to'lov kartasida */
+.advance-other { margin-bottom: var(--space-3); }
+.advance-other[hidden] { display: none; }
+.advance-other-toggle {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 12px; cursor: pointer; list-style: none;
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; color: var(--color-text);
+}
+.advance-other-toggle::-webkit-details-marker { display: none; }
+.advance-other-toggle:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.advance-other-toggle .chev { transition: transform var(--duration-base) var(--ease-standard); }
+.advance-other[open] > .advance-other-toggle .chev { transform: rotate(180deg); }
+.advance-other > .field { margin: var(--space-3) 0 0; }
+.advance-other > .btn { margin-top: var(--space-3); }
+.pay-card .advance-other { margin-top: var(--space-3); }
+/* Telefonda yopishqoq panel ekranni to'sib qo'ymasin: chegarasiz tugma, summa yozilayotganda tovar/yetkazish qatorlari yashirin */
+@media (max-width: 767.98px) {
+  .totals-panel .advance-other { margin: 0 0 4px; }
+  .totals-panel .advance-other-toggle { border-color: transparent; color: var(--color-link, var(--color-text)); }
+  .totals-panel .advance-other[open] { margin-bottom: var(--space-3); }
+  .totals-panel .advance-other > .field { margin-top: 0; }
+  .totals-panel .amounts:has(~ .advance-other[open]) .totals-cell { display: none; }
+}
 @media (min-width: 768px) {
   .options-layout { grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-5); }
   .options-layout > .totals-panel {

@@ -63,6 +63,12 @@ def test_order_flow_sends_messages(quoted_inquiry, manager_user, sent, django_ca
     assert any(chat == 777 and order.number in text for chat, text, _ in sent["telegram"])
     assert any(chat == 111 for chat, _, _ in sent["telegram"])
     sent["telegram"].clear()
+    # Menejer tasdiqlaydi (100%): mijozga to'lov summasi va sahifa havolasi boradi
+    with django_capture_on_commit_callbacks(execute=True):
+        order = order_services.confirm_order(order, manager_user, percent=100)
+    chat, text, _buttons = sent["telegram"][0]
+    assert len(sent["telegram"]) == 1 and chat == 777 and "10\xa0200\xa0000" in text
+    sent["telegram"].clear()
     order_services.record_payment(order, Payment.Kind.ADVANCE, order.advance_amount, Payment.Method.CASH)
     with django_capture_on_commit_callbacks(execute=True):
         order_services.confirm_advance(order, manager_user)
@@ -183,4 +189,11 @@ def test_order_created_messages_show_goods_and_shipping(inquiry, manager_user, s
     assert "3\xa0000\xa0000" in texts[111]
     # Mijoz xabari ham summa tarkibini ko'rsatadi
     assert order.number in texts[777]
-    assert "600\xa0000" in texts[777] and "10\xa0600\xa0000" in texts[777] and "3\xa0000\xa0000" in texts[777]
+    assert "600\xa0000" in texts[777] and "10\xa0600\xa0000" in texts[777]
+    # To'lov summasi mijozga faqat menejer tasdiqlagandan keyin yuboriladi (foiz o'zgarishi mumkin)
+    assert "3\xa0000\xa0000" not in texts[777]
+    sent["telegram"].clear()
+    with translation.override("en"), django_capture_on_commit_callbacks(execute=True):
+        order_services.confirm_order(order)
+    assert [chat for chat, _, _ in sent["telegram"]] == [777]
+    assert "3\xa0000\xa0000" in sent["telegram"][0][1]

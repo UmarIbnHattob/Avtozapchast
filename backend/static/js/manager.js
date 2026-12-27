@@ -219,6 +219,31 @@
     }, reducedMotion ? 0 : 220);
   });
 
+  // Oldindan to'lov foizi (partials/advance_percent.html): tez tanlash tugmalari va jonli summa.
+  // Yaxlitlash serverdagi percent_of bilan bir xil (0,5 — yuqoriga).
+  function percentUpdate(box) {
+    var input = box.querySelector("[data-percent-input]");
+    var out = box.querySelector("[data-percent-amount]");
+    var percent = /^\d{1,3}$/.test(input.value.trim()) ? Number(input.value) : 0;
+    var valid = percent >= 1 && percent <= 100;
+    box.querySelectorAll("[data-percent]").forEach(function (b) {
+      b.setAttribute("aria-pressed", Number(b.getAttribute("data-percent")) === percent ? "true" : "false");
+    });
+    input.setAttribute("aria-invalid", valid ? "false" : "true");
+    var sum = Math.floor(Number(box.getAttribute("data-base")) * percent / 100 + 0.5);
+    out.textContent = valid ? String(sum).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") + " " + box.getAttribute("data-currency") : "—";
+  }
+  document.addEventListener("click", function (event) {
+    var chip = event.target.closest("[data-percent]");
+    if (!chip) return;
+    var box = chip.closest("[data-percent-form]");
+    box.querySelector("[data-percent-input]").value = chip.getAttribute("data-percent");
+    percentUpdate(box);
+  });
+  document.addEventListener("input", function (event) {
+    if (event.target.matches("[data-percent-input]")) percentUpdate(event.target.closest("[data-percent-form]"));
+  });
+
   // Gorizontal chiplar: tanlangan chip ko'rinadigan joyda bo'lsin (masalan, "Rad etildi" ro'yxat oxirida)
   function revealSelectedChips() {
     document.querySelectorAll(".chips-scroll").forEach(function (row) {

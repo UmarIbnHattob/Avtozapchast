@@ -90,7 +90,7 @@ suriladi (scroll-snap), rasm bosilsa katta JPEG ochiladi. {% endcomment %}
         <ul class="fit-list">
           {% for f in fitments %}<li><span>{{ f.make.name }}{% if f.model %} {{ f.model.name }}{% endif %}{% if f.modification %} · {{ f.modification.name }}{% endif %}</span>{% if f.year_from or f.year_to %}<span class="fit-years">{{ f.year_from|default_if_none:"" }}–{{ f.year_to|default_if_none:"" }}</span>{% endif %}</li>{% endfor %}
         </ul>
-        <p class="help">{% translate "Fitment was confirmed on these vehicles. Always check by VIN." %}</p>
+        <p class="help">{% translate "Cars this part is known to fit. Before ordering, the manager always checks by VIN." %}</p>
       </section>
       {% endif %}
 

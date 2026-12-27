@@ -28,7 +28,7 @@ hisobotlar, summalar, yetkazish, qaytarish (keng to'lov kartasi chap ustunda —
     {% icon "circle-check" %}
     <div>
       <p><strong>{% blocktranslate with n=order.number %}Order {{ n }} has been created!{% endblocktranslate %}</strong></p>
-      <p class="banner-text">{% translate "Pay the advance payment to start the order. Save the link to this page to follow the order status." %}</p>
+      <p class="banner-text">{% if awaiting_confirmation %}{% translate "The manager will check and confirm it. Save the link to this page to follow the order status." %}{% else %}{% translate "Pay the advance payment to start the order. Save the link to this page to follow the order status." %}{% endif %}</p>
     </div>
   </div>
   {% endif %}
@@ -46,6 +46,11 @@ hisobotlar, summalar, yetkazish, qaytarish (keng to'lov kartasi chap ustunda —
     <div class="order-main">
       {% if due %}
       <div class="o-pay">{% include "orders/_pay_card.html" %}</div>
+      {% elif awaiting_confirmation %}
+      <section class="card o-pay" id="pay">
+        <h2 class="card-title card-title-icon">{% icon "clock" %}{% translate "The manager is checking your order" %}</h2>
+        <p>{% translate "You do not need to pay yet. After the manager confirms the order, the exact advance payment and the payment details will appear here." %}</p>
+      </section>
       {% elif awaiting_advance %}
       <section class="card o-pay" id="pay">
         <h2 class="card-title card-title-icon">{% icon "clock" %}{% translate "Advance payment" %}</h2>
@@ -148,6 +153,7 @@ hisobotlar, summalar, yetkazish, qaytarish (keng to'lov kartasi chap ustunda —
           <div class="amount-row"><span>{% translate "Delivery to the region" %}</span><span>{% if order.delivery_fee %}{{ order.delivery_fee|som }}{% elif order.delivery_method == "pickup" %}—{% else %}<span class="muted amount-text">{% translate "agreed with the manager" %}</span>{% endif %}</span></div>
           <div class="amount-row is-total"><span>{% translate "Total" %}</span><span>{{ order.total|som }}</span></div>
           <div class="amount-row"><span>{% translate "Advance payment" %} ({{ order.advance_percent }}%)</span><span>{{ order.advance_amount|som }}</span></div>
+          {% if order.advance_requested and awaiting_confirmation or order.advance_requested and awaiting_advance %}<div class="amount-row"><span>{% translate "Amount you chose" %}</span><span>{{ order.planned_advance|som }}</span></div>{% endif %}
           <div class="amount-row"><span>{% translate "Paid" %}</span><span class="amount-paid">{{ order.amount_paid|som }}</span></div>
           {% if order.amount_refunded %}<div class="amount-row"><span>{% translate "Refunded" %}</span><span>{{ order.amount_refunded|som }}</span></div>{% endif %}
           {% if order.status != "cancelled" and order.status != "returned" %}<div class="amount-row is-highlight"><span>{% translate "Left to pay" %}</span><span>{{ order.balance_due|som }}</span></div>{% endif %}

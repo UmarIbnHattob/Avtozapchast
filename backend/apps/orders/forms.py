@@ -96,6 +96,25 @@ _AMOUNT_RE = re.compile(r"\d+(?:[ \u00a0\u2009\u202f]+\d+)*")
 _AMOUNT_SUFFIX_RE = re.compile(r"\s*(?:so['‘’ʻ`]?m|сўм|сум|sum|uzs)\.?$", re.IGNORECASE)
 
 
+def parse_amount(value) -> int:
+    """Butun so'm: "1 500 000", "1500000", "1 500 000 so'm". Minglik ajratgich sifatida faqat bo'shliq
+    (oddiy, ajralmas, ingichka) qabul qilinadi. Manfiy son, kasr ("1.5", "12,5"), nuqta / vergul va
+    boshqa belgilar — xato (avval "-5" jimgina 5 so'mga, "1,5" esa 1 so'mga aylanib qolardi)."""
+    raw = (value or "").strip()
+    raw = _AMOUNT_SUFFIX_RE.sub("", raw).strip()
+    if not _AMOUNT_RE.fullmatch(raw):
+        raise forms.ValidationError(
+            _("Enter the amount in so'm as a whole number, digits only, for example 1 500 000."),
+            code="invalid",
+        )
+    digits = _AMOUNT_SPACES_RE.sub("", raw)
+    if len(digits) > 13:
+        raise forms.ValidationError(_("The amount is too large."), code="too_large")
+    if int(digits) <= 0:
+        raise forms.ValidationError(_("The amount must be greater than zero."), code="zero")
+    return int(digits)
+
+
 class PaymentClaimForm(forms.Form):
     """Mijoz: "To'ladim" — summa, ilova, chek skrinshoti (sozlamaga qarab majburiy), izoh."""
 
@@ -129,22 +148,7 @@ class PaymentClaimForm(forms.Form):
             receipt.label = _("Receipt screenshot (optional)")
 
     def clean_amount(self):
-        """Butun so'm: "1 500 000", "1500000", "1 500 000 so'm". Minglik ajratgich sifatida faqat bo'shliq
-        (oddiy, ajralmas, ingichka) qabul qilinadi. Manfiy son, kasr ("1.5", "12,5"), nuqta / vergul va
-        boshqa belgilar — xato (avval "-5" jimgina 5 so'mga, "1,5" esa 1 so'mga aylanib qolardi)."""
-        raw = (self.cleaned_data.get("amount") or "").strip()
-        raw = _AMOUNT_SUFFIX_RE.sub("", raw).strip()
-        if not _AMOUNT_RE.fullmatch(raw):
-            raise forms.ValidationError(
-                _("Enter the amount in so'm as a whole number, digits only, for example 1 500 000."),
-                code="invalid",
-            )
-        digits = _AMOUNT_SPACES_RE.sub("", raw)
-        if len(digits) > 13:
-            raise forms.ValidationError(_("The amount is too large."), code="too_large")
-        if int(digits) <= 0:
-            raise forms.ValidationError(_("The amount must be greater than zero."), code="zero")
-        return int(digits)
+        return parse_amount(self.cleaned_data.get("amount"))
 
     def clean_app(self):
         value = self.cleaned_data.get("app")

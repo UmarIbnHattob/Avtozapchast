@@ -7,6 +7,8 @@ from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 from modeltranslation.admin import TranslationAdmin, TranslationTabularInline
 
+from apps.core.utils import latin_to_cyrillic
+
 from .images import TILE_COLOR, validate_part_image
 from .models import Brand, Category, Part, PartCross, PartFitment, PartImage
 
@@ -15,7 +17,7 @@ TILE_CSS = "#%02X%02X%02X" % TILE_COLOR
 
 def thumb_html(image: PartImage | None, size: int = 56):
     """Admin uchun kichik rasm (plitka fonida, nisbat saqlangan)."""
-    style = (f"width:{size}px;height:{size}px;object-fit:contain;border-radius:8px;background:{TILE_CSS};"
+    style = (f"width:{size}px;min-width:{size}px;max-width:none;height:{size}px;object-fit:contain;border-radius:8px;background:{TILE_CSS};"
              "display:block")
     if image is None or not image.image:
         return format_html('<span style="{};display:inline-block"></span>', style)
@@ -205,6 +207,28 @@ class PartAdmin(TranslationAdmin):
     autocomplete_fields = ("brand", "category")
     readonly_fields = ("number_clean", "created_at", "updated_at")
     inlines = [PartImageInline, PartFitmentInline, PartCrossInline]
+    # Eng kerakli maydonlar birinchi; kirillcha nom va tavsif bo'sh qolsa, lotinchadan avtomatik to'ladi
+    fieldsets = (
+        (None, {"fields": ("brand", "number", "name_uz", "name_ru", "category", "upload_images",
+                           "show_in_catalog", "approx_price")}),
+        (_("Description"), {"fields": ("description_uz", "description_ru")}),
+        (_("Cyrillic and English texts"), {
+            "classes": ("collapse",),
+            "description": _("Leave the Cyrillic fields empty: they are filled in from the Latin text."),
+            "fields": ("name_uz_cyrl", "name_en", "description_uz_cyrl", "description_en")}),
+        (_("Additional"), {
+            "classes": ("collapse",),
+            "fields": ("vehicle_type", "weight_kg", "number_clean", "created_at", "updated_at")}),
+    )
+
+    def get_changeform_initial_data(self, request):
+        return {"show_in_catalog": True, **super().get_changeform_initial_data(request)}
+
+    def save_model(self, request, obj, form, change):
+        for field in ("name", "description"):
+            if not getattr(obj, f"{field}_uz_cyrl"):
+                setattr(obj, f"{field}_uz_cyrl", latin_to_cyrillic(getattr(obj, f"{field}_uz") or ""))
+        super().save_model(request, obj, form, change)
 
     def get_queryset(self, request):
         return super().get_queryset(request).select_related("brand", "category").prefetch_related("images")

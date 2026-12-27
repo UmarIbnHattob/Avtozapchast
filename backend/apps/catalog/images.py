@@ -7,7 +7,9 @@ Yuklangan har bir rasm:
 3. "asl nusxa" (master) sifatida saqlanadi — uzun tomoni ko'pi bilan 2400 px, shaffof bo'lsa PNG, aks holda JPEG;
 4. bir xil rangli (oq/och) chetlari kesiladi, och fon plitka rangiga (#EAF0FA) almashtiriladi;
 5. o'lchamlar (rendition) yasaladi: qism markazda, to'liq ko'rinadi (hech qachon kesilmaydi), atrofida ~6% bo'sh joy:
-   thumb 192×192, card 640×480, medium 960×720, large 1600×1200 — WebP (sifat 82) va JPEG (zaxira).
+   thumb 192×192, card 640×480, medium 960×720, large 1600×1200 — WebP (sifat 82) va JPEG (zaxira);
+6. har bir o'lchamning pastki o'ng burchagiga sayt logosi qo'yiladi. Unga alohida joy ajratiladi — logo qismni
+   hech qachon to'smaydi. Master logosiz saqlanadi: logo o'zgarsa, o'lchamlarni toza rasmdan qayta yasash mumkin.
 
 Fayl nomlarida mazmun xeshi bor (`<id>-<xesh>-v<versiya>-<o'lcham>.webp`) — brauzer keshi rasm o'zgarganda yangilanadi.
 """
@@ -18,6 +20,8 @@ import hashlib
 import io
 import logging
 from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -33,7 +37,7 @@ except ImportError:  # pragma: no cover
 logger = logging.getLogger(__name__)
 
 # Pipeline o'zgarsa oshiring — `rebuild_part_images` yangi nomli fayllar yasaydi (kesh yangilanadi)
-PIPELINE_VERSION = 1
+PIPELINE_VERSION = 2
 
 TILE_COLOR = (0xEA, 0xF0, 0xFA)  # --color-tile: ikkala mavzuda ham rasm ostidagi och plitka
 RENDITIONS: dict[str, tuple[int, int]] = {
@@ -45,6 +49,10 @@ RENDITIONS: dict[str, tuple[int, int]] = {
 # O'lcham bo'yicha maksimal kattalashtirish (kichik rasm juda xira bo'lib ketmasin)
 MAX_UPSCALE = {"thumb": 4.0, "card": 3.0, "medium": 2.5, "large": 2.0}
 PADDING = 0.06
+# Sayt logosi (shaffof PNG, `design/logo/autozapchast-logo.svg` dan) va uning rasm eniga nisbatan kengligi
+WATERMARK_PATH = Path(__file__).resolve().parent / "assets" / "watermark.png"
+WATERMARK_WIDTH = 0.34
+WATERMARK_WIDTH_THUMB = 0.62  # kichik kvadratda ham o'qilsin
 MASTER_MAX_SIDE = 2400
 WEBP_QUALITY = 82
 JPEG_QUALITY = 85
@@ -267,22 +275,35 @@ def prepare(im: Image.Image) -> Image.Image:
     return im
 
 
+@lru_cache(maxsize=8)
+def watermark(canvas_width: int) -> Image.Image:
+    """Shu kenglikdagi rasm uchun sayt logosi (RGBA)."""
+    share = WATERMARK_WIDTH_THUMB if canvas_width <= RENDITIONS["thumb"][0] else WATERMARK_WIDTH
+    with Image.open(WATERMARK_PATH) as im:
+        logo = im.convert("RGBA")
+    width = round(canvas_width * share)
+    return _resize(logo, (width, round(logo.height * width / logo.width)))
+
+
 def render(im: Image.Image, size: tuple[int, int], max_upscale: float | None = None) -> Image.Image:
-    """Obyekt markazda, to'liq (contain), har tomonda ~6% bo'sh joy, plitka rangidagi fonda. RGB qaytaradi."""
+    """Obyekt markazda, to'liq (contain), har tomonda ~6% bo'sh joy, plitka rangidagi fonda; pastda o'ngda sayt
+    logosi (obyekt logo ustidagi maydonga joylanadi). RGB qaytaradi."""
     width, height = size
     pad = round(min(width, height) * PADDING)
-    box_w, box_h = width - 2 * pad, height - 2 * pad
+    logo = watermark(width)
+    box_w, box_h = width - 2 * pad, height - 2 * pad - logo.height - pad // 2
     scale = min(box_w / im.width, box_h / im.height)
     if max_upscale:
         scale = min(scale, max_upscale)
     new_size = (max(1, min(box_w, round(im.width * scale))), max(1, min(box_h, round(im.height * scale))))
     resized = _resize(im, new_size) if new_size != im.size else im
     canvas = Image.new("RGB", size, TILE_COLOR)
-    offset = ((width - new_size[0]) // 2, (height - new_size[1]) // 2)
+    offset = ((width - new_size[0]) // 2, pad + (box_h - new_size[1]) // 2)
     if resized.mode == "RGBA":
         canvas.paste(resized, offset, resized)
     else:
         canvas.paste(resized, offset)
+    canvas.paste(logo, (width - pad - logo.width, height - pad - logo.height), logo)
     return canvas
 
 

@@ -6,7 +6,7 @@ from django.utils import timezone, translation
 
 from apps.core.models import BusinessSettings
 from apps.orders.models import Order, OrderStatusLog, Payment, ReturnRequest, Shipment
-from apps.orders.services import create_order_from_quotes
+from apps.orders.services import confirm_order, create_order_from_quotes
 from conftest import make_png
 
 pytestmark = pytest.mark.django_db
@@ -23,7 +23,7 @@ def _default_language():
 def order(quoted_inquiry, region):
     items = list(quoted_inquiry.items.all())
     quotes = [items[0].quotes.get(kind="original"), items[1].quotes.get()]
-    return create_order_from_quotes(quoted_inquiry, quotes, region=region, city="Yunusobod")
+    return confirm_order(create_order_from_quotes(quoted_inquiry, quotes, region=region, city="Yunusobod"))
 
 
 @pytest.fixture
@@ -44,7 +44,7 @@ def test_order_page(client, order):
     assert order.number in html
     assert "8600 0000 0000 0000" in html
     assert "noindex" in html
-    assert response.context["timeline"][0]["current"]
+    assert [s["status"] for s in response.context["timeline"] if s["current"]] == ["awaiting_advance"]
     assert reverse("orders:return", kwargs={"token": order.token}) not in html
 
 

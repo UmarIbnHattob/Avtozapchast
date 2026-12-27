@@ -24,6 +24,8 @@ def new_token() -> str:
 
 class Order(models.Model):
     class Status(models.TextChoices):
+        # Mijoz variantlarni tanlab yubordi; menejer tekshirib, oldindan to'lov foizini tasdiqlaydi
+        AWAITING_CONFIRMATION = "to_confirm", _("Awaiting manager confirmation")
         AWAITING_ADVANCE = "awaiting_advance", _("Awaiting advance payment")
         ADVANCE_RECEIVED = "advance_received", _("Advance payment received")
         ORDERED_ABROAD = "ordered_abroad", _("Ordered abroad")
@@ -39,6 +41,7 @@ class Order(models.Model):
     # Ruxsat etilgan o'tishlar (menejer paneli shu ro'yxat bo'yicha tugma ko'rsatadi).
     # Bekor qilish va qaytarish alohida hisob-kitob orqali bajariladi.
     TRANSITIONS = {
+        Status.AWAITING_CONFIRMATION: [Status.AWAITING_ADVANCE],
         Status.AWAITING_ADVANCE: [Status.ADVANCE_RECEIVED],
         Status.ADVANCE_RECEIVED: [Status.ORDERED_ABROAD],
         Status.ORDERED_ABROAD: [Status.IN_TRANSIT, Status.AT_CUSTOMS, Status.ARRIVED],
@@ -54,12 +57,12 @@ class Order(models.Model):
     # Mijozga xabar yuborilmaydigan holatlar (docs/03, 3.4-jadval)
     SILENT_STATUSES = {Status.COMPLETED}
     CANCELLABLE = {
-        Status.AWAITING_ADVANCE, Status.ADVANCE_RECEIVED, Status.ORDERED_ABROAD, Status.IN_TRANSIT,
+        Status.AWAITING_CONFIRMATION, Status.AWAITING_ADVANCE, Status.ADVANCE_RECEIVED, Status.ORDERED_ABROAD, Status.IN_TRANSIT,
         Status.AT_CUSTOMS, Status.ARRIVED, Status.SHIPPED_TO_REGION, Status.READY_FOR_PICKUP,
     }
     # Mijoz ko'radigan bosqichlar ketma-ketligi (holat sahifasidagi chiziq uchun)
     TIMELINE = [
-        Status.AWAITING_ADVANCE, Status.ADVANCE_RECEIVED, Status.ORDERED_ABROAD, Status.IN_TRANSIT,
+        Status.AWAITING_CONFIRMATION, Status.AWAITING_ADVANCE, Status.ADVANCE_RECEIVED, Status.ORDERED_ABROAD, Status.IN_TRANSIT,
         Status.AT_CUSTOMS, Status.ARRIVED, Status.SHIPPED_TO_REGION, Status.COMPLETED,
     ]
 
@@ -91,6 +94,12 @@ class Order(models.Model):
     total = models.BigIntegerField(_("total, so'm"), default=0)
     advance_percent = models.PositiveSmallIntegerField(_("advance payment, %"), default=0)
     advance_amount = models.BigIntegerField(_("advance payment, so'm"), default=0)
+    # Mijoz "Boshqa summa" orqali tanlagan oldindan to'lov (0 — eng kam summa). Majburiy summa — advance_amount;
+    # menejer foizni oshirsa va bu summa undan kam bo'lib qolsa — majburiy summa so'raladi.
+    advance_requested = models.BigIntegerField(
+        _("advance amount chosen by the customer, so'm"), default=0,
+        help_text=_("0 — the customer pays the minimum advance payment."),
+    )
     # Buyurtma yaratilgan paytdagi oldindan to'lov qoidalari (chegara, foizlar, ikki belgi). Oldindan to'lov
     # keyin sozlama o'zgarsa ham o'zgarmaydi; qayta hisoblash kerak bo'lsa — faqat shu qoidalar bo'yicha.
     advance_rules = models.JSONField(_("advance payment rules at order time"), default=dict, blank=True, editable=False)
@@ -166,6 +175,11 @@ class Order(models.Model):
     def advance_due(self) -> int:
         return max(0, self.advance_amount - self.amount_paid)
 
+    @property
+    def planned_advance(self) -> int:
+        """Mijoz to'lamoqchi bo'lgan oldindan to'lov: majburiy summadan kam ham, jamidan ko'p ham emas."""
+        return min(max(self.advance_amount, self.advance_requested), max(self.total, self.advance_amount))
+
     def allowed_transitions(self):
         return [self.Status(s) for s in self.TRANSITIONS.get(self.status, [])]
 
@@ -189,6 +203,12 @@ class Order(models.Model):
         )
         if not passed_customs:
             steps.remove(self.Status.AT_CUSTOMS)
+        # Menejer tasdig'i bosqichi joriy etilishidan oldingi buyurtmalarda bu qadam bo'lmagan
+        if (
+            self.status != self.Status.AWAITING_CONFIRMATION
+            and not self.status_logs.filter(status=self.Status.AWAITING_CONFIRMATION).exists()
+        ):
+            steps.remove(self.Status.AWAITING_CONFIRMATION)
         current_index = steps.index(self.status) if self.status in steps else -1
         if self.status in (self.Status.CANCELLED, self.Status.RETURNED):
             current_index = -1

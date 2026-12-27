@@ -12,6 +12,7 @@ from apps.catalog.models import Part
 from apps.core.utils import normalize_vin
 from apps.customers.models import Customer
 from apps.customers.security import client_ip, current_customer, hit, rate_limited
+from apps.orders.forms import parse_amount
 from apps.orders.services import create_order_from_quotes, selection_totals
 from apps.vehicles.models import Make, VehicleModel
 
@@ -195,6 +196,14 @@ def public(request, token):
             chosen.append(quote)
         if not chosen and not errors:
             errors.append(_("Choose at least one option."))
+        # "Boshqa summa": bo'sh bo'lsa — eng kam oldindan to'lov; chegaralarni servis tekshiradi
+        advance = None
+        advance_raw = request.POST.get("advance_amount", "").strip()
+        if advance_raw:
+            try:
+                advance = parse_amount(advance_raw)
+            except ValidationError as exc:
+                errors.extend(exc.messages)
         if delivery_form.is_valid() and not errors:
             cd = delivery_form.cleaned_data
             if not customer.consent_at:
@@ -209,6 +218,7 @@ def public(request, token):
                     city=cd.get("city", ""),
                     address=cd.get("address", ""),
                     comment=cd.get("comment", ""),
+                    advance=advance,
                 )
             except ValidationError as exc:
                 errors.extend(exc.messages)
@@ -232,6 +242,7 @@ def public(request, token):
             "items": items,
             "selected": selected,
             "totals": selection_totals(chosen_now),
+            "advance_raw": request.POST.get("advance_amount", "").strip()[:20],
             "errors": errors,
             "delivery_form": delivery_form,
             "is_new": bool(request.GET.get("new")),

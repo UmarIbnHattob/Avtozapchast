@@ -154,6 +154,7 @@ planshetda o'ngda 300px, desktopda 340px yopishqoq xulosa kartasi. Hisob-kitob: 
         {% icon "info" %}
         <div>
           <p>{% blocktranslate with low=biz.advance_percent_low high=biz.advance_percent_high threshold=biz.advance_threshold|som %}After confirmation an advance payment is required: {{ low }}% of the goods total if it is up to {{ threshold }}, {{ high }}% above that.{% endblocktranslate %}
+          {% translate "For some parts the manager may set a different percentage (up to 100%): you will see the final amount before you pay." %}
           {% if biz.advance_includes_shipping %}{% translate "The advance is taken from the goods and the shipping from abroad; delivery to the region is paid with the remaining amount." %}{% else %}{% translate "Shipping from abroad and delivery to the region are not included in the advance — they are paid with the remaining amount." %}{% endif %}
           {% blocktranslate with p=biz.cancellation_commission_percent %}If you cancel after paying the advance, the travel expenses and {{ p }}% of the goods total are withheld.{% endblocktranslate %}</p>
         </div>
@@ -173,6 +174,7 @@ planshetda o'ngda 300px, desktopda 340px yopishqoq xulosa kartasi. Hisob-kitob: 
         <div class="amount-row is-total"><span>{% translate "Total" %}</span><span data-total data-tick>{{ totals.total|som }}</span></div>
         <div class="amount-row is-highlight"><span>{% translate "Advance payment" %} <span data-advance-percent>{{ totals.advance_percent }}</span>%</span><span data-advance data-tick>{{ totals.advance|som }}</span></div>
       </div>
+      {% include "orders/_advance_other.html" with min=totals.advance max=totals.total value=advance_raw %}
       <div class="sticky-bar-actions"><button type="submit" class="btn btn-primary btn-lg">{% translate "Confirm the order" %}</button></div>
     </aside>
   </form>

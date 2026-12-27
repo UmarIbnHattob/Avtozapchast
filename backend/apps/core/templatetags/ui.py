@@ -83,6 +83,7 @@ BADGE_TREATMENTS = {
         "rejected": "soft-danger",
     },
     "order": {
+        "to_confirm": "info",
         "awaiting_advance": "soft-warning",
         "advance_received": "soft-success",
         "ordered_abroad": "neutral",

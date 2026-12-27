@@ -35,6 +35,7 @@ class PaymentDue:
     amount: int  # hozir to'lanishi kerak bo'lgan summa (tasdiqlangan to'lovlar hisobga olingan)
     pending: int  # tasdiqlanishini kutayotgan xabarlar summasi
     to_pay: int  # kutilayotganlardan keyin qolgan summa — mijozga shu ko'rsatiladi
+    minimum: int  # majburiy qism: oldindan to'lovda eng kam summa (mijoz ko'proq tanlagan bo'lishi mumkin)
     max_claim: int  # bitta xabarda ko'rsatish mumkin bo'lgan eng katta summa (qolgan qarz − kutilayotganlar)
 
     @property
@@ -55,15 +56,19 @@ def pending_claims_total(order: Order) -> int:
 def payment_due(order: Order) -> PaymentDue | None:
     """Mijoz hozir to'lashi kerak bo'lgan summa yoki None (to'lov kutilmaydi).
 
-    - oldindan to'lov kutilmoqda → oldindan to'lovning to'lanmagan qismi;
+    - menejer hali tasdiqlamagan → to'lov so'ralmaydi;
+    - oldindan to'lov kutilmoqda → oldindan to'lovning to'lanmagan qismi (mijoz "Boshqa summa" ni tanlagan bo'lsa — o'sha);
     - qism yetib kelgan / jo'natilgan / olib ketishga tayyor → qolgan qarz.
     Faqat tasdiqlangan to'lovlar to'langan hisoblanadi; kutilayotgan xabarlar alohida ko'rsatiladi."""
     if not order.is_active:
         return None
     if order.status == Order.Status.AWAITING_ADVANCE:
-        kind, amount = Payment.Kind.ADVANCE, order.advance_due
+        kind, minimum = Payment.Kind.ADVANCE, order.advance_due
+        # Eng kam summa to'langan bo'lsa mijozdan yana so'ralmaydi — menejer tasdiqlashi kifoya
+        amount = max(minimum, order.planned_advance - order.amount_paid) if minimum else 0
     elif order.status in REMAINING_DUE_STATUSES:
         kind, amount = Payment.Kind.REMAINING, order.balance_due
+        minimum = amount
     else:
         return None
     if amount <= 0:
@@ -73,7 +78,8 @@ def payment_due(order: Order) -> PaymentDue | None:
         kind=kind,
         amount=amount,
         pending=pending,
-        to_pay=max(0, amount - pending),
+        to_pay=0 if pending >= minimum else amount - pending,
+        minimum=minimum,
         max_claim=max(0, order.balance_due - pending),
     )
 

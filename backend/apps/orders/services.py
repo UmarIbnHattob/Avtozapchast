@@ -62,13 +62,13 @@ def advance_terms(
 
 
 def advance_is_open(order: Order) -> bool:
-    """Oldindan to'lov shartlarini hali qayta hisoblash mumkinmi: buyurtma oldindan to'lovni kutmoqda,
+    """Oldindan to'lov shartlarini hali o'zgartirish mumkinmi: buyurtma menejer tasdig'ini yoki oldindan to'lovni kutmoqda,
     tasdiqlangan mijoz to'lovi ham, tasdiq kutayotgan "To'ladim" xabari ham yo'q."""
     from .models import PaymentClaim
 
     return (
         order.pk is not None
-        and order.status == Order.Status.AWAITING_ADVANCE
+        and order.status in (Order.Status.AWAITING_CONFIRMATION, Order.Status.AWAITING_ADVANCE)
         and order.amount_paid == 0
         and not PaymentClaim.objects.filter(order_id=order.pk, status=PaymentClaim.Status.PENDING).exists()
     )
@@ -126,6 +126,85 @@ def set_delivery_fee(order: Order, fee: int) -> tuple[Order, bool]:
     return order, (order.advance_percent, order.advance_amount) != before
 
 
+def advance_base(order: Order) -> int:
+    """Foiz olinadigan summa: tovar (buyurtma qoidasida yoqilgan bo'lsa + chet eldan olib kelish)."""
+    rules = order.advance_rules or advance_rules()
+    return order.goods_total + (order.shipping_total if rules.get("advance_includes_shipping") else 0)
+
+
+def _apply_advance_percent(order: Order, percent: int) -> None:
+    """Menejer tanlagan foiz: summa buyurtma qoidalaridagi asosdan (tovar yoki tovar + olib kelish) olinadi.
+
+    Foiz qoidalar suratiga ham yoziladi — yetkazish narxi keyin o'zgarsa, qayta hisoblash uni bekor qilmasin."""
+    percent = int(percent)
+    if not 1 <= percent <= 100:
+        raise ValidationError(_("The advance percentage must be from 1 to 100."))
+    rules = {**advance_rules(), **(order.advance_rules or {}), "percent_low": percent, "percent_high": percent}
+    order.advance_rules = rules
+    order.advance_percent, order.advance_amount = advance_terms_from_rules(
+        rules, order.goods_total, order.shipping_total, order.delivery_fee
+    )
+    order.save(update_fields=["advance_rules", "advance_percent", "advance_amount", "updated_at"])
+
+
+@transaction.atomic
+def confirm_order(order: Order, user=None, percent: int | None = None, note: str = "") -> Order:
+    """Menejer mijoz yuborgan buyurtmani tasdiqlaydi va kerak bo'lsa oldindan to'lov foizini o'zgartiradi
+    (masalan 50% yoki 100%). Shundan keyingina mijozda to'lov bo'limi ochiladi."""
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    if order.status != Order.Status.AWAITING_CONFIRMATION:
+        raise ValidationError(_("The order has already been confirmed."))
+    if percent is not None and percent != order.advance_percent:
+        _apply_advance_percent(order, percent)
+    _apply_status(order, Order.Status.AWAITING_ADVANCE, user, note, False)
+    from apps.notifications import services as notify
+
+    notify.order_confirmed(order)
+    return order
+
+
+@transaction.atomic
+def set_advance_percent(order: Order, percent: int) -> tuple[Order, bool]:
+    """Tasdiqlangan, lekin hali hech narsa to'lanmagan buyurtmada foizni tuzatadi; mijozga yangi summa yuboriladi.
+    Qaytaradi: (buyurtma, o'zgardimi)."""
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    if order.status != Order.Status.AWAITING_ADVANCE or not advance_is_open(order):
+        raise ValidationError(_("The advance percentage can be changed only before the customer pays."))
+    if int(percent) == order.advance_percent:
+        return order, False
+    _apply_advance_percent(order, percent)
+    from apps.notifications import services as notify
+
+    notify.advance_changed(order)
+    return order, True
+
+
+def check_requested_advance(amount: int, minimum: int, total: int) -> int:
+    """Mijoz tanlagan oldindan to'lov: eng kam summadan kam ham, buyurtma jamidan ko'p ham bo'lmasin.
+    Eng kam summaga teng bo'lsa 0 saqlanadi ("alohida tanlanmagan")."""
+    if amount < minimum:
+        raise ValidationError(
+            _("The amount cannot be less than the minimum advance payment (%(min)s so'm).")
+            % {"min": format_amount(minimum)}
+        )
+    if amount > total:
+        raise ValidationError(
+            _("The amount cannot be more than the order total (%(total)s so'm).") % {"total": format_amount(total)}
+        )
+    return 0 if amount == minimum else amount
+
+
+@transaction.atomic
+def set_requested_advance(order: Order, amount: int) -> Order:
+    """Mijoz to'lov sahifasida "Boshqa summa" ni tanlaydi. Buyurtmaning boshqa shartlari o'zgarmaydi."""
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    if order.status != Order.Status.AWAITING_ADVANCE or not advance_is_open(order):
+        raise ValidationError(_("The amount can no longer be changed."))
+    order.advance_requested = check_requested_advance(amount, order.advance_amount, order.total)
+    order.save(update_fields=["advance_requested", "updated_at"])
+    return order
+
+
 def selection_totals(quotes, settings: BusinessSettings | None = None) -> dict:
     """Mijoz tanlagan variantlar bo'yicha summalar (variant tanlash sahifasi, menejer preview'i uchun).
 
@@ -155,8 +234,12 @@ def create_order_from_quotes(
     city: str = "",
     address: str = "",
     comment: str = "",
+    advance: int | None = None,
 ) -> Order:
-    """Mijoz variantlarni tanlaganda buyurtma yaratadi. Har bir so'ralgan qism uchun ko'pi bilan bitta variant."""
+    """Mijoz variantlarni tanlaganda buyurtma yaratadi. Har bir so'ralgan qism uchun ko'pi bilan bitta variant.
+
+    Buyurtma "menejer tasdig'i kutilmoqda" holatida ochiladi: to'lov `confirm_order` dan keyin so'raladi.
+    `advance` — mijoz eng kam summadan ko'proq to'lamoqchi bo'lsa tanlagan summasi."""
     inquiry = Inquiry.objects.select_for_update().get(pk=inquiry.pk)
     if inquiry.status != Inquiry.Status.QUOTED:
         raise ValidationError(_("This request can no longer be accepted."))
@@ -179,6 +262,7 @@ def create_order_from_quotes(
         # Oldindan to'lov qoidalari shu paytdagi sozlamalardan olinadi va buyurtmada qotib qoladi
         advance_rules=advance_rules(),
         inquiry=inquiry,
+        status=Order.Status.AWAITING_CONFIRMATION,
         delivery_method=delivery_method,
         region=region or inquiry.region or inquiry.customer.region,
         # Shahar/manzil faqat aniq berilganda yoziladi: mijoz profilidagi manzil boshqa odamga
@@ -205,6 +289,9 @@ def create_order_from_quotes(
             shipping_cost=quote.shipping_cost or 0,
         )
     recalculate_totals(order, recompute_advance=True)
+    if advance is not None:
+        order.advance_requested = check_requested_advance(advance, order.advance_amount, order.total)
+        order.save(update_fields=["advance_requested"])
     OrderStatusLog.objects.create(order=order, status=order.status)
     inquiry.set_status(Inquiry.Status.ACCEPTED)
 
@@ -225,6 +312,8 @@ def change_status(order: Order, new_status: str, user=None, note: str = "", noti
             _("Status cannot be changed from “%(old)s” to “%(new)s”.")
             % {"old": order.get_status_display(), "new": Order.Status(new_status).label}
         )
+    if order.status == Order.Status.AWAITING_CONFIRMATION:
+        raise ValidationError(_("Use “Confirm the order” to set this status."))
     if new_status == Order.Status.ADVANCE_RECEIVED:
         raise ValidationError(_("Use “Confirm advance payment” to set this status."))
     if new_status == Order.Status.COMPLETED:
@@ -293,6 +382,8 @@ def record_payment(
     if kind in CUSTOMER_PAYMENT_KINDS:
         if not order.is_active:
             raise ValidationError(_("Payments cannot be recorded for a closed order."))
+        if order.status == Order.Status.AWAITING_CONFIRMATION:
+            raise ValidationError(_("Confirm the order first, then record the payment."))
         if amount > order.balance_due and not allow_overpayment:
             raise ValidationError(
                 _("The amount is more than the balance due (%(due)s so'm). Check the amount or confirm the "
@@ -369,6 +460,8 @@ def confirm_advance(order: Order, user=None, paid_on=None, allow_partial: bool =
     Tasdiqlashdan oldin mijoz to'lagan barcha summa (tur "qolgan to'lov" deb tanlangan bo'lsa ham)
     oldindan to'lov hisoblanadi — `Order.advance_due` bilan bir xil ta'rif."""
     order = Order.objects.select_for_update().get(pk=order.pk)
+    if order.status == Order.Status.AWAITING_CONFIRMATION:
+        raise ValidationError(_("Confirm the order first, then record the payment."))
     if order.status != Order.Status.AWAITING_ADVANCE:
         raise ValidationError(_("The advance payment has already been confirmed."))
     paid = order.amount_paid

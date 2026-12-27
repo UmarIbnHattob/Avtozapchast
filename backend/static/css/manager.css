@@ -741,3 +741,8 @@ fieldset.plain-card > legend + * { clear: both; }
 .list-row-text .badge { white-space: normal; text-align: left; }
 /* Planshet portretda xodimlar jadvali sig'sin: tahrirlash ustuni yashirin (ism — havola) */
 @media (max-width: 1023.98px) { .staff-table th:last-child, .staff-table td:last-child { display: none; } }
+
+/* Oldindan to'lov foizi (partials/advance_percent.html) */
+.percent-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.percent-row .percent-input { flex: 1 1 96px; min-width: 96px; max-width: 160px; }
+.percent-row .percent-input input { padding-right: 34px; padding-left: 14px; }

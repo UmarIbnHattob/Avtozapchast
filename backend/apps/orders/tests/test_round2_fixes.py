@@ -37,7 +37,7 @@ def _settings(**values):
 
 def _new_order(quoted_inquiry):
     quotes = list(Quote.objects.filter(item__inquiry=quoted_inquiry).order_by("id"))
-    return services.create_order_from_quotes(quoted_inquiry, [quotes[0], quotes[2]])
+    return services.confirm_order(services.create_order_from_quotes(quoted_inquiry, [quotes[0], quotes[2]]))
 
 
 def _completed_with_lines(quoted_inquiry, user, lines):

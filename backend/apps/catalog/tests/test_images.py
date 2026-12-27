@@ -44,6 +44,12 @@ def non_tile_bbox(im: Image.Image, tolerance=12):
     return diff.point(lambda v: 255 if v > tolerance else 0).getbbox()
 
 
+def above_logo(im: Image.Image) -> Image.Image:
+    """Rasmning qism joylashadigan qismi — pastdagi sayt logosi maydonisiz."""
+    pad = round(min(im.size) * pipeline.PADDING)
+    return im.crop((0, 0, im.width, im.height - pad - pipeline.watermark(im.width).height))
+
+
 def open_file(name):
     with default_storage.open(name, "rb") as fh:
         data = fh.read()
@@ -132,14 +138,15 @@ def test_object_is_centred_padded_and_not_cropped(part):
 
     image = add_image(part, make_bytes(size=(1200, 900), draw=draw))
     card = open_file(image.renditions["card"]["jpg"])
-    left, top, right, bottom = non_tile_bbox(card)
+    area = above_logo(card)
+    left, top, right, bottom = non_tile_bbox(area)
     pad = round(480 * pipeline.PADDING)
     # Butun obyekt (chiziq bilan) ko'rinadi va chetga tegmaydi
     assert left >= pad - 2 and right <= 640 - pad + 2
     # Nisbat saqlangan: (1150-100) / (600-300) = 3.5
     assert abs((right - left) / (bottom - top) - 3.5) < 0.25
     # Markazda
-    assert abs((left + right) / 2 - 320) <= 3 and abs((top + bottom) / 2 - 240) <= 3
+    assert abs((left + right) / 2 - 320) <= 3 and abs((top + bottom) / 2 - (pad + area.height - pad // 2) / 2) <= 3
     # Fon — plitka rangi
     assert all(abs(a - b) <= 3 for a, b in zip(card.convert("RGB").getpixel((3, 3)), TILE))
 
@@ -164,7 +171,7 @@ def test_photo_background_is_not_trimmed(part):
 
     image = add_image(part, make_bytes(size=(1200, 600), draw=draw))
     card = open_file(image.renditions["card"]["jpg"])
-    left, top, right, bottom = non_tile_bbox(card)
+    left, top, right, bottom = non_tile_bbox(above_logo(card))
     assert abs((right - left) / (bottom - top) - 2.0) < 0.05
 
 

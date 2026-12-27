@@ -85,7 +85,7 @@ def test_selection_totals(shipping_inquiry):
 
 def test_order_totals_goods_shipping_and_regional_delivery(shipping_inquiry):
     inquiry, air, _road, oil = shipping_inquiry
-    order = services.create_order_from_quotes(inquiry, [air, oil])
+    order = services.confirm_order(services.create_order_from_quotes(inquiry, [air, oil]))
     items = {item.quote_id: item for item in order.items.all()}
     assert items[air.pk].shipping_price == 600_000
     assert items[air.pk].shipping_cost == 500_000
@@ -109,7 +109,7 @@ def test_order_totals_goods_shipping_and_regional_delivery(shipping_inquiry):
 
 def test_lead_time_follows_chosen_shipping_method(shipping_inquiry):
     inquiry, _air, road, _oil = shipping_inquiry
-    order = services.create_order_from_quotes(inquiry, [road])
+    order = services.confirm_order(services.create_order_from_quotes(inquiry, [road]))
     assert services.order_lead_days(order) == (15, 21)
     assert order.shipping_total == 200_000
 
@@ -124,7 +124,7 @@ def test_two_shipping_methods_for_same_part_only_one_allowed(shipping_inquiry):
 
 def test_balance_due_includes_shipping(shipping_inquiry, manager_user):
     inquiry, air, _road, oil = shipping_inquiry
-    order = services.create_order_from_quotes(inquiry, [air, oil])
+    order = services.confirm_order(services.create_order_from_quotes(inquiry, [air, oil]))
     services.record_payment(order, Payment.Kind.ADVANCE, order.advance_amount, Payment.Method.CASH, manager_user)
     order.refresh_from_db()
     assert order.balance_due == 10_850_000 - 3_060_000
@@ -135,7 +135,7 @@ def test_balance_due_includes_shipping(shipping_inquiry, manager_user):
 
 def test_cancellation_commission_from_goods_total_only(shipping_inquiry, manager_user):
     inquiry, air, _road, oil = shipping_inquiry
-    order = services.create_order_from_quotes(inquiry, [air, oil])
+    order = services.confirm_order(services.create_order_from_quotes(inquiry, [air, oil]))
     services.record_payment(order, Payment.Kind.ADVANCE, 4_000_000, Payment.Method.CASH, manager_user,
                             allow_overpayment=True)
     calc = services.calculate_cancellation(order, travel_costs=100_000)
@@ -149,7 +149,7 @@ def test_cancellation_commission_from_goods_total_only(shipping_inquiry, manager
 
 
 def _completed(inquiry, quotes, user):
-    order = services.create_order_from_quotes(inquiry, quotes)
+    order = services.confirm_order(services.create_order_from_quotes(inquiry, quotes))
     services.record_payment(order, Payment.Kind.ADVANCE, order.advance_amount, Payment.Method.CASH, user)
     services.confirm_advance(order, user)
     for status in (Order.Status.ORDERED_ABROAD, Order.Status.ARRIVED, Order.Status.READY_FOR_PICKUP):
@@ -219,7 +219,7 @@ def test_order_page_shows_breakdown(client, shipping_inquiry):
     from django.utils import translation
 
     inquiry, air, _road, oil = shipping_inquiry
-    order = services.create_order_from_quotes(inquiry, [air, oil])
+    order = services.confirm_order(services.create_order_from_quotes(inquiry, [air, oil]))
     with translation.override("en"):
         url = order.get_public_url()
     html = client.get(url).content.decode()

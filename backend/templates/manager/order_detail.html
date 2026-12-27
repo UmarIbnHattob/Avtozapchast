@@ -47,6 +47,20 @@
     {% endif %}
   </section>
 
+  {# --- Mijoz yuborgan buyurtmani tasdiqlash: foiz shu yerda belgilanadi, keyin mijozda to'lov ochiladi --- #}
+  {% if to_confirm %}
+  <section class="card card-accent stack" id="confirm" aria-labelledby="confirm-title">
+    <h2 class="card-title" id="confirm-title">{% icon "clipboard-list" %}{% translate "Confirm the order" %}</h2>
+    <p class="hint">{% translate "The customer has chosen the options. Check the order and set the advance payment — the customer can pay only after you confirm." %}</p>
+    <form method="post" action="{% url 'manager:order_confirm' order.pk %}" class="stack">{% csrf_token %}
+      {% include "manager/partials/advance_percent.html" %}
+      {% if order.advance_requested %}<div class="note-box">{% blocktranslate with a=order.advance_requested|som %}The customer wants to pay {{ a }} in advance. If your amount is higher, yours will be requested.{% endblocktranslate %}</div>{% endif %}
+      <button class="btn btn-primary btn-block btn-lg">{% icon "check" %}{% translate "Confirm the order" %}</button>
+    </form>
+    <p class="hint">{% if percent_base == order.goods_total %}{% translate "The percentage is taken from the goods total; shipping is paid with the remaining amount." %} {% endif %}{% translate "If the order cannot be fulfilled, use “Cancel order” below." %}</p>
+  </section>
+  {% endif %}
+
   {# --- Holat amali: asosiysi — keyingi holat, qolganlari varaqda --- #}
   {% if transitions %}
   <section class="card status-card" aria-labelledby="next-title">
@@ -100,6 +114,15 @@
       <button class="btn {% if primary_action == 'advance' %}btn-primary{% else %}btn-secondary{% endif %} btn-block btn-lg">{% icon "check" %}{% translate "Confirm advance payment" %}</button>
     </form>
     {% if order.advance_due %}<p class="hint">{% translate "First record the payment below, then confirm." %}</p>{% endif %}
+    {% if can_change_percent %}
+    <details class="disclosure" id="advance-percent">
+      <summary class="link-summary">{% icon "pencil" %}{% translate "Change the advance percentage" %}{% icon "chevron-down" class="chev" %}</summary>
+      <form method="post" action="{% url 'manager:order_advance_percent' order.pk %}" class="disclosure-body stack">{% csrf_token %}
+        {% include "manager/partials/advance_percent.html" %}
+        <button class="btn btn-secondary btn-block">{% translate "Save and notify the customer" %}</button>
+      </form>
+    </details>
+    {% endif %}
   </section>
   {% endif %}
 
@@ -112,6 +135,7 @@
       <div class="amount-row"><span>{% translate "Delivery to the region" %}</span><span>{{ order.delivery_fee|som }}</span></div>
       <div class="amount-row is-total"><span>{% translate "Total" %}</span><span>{{ order.total|som }}</span></div>
       <div class="amount-row"><span>{% translate "Advance" %} {{ order.advance_percent }}%</span><span>{{ order.advance_amount|som }}</span></div>
+      {% if order.advance_requested %}<div class="amount-row"><span>{% translate "Amount chosen by the customer" %}</span><span>{{ order.advance_requested|som }}</span></div>{% endif %}
       <div class="amount-row is-profit"><span>{% translate "Paid" %}</span><span>{{ order.amount_paid|som }}</span></div>
       {% if order.amount_refunded %}<div class="amount-row"><span>{% translate "Refunded" %}</span><span>{{ order.amount_refunded|som }}</span></div>{% endif %}
       {% if is_awaiting %}<div class="amount-row{% if order.advance_due %} is-highlight{% endif %}"><span>{% translate "Advance due" %}</span><span>{{ order.advance_due|som }}</span></div>{% endif %}
@@ -158,7 +182,7 @@
       </div>
       {% empty %}<p class="empty-inline">{% icon "info" %}{% translate "No payments yet." %}</p>{% endfor %}
     </div>
-    {% if order.is_active %}
+    {% if order.is_active and not to_confirm %}
     <details class="disclosure" {% if is_awaiting and order.advance_due and not claims %}open{% endif %}>
       <summary class="btn btn-add btn-block">{% icon "plus" %}<span>{% translate "Add payment" %}</span>{% icon "chevron-down" class="chev" %}</summary>
       <form method="post" action="{% url 'manager:order_payment' order.pk %}" class="disclosure-body stack">{% csrf_token %}

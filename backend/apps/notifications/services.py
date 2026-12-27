@@ -265,6 +265,11 @@ def _send_order_created(order_id):
                 _("Advance payment: %(percent)s%% — %(amount)s")
                 % {"percent": order.advance_percent, "amount": _som(order.advance_amount)},
             ]
+            + (
+                [_("The customer wants to pay: %(amount)s") % {"amount": _som(order.advance_requested)}]
+                if order.advance_requested else []
+            )
+            + [_("Check the order and confirm it in the panel — the customer can pay only after that.")]
         )
         notify_managers(text, _open_button(_("Open in panel"), order.get_manager_url()))
     notify_customer(
@@ -272,17 +277,55 @@ def _send_order_created(order_id):
         lambda: _("Order %(number)s has been created.") % {"number": order.number}
         + "\n" + _("Goods: %(goods)s, shipping from abroad: %(shipping)s, total: %(total)s.")
         % {"goods": _som(order.goods_total), "shipping": _som(order.shipping_total), "total": _som(order.total)}
-        + "\n" + _("Advance payment: %(amount)s. The part is ordered after the advance payment is received.")
-        % {"amount": _som(order.advance_amount)},
+        + "\n" + _("The manager will check the order and confirm it. After that we will send you the payment amount."),
         lambda: _open_button(_("Order status"), order.get_public_url()),
-        lambda: _("autozapchast.uz: order %(number)s created, advance payment %(amount)s: %(url)s")
-        % {"number": order.number, "amount": _som(order.advance_amount), "url": _url(order.get_public_url())},
+        lambda: _("autozapchast.uz: order %(number)s created, the manager will confirm it: %(url)s")
+        % {"number": order.number, "url": _url(order.get_public_url())},
         extra_chat_id=order.notify_chat_id,
     )
 
 
 def order_created(order):
     _defer(_send_order_created, order.pk)
+
+
+def _advance_text(order) -> str:
+    text = _("Advance payment: %(amount)s. The part is ordered after the advance payment is received.") % {
+        "amount": _som(order.planned_advance)}
+    if order.planned_advance > order.advance_amount:
+        text += "\n" + _("Minimum: %(amount)s.") % {"amount": _som(order.advance_amount)}
+    return text
+
+
+def _send_payment_terms(order_id, changed=False):
+    """Mijozga: buyurtma tasdiqlandi (yoki menejer foizni o'zgartirdi) — to'lanadigan summa va to'lov sahifasi."""
+    from apps.orders.models import Order
+
+    order = Order.objects.select_related("customer").get(pk=order_id)
+
+    def text():
+        head = (
+            _("The advance payment for order %(number)s has changed.") if changed
+            else _("Order %(number)s is confirmed. You can pay now.")
+        ) % {"number": order.number}
+        return head + "\n" + _advance_text(order)
+
+    notify_customer(
+        order.customer,
+        text,
+        lambda: _open_button(_("Go to payment"), order.get_public_url()),
+        lambda: _("autozapchast.uz: order %(number)s, advance payment %(amount)s: %(url)s")
+        % {"number": order.number, "amount": _som(order.planned_advance), "url": _url(order.get_public_url())},
+        extra_chat_id=order.notify_chat_id,
+    )
+
+
+def order_confirmed(order):
+    _defer(_send_payment_terms, order.pk)
+
+
+def advance_changed(order):
+    _defer(_send_payment_terms, order.pk, True)
 
 
 def _order_status_text(order):

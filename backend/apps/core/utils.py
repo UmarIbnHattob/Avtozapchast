@@ -183,6 +183,18 @@ _SINGLE = {
 }
 
 
+# Harfma-harf qoida bilmaydigan, ehtiyot qism nomlarida ko'p uchraydigan so'zlar
+_CYRILLIC_WORDS = (
+    ("филтр", "фильтр"), ("силиндр", "цилиндр"), ("кондитсионер", "кондиционер"), ("ВИН", "VIN"),
+)
+
+
+def _fix_words(text: str) -> str:
+    for wrong, right in _CYRILLIC_WORDS:
+        text = text.replace(wrong, right).replace(wrong.capitalize(), right.capitalize() if right != "VIN" else right)
+    return text
+
+
 def latin_to_cyrillic(text: str) -> str:
     """O'zbek lotin yozuvini kirillga o'giradi (qoida bo'yicha).
 
@@ -233,7 +245,7 @@ def latin_to_cyrillic(text: str) -> str:
         else:
             result.append(ch)
         i += 1
-    return "".join(result)
+    return _fix_words("".join(result))
 
 
 # --- Fayllar --------------------------------------------------------------------------

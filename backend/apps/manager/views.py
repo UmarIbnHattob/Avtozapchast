@@ -57,6 +57,7 @@ LOGIN_LOCKOUT_SECONDS = 15 * 60
 ORDER_GROUPS = {
     "active": [s for s in Order.Status if s not in (
         Order.Status.COMPLETED, Order.Status.CANCELLED, Order.Status.RETURNED)],
+    "to_confirm": [Order.Status.AWAITING_CONFIRMATION],
     "awaiting": [Order.Status.AWAITING_ADVANCE],
     "progress": [Order.Status.ADVANCE_RECEIVED, Order.Status.ORDERED_ABROAD, Order.Status.IN_TRANSIT,
                  Order.Status.AT_CUSTOMS],
@@ -70,7 +71,8 @@ ORDER_GROUPS = {
 def _group_label(key):
     # gettext modul yuklanganda emas, so'rov vaqtida tarjima qilinishi uchun
     labels = {
-        "active": _("Active"), "awaiting": _("Awaiting advance"), "progress": _("In progress"),
+        "active": _("Active"), "to_confirm": _("To confirm"), "awaiting": _("Awaiting advance"),
+        "progress": _("In progress"),
         "arrived": _("Arrived / shipped"), "completed": _("Completed"), "closed": _("Cancelled / returned"),
         "all": _("All"),
     }
@@ -175,7 +177,7 @@ def dashboard(request):
         needs_info=Count("pk", filter=Q(status=S.NEEDS_INFO)),
         quoted=Count("pk", filter=Q(status=S.QUOTED)),
     )
-    groups = {key: ORDER_GROUPS[key] for key in ("awaiting", "progress", "arrived")}
+    groups = {key: ORDER_GROUPS[key] for key in ("to_confirm", "awaiting", "progress", "arrived")}
     orders = Order.objects.aggregate(
         **{key: Count("pk", filter=Q(status__in=statuses)) for key, statuses in groups.items()}
     )
@@ -978,7 +980,7 @@ def order_list(request):
     for order in page:
         if order.status == Order.Status.AWAITING_ADVANCE:
             order.due_now = max(0, order.advance_amount - order.paid_sum)
-        elif order.is_active:
+        elif order.is_active and order.status != Order.Status.AWAITING_CONFIRMATION:
             order.due_now = max(0, order.total - order.paid_sum)
         else:
             order.due_now = 0
@@ -1017,7 +1019,11 @@ def order_detail(request, pk):
             r.quantity for r in item.returns.all() if r.status != ReturnRequest.Status.REJECTED
         )
     returns = [r for item in items for r in item.returns.all()]
-    transitions = [s for s in order.allowed_transitions() if s != Order.Status.ADVANCE_RECEIVED]
+    to_confirm = order.status == Order.Status.AWAITING_CONFIRMATION
+    # Buyurtmani va oldindan to'lovni tasdiqlashning o'z shakli bor
+    transitions = [] if to_confirm else [
+        s for s in order.allowed_transitions() if s != Order.Status.ADVANCE_RECEIVED
+    ]
     try:
         cancellation = order.cancellation
     except OrderCancellation.DoesNotExist:
@@ -1034,7 +1040,9 @@ def order_detail(request, pk):
         expected = {"start": start, "range": order_services.expected_range(order, start)}
     payment_initial = {
         "kind": Payment.Kind.ADVANCE if is_awaiting else Payment.Kind.REMAINING,
-        "amount": (order.advance_due if is_awaiting else order.balance_due) or None,
+        "amount": (
+            max(order.advance_due, order.planned_advance - order.amount_paid) if is_awaiting else order.balance_due
+        ) or None,
         "paid_at": timezone.localdate(),
         "method": Payment.Method.CARD_TRANSFER,
     }
@@ -1051,7 +1059,9 @@ def order_detail(request, pk):
     # Ekranda bitta asosiy (to'q sariq) tugma (§3.1): tasdiq kutayotgan to'lov xabari → to'lovni yozish (avans
     # to'lanmagan) → avansni tasdiqlash → keyingi holat. Qolganlari ikkilamchi
     first_pending = next((claim for claim in claims if claim.status == PaymentClaim.Status.PENDING), None)
-    if first_pending:
+    if to_confirm:
+        primary_action = "confirm"
+    elif first_pending:
         primary_action = "claim"
     elif is_awaiting and order.advance_due:
         primary_action = "payment"
@@ -1073,6 +1083,11 @@ def order_detail(request, pk):
         "transitions": transitions,
         "cancellation": cancellation,
         "is_awaiting": is_awaiting,
+        "to_confirm": to_confirm,
+        "can_change_percent": is_awaiting and order_services.advance_is_open(order),
+        "percent_form": forms.AdvancePercentForm(initial={"percent": order.advance_percent}),
+        "percent_options": _percent_options(),
+        "percent_base": order_services.advance_base(order),
         "expected": expected,
         "payment_form": forms.PaymentForm(initial=payment_initial),
         "advance_form": forms.ConfirmAdvanceForm(initial={"paid_on": expected["start"] if expected else None}),
@@ -1095,6 +1110,12 @@ def order_detail(request, pk):
         "is_completed": order.status == Order.Status.COMPLETED,
         "nav": "orders",
     })
+
+
+def _percent_options() -> list[int]:
+    """Tez tanlash tugmalari: sozlamadagi ikki foiz va to'liq oldindan to'lov."""
+    biz = BusinessSettings.get()
+    return sorted({biz.advance_percent_low, biz.advance_percent_high, 100})
 
 
 # Jo'natish yozuvi faqat qism O'zbekistonga yetib kelgandan keyin ma'noli
@@ -1121,6 +1142,47 @@ def order_transition(request, pk):
         _error_messages(request, exc)
     else:
         messages.success(request, _("Status: %(status)s") % {"status": order.get_status_display()})
+    return _order_redirect(order)
+
+
+@staff_required
+@require_POST
+def order_confirm(request, pk):
+    """Mijoz yuborgan buyurtmani tasdiqlash; oldindan to'lov foizi shu yerda o'zgartirilishi mumkin."""
+    order = get_object_or_404(Order, pk=pk)
+    form = forms.AdvancePercentForm(request.POST)
+    if not form.is_valid():
+        _form_errors(request, form)
+        return _order_redirect(order)
+    try:
+        order = order_services.confirm_order(order, user=request.user, percent=form.cleaned_data["percent"])
+    except ValidationError as exc:
+        _error_messages(request, exc)
+    else:
+        messages.success(request, _("Order confirmed. Advance payment: %(percent)s%% = %(amount)s so'm.") % {
+            "percent": order.advance_percent, "amount": format_amount(order.advance_amount)})
+    return _order_redirect(order)
+
+
+@staff_required
+@require_POST
+def order_advance_percent(request, pk):
+    """Tasdiqlangan buyurtmada foizni tuzatish — mijoz hali hech narsa to'lamagan bo'lsa."""
+    order = get_object_or_404(Order, pk=pk)
+    form = forms.AdvancePercentForm(request.POST)
+    if not form.is_valid():
+        _form_errors(request, form)
+        return _order_redirect(order)
+    try:
+        order, changed = order_services.set_advance_percent(order, form.cleaned_data["percent"])
+    except ValidationError as exc:
+        _error_messages(request, exc)
+    else:
+        if changed:
+            messages.success(request, _("Advance payment changed: %(percent)s%% = %(amount)s so'm.") % {
+                "percent": order.advance_percent, "amount": format_amount(order.advance_amount)})
+        else:
+            messages.info(request, _("The percentage has not changed."))
     return _order_redirect(order)
 
 

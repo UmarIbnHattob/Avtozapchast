@@ -1,0 +1,15 @@
+{% load i18n zap %}{# Oldindan to'lov foizi: tez tanlash + istalgan son, summa jonli hisoblanadi (manager.js). Parametrlar: percent_form, percent_options, percent_base, order #}
+<div class="stack" data-percent-form data-base="{{ percent_base }}" data-currency="{% translate "so'm" %}">
+  <div class="field">
+    <span class="field-label" id="percent-label-{{ order.pk }}">{{ percent_form.percent.label }}</span>
+    <div class="percent-row">
+      <div class="chips" role="group" aria-labelledby="percent-label-{{ order.pk }}">
+        {% for p in percent_options %}<button type="button" class="chip js-only" data-percent="{{ p }}" aria-pressed="{% if p == order.advance_percent %}true{% else %}false{% endif %}">{{ p }}%</button>{% endfor %}
+      </div>
+      <div class="input-suffix percent-input"><input type="text" name="percent" inputmode="numeric" autocomplete="off" maxlength="3" required value="{{ order.advance_percent }}" aria-labelledby="percent-label-{{ order.pk }}" data-percent-input><span aria-hidden="true">%</span></div>
+    </div>
+  </div>
+  <div class="amounts">
+    <div class="amount-row is-highlight"><span>{% translate "The customer will pay" %}</span><span data-percent-amount data-tick>{{ order.advance_amount|som }}</span></div>
+  </div>
+</div>

@@ -34,6 +34,8 @@ if [ "${RUN_SETUP:-0}" = "1" ]; then
     python manage.py migrate --noinput
     python manage.py compilemessages --verbosity 0
     python manage.py collectstatic --noinput --verbosity 0
+    # Eski ko'rinishdagi qism rasmlari (masalan, logosiz) fonda qayta ishlanadi — sayt kutib turmaydi
+    (python manage.py rebuild_part_images --missing || true) &
 fi
 
 # Buyruq o'z ishchi papkasida bajariladi (compose `working_dir`, masalan bot uchun /app)

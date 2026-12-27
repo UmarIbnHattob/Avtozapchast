@@ -275,13 +275,18 @@ o'zgartirilsa, `docker/caddy/site.caddy` dagi `max_size` ni ham moslang. Undan k
 docker compose exec web python manage.py seed_reference
 # Kategoriyalar daraxtini alohida yangilash (nomlar va kalit so'zlar slug bo'yicha; --keep-edits — admin tahrirlari qoladi)
 docker compose exec web python manage.py seed_categories
-# Eski (ishlov berilmagan) qism rasmlarini bir xil o'lchamlarga keltirish
+# Katalogga 10 ta namunaviy qism (4 tilda, rasmi bilan); bazada bor qismga tegmaydi
+docker compose exec web python manage.py seed_sample_parts
+# Eski qism rasmlarini bir xil o'lcham va logoga keltirish (yangilanishda fonda o'zi ham bajariladi)
 docker compose exec web python manage.py rebuild_part_images --missing
 # Sahifalar (oferta, maxfiylik siyosati va h.k.)
 docker compose exec web python manage.py seed_pages
 # Sayt egasi hisobi (parol so'raladi). 123456789 o'rniga o'zingizning Telegram ID raqamingiz
 docker compose exec web python manage.py create_manager <login> --owner --telegram-id 123456789
 ```
+
+Qism rasmlariga sayt logosi avtomatik qo'yiladi (`backend/apps/catalog/assets/watermark.png`); asl rasm logosiz
+saqlanadi. Menejerlar uchun yo'riqnoma: `docs/11-tovar-qoshish-yoriqnomasi.md`.
 
 **Xodimlar va rollar.** Sayt egasi (owner) — bitta, bu siz. Adminlar va menejerlarni **faqat ega** qo'shadi:
 menejer panelida (`/manager/`) → **Menyu → Xodimlar → ＋ Xodim qo'shish** (ism, login, rol, Telegram ID; vaqtinchalik

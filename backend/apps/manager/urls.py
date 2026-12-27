@@ -35,6 +35,8 @@ urlpatterns = [
     path("buyurtmalar/", views.order_list, name="order_list"),
     path("buyurtmalar/<int:pk>/", views.order_detail, name="order"),
     path("buyurtmalar/<int:pk>/holat/", views.order_transition, name="order_transition"),
+    path("buyurtmalar/<int:pk>/tasdiq/", views.order_confirm, name="order_confirm"),
+    path("buyurtmalar/<int:pk>/foiz/", views.order_advance_percent, name="order_advance_percent"),
     path("buyurtmalar/<int:pk>/tolov/", views.order_payment, name="order_payment"),
     path("tolov/<int:pk>/bekor/", views.payment_void, name="payment_void"),
     # Statik QR orqali to'lov: mijoz xabarlari (chek) va QR kodlar
