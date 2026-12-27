@@ -102,3 +102,4 @@ def test_latin_to_cyrillic():
     assert latin_to_cyrillic("ehtiyot qism") == "эҳтиёт қисм"
     assert latin_to_cyrillic("G'ildirak") == "Ғилдирак"
     assert latin_to_cyrillic("yetkazish") == "етказиш"
+    assert latin_to_cyrillic("Yo‘q, yo'l, yosh") == "Йўқ, йўл, ёш"

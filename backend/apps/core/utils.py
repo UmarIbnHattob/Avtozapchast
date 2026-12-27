@@ -178,6 +178,11 @@ def latin_to_cyrillic(text: str) -> str:
     i = 0
     n = len(text)
     while i < n:
+        # "yo‘" — bu "y" + "o‘" (yo‘q → йўқ, yo‘l → йўл), "yo" + tutuq belgisi emas
+        if text[i : i + 2].lower() == "yo" and text[i + 2 : i + 3] and text[i + 2] in _APOSTROPHES:
+            result.append("Й" if text[i].isupper() else "й")
+            i += 1
+            continue
         chunk2 = text[i : i + 2]
         low2 = chunk2.lower()
         matched = False

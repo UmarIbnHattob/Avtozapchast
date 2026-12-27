@@ -216,6 +216,7 @@ def apple_app_site_association(request):
     if team:
         # Menejer ilovasi faqat menejer paneli manzillarini oladi, mijoz ilovasi — qolganini
         manager_paths = ["/manager/*"] + [f"/{code}/manager/*" for code, _n in settings.LANGUAGES]
+        admin_paths = ["/admin/*"] + [f"/{code}/admin/*" for code, _n in settings.LANGUAGES]
         details.append(
             {
                 "appIDs": [f"{team}.{settings.MOBILE_IOS_MANAGER_BUNDLE_ID}"],
@@ -226,7 +227,8 @@ def apple_app_site_association(request):
             {
                 "appIDs": [f"{team}.{settings.MOBILE_IOS_BUNDLE_ID}"],
                 "components": [{"/": p, "exclude": True} for p in manager_paths]
-                + [{"/": "/admin/*", "exclude": True}, {"/": "/*"}],
+                + [{"/": p, "exclude": True} for p in admin_paths]
+                + [{"/": "/*"}],
             }
         )
     return JsonResponse({"applinks": {"details": details}, "webcredentials": {"apps": [d["appIDs"][0] for d in details]}})

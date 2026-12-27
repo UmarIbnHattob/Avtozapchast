@@ -1,0 +1,260 @@
+/* To'liq admin panel (/admin/) uchun dizayn: Django admin o'zgaruvchilari dizayn tokenlariga (tokens.css) bog'lanadi.
+   Django'ning o'z CSS fayllaridan KEYIN yuklanadi (templates/admin/base_site.html). Yorug' va qorong'i mavzu birga. */
+html[data-theme], :root {
+  --primary: var(--color-accent); --secondary: var(--color-header-bg); --accent: var(--color-primary); --primary-fg: #fff;
+  --body-fg: var(--color-text); --body-bg: var(--color-bg); --body-quiet-color: var(--color-text-muted);
+  --body-medium-color: var(--color-text); --body-loud-color: var(--color-text);
+  --header-color: var(--color-header-text); --header-branding-color: var(--color-header-text); --header-bg: var(--color-header-bg);
+  --header-link-color: var(--color-header-text);
+  --breadcrumbs-fg: var(--color-text-muted); --breadcrumbs-link-fg: var(--color-link); --breadcrumbs-bg: var(--color-bg);
+  --link-fg: var(--color-link); --link-hover-color: var(--color-accent-text); --link-selected-fg: var(--color-accent-text);
+  --hairline-color: var(--color-border); --border-color: var(--color-border-strong); --error-fg: var(--color-danger-text);
+  --message-success-bg: var(--color-success-soft); --message-warning-bg: var(--color-warning-soft); --message-error-bg: var(--color-danger-soft);
+  --darkened-bg: var(--color-surface-2); --selected-bg: var(--color-info-soft); --selected-row: var(--color-info-soft);
+  --button-fg: var(--color-text); --button-bg: var(--color-surface-2); --button-hover-bg: var(--color-surface-3);
+  --default-button-bg: var(--color-primary); --default-button-hover-bg: var(--color-primary-hover);
+  --close-button-bg: var(--color-surface-2); --close-button-hover-bg: var(--color-surface-3);
+  --delete-button-bg: var(--color-danger-soft); --delete-button-hover-bg: var(--color-danger-soft);
+  --object-tools-fg: var(--color-primary-contrast); --object-tools-bg: var(--color-primary); --object-tools-hover-bg: var(--color-primary-hover);
+  --font-family-primary: var(--font-sans); --font-family-monospace: var(--font-mono);
+}
+body { font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; color: var(--color-text); }
+#content > h2 { font-size: 15px; font-weight: 500; color: var(--color-text-muted); }
+
+/* --- Yuqori panel --- */
+#header { flex: none; height: auto; max-height: none; overflow: visible; padding: 0 24px; min-height: 64px; box-sizing: border-box; align-items: center; justify-content: space-between; gap: 12px; }
+#site-name { margin: 0; font-size: 18px; }
+#header #site-name a:link, #header #site-name a:visited { display: inline-flex; align-items: center; gap: 10px; color: var(--color-header-text); text-decoration: none; }
+.admin-mark svg { display: block; width: 28px; height: 34px; }
+.admin-word { font-weight: 700; letter-spacing: -0.02em; }
+#header .admin-word > span { color: var(--color-primary); }
+#user-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin: 0; padding: 10px 0; float: none;
+  font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #9AA8C2; }
+#user-tools strong { color: var(--color-header-text); font-weight: 600; }
+#logout-form { display: inline-flex; margin: 0; }
+#user-tools a.admin-btn, #user-tools button.admin-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin: 0; padding: 0 12px;
+  box-sizing: border-box; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: var(--radius-sm); background: transparent; color: #EAF0FA;
+  font: 600 13px/1 var(--font-sans); letter-spacing: 0; text-transform: none; text-decoration: none; cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard); }
+#user-tools .admin-btn:hover { background: rgba(255, 255, 255, 0.1); color: #EAF0FA; }
+#user-tools a.admin-btn.is-primary { background: var(--color-primary); border-color: transparent; color: var(--color-primary-contrast); }
+#user-tools a.admin-btn.is-primary:hover { background: var(--color-primary-hover); }
+.icon { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+html[data-theme="light"] .theme-icon-dark, html:not([data-theme="light"]) .theme-icon-light { display: none; }
+
+div.breadcrumbs { padding: 14px 24px 0; font-size: 13px; }
+.main > .content { box-sizing: border-box; }
+#content { padding: 18px 24px 40px; }
+
+/* --- Kartalar (modullar) --- */
+.module, .inline-group, #changelist, .submit-row, #content-related .module { border-radius: var(--radius); }
+.module { background: var(--color-surface); border: 1px solid var(--color-border); overflow: hidden; }
+.module .module, .inline-group .module, .inline-related .module { border: 0; }
+.module h2, .module caption, .inline-group h2 { padding: 12px 16px; background: var(--color-surface); color: var(--color-text);
+  font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; border-bottom: 1px solid var(--color-border); }
+.module caption a.section:link, .module caption a.section:visited { color: var(--color-text); }
+.module table { width: 100%; }
+.dashboard .module, .app-list .module, #content-main > .module { margin-bottom: 16px; }
+.dashboard .module caption { font-size: 15px; }
+td, th { padding: 11px 12px; font-size: 14px; line-height: 1.4; border-bottom: 1px solid var(--color-border); vertical-align: middle; }
+tr:last-child > td, tr:last-child > th { border-bottom: 0; }
+thead th, tfoot td, thead th a:link { text-transform: none; }
+thead th, tfoot td { background: var(--color-surface); color: var(--color-text-muted); font-size: 12px; font-weight: 600; border-top: 0; }
+thead th a:link, thead th a:visited { color: var(--color-text-muted); }
+tr:nth-child(odd), tr:nth-child(even), tr:nth-child(even) .errorlist { background: transparent; }
+tbody tr:hover { background: color-mix(in srgb, var(--color-accent) 6%, transparent); }
+tbody th a:link, tbody th a:visited { font-weight: 600; }
+#content-related { background: transparent; }
+#content-related .module { background: var(--color-surface); }
+#content-related .module h2 { background: var(--color-surface); color: var(--color-text); border-bottom: 1px solid var(--color-border); }
+
+/* Bosh sahifa: bo'limlar keng ekranda ustun-ustun */
+.dashboard #content { width: auto; max-width: 1400px; }
+.dashboard #content-main { width: 100%; }
+@media (min-width: 1100px) {
+  .dashboard #content-main { columns: 2; column-gap: 16px; }
+  .dashboard #content-main > div { break-inside: avoid; }
+}
+
+/* --- Yon menyu --- */
+.toggle-nav-sidebar { background: var(--color-surface); color: var(--color-text-muted); }
+.toggle-nav-sidebar:hover, .toggle-nav-sidebar:focus { background: var(--color-surface-2); }
+#nav-sidebar { background: var(--color-surface); padding: 12px 0; }
+#nav-sidebar .module { background: transparent; border: 0; border-radius: 0; margin: 0 0 14px; }
+#nav-sidebar .module caption { padding: 4px 16px; background: transparent; border: 0; font-size: 12px; }
+#nav-sidebar .module caption a.section:link, #nav-sidebar .module caption a.section:visited,
+#nav-sidebar .current-app .section:link, #nav-sidebar .current-app .section:visited { color: var(--color-text-muted); font-weight: 600; }
+#nav-sidebar .module th, #nav-sidebar .module td { padding-top: 7px; padding-bottom: 7px; border: 0; font-size: 14px; }
+#nav-sidebar .module th a:link, #nav-sidebar .module th a:visited { color: var(--color-text); font-weight: 500; }
+#nav-sidebar .current-model { background: var(--color-info-soft); }
+#nav-sidebar .current-model th a:link, #nav-sidebar .current-model th a:visited { color: var(--color-accent-text); font-weight: 600; }
+#nav-filter { display: block; width: calc(100% - 32px); margin: 0 16px 14px; }
+
+/* --- Maydonlar va tugmalar --- */
+input:not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=file]):not([type=image]), textarea, select, .vTextField, #nav-filter {
+  box-sizing: border-box; min-height: 42px; padding: 8px 12px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm);
+  background-color: var(--color-input-bg); color: var(--color-text); font: 400 15px/1.4 var(--font-sans); }
+select { height: auto; padding-right: 28px; }
+textarea.vLargeTextField { height: 130px; }
+select[multiple] { min-height: 150px; padding: 8px; }
+input:focus, textarea:focus, select:focus, .vTextField:focus, #nav-filter:focus { border-color: var(--color-focus) !important; box-shadow: var(--halo); outline: 0; }
+input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-color: var(--color-accent); vertical-align: middle; }
+input[type=file] { font: 400 14px var(--font-sans); color: var(--color-text-muted); }
+input[type=file]::file-selector-button { min-height: 40px; margin-right: 12px; padding: 0 14px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm);
+  background: var(--color-surface); color: var(--color-text); font: 600 14px var(--font-sans); cursor: pointer; }
+.button, input[type=submit], input[type=button], .submit-row input, .submit-row a, a.button, #changelist .actions .button {
+  box-sizing: border-box; min-height: 42px; height: auto; padding: 0 16px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm);
+  background: var(--color-surface); color: var(--color-text); font: 600 14px/1.2 var(--font-sans); box-shadow: none; cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard); }
+.submit-row a, a.button { display: inline-flex; align-items: center; }
+.button:hover, input[type=submit]:hover, input[type=button]:hover, #changelist .actions .button:hover { background: var(--color-surface-2); }
+.button.default, input[type=submit].default, .submit-row input.default, .login input[type=submit] { background: var(--color-primary); border-color: transparent; color: var(--color-primary-contrast); }
+.button.default, input[type=submit].default, .submit-row input.default { text-transform: none; font-weight: 600; }
+.button.default:hover, input[type=submit].default:hover, .login input[type=submit]:hover { background: var(--color-primary-hover); }
+.submit-row { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 16px; background: var(--color-surface); border: 1px solid var(--color-border); }
+.submit-row a.deletelink, .submit-row a.deletelink:visited, .deletelink-box a, .delete-confirmation form input[type=submit] { background: var(--color-danger-soft); border-color: transparent; color: var(--color-danger-text); }
+.submit-row a.deletelink:hover, .delete-confirmation form input[type=submit]:hover { background: var(--color-danger-soft); color: var(--color-danger-text); text-decoration: underline; }
+.submit-row a.deletelink, .submit-row a.closelink { display: inline-flex; align-items: center; line-height: 1.2; height: auto; min-height: 42px; padding: 0 16px; border-radius: var(--radius-sm); }
+.object-tools { margin-top: -52px; }
+.object-tools li { height: auto; }
+.object-tools a:link, .object-tools a:visited { min-height: 42px; box-sizing: border-box; display: inline-flex; align-items: center; padding: 0 16px; border-radius: var(--radius-sm);
+  background-color: var(--color-surface); border: 1px solid var(--color-border-strong); color: var(--color-text); font: 600 14px/1.2 var(--font-sans); letter-spacing: 0; text-transform: none; }
+.object-tools a:hover, .object-tools a:focus { background-color: var(--color-surface-2); }
+.object-tools a.addlink:link, .object-tools a.addlink:visited { padding-right: 16px; background: var(--color-primary); border-color: transparent; color: var(--color-primary-contrast); }
+.object-tools a.viewsitelink:link, .object-tools a.viewsitelink:visited { padding-right: 34px; }
+html[data-theme="light"] .object-tools a.viewsitelink { background-image: none; padding-right: 16px; }
+.object-tools a.addlink::before { content: "+"; margin-right: 8px; font-size: 18px; line-height: 1; }
+.object-tools a.addlink:hover { background: var(--color-primary-hover); }
+
+/* --- Shakl --- */
+.form-row { padding: 14px 16px; border-bottom: 1px solid var(--color-border); overflow: visible; }
+.form-row:last-child { border-bottom: 0; }
+.aligned label { padding-top: 10px; font-size: 14px; color: var(--color-text); }
+.aligned .checkbox-row label, .aligned label.vCheckboxLabel, .checkbox-row label { width: auto; max-width: none; padding-top: 0; }
+.required label, label.required { font-weight: 600; }
+.help, p.help, form p.help, div.help, .form-row div.help { font-size: 13px; color: var(--color-text-muted); }
+.form-row.errors, .errors input, .errors textarea, .errors select { border-color: var(--color-danger); }
+.errornote { padding: 12px 16px; border: 0; border-radius: var(--radius-sm); background: var(--color-danger-soft); color: var(--color-danger-text); font-weight: 600; }
+ul.errorlist { color: var(--color-danger-text); font-size: 13px; }
+.inline-group { border: 1px solid var(--color-border); background: var(--color-surface); overflow: auto; margin: 0 0 20px; }
+.inline-group .tabular tr.has_original td { vertical-align: top; padding-top: 30px; }
+.inline-group .tabular td.original p { padding: 6px 12px; font-size: 12px; font-weight: 500; color: var(--color-text-muted); }
+/* Rasm qatorida fayl yo'li takrorlanmasin; parol xeshi tafsilotlari foydalanuvchiga kerak emas */
+#images-group td.original p, #id_password > p:not(:has(a)) { display: none; }
+.inline-group .tabular tr.add-row td, .inline-group .add-row { background: transparent; }
+.inline-related h3 { background: var(--color-surface-2); color: var(--color-text); border-color: var(--color-border); }
+
+fieldset.module .inline-heading, .inline-group fieldset .inline-heading, fieldset.module .fieldset-heading, .module h2.fieldset-heading, .inline-group .fieldset-heading, .inline-group fieldset.module .fieldset-heading { border: 0; border-bottom: 1px solid var(--color-border); }
+.cancel-link, .delete-confirmation .cancel-link { display: inline-flex !important; align-items: center; min-height: 42px; height: auto !important; box-sizing: border-box; padding: 0 16px !important;
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm) !important; background: var(--color-surface) !important; color: var(--color-text) !important; font-weight: 600; }
+
+/* Qidiruvli tanlov (select2) */
+.select2-container--admin-autocomplete.select2-container .select2-selection--single { height: 42px; min-height: 42px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background-color: var(--color-input-bg); }
+.select2-container--admin-autocomplete.select2-container .select2-selection--single .select2-selection__rendered { line-height: 40px; padding-left: 12px; font-size: 15px; color: var(--color-text); }
+.select2-container--admin-autocomplete.select2-container .select2-selection--single .select2-selection__arrow { height: 40px; right: 6px; }
+.select2-container--admin-autocomplete.select2-container .select2-selection--multiple { min-height: 42px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background-color: var(--color-input-bg); }
+.select2-container--admin-autocomplete .select2-dropdown { background: var(--color-surface); border-color: var(--color-border-strong); border-radius: var(--radius-sm); overflow: hidden; }
+
+/* --- Ro'yxat --- */
+#changelist { gap: 20px; background: transparent; border: 0; border-radius: 0; overflow: visible; }
+#changelist .changelist-form-container { min-width: 0; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); overflow: hidden; }
+#toolbar { margin: 0; padding: 12px 16px; background: transparent; border: 0; border-bottom: 1px solid var(--color-border); color: var(--color-text-muted); }
+#changelist-search > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#changelist-search label { display: none; }
+#toolbar #searchbar, #toolbar form input[type="submit"] { border-radius: var(--radius-sm); }
+#toolbar form #searchbar { flex: 1 1 200px; max-width: 420px; height: auto; min-height: 42px; padding: 8px 12px; font-size: 15px; }
+#toolbar form input[type="submit"] { padding: 0 16px; font-size: 14px; border: 1px solid var(--color-border-strong); background: var(--color-surface); box-shadow: none; color: var(--color-text); }
+#changelist .actions, #toolbar, #changelist .paginator { box-sizing: border-box; }
+#changelist .actions { padding: 12px 16px; background: transparent; border-top: 0; border-bottom: 1px solid var(--color-border); color: var(--color-text-muted); line-height: 1.4; }
+#changelist .actions select { height: 42px; font-size: 14px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background-color: var(--color-input-bg); color: var(--color-text); }
+#result_list td { white-space: normal; }
+#result_list .field-name, #result_list .field-category { min-width: 160px; }
+#changelist-filter #changelist-filter-extra-actions a { background-position: 0 50%; padding-left: 22px; }
+#changelist table tbody td, #changelist table tbody th { vertical-align: middle; }
+#changelist table td img:not([src*="icon-"]) { border-radius: var(--radius-xs); }
+#changelist .paginator, .paginator { margin: 0; padding: 14px 16px; background: transparent; border: 0; color: var(--color-text-muted); font-size: 13px; }
+.paginator a:link, .paginator a:visited, .paginator .this-page { min-width: 34px; padding: 7px 10px; box-sizing: border-box; border-radius: var(--radius-xs); text-align: center; }
+.paginator a:link, .paginator a:visited { background: var(--color-surface-2); color: var(--color-text); }
+.paginator a:hover { background: var(--color-surface-3); color: var(--color-text); }
+.paginator .this-page { background: var(--color-info-soft); color: var(--color-accent-text); }
+#changelist-filter { flex: 0 0 240px; margin: 0; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); overflow: hidden; }
+#changelist-filter h2 { padding: 12px 16px; margin: 0; background: transparent; color: var(--color-text); font-size: 14px; font-weight: 700; letter-spacing: 0; text-transform: none; border-bottom: 1px solid var(--color-border); }
+#changelist-filter h3, #changelist-filter details summary { padding: 0 16px; font-size: 13px; font-weight: 600; }
+#changelist-filter ul { padding: 4px 16px 12px; border-bottom: 1px solid var(--color-border); }
+#changelist-filter li { margin: 0; padding: 0; }
+#changelist-filter a, #changelist-filter li.selected a { display: block; padding: 6px 0; font-size: 14px; }
+#changelist-filter a { color: var(--color-text); }
+#changelist-filter li.selected { margin-left: -16px; padding-left: 13px; border-left: 3px solid var(--color-accent); }
+#changelist-filter li.selected a { color: var(--color-accent-text) !important; font-weight: 600; }
+
+/* --- Xabarlar --- */
+ul.messagelist { padding: 16px 24px 0; }
+ul.messagelist li { margin: 0 0 8px; padding: 12px 16px 12px 44px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; background-color: var(--color-success-soft); background-position: 16px 50%; color: var(--color-success-text); }
+ul.messagelist li.warning { background-color: var(--color-warning-soft); background-position: 16px 50%; color: var(--color-warning-text); }
+ul.messagelist li.error { background-color: var(--color-danger-soft); background-position: 16px 50%; color: var(--color-danger-text); }
+
+/* --- Modeltranslation til yorliqlari (jQuery UI) --- */
+.ui-tabs.ui-widget-content { background: transparent; border: 0; color: inherit; font: inherit; }
+.ui-tabs .ui-tabs-nav.ui-widget-header { background: transparent; border: 0; }
+
+/* --- Kirish --- */
+.login { background: var(--color-bg); }
+.login #container { width: min(420px, calc(100vw - 32px)); min-width: 0; margin: 10vh auto; padding: 0; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); overflow: hidden; }
+.login #header { justify-content: center; padding: 20px; background: var(--color-header-bg); }
+.login #content { padding: 24px; }
+.login .form-row { padding: 0 0 16px; border: 0; }
+.login .form-row label { padding: 0 0 6px; }
+.login .form-row #id_username, .login .form-row #id_password { width: 100%; padding: 10px 12px; }
+.login .submit-row { padding: 0; margin: 0; border: 0; background: transparent; }
+.login .submit-row input { text-transform: none; font-size: 16px; width: 100%; min-height: 50px; margin: 0; }
+
+/* --- Planshet va telefon --- */
+/* Filtr ro'yxat tepasida, bosilganda ochiladi (js/admin.js) */
+@media (max-width: 1100px) {
+  .object-tools { margin: 0 0 14px; padding: 0; float: none; display: flex; flex-wrap: wrap; gap: 8px; }
+  .object-tools li { margin: 0; float: none; }
+  #changelist { flex-direction: column; gap: 12px; }
+  #changelist .changelist-form-container, #changelist-filter { flex: none; width: 100%; box-sizing: border-box; }
+  #changelist-filter { order: -1; }
+  #changelist-filter > h2[role=button] { display: flex; justify-content: space-between; align-items: center; min-height: 44px; box-sizing: border-box; cursor: pointer; }
+  #changelist-filter > h2[role=button]::after { content: ""; width: 8px; height: 8px; margin-right: 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-135deg); }
+  #changelist-filter.is-collapsed > h2 { border-bottom: 0; }
+  #changelist-filter.is-collapsed > h2[role=button]::after { transform: rotate(45deg); }
+  #changelist-filter.is-collapsed > :not(h2) { display: none; }
+}
+@media (max-width: 1024px) {
+  #header { flex-direction: row; padding: 0 16px; }
+  #user-tools { font-size: 13px; }
+  #user-tools .admin-btn:not(.is-primary) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  #content { padding: 16px 16px 40px; }
+  .form-row > div, .form-row .flex-container > *, .form-row .related-widget-wrapper { min-width: 0; max-width: 100%; }
+  .form-row .related-widget-wrapper { flex-wrap: wrap; }
+  .form-row .select2-container { max-width: 100%; }
+  div.breadcrumbs { padding: 12px 16px 0; }
+  ul.messagelist { padding: 12px 16px 0; }
+}
+@media (max-width: 767px) {
+  #header { flex-wrap: wrap; padding: 10px 16px; gap: 8px; }
+  #user-tools { width: 100%; justify-content: flex-start; padding: 0; font-size: 0; }
+  #user-tools strong { display: none; }
+  #user-tools { gap: 6px; }
+  #user-tools a.admin-btn.is-primary { flex: 1; padding: 0 8px; font-size: 12px; white-space: nowrap; }
+  #user-tools a.admin-btn.is-primary .icon { display: none; }
+  #user-tools a.admin-btn, #user-tools button.admin-btn { min-height: 44px; min-width: 44px; justify-content: center; }
+  .aligned .form-row, .aligned .form-row > div, .form-row .flex-container { width: 100%; max-width: 100%; box-sizing: border-box; }
+  .form-row > div, .form-row .flex-container > *, .form-row .related-widget-wrapper { min-width: 0; max-width: 100%; }
+  .aligned .form-row input:not([type=checkbox]):not([type=radio]), .aligned .form-row select:not(.select2-hidden-accessible), .aligned .form-row textarea,
+  .form-row .vLargeTextField, .form-row .related-widget-wrapper, .form-row .select2-container { width: 100% !important; max-width: 100% !important; box-sizing: border-box; }
+  #changelist .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  #changelist .actions label { flex: 1 1 100%; min-width: 0; max-width: 100%; box-sizing: border-box; padding: 0; display: flex; align-items: center; gap: 8px; margin: 0; }
+  #changelist .actions select { flex: 1 1 0; width: 0; min-width: 0; max-width: none; margin: 0; }
+  #changelist .actions .button, #changelist .actions .action-counter { margin: 0; }
+  #changelist-search > div { width: 100%; }
+  #toolbar form #searchbar { flex: 1 1 0; min-width: 0; margin: 0; }
+  #changelist-form .results { overflow-x: auto; }
+  input:not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=file]), textarea, select, #toolbar form #searchbar { font-size: 16px; }
+  .submit-row { flex-direction: column; }
+  .submit-row input, .submit-row input.default, .submit-row a.deletelink, .submit-row a.closelink { width: 100%; margin: 0; justify-content: center; min-height: 48px; }
+}

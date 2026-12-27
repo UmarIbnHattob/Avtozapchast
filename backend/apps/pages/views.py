@@ -110,6 +110,7 @@ def robots_txt(request):
         if code == settings.LANGUAGE_CODE:
             continue
         lines += [
+            f"Disallow: /{code}/admin/",
             f"Disallow: /{code}/manager/",
             f"Disallow: /{code}/sorov/",
             f"Allow: /{code}/sorov/$",

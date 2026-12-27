@@ -244,11 +244,13 @@ class Region(models.Model):
 class Counter(models.Model):
     """Yil bo'yicha ketma-ket raqamlar (Z-2026-000123)."""
 
-    prefix = models.CharField(max_length=8)
-    year = models.PositiveSmallIntegerField()
-    value = models.PositiveIntegerField(default=0)
+    prefix = models.CharField(_("prefix"), max_length=8)
+    year = models.PositiveSmallIntegerField(_("year"))
+    value = models.PositiveIntegerField(_("last number"), default=0)
 
     class Meta:
+        verbose_name = _("number counter")
+        verbose_name_plural = _("number counters")
         constraints = [models.UniqueConstraint(fields=["prefix", "year"], name="uniq_counter_prefix_year")]
 
     @classmethod

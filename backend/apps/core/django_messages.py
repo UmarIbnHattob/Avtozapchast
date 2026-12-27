@@ -23,6 +23,9 @@ MESSAGES = (
     gettext_noop("The submitted file is empty."),
     gettext_noop("Upload a valid image. The file you uploaded was either not an image or a corrupted image."),
     gettext_noop("Please either submit a file or check the clear checkbox, not both."),
+    # django.forms.widgets (fayl maydoni)
+    gettext_noop("Currently"),
+    gettext_noop("Clear"),
     # django.core.validators
     gettext_noop("Enter a valid value."),
     gettext_noop("Enter a valid email address."),

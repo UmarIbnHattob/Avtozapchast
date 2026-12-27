@@ -1,4 +1,5 @@
 from django.apps import AppConfig
+from django.utils.translation import gettext_lazy as _
 
 
 class MobileConfig(AppConfig):
@@ -6,4 +7,4 @@ class MobileConfig(AppConfig):
 
     default_auto_field = "django.db.models.BigAutoField"
     name = "apps.mobile"
-    verbose_name = "Mobil ilova"
+    verbose_name = _("Mobile app")

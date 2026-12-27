@@ -104,7 +104,7 @@ Katalog yordamchi vazifani bajaradi: ilgari olib kelingan va tez-tez so'raladiga
 | `/kirish/`, `/kabinet/`, `/garaj/` | Kirish (Telegram yoki SMS kod), kabinet, garaj |
 | `/tg/` | Telegram Mini App kirish nuqtasi (bot menyusi / "🛒 Ilovani ochish" tugmasi ochadi) |
 | `/manager/` | Menejer paneli (telefon uchun) |
-| `/admin/` | Django admin (sozlamalar, katalog, xodimlar) |
+| `/admin/` | To'liq admin panel: sozlamalar, katalog, xodimlar (4 tilda, sayt dizaynida) |
 
 ### Testlar
 

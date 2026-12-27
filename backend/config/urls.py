@@ -12,13 +12,13 @@ handler403 = "apps.core.views.permission_denied"
 MEDIA_CSP = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
     path("", include("apps.pages.seo_urls")),  # sitemap.xml, robots.txt (tilsiz)
     path("", include("apps.mobile.urls")),  # sw.js, favicon.ico, .well-known (tilsiz)
 ]
 
 urlpatterns += i18n_patterns(
     path("", include("apps.mobile.i18n_urls")),  # manifest, offline sahifa (joriy tilda)
+    path("admin/", admin.site.urls),  # /admin/ (uz), /ru/admin/ ...
     path("manager/", include("apps.manager.urls")),
     path("sorov/", include("apps.inquiries.urls")),
     path("buyurtma/", include("apps.orders.urls")),

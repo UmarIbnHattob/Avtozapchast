@@ -1,0 +1,29 @@
+{% extends "admin/base.html" %}
+{% load i18n static ui site_tags %}
+{% comment %} To'liq admin panel (/admin/) — saytning dizayn tizimida (design/design-system.md): tokens.css + css/admin.css.
+Django'ning o'z shablonlari o'zgartirilmaydi, faqat ranglar, shrift, sarlavha va mavzu almashtiriladi. Mavzu sayt va menejer
+paneli bilan umumiy (localStorage "zap.theme"). {% endcomment %}
+{% block title %}{% if subtitle %}{{ subtitle }} · {% endif %}{% if title %}{{ title }} · {% endif %}{{ SITE_DOMAIN }}{% endblock %}
+{% block dark-mode-vars %}
+  {% theme_script %}
+  <meta name="theme-color" content="#14213D">
+  <link rel="icon" href="{% static 'img/icons/favicon.svg' %}" type="image/svg+xml">
+  <script src="{% static 'js/admin.js' %}" defer></script>
+{% endblock %}
+{% block responsive %}{{ block.super }}
+  <link rel="stylesheet" href="{% static 'fonts/inter/inter.css' %}">
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+{% endblock %}
+{% block branding %}
+<div id="site-name"><a href="{% url 'admin:index' %}"><span class="admin-mark" aria-hidden="true">{% include "includes/logo_mark.html" %}</span><span class="admin-word">autozapchast<span>.uz</span></span></a></div>
+{% endblock %}
+{% block welcome-msg %}<strong class="admin-user">{% firstof user.get_short_name user.get_username %}</strong>{% endblock %}
+{% block userlinks %}
+<a class="admin-btn is-primary" href="{% url 'manager:dashboard' %}">{% icon "layout-dashboard" size=18 %}<span>{% translate "Manager panel" %}</span></a>
+{% if site_url %}<a class="admin-btn" href="{{ site_url }}">{% icon "external-link" size=18 %}<span>{% translate "View site" %}</span></a>{% endif %}
+{% if user.has_usable_password %}<a class="admin-btn" href="{% url 'admin:password_change' %}">{% icon "lock" size=18 %}<span>{% translate "Change password" %}</span></a>{% endif %}
+{% include "admin/color_theme_toggle.html" %}
+<form id="logout-form" method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button type="submit" class="admin-btn">{% icon "log-out" size=18 %}<span>{% translate "Log out" %}</span></button></form>
+{% endblock %}
+{% block nav-global %}{% endblock %}

@@ -8806,3 +8806,1056 @@ msgstr ""
 msgid ""
 "Transfer the money to the card number above from your payment or bank app."
 msgstr "Тўлов ёки банк иловангиздан пулни юқоридаги карта рақамига ўтказинг."
+
+#: backend/apps/core/admin_messages.py:12
+#, python-format
+msgid "Delete selected %(verbose_name_plural)s"
+msgstr "Танланганларни ўчириш (%(verbose_name_plural)s)"
+
+#: backend/apps/core/admin_messages.py:13
+#, python-format
+msgid "Successfully deleted %(count)d %(items)s."
+msgstr "Ўчирилди: %(count)d (%(items)s)."
+
+#: backend/apps/core/admin_messages.py:14
+#, python-format
+msgid "Cannot delete %(name)s"
+msgstr "Ўчириб бўлмайди: %(name)s"
+
+#: backend/apps/core/admin_messages.py:15
+msgid "Delete multiple objects"
+msgstr "Бир нечта ёзувни ўчириш"
+
+#: backend/apps/core/admin_messages.py:16
+msgid "Yes"
+msgstr "Ҳа"
+
+#: backend/apps/core/admin_messages.py:17
+msgid "No"
+msgstr "Йўқ"
+
+#: backend/apps/core/admin_messages.py:18
+msgid "Unknown"
+msgstr "Номаълум"
+
+#: backend/apps/core/admin_messages.py:19
+msgid "Any date"
+msgstr "Исталган сана"
+
+#: backend/apps/core/admin_messages.py:20
+msgid "Past 7 days"
+msgstr "Охирги 7 кун"
+
+#: backend/apps/core/admin_messages.py:21
+msgid "This month"
+msgstr "Шу ой"
+
+#: backend/apps/core/admin_messages.py:22
+msgid "This year"
+msgstr "Шу йил"
+
+#: backend/apps/core/admin_messages.py:23
+msgid "No date"
+msgstr "Санаси йўқ"
+
+#: backend/apps/core/admin_messages.py:24
+msgid "Has date"
+msgstr "Санаси бор"
+
+#: backend/apps/core/admin_messages.py:25
+msgid "Empty"
+msgstr "Бўш"
+
+#: backend/apps/core/admin_messages.py:26
+msgid "Not empty"
+msgstr "Бўш эмас"
+
+#: backend/apps/core/admin_messages.py:27
+#, python-format
+msgid ""
+"Please enter the correct %(username)s and password for a staff account. Note "
+"that both fields may be case-sensitive."
+msgstr ""
+"Логин ёки парол нотўғри. Катта ва кичик ҳарфларга эътибор беринг "
+"(%(username)s ва парол)."
+
+#: backend/apps/core/admin_messages.py:28
+msgid "Action:"
+msgstr "Амал:"
+
+#: backend/apps/core/admin_messages.py:29
+#, python-format
+msgid "Add another %(verbose_name)s"
+msgstr "Яна қўшиш: %(verbose_name)s"
+
+#: backend/apps/core/admin_messages.py:30
+msgid "Addition"
+msgstr "Қўшиш"
+
+#: backend/apps/core/admin_messages.py:31
+msgid "Change"
+msgstr "Ўзгартириш"
+
+#: backend/apps/core/admin_messages.py:32
+msgid "Deletion"
+msgstr "Ўчириш"
+
+#: backend/apps/core/admin_messages.py:33
+msgid "action time"
+msgstr "амал вақти"
+
+#: backend/apps/core/admin_messages.py:34
+msgid "user"
+msgstr "фойдаланувчи"
+
+#: backend/apps/core/admin_messages.py:35
+msgid "content type"
+msgstr "бўлим тури"
+
+#: backend/apps/core/admin_messages.py:36
+msgid "object id"
+msgstr "ёзув ID рақами"
+
+#: backend/apps/core/admin_messages.py:37
+msgid "object repr"
+msgstr "ёзув номи"
+
+#: backend/apps/core/admin_messages.py:38
+msgid "action flag"
+msgstr "амал тури"
+
+#: backend/apps/core/admin_messages.py:39
+msgid "change message"
+msgstr "ўзгариш изоҳи"
+
+#: backend/apps/core/admin_messages.py:40
+msgid "log entry"
+msgstr "журнал ёзуви"
+
+#: backend/apps/core/admin_messages.py:41
+msgid "log entries"
+msgstr "журнал ёзувлари"
+
+#: backend/apps/core/admin_messages.py:42
+#, python-format
+msgid "Added “%(object)s”."
+msgstr "Қўшилди: “%(object)s”."
+
+#: backend/apps/core/admin_messages.py:43
+#, python-format
+msgid "Changed “%(object)s” — %(changes)s"
+msgstr "Ўзгартирилди: “%(object)s” — %(changes)s"
+
+#: backend/apps/core/admin_messages.py:44
+#, python-format
+msgid "Deleted “%(object)s.”"
+msgstr "Ўчирилди: “%(object)s”."
+
+#: backend/apps/core/admin_messages.py:45
+msgid "LogEntry Object"
+msgstr "Журнал ёзуви"
+
+#: backend/apps/core/admin_messages.py:46
+#, python-brace-format
+msgid "Added {name} “{object}”."
+msgstr "Қўшилди: {name} “{object}”."
+
+#: backend/apps/core/admin_messages.py:47
+msgid "Added."
+msgstr "Қўшилди."
+
+#: backend/apps/core/admin_messages.py:48
+msgid "and"
+msgstr "ва"
+
+#: backend/apps/core/admin_messages.py:49
+#, python-brace-format
+msgid "Changed {fields} for {name} “{object}”."
+msgstr "{name} “{object}”: {fields} ўзгартирилди."
+
+#: backend/apps/core/admin_messages.py:50
+#, python-brace-format
+msgid "Changed {fields}."
+msgstr "Ўзгартирилди: {fields}."
+
+#: backend/apps/core/admin_messages.py:51
+#, python-brace-format
+msgid "Deleted {name} “{object}”."
+msgstr "Ўчирилди: {name} “{object}”."
+
+#: backend/apps/core/admin_messages.py:52
+msgid "No fields changed."
+msgstr "Ҳеч нарса ўзгартирилмади."
+
+#: backend/apps/core/admin_messages.py:53
+msgid "None"
+msgstr "Йўқ"
+
+#: backend/apps/core/admin_messages.py:54
+msgid "Hold down “Control”, or “Command” on a Mac, to select more than one."
+msgstr ""
+"Бир нечтасини танлаш учун “Control” (Mac’да “Command”) тугмасини босиб "
+"туринг."
+
+#: backend/apps/core/admin_messages.py:55
+#, python-brace-format
+msgid "Select this object for an action - {}"
+msgstr "Амал учун танлаш — {}"
+
+#: backend/apps/core/admin_messages.py:56
+#, python-brace-format
+msgid "The {name} “{obj}” was added successfully."
+msgstr "Қўшилди: {name} “{obj}”."
+
+#: backend/apps/core/admin_messages.py:57
+msgid "You may edit it again below."
+msgstr "Қуйида яна таҳрирлашингиз мумкин."
+
+#: backend/apps/core/admin_messages.py:58
+#, python-brace-format
+msgid ""
+"The {name} “{obj}” was added successfully. You may add another {name} below."
+msgstr "Қўшилди: {name} “{obj}”. Қуйида яна биттасини қўшишингиз мумкин."
+
+#: backend/apps/core/admin_messages.py:59
+#, python-brace-format
+msgid ""
+"The {name} “{obj}” was changed successfully. You may edit it again below."
+msgstr "Сақланди: {name} “{obj}”. Қуйида яна таҳрирлашингиз мумкин."
+
+#: backend/apps/core/admin_messages.py:60
+#, python-brace-format
+msgid ""
+"The {name} “{obj}” was changed successfully. You may add another {name} "
+"below."
+msgstr "Сақланди: {name} “{obj}”. Қуйида янгисини қўшишингиз мумкин."
+
+#: backend/apps/core/admin_messages.py:61
+#, python-brace-format
+msgid "The {name} “{obj}” was changed successfully."
+msgstr "Сақланди: {name} “{obj}”."
+
+#: backend/apps/core/admin_messages.py:62
+msgid ""
+"Items must be selected in order to perform actions on them. No items have "
+"been changed."
+msgstr "Амал учун аввал ёзувларни белгиланг. Ҳеч нарса ўзгартирилмади."
+
+#: backend/apps/core/admin_messages.py:63
+msgid "No action selected."
+msgstr "Амал танланмаган."
+
+#: backend/apps/core/admin_messages.py:64
+#, python-format
+msgid "The %(name)s “%(obj)s” was deleted successfully."
+msgstr "Ўчирилди: %(name)s “%(obj)s”."
+
+#: backend/apps/core/admin_messages.py:65
+#, python-format
+msgid "%(name)s with ID “%(key)s” doesn’t exist. Perhaps it was deleted?"
+msgstr "Топилмади: %(name)s, ID “%(key)s”. Эҳтимол, у ўчирилган."
+
+#: backend/apps/core/admin_messages.py:66
+#, python-format
+msgid "Add %s"
+msgstr "Қўшиш: %s"
+
+#: backend/apps/core/admin_messages.py:67
+#, python-format
+msgid "Change %s"
+msgstr "Таҳрирлаш: %s"
+
+#: backend/apps/core/admin_messages.py:68
+#, python-format
+msgid "View %s"
+msgstr "Кўриш: %s"
+
+#: backend/apps/core/admin_messages.py:69
+msgid "Database error"
+msgstr "Маълумотлар базаси хатоси"
+
+#: backend/apps/core/admin_messages.py:228
+#, python-format
+msgid "%(count)s %(name)s was changed successfully."
+msgid_plural "%(count)s %(name)s were changed successfully."
+msgstr[0] "Сақланди: %(count)s (%(name)s)."
+msgstr[1] "Сақланди: %(count)s (%(name)s)."
+
+#: backend/apps/core/admin_messages.py:233
+#, python-format
+msgid "%(total_count)s selected"
+msgid_plural "All %(total_count)s selected"
+msgstr[0] "Ҳаммаси танланди: %(total_count)s"
+msgstr[1] "Ҳаммаси танланди: %(total_count)s"
+
+#: backend/apps/core/admin_messages.py:70
+#, python-format
+msgid "0 of %(cnt)s selected"
+msgstr "Танланган: 0 / %(cnt)s"
+
+#: backend/apps/core/admin_messages.py:71
+#, python-format
+msgid "Change history: %s"
+msgstr "Ўзгаришлар тарихи: %s"
+
+#: backend/apps/core/admin_messages.py:72
+#, python-format
+msgid "%(class_name)s %(instance)s"
+msgstr "%(class_name)s %(instance)s"
+
+#: backend/apps/core/admin_messages.py:73
+#, python-format
+msgid ""
+"Deleting %(class_name)s %(instance)s would require deleting the following "
+"protected related objects: %(related_objects)s"
+msgstr ""
+"%(class_name)s %(instance)s ўчирилмайди, унга ҳимояланган ёзувлар боғланган: "
+"%(related_objects)s"
+
+#: backend/apps/core/admin_messages.py:74
+msgid "Django site admin"
+msgstr "Тўлиқ админ панел"
+
+#: backend/apps/core/admin_messages.py:75
+msgid "Django administration"
+msgstr "Тўлиқ админ панел"
+
+#: backend/apps/core/admin_messages.py:76
+msgid "Site administration"
+msgstr "Сайт бошқаруви"
+
+#: backend/apps/core/admin_messages.py:77
+#, python-format
+msgid "%(app)s administration"
+msgstr "Бўлим: %(app)s"
+
+#: backend/apps/core/admin_messages.py:78
+msgid "We’re sorry, but the requested page could not be found."
+msgstr "Кечирасиз, бундай саҳифа топилмади."
+
+#: backend/apps/core/admin_messages.py:79
+msgid "Server error (500)"
+msgstr "Сервер хатоси (500)"
+
+#: backend/apps/core/admin_messages.py:80
+msgid "Server Error <em>(500)</em>"
+msgstr "Сервер хатоси <em>(500)</em>"
+
+#: backend/apps/core/admin_messages.py:81
+msgid ""
+"There’s been an error. It’s been reported to the site administrators via "
+"email and should be fixed shortly. Thanks for your patience."
+msgstr "Хато юз берди. Бироздан кейин қайта уриниб кўринг."
+
+#: backend/apps/core/admin_messages.py:82
+msgid "Run the selected action"
+msgstr "Танланган амални бажариш"
+
+#: backend/apps/core/admin_messages.py:83
+msgid "Go"
+msgstr "Бажариш"
+
+#: backend/apps/core/admin_messages.py:84
+msgid "Click here to select the objects across all pages"
+msgstr "Барча саҳифалардаги ёзувларни танлаш"
+
+#: backend/apps/core/admin_messages.py:85
+#, python-format
+msgid "Select all %(total_count)s %(module_name)s"
+msgstr "Ҳаммасини танлаш: %(total_count)s (%(module_name)s)"
+
+#: backend/apps/core/admin_messages.py:86
+msgid "Clear selection"
+msgstr "Танловни бекор қилиш"
+
+#: backend/apps/core/admin_messages.py:87
+#, python-format
+msgid "Models in the %(name)s application"
+msgstr "%(name)s бўлимидаги рўйхатлар"
+
+#: backend/apps/core/admin_messages.py:88
+msgid "Model name"
+msgstr "Рўйхат номи"
+
+#: backend/apps/core/admin_messages.py:89
+msgid "Add link"
+msgstr "Қўшиш ҳаволаси"
+
+#: backend/apps/core/admin_messages.py:90
+msgid "Change or view list link"
+msgstr "Рўйхат ҳаволаси"
+
+#: backend/apps/core/admin_messages.py:91
+msgid "View"
+msgstr "Кўриш"
+
+#: backend/apps/core/admin_messages.py:92
+msgid "You don’t have permission to view or edit anything."
+msgstr "Сизда кўриш ёки таҳрирлаш ҳуқуқи йўқ."
+
+#: backend/apps/core/admin_messages.py:93
+msgid "After you’ve created a user, you’ll be able to edit more user options."
+msgstr "Ходим яратилгач, унинг қолган маълумотларини ҳам киритасиз."
+
+#: backend/apps/core/admin_messages.py:94
+msgid "Error:"
+msgstr "Хато:"
+
+#: backend/apps/core/admin_messages.py:95
+msgid "Set password"
+msgstr "Парол ўрнатиш"
+
+#: backend/apps/core/admin_messages.py:238
+msgid "Please correct the error below."
+msgid_plural "Please correct the errors below."
+msgstr[0] "Қуйидаги хатоларни тузатинг."
+msgstr[1] "Қуйидаги хатоларни тузатинг."
+
+#: backend/apps/core/admin_messages.py:96
+#, python-format
+msgid "Enter a new password for the user <strong>%(username)s</strong>."
+msgstr "<strong>%(username)s</strong> учун янги парол киритинг."
+
+#: backend/apps/core/admin_messages.py:97
+msgid ""
+"This action will <strong>enable</strong> password-based authentication for "
+"this user."
+msgstr ""
+"Шундан кейин бу ходим парол билан кира олади (<strong>ёқилади</strong>)."
+
+#: backend/apps/core/admin_messages.py:98
+msgid "Disable password-based authentication"
+msgstr "Парол билан киришни ўчириш"
+
+#: backend/apps/core/admin_messages.py:99
+msgid "Enable password-based authentication"
+msgstr "Парол билан киришни ёқиш"
+
+#: backend/apps/core/admin_messages.py:100
+msgid "Skip to main content"
+msgstr "Асосий қисмга ўтиш"
+
+#: backend/apps/core/admin_messages.py:101
+msgid "Welcome,"
+msgstr "Хуш келибсиз,"
+
+#: backend/apps/core/admin_messages.py:102
+msgid "View site"
+msgstr "Сайтни кўриш"
+
+#: backend/apps/core/admin_messages.py:103
+msgid "Documentation"
+msgstr "Қўлланма"
+
+#: backend/apps/core/admin_messages.py:104
+#, python-format
+msgid "Add %(name)s"
+msgstr "Қўшиш: %(name)s"
+
+#: backend/apps/core/admin_messages.py:105
+msgid "View on site"
+msgstr "Сайтда кўриш"
+
+#: backend/apps/core/admin_messages.py:106
+msgid "Filter"
+msgstr "Филтр"
+
+#: backend/apps/core/admin_messages.py:107
+msgid "Hide counts"
+msgstr "Сонларни яшириш"
+
+#: backend/apps/core/admin_messages.py:108
+msgid "Show counts"
+msgstr "Сонларни кўрсатиш"
+
+#: backend/apps/core/admin_messages.py:109
+msgid "Clear all filters"
+msgstr "Филтрларни тозалаш"
+
+#: backend/apps/core/admin_messages.py:110
+msgid "Remove from sorting"
+msgstr "Саралашдан олиб ташлаш"
+
+#: backend/apps/core/admin_messages.py:111
+#, python-format
+msgid "Sorting priority: %(priority_number)s"
+msgstr "Саралаш тартиби: %(priority_number)s"
+
+#: backend/apps/core/admin_messages.py:112
+msgid "Toggle sorting"
+msgstr "Саралаш йўналишини алмаштириш"
+
+#: backend/apps/core/admin_messages.py:113
+#, python-format
+msgid ""
+"Deleting the %(object_name)s '%(escaped_object)s' would result in deleting "
+"related objects, but your account doesn't have permission to delete the "
+"following types of objects:"
+msgstr ""
+"%(object_name)s “%(escaped_object)s” билан бирга боғланган ёзувлар ҳам "
+"ўчади, лекин сизда қуйидагиларни ўчириш ҳуқуқи йўқ:"
+
+#: backend/apps/core/admin_messages.py:114
+#, python-format
+msgid ""
+"Deleting the %(object_name)s '%(escaped_object)s' would require deleting the "
+"following protected related objects:"
+msgstr ""
+"%(object_name)s “%(escaped_object)s” ўчирилмайди, унга қуйидаги ҳимояланган "
+"ёзувлар боғланган:"
+
+#: backend/apps/core/admin_messages.py:115
+#, python-format
+msgid ""
+"Are you sure you want to delete the %(object_name)s \"%(escaped_object)s\"? "
+"All of the following related items will be deleted:"
+msgstr ""
+"%(object_name)s “%(escaped_object)s” ўчирилсинми? У билан бирга қуйидаги "
+"ёзувлар ҳам ўчади:"
+
+#: backend/apps/core/admin_messages.py:116
+msgid "Objects"
+msgstr "Ёзувлар"
+
+#: backend/apps/core/admin_messages.py:117
+msgid "Yes, I’m sure"
+msgstr "Ҳа, ўчирилсин"
+
+#: backend/apps/core/admin_messages.py:118
+msgid "No, take me back"
+msgstr "Йўқ, орқага"
+
+#: backend/apps/core/admin_messages.py:119
+#, python-format
+msgid ""
+"Deleting the selected %(objects_name)s would result in deleting related "
+"objects, but your account doesn't have permission to delete the following "
+"types of objects:"
+msgstr ""
+"Танланганлар (%(objects_name)s) билан бирга боғланган ёзувлар ҳам ўчади, "
+"лекин сизда қуйидагиларни ўчириш ҳуқуқи йўқ:"
+
+#: backend/apps/core/admin_messages.py:120
+#, python-format
+msgid ""
+"Deleting the selected %(objects_name)s would require deleting the following "
+"protected related objects:"
+msgstr ""
+"Танланганлар (%(objects_name)s) ўчирилмайди, уларга қуйидаги ҳимояланган "
+"ёзувлар боғланган:"
+
+#: backend/apps/core/admin_messages.py:121
+#, python-format
+msgid ""
+"Are you sure you want to delete the selected %(objects_name)s? All of the "
+"following objects and their related items will be deleted:"
+msgstr ""
+"Танланганлар (%(objects_name)s) ўчирилсинми? Қуйидаги ёзувлар ва уларга "
+"боғланганлари ўчади:"
+
+#: backend/apps/core/admin_messages.py:122
+msgid "Delete?"
+msgstr "Ўчирилсинми?"
+
+#: backend/apps/core/admin_messages.py:123
+#, python-format
+msgid " By %(filter_title)s "
+msgstr " %(filter_title)s "
+
+#: backend/apps/core/admin_messages.py:124
+msgid "Summary"
+msgstr "Хулоса"
+
+#: backend/apps/core/admin_messages.py:125
+msgid "Recent actions"
+msgstr "Сўнгги амаллар"
+
+#: backend/apps/core/admin_messages.py:126
+msgid "My actions"
+msgstr "Менинг амалларим"
+
+#: backend/apps/core/admin_messages.py:127
+msgid "None available"
+msgstr "Ҳозирча йўқ"
+
+#: backend/apps/core/admin_messages.py:128
+msgid "Added:"
+msgstr "Қўшилди:"
+
+#: backend/apps/core/admin_messages.py:129
+msgid "Changed:"
+msgstr "Ўзгартирилди:"
+
+#: backend/apps/core/admin_messages.py:130
+msgid "Deleted:"
+msgstr "Ўчирилди:"
+
+#: backend/apps/core/admin_messages.py:131
+msgid "Unknown content"
+msgstr "Номаълум бўлим"
+
+#: backend/apps/core/admin_messages.py:132
+#, python-format
+msgid ""
+"You are authenticated as %(username)s, but are not authorized to access this "
+"page. Would you like to login to a different account?"
+msgstr ""
+"Сиз %(username)s сифатида киргансиз, лекин бу саҳифага рухсатингиз йўқ. "
+"Бошқа ҳисоб билан кирасизми?"
+
+#: backend/apps/core/admin_messages.py:133
+msgid "Toggle navigation"
+msgstr "Ён менюни очиш ёки ёпиш"
+
+#: backend/apps/core/admin_messages.py:134
+msgid "Sidebar"
+msgstr "Ён меню"
+
+#: backend/apps/core/admin_messages.py:135
+msgid "Start typing to filter…"
+msgstr "Бўлим номини ёзинг…"
+
+#: backend/apps/core/admin_messages.py:136
+msgid "Filter navigation items"
+msgstr "Бўлимларни қидириш"
+
+#: backend/apps/core/admin_messages.py:137
+msgid "Date/time"
+msgstr "Сана ва вақт"
+
+#: backend/apps/core/admin_messages.py:138
+msgid "User"
+msgstr "Фойдаланувчи"
+
+#: backend/apps/core/admin_messages.py:139
+msgid "Action"
+msgstr "Амал"
+
+#: backend/apps/core/admin_messages.py:243
+msgid "entry"
+msgid_plural "entries"
+msgstr[0] "ёзув"
+msgstr[1] "ёзув"
+
+#: backend/apps/core/admin_messages.py:140
+msgid ""
+"This object doesn’t have a change history. It probably wasn’t added via this "
+"admin site."
+msgstr "Ўзгаришлар тарихи йўқ. Эҳтимол, бу ёзув шу панел орқали қўшилмаган."
+
+#: backend/apps/core/admin_messages.py:141
+msgid "Show all"
+msgstr "Ҳаммасини кўрсатиш"
+
+#: backend/apps/core/admin_messages.py:142
+msgid "Popup closing…"
+msgstr "Ойна ёпилмоқда…"
+
+#: backend/apps/core/admin_messages.py:248
+#, python-format
+msgid "%(counter)s result"
+msgid_plural "%(counter)s results"
+msgstr[0] "Топилди: %(counter)s"
+msgstr[1] "Топилди: %(counter)s"
+
+#: backend/apps/core/admin_messages.py:143
+#, python-format
+msgid "%(full_result_count)s total"
+msgstr "жами %(full_result_count)s"
+
+#: backend/apps/core/admin_messages.py:144
+msgid "Save as new"
+msgstr "Янги ёзув сифатида сақлаш"
+
+#: backend/apps/core/admin_messages.py:145
+msgid "Save and add another"
+msgstr "Сақлаш ва яна қўшиш"
+
+#: backend/apps/core/admin_messages.py:146
+msgid "Save and continue editing"
+msgstr "Сақлаш ва таҳрирда қолиш"
+
+#: backend/apps/core/admin_messages.py:147
+msgid "Save and view"
+msgstr "Сақлаш ва кўриш"
+
+#: backend/apps/core/admin_messages.py:148
+#, python-format
+msgid "Change selected %(model)s"
+msgstr "Танланганини таҳрирлаш: %(model)s"
+
+#: backend/apps/core/admin_messages.py:149
+#, python-format
+msgid "Add another %(model)s"
+msgstr "Яна қўшиш: %(model)s"
+
+#: backend/apps/core/admin_messages.py:150
+#, python-format
+msgid "Delete selected %(model)s"
+msgstr "Танланганини ўчириш: %(model)s"
+
+#: backend/apps/core/admin_messages.py:151
+#, python-format
+msgid "View selected %(model)s"
+msgstr "Танланганини кўриш: %(model)s"
+
+#: backend/apps/core/admin_messages.py:152
+msgid "Thanks for spending some quality time with the web site today."
+msgstr "Тизимдан чиқдингиз."
+
+#: backend/apps/core/admin_messages.py:153
+msgid "Log in again"
+msgstr "Қайта кириш"
+
+#: backend/apps/core/admin_messages.py:154
+msgid "Password change"
+msgstr "Паролни ўзгартириш"
+
+#: backend/apps/core/admin_messages.py:155
+msgid "Your password was changed."
+msgstr "Паролингиз ўзгартирилди."
+
+#: backend/apps/core/admin_messages.py:156
+msgid ""
+"Please enter your old password, for security’s sake, and then enter your new "
+"password twice so we can verify you typed it in correctly."
+msgstr "Аввал эски паролни, кейин янги паролни икки марта киритинг."
+
+#: backend/apps/core/admin_messages.py:157
+msgid "Change my password"
+msgstr "Паролимни ўзгартириш"
+
+#: backend/apps/core/admin_messages.py:158
+msgid "Select all objects on this page for an action"
+msgstr "Саҳифадаги ҳамма ёзувни танлаш"
+
+#: backend/apps/core/admin_messages.py:159
+msgid "All dates"
+msgstr "Барча саналар"
+
+#: backend/apps/core/admin_messages.py:160
+#, python-format
+msgid "Select %s"
+msgstr "Танлаш: %s"
+
+#: backend/apps/core/admin_messages.py:161
+#, python-format
+msgid "Select %s to change"
+msgstr "Рўйхат: %s"
+
+#: backend/apps/core/admin_messages.py:162
+#, python-format
+msgid "Select %s to view"
+msgstr "Рўйхат: %s"
+
+#: backend/apps/core/admin_messages.py:163
+msgid "Date:"
+msgstr "Сана:"
+
+#: backend/apps/core/admin_messages.py:164
+msgid "Time:"
+msgstr "Вақт:"
+
+#: backend/apps/core/admin_messages.py:165
+msgid "Lookup"
+msgstr "Излаш"
+
+#: backend/apps/core/admin_messages.py:166
+msgid "Currently:"
+msgstr "Ҳозир:"
+
+#: backend/apps/core/admin_messages.py:167
+msgid "Change:"
+msgstr "Ўзгартириш:"
+
+#: backend/apps/core/admin_messages.py:168
+msgid "Permissions"
+msgstr "Рухсатлар"
+
+#: backend/apps/core/admin_messages.py:169
+msgid "Password changed successfully."
+msgstr "Парол ўзгартирилди."
+
+#: backend/apps/core/admin_messages.py:170
+msgid "Password-based authentication was disabled."
+msgstr "Парол билан кириш ўчирилди."
+
+#: backend/apps/core/admin_messages.py:171
+#, python-format
+msgid "Change password: %s"
+msgstr "Паролни ўзгартириш: %s"
+
+#: backend/apps/core/admin_messages.py:172
+#, python-format
+msgid "Set password: %s"
+msgstr "Парол ўрнатиш: %s"
+
+#: backend/apps/core/admin_messages.py:173
+msgid "Authentication and Authorization"
+msgstr "Кириш ва рухсатлар"
+
+#: backend/apps/core/admin_messages.py:174
+msgid "password"
+msgstr "парол"
+
+#: backend/apps/core/admin_messages.py:175
+msgid "No password set."
+msgstr "Парол ўрнатилмаган."
+
+#: backend/apps/core/admin_messages.py:176
+msgid "Reset password"
+msgstr "Паролни алмаштириш"
+
+#: backend/apps/core/admin_messages.py:177
+msgid "The two password fields didn’t match."
+msgstr "Пароллар бир хил эмас."
+
+#: backend/apps/core/admin_messages.py:178
+msgid "Password confirmation"
+msgstr "Паролни такрорланг"
+
+#: backend/apps/core/admin_messages.py:179
+msgid "Enter the same password as before, for verification."
+msgstr "Текшириш учун шу паролни яна бир марта ёзинг."
+
+#: backend/apps/core/admin_messages.py:180
+msgid ""
+"Whether the user will be able to authenticate using a password or not. If "
+"disabled, they may still be able to authenticate using other backends, such "
+"as Single Sign-On or LDAP."
+msgstr "Ходим парол билан кира оладими. Ўчирилса, парол билан кириш ёпилади."
+
+#: backend/apps/core/admin_messages.py:181
+msgid "Password-based authentication"
+msgstr "Парол билан кириш"
+
+#: backend/apps/core/admin_messages.py:182
+msgid "Enabled"
+msgstr "Ёқилган"
+
+#: backend/apps/core/admin_messages.py:183
+msgid "Disabled"
+msgstr "Ўчирилган"
+
+#: backend/apps/core/admin_messages.py:184
+msgid ""
+"Raw passwords are not stored, so there is no way to see the user’s password."
+msgstr ""
+"Пароллар очиқ сақланмайди, шунинг учун уни кўриб бўлмайди, фақат алмаштириш "
+"мумкин."
+
+#: backend/apps/core/admin_messages.py:185
+msgid ""
+"Enable password-based authentication for this user by setting a password."
+msgstr "Парол ўрнатиб, бу ходимга парол билан киришни ёқинг."
+
+#: backend/apps/core/admin_messages.py:186
+#, python-format
+msgid ""
+"Please enter a correct %(username)s and password. Note that both fields may "
+"be case-sensitive."
+msgstr ""
+"Логин ёки парол нотўғри. Катта ва кичик ҳарфларга эътибор беринг "
+"(%(username)s ва парол)."
+
+#: backend/apps/core/admin_messages.py:187
+msgid "This account is inactive."
+msgstr "Бу ҳисоб фаол эмас."
+
+#: backend/apps/core/admin_messages.py:188
+msgid "Email"
+msgstr "Электрон почта"
+
+#: backend/apps/core/admin_messages.py:189
+msgid "New password confirmation"
+msgstr "Янги паролни такрорланг"
+
+#: backend/apps/core/admin_messages.py:190
+msgid "Your old password was entered incorrectly. Please enter it again."
+msgstr "Эски парол нотўғри. Қайтадан киритинг."
+
+#: backend/apps/core/admin_messages.py:191
+msgid "Old password"
+msgstr "Эски парол"
+
+#: backend/apps/core/admin_messages.py:192
+msgid "algorithm"
+msgstr "алгоритм"
+
+#: backend/apps/core/admin_messages.py:193
+msgid "iterations"
+msgstr "такрорлар сони"
+
+#: backend/apps/core/admin_messages.py:194
+msgid "salt"
+msgstr "туз (salt)"
+
+#: backend/apps/core/admin_messages.py:195
+msgid "hash"
+msgstr "хеш"
+
+#: backend/apps/core/admin_messages.py:196
+msgid "permission"
+msgstr "рухсат"
+
+#: backend/apps/core/admin_messages.py:197
+msgid "permissions"
+msgstr "рухсатлар"
+
+#: backend/apps/core/admin_messages.py:198
+msgid "groups"
+msgstr "гуруҳлар"
+
+#: backend/apps/core/admin_messages.py:199
+msgid "superuser status"
+msgstr "тўлиқ ҳуқуқ"
+
+#: backend/apps/core/admin_messages.py:200
+msgid ""
+"Designates that this user has all permissions without explicitly assigning "
+"them."
+msgstr "Барча рухсатлар алоҳида белгиланмасдан берилади."
+
+#: backend/apps/core/admin_messages.py:201
+msgid ""
+"The groups this user belongs to. A user will get all permissions granted to "
+"each of their groups."
+msgstr ""
+"Ходим аъзо бўлган гуруҳлар. Гуруҳларга берилган барча рухсатлар унга ҳам "
+"берилади."
+
+#: backend/apps/core/admin_messages.py:202
+msgid "user permissions"
+msgstr "ходим рухсатлари"
+
+#: backend/apps/core/admin_messages.py:203
+msgid "Specific permissions for this user."
+msgstr "Фақат шу ходимга берилган рухсатлар."
+
+#: backend/apps/core/admin_messages.py:204
+msgid "username"
+msgstr "логин"
+
+#: backend/apps/core/admin_messages.py:205
+msgid "Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only."
+msgstr "Мажбурий. 150 белгигача: ҳарф, рақам ва @/./+/-/_ белгилари."
+
+#: backend/apps/core/admin_messages.py:206
+msgid "A user with that username already exists."
+msgstr "Бундай логин банд."
+
+#: backend/apps/core/admin_messages.py:207
+msgid "first name"
+msgstr "исм"
+
+#: backend/apps/core/admin_messages.py:208
+msgid "last name"
+msgstr "фамилия"
+
+#: backend/apps/core/admin_messages.py:209
+msgid "email address"
+msgstr "электрон почта"
+
+#: backend/apps/core/admin_messages.py:210
+msgid "staff status"
+msgstr "панелга кириш ҳуқуқи"
+
+#: backend/apps/core/admin_messages.py:211
+msgid "Designates whether the user can log into this admin site."
+msgstr "Ходим админ панелга кира оладими."
+
+#: backend/apps/core/admin_messages.py:212
+msgid ""
+"Designates whether this user should be treated as active. Unselect this "
+"instead of deleting accounts."
+msgstr "Ҳисоб ишлаяптими. Ходимни ўчириш ўрнига шу белгини олиб ташланг."
+
+#: backend/apps/core/admin_messages.py:213
+msgid "date joined"
+msgstr "қўшилган сана"
+
+#: backend/apps/core/admin_messages.py:214
+msgid "users"
+msgstr "фойдаланувчилар"
+
+#: backend/apps/core/admin_messages.py:253
+#, python-format
+msgid "This password is too short. It must contain at least %d character."
+msgid_plural ""
+"This password is too short. It must contain at least %d characters."
+msgstr[0] "Парол жуда қисқа. Камида %d та белги бўлсин."
+msgstr[1] "Парол жуда қисқа. Камида %d та белги бўлсин."
+
+#: backend/apps/core/admin_messages.py:258
+#, python-format
+msgid "Your password must contain at least %(min_length)d character."
+msgid_plural "Your password must contain at least %(min_length)d characters."
+msgstr[0] "Паролда камида %(min_length)d та белги бўлсин."
+msgstr[1] "Паролда камида %(min_length)d та белги бўлсин."
+
+#: backend/apps/core/admin_messages.py:215
+#, python-format
+msgid "The password is too similar to the %(verbose_name)s."
+msgstr "Парол жуда ўхшаш: %(verbose_name)s."
+
+#: backend/apps/core/admin_messages.py:216
+msgid "Your password can’t be too similar to your other personal information."
+msgstr "Парол шахсий маълумотларингизга ўхшамасин."
+
+#: backend/apps/core/admin_messages.py:217
+msgid "This password is too common."
+msgstr "Бу парол жуда оддий."
+
+#: backend/apps/core/admin_messages.py:218
+msgid "Your password can’t be a commonly used password."
+msgstr "Кўп ишлатиладиган оддий парол ярамайди."
+
+#: backend/apps/core/admin_messages.py:219
+msgid "This password is entirely numeric."
+msgstr "Парол фақат рақамлардан иборат."
+
+#: backend/apps/core/admin_messages.py:220
+msgid "Your password can’t be entirely numeric."
+msgstr "Парол фақат рақамлардан иборат бўлмасин."
+
+#: backend/apps/core/admin_messages.py:221
+msgid ""
+"Enter a valid username. This value may contain only letters, numbers, and "
+"@/./+/-/_ characters."
+msgstr "Логин нотўғри. Фақат ҳарф, рақам ва @/./+/-/_ белгилари мумкин."
+
+#: backend/apps/core/admin_messages.py:222
+msgid "Logged out"
+msgstr "Тизимдан чиқдингиз"
+
+#: backend/apps/core/admin_messages.py:223
+msgid "Password change successful"
+msgstr "Парол ўзгартирилди"
+
+#: backend/apps/core/models.py:246
+msgid "prefix"
+msgstr "префикс"
+
+#: backend/apps/core/models.py:246
+msgid "last number"
+msgstr "охирги рақам"
+
+#: backend/apps/core/models.py:246
+msgid "number counter"
+msgstr "рақам ҳисоблагичи"
+
+#: backend/apps/core/models.py:246
+msgid "number counters"
+msgstr "рақам ҳисоблагичлари"
+
+#: backend/apps/mobile/apps.py:1
+msgid "Mobile app"
+msgstr "Мобил илова"
+
+#: backend/apps/core/django_messages.py:1
+msgid "Currently"
+msgstr "Ҳозир"
+
+#: backend/apps/core/django_messages.py:1
+msgid "Clear"
+msgstr "Олиб ташлаш"

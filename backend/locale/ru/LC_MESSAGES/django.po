@@ -8809,3 +8809,1095 @@ msgid ""
 msgstr ""
 "Переведите деньги на номер карты, указанный выше, через платёжное или "
 "банковское приложение."
+
+#: backend/apps/core/admin_messages.py:12
+#, python-format
+msgid "Delete selected %(verbose_name_plural)s"
+msgstr "Удалить выбранные %(verbose_name_plural)s"
+
+#: backend/apps/core/admin_messages.py:13
+#, python-format
+msgid "Successfully deleted %(count)d %(items)s."
+msgstr "Успешно удалены %(count)d %(items)s."
+
+#: backend/apps/core/admin_messages.py:14
+#, python-format
+msgid "Cannot delete %(name)s"
+msgstr "Не удается удалить %(name)s"
+
+#: backend/apps/core/admin_messages.py:15
+msgid "Delete multiple objects"
+msgstr "Удалить несколько объектов"
+
+#: backend/apps/core/admin_messages.py:16
+msgid "Yes"
+msgstr "Да"
+
+#: backend/apps/core/admin_messages.py:17
+msgid "No"
+msgstr "Нет"
+
+#: backend/apps/core/admin_messages.py:18
+msgid "Unknown"
+msgstr "Неизвестно"
+
+#: backend/apps/core/admin_messages.py:19
+msgid "Any date"
+msgstr "Любая дата"
+
+#: backend/apps/core/admin_messages.py:20
+msgid "Past 7 days"
+msgstr "Последние 7 дней"
+
+#: backend/apps/core/admin_messages.py:21
+msgid "This month"
+msgstr "Этот месяц"
+
+#: backend/apps/core/admin_messages.py:22
+msgid "This year"
+msgstr "Этот год"
+
+#: backend/apps/core/admin_messages.py:23
+msgid "No date"
+msgstr "Дата не указана"
+
+#: backend/apps/core/admin_messages.py:24
+msgid "Has date"
+msgstr "Дата указана"
+
+#: backend/apps/core/admin_messages.py:25
+msgid "Empty"
+msgstr "Пусто"
+
+#: backend/apps/core/admin_messages.py:26
+msgid "Not empty"
+msgstr "Не пусто"
+
+#: backend/apps/core/admin_messages.py:27
+#, python-format
+msgid ""
+"Please enter the correct %(username)s and password for a staff account. Note "
+"that both fields may be case-sensitive."
+msgstr ""
+"Пожалуйста, введите корректные %(username)s и пароль учётной записи. Оба "
+"поля могут быть чувствительны к регистру."
+
+#: backend/apps/core/admin_messages.py:28
+msgid "Action:"
+msgstr "Действие:"
+
+#: backend/apps/core/admin_messages.py:29
+#, python-format
+msgid "Add another %(verbose_name)s"
+msgstr "Добавить еще один %(verbose_name)s"
+
+#: backend/apps/core/admin_messages.py:30
+msgid "Addition"
+msgstr "Добавление"
+
+#: backend/apps/core/admin_messages.py:31
+msgid "Change"
+msgstr "Изменить"
+
+#: backend/apps/core/admin_messages.py:32
+msgid "Deletion"
+msgstr "Удаление"
+
+#: backend/apps/core/admin_messages.py:33
+msgid "action time"
+msgstr "время действия"
+
+#: backend/apps/core/admin_messages.py:34
+msgid "user"
+msgstr "пользователь"
+
+#: backend/apps/core/admin_messages.py:35
+msgid "content type"
+msgstr "тип содержимого"
+
+#: backend/apps/core/admin_messages.py:36
+msgid "object id"
+msgstr "идентификатор объекта"
+
+#: backend/apps/core/admin_messages.py:37
+msgid "object repr"
+msgstr "представление объекта"
+
+#: backend/apps/core/admin_messages.py:38
+msgid "action flag"
+msgstr "тип действия"
+
+#: backend/apps/core/admin_messages.py:39
+msgid "change message"
+msgstr "сообщение об изменении"
+
+#: backend/apps/core/admin_messages.py:40
+msgid "log entry"
+msgstr "запись в журнале"
+
+#: backend/apps/core/admin_messages.py:41
+msgid "log entries"
+msgstr "записи в журнале"
+
+#: backend/apps/core/admin_messages.py:42
+#, python-format
+msgid "Added “%(object)s”."
+msgstr "Добавлено “%(object)s“."
+
+#: backend/apps/core/admin_messages.py:43
+#, python-format
+msgid "Changed “%(object)s” — %(changes)s"
+msgstr "Изменено “%(object)s“ - %(changes)s"
+
+#: backend/apps/core/admin_messages.py:44
+#, python-format
+msgid "Deleted “%(object)s.”"
+msgstr "Удалено “%(object)s.“"
+
+#: backend/apps/core/admin_messages.py:45
+msgid "LogEntry Object"
+msgstr "Запись в журнале"
+
+#: backend/apps/core/admin_messages.py:46
+#, python-brace-format
+msgid "Added {name} “{object}”."
+msgstr "Добавлен {name} “{object}“."
+
+#: backend/apps/core/admin_messages.py:47
+msgid "Added."
+msgstr "Добавлено."
+
+#: backend/apps/core/admin_messages.py:48
+msgid "and"
+msgstr "и"
+
+#: backend/apps/core/admin_messages.py:49
+#, python-brace-format
+msgid "Changed {fields} for {name} “{object}”."
+msgstr "Изменено {fields} у {name} “{object}“."
+
+#: backend/apps/core/admin_messages.py:50
+#, python-brace-format
+msgid "Changed {fields}."
+msgstr "Изменено {fields}."
+
+#: backend/apps/core/admin_messages.py:51
+#, python-brace-format
+msgid "Deleted {name} “{object}”."
+msgstr "Удален {name} “{object}“."
+
+#: backend/apps/core/admin_messages.py:52
+msgid "No fields changed."
+msgstr "Ни одно поле не изменено."
+
+#: backend/apps/core/admin_messages.py:53
+msgid "None"
+msgstr "Нет"
+
+#: backend/apps/core/admin_messages.py:54
+msgid "Hold down “Control”, or “Command” on a Mac, to select more than one."
+msgstr ""
+"Удерживайте “Control“ (или “Command“ на Mac), чтобы выбрать несколько "
+"значений."
+
+#: backend/apps/core/admin_messages.py:55
+#, python-brace-format
+msgid "Select this object for an action - {}"
+msgstr "Выбрать этот объект, чтобы применить к нему действие - {}"
+
+#: backend/apps/core/admin_messages.py:56
+#, python-brace-format
+msgid "The {name} “{obj}” was added successfully."
+msgstr "{name} \"{obj}\" был успешно добавлен."
+
+#: backend/apps/core/admin_messages.py:57
+msgid "You may edit it again below."
+msgstr "Вы можете снова изменить этот объект ниже."
+
+#: backend/apps/core/admin_messages.py:58
+#, python-brace-format
+msgid ""
+"The {name} “{obj}” was added successfully. You may add another {name} below."
+msgstr ""
+"{name} “{obj}“ был успешно добавлен. Вы можете добавить еще один {name} ниже."
+
+#: backend/apps/core/admin_messages.py:59
+#, python-brace-format
+msgid ""
+"The {name} “{obj}” was changed successfully. You may edit it again below."
+msgstr ""
+"{name} “{obj}“ был изменен успешно. Вы можете отредактировать его снова ниже."
+
+#: backend/apps/core/admin_messages.py:60
+#, python-brace-format
+msgid ""
+"The {name} “{obj}” was changed successfully. You may add another {name} "
+"below."
+msgstr "{name} “{obj}“ был изменен. Вы можете добавить еще один {name} ниже."
+
+#: backend/apps/core/admin_messages.py:61
+#, python-brace-format
+msgid "The {name} “{obj}” was changed successfully."
+msgstr "{name} “{obj}“ был успешно изменен."
+
+#: backend/apps/core/admin_messages.py:62
+msgid ""
+"Items must be selected in order to perform actions on them. No items have "
+"been changed."
+msgstr ""
+"Чтобы произвести действия над объектами, необходимо их выбрать. Объекты не "
+"были изменены."
+
+#: backend/apps/core/admin_messages.py:63
+msgid "No action selected."
+msgstr "Действие не выбрано."
+
+#: backend/apps/core/admin_messages.py:64
+#, python-format
+msgid "The %(name)s “%(obj)s” was deleted successfully."
+msgstr "%(name)s “%(obj)s“ был успешно удален."
+
+#: backend/apps/core/admin_messages.py:65
+#, python-format
+msgid "%(name)s with ID “%(key)s” doesn’t exist. Perhaps it was deleted?"
+msgstr "%(name)s с ID “%(key)s“ не существует. Возможно оно было удалено?"
+
+#: backend/apps/core/admin_messages.py:66
+#, python-format
+msgid "Add %s"
+msgstr "Добавить %s"
+
+#: backend/apps/core/admin_messages.py:67
+#, python-format
+msgid "Change %s"
+msgstr "Изменить %s"
+
+#: backend/apps/core/admin_messages.py:68
+#, python-format
+msgid "View %s"
+msgstr "Просмотреть %s"
+
+#: backend/apps/core/admin_messages.py:69
+msgid "Database error"
+msgstr "Ошибка базы данных"
+
+#: backend/apps/core/admin_messages.py:228
+#, python-format
+msgid "%(count)s %(name)s was changed successfully."
+msgid_plural "%(count)s %(name)s were changed successfully."
+msgstr[0] "%(count)s %(name)s был успешно изменен."
+msgstr[1] "%(count)s %(name)s были успешно изменены."
+msgstr[2] "%(count)s %(name)s были успешно изменены."
+
+#: backend/apps/core/admin_messages.py:233
+#, python-format
+msgid "%(total_count)s selected"
+msgid_plural "All %(total_count)s selected"
+msgstr[0] "Выбран %(total_count)s"
+msgstr[1] "Выбраны все %(total_count)s"
+msgstr[2] "Выбраны все %(total_count)s"
+
+#: backend/apps/core/admin_messages.py:70
+#, python-format
+msgid "0 of %(cnt)s selected"
+msgstr "Выбрано 0 объектов из %(cnt)s "
+
+#: backend/apps/core/admin_messages.py:71
+#, python-format
+msgid "Change history: %s"
+msgstr "История изменений: %s"
+
+#: backend/apps/core/admin_messages.py:72
+#, python-format
+msgid "%(class_name)s %(instance)s"
+msgstr "%(class_name)s %(instance)s"
+
+#: backend/apps/core/admin_messages.py:73
+#, python-format
+msgid ""
+"Deleting %(class_name)s %(instance)s would require deleting the following "
+"protected related objects: %(related_objects)s"
+msgstr ""
+"Удаление объекта %(instance)s типа %(class_name)s будет требовать удаления "
+"следующих связанных объектов: %(related_objects)s"
+
+#: backend/apps/core/admin_messages.py:74
+msgid "Django site admin"
+msgstr "Административный сайт Django"
+
+#: backend/apps/core/admin_messages.py:75
+msgid "Django administration"
+msgstr "Администрирование Django"
+
+#: backend/apps/core/admin_messages.py:76
+msgid "Site administration"
+msgstr "Администрирование сайта"
+
+#: backend/apps/core/admin_messages.py:77
+#, python-format
+msgid "%(app)s administration"
+msgstr "Администрирование приложения «%(app)s»"
+
+#: backend/apps/core/admin_messages.py:78
+msgid "We’re sorry, but the requested page could not be found."
+msgstr "К сожалению, запрашиваемая вами страница не найдена."
+
+#: backend/apps/core/admin_messages.py:79
+msgid "Server error (500)"
+msgstr "Ошибка сервера (500)"
+
+#: backend/apps/core/admin_messages.py:80
+msgid "Server Error <em>(500)</em>"
+msgstr "Ошибка сервера <em>(500)</em>"
+
+#: backend/apps/core/admin_messages.py:81
+msgid ""
+"There’s been an error. It’s been reported to the site administrators via "
+"email and should be fixed shortly. Thanks for your patience."
+msgstr ""
+"Произошла ошибка. О ней сообщено администраторам сайта по электронной почте, "
+"ошибка должна быть вскоре исправлена. Благодарим вас за терпение."
+
+#: backend/apps/core/admin_messages.py:82
+msgid "Run the selected action"
+msgstr "Выполнить выбранное действие"
+
+#: backend/apps/core/admin_messages.py:83
+msgid "Go"
+msgstr "Выполнить"
+
+#: backend/apps/core/admin_messages.py:84
+msgid "Click here to select the objects across all pages"
+msgstr "Нажмите здесь, чтобы выбрать объекты на всех страницах"
+
+#: backend/apps/core/admin_messages.py:85
+#, python-format
+msgid "Select all %(total_count)s %(module_name)s"
+msgstr "Выбрать все %(module_name)s (%(total_count)s)"
+
+#: backend/apps/core/admin_messages.py:86
+msgid "Clear selection"
+msgstr "Снять выделение"
+
+#: backend/apps/core/admin_messages.py:87
+#, python-format
+msgid "Models in the %(name)s application"
+msgstr "Модели в приложении %(name)s"
+
+#: backend/apps/core/admin_messages.py:88
+msgid "Model name"
+msgstr "Имя модели"
+
+#: backend/apps/core/admin_messages.py:89
+msgid "Add link"
+msgstr "Добавить"
+
+#: backend/apps/core/admin_messages.py:90
+msgid "Change or view list link"
+msgstr "Просмотреть или редактировать"
+
+#: backend/apps/core/admin_messages.py:91
+msgid "View"
+msgstr "Просмотреть"
+
+#: backend/apps/core/admin_messages.py:92
+msgid "You don’t have permission to view or edit anything."
+msgstr "У вас недостаточно полномочий для просмотра или изменения чего либо."
+
+#: backend/apps/core/admin_messages.py:93
+msgid "After you’ve created a user, you’ll be able to edit more user options."
+msgstr ""
+"После того, как вы создадите пользователя, у вас появится больше "
+"возможностей по редактированию."
+
+#: backend/apps/core/admin_messages.py:94
+msgid "Error:"
+msgstr "Ошибка:"
+
+#: backend/apps/core/admin_messages.py:95
+msgid "Set password"
+msgstr "Задать пароль"
+
+#: backend/apps/core/admin_messages.py:238
+msgid "Please correct the error below."
+msgid_plural "Please correct the errors below."
+msgstr[0] "Пожалуйста, исправьте ошибку ниже."
+msgstr[1] "Пожалуйста, исправьте ошибки ниже."
+msgstr[2] "Пожалуйста, исправьте ошибки ниже."
+
+#: backend/apps/core/admin_messages.py:96
+#, python-format
+msgid "Enter a new password for the user <strong>%(username)s</strong>."
+msgstr "Введите новый пароль для пользователя <strong>%(username)s</strong>."
+
+#: backend/apps/core/admin_messages.py:97
+msgid ""
+"This action will <strong>enable</strong> password-based authentication for "
+"this user."
+msgstr ""
+"Это действие <strong>разрешит</strong> парольную аутентификацию для этого "
+"пользователя."
+
+#: backend/apps/core/admin_messages.py:98
+msgid "Disable password-based authentication"
+msgstr "Запретить аутентификацию по паролю"
+
+#: backend/apps/core/admin_messages.py:99
+msgid "Enable password-based authentication"
+msgstr "Разрешить аутентификацию по паролю"
+
+#: backend/apps/core/admin_messages.py:100
+msgid "Skip to main content"
+msgstr "К основному"
+
+#: backend/apps/core/admin_messages.py:101
+msgid "Welcome,"
+msgstr "Добро пожаловать,"
+
+#: backend/apps/core/admin_messages.py:102
+msgid "View site"
+msgstr "Открыть сайт"
+
+#: backend/apps/core/admin_messages.py:103
+msgid "Documentation"
+msgstr "Документация"
+
+#: backend/apps/core/admin_messages.py:104
+#, python-format
+msgid "Add %(name)s"
+msgstr "Добавить %(name)s"
+
+#: backend/apps/core/admin_messages.py:105
+msgid "View on site"
+msgstr "Смотреть на сайте"
+
+#: backend/apps/core/admin_messages.py:106
+msgid "Filter"
+msgstr "Фильтр"
+
+#: backend/apps/core/admin_messages.py:107
+msgid "Hide counts"
+msgstr "Скрыть счётчики"
+
+#: backend/apps/core/admin_messages.py:108
+msgid "Show counts"
+msgstr "Показать счётчики"
+
+#: backend/apps/core/admin_messages.py:109
+msgid "Clear all filters"
+msgstr "Сбросить все фильтры"
+
+#: backend/apps/core/admin_messages.py:110
+msgid "Remove from sorting"
+msgstr "Удалить из сортировки"
+
+#: backend/apps/core/admin_messages.py:111
+#, python-format
+msgid "Sorting priority: %(priority_number)s"
+msgstr "Приоритет сортировки: %(priority_number)s"
+
+#: backend/apps/core/admin_messages.py:112
+msgid "Toggle sorting"
+msgstr "Сортировать в другом направлении"
+
+#: backend/apps/core/admin_messages.py:113
+#, python-format
+msgid ""
+"Deleting the %(object_name)s '%(escaped_object)s' would result in deleting "
+"related objects, but your account doesn't have permission to delete the "
+"following types of objects:"
+msgstr ""
+"Удаление %(object_name)s '%(escaped_object)s' приведет к удалению связанных "
+"объектов, но ваша учетная запись не имеет прав для удаления следующих типов "
+"объектов:"
+
+#: backend/apps/core/admin_messages.py:114
+#, python-format
+msgid ""
+"Deleting the %(object_name)s '%(escaped_object)s' would require deleting the "
+"following protected related objects:"
+msgstr ""
+"Удаление %(object_name)s '%(escaped_object)s' потребует удаления следующих "
+"связанных защищенных объектов:"
+
+#: backend/apps/core/admin_messages.py:115
+#, python-format
+msgid ""
+"Are you sure you want to delete the %(object_name)s \"%(escaped_object)s\"? "
+"All of the following related items will be deleted:"
+msgstr ""
+"Вы уверены, что хотите удалить %(object_name)s \"%(escaped_object)s\"? Все "
+"следующие связанные объекты также будут удалены:"
+
+#: backend/apps/core/admin_messages.py:116
+msgid "Objects"
+msgstr "Объекты"
+
+#: backend/apps/core/admin_messages.py:117
+msgid "Yes, I’m sure"
+msgstr "Да, я уверен"
+
+#: backend/apps/core/admin_messages.py:118
+msgid "No, take me back"
+msgstr "Нет, отменить и вернуться к выбору"
+
+#: backend/apps/core/admin_messages.py:119
+#, python-format
+msgid ""
+"Deleting the selected %(objects_name)s would result in deleting related "
+"objects, but your account doesn't have permission to delete the following "
+"types of objects:"
+msgstr ""
+"Удаление выбранной %(objects_name)s приведет к удалению связанных объектов, "
+"но ваша учетная запись не имеет прав на удаление следующих типов объектов:"
+
+#: backend/apps/core/admin_messages.py:120
+#, python-format
+msgid ""
+"Deleting the selected %(objects_name)s would require deleting the following "
+"protected related objects:"
+msgstr ""
+"Удаление %(objects_name)s потребует удаления следующих связанных защищенных "
+"объектов:"
+
+#: backend/apps/core/admin_messages.py:121
+#, python-format
+msgid ""
+"Are you sure you want to delete the selected %(objects_name)s? All of the "
+"following objects and their related items will be deleted:"
+msgstr ""
+"Вы уверены, что хотите удалить %(objects_name)s? Все следующие объекты и "
+"связанные с ними элементы будут удалены:"
+
+#: backend/apps/core/admin_messages.py:122
+msgid "Delete?"
+msgstr "Удалить?"
+
+#: backend/apps/core/admin_messages.py:123
+#, python-format
+msgid " By %(filter_title)s "
+msgstr "%(filter_title)s"
+
+#: backend/apps/core/admin_messages.py:124
+msgid "Summary"
+msgstr "Краткая статистика"
+
+#: backend/apps/core/admin_messages.py:125
+msgid "Recent actions"
+msgstr "Последние действия"
+
+#: backend/apps/core/admin_messages.py:126
+msgid "My actions"
+msgstr "Мои действия"
+
+#: backend/apps/core/admin_messages.py:127
+msgid "None available"
+msgstr "Недоступно"
+
+#: backend/apps/core/admin_messages.py:128
+msgid "Added:"
+msgstr "Создано:"
+
+#: backend/apps/core/admin_messages.py:129
+msgid "Changed:"
+msgstr "Изменено:"
+
+#: backend/apps/core/admin_messages.py:130
+msgid "Deleted:"
+msgstr "Удалено:"
+
+#: backend/apps/core/admin_messages.py:131
+msgid "Unknown content"
+msgstr "Неизвестный тип"
+
+#: backend/apps/core/admin_messages.py:132
+#, python-format
+msgid ""
+"You are authenticated as %(username)s, but are not authorized to access this "
+"page. Would you like to login to a different account?"
+msgstr ""
+"Вы вошли в систему как %(username)s, однако у вас недостаточно прав для "
+"просмотра данной страницы. Возможно, вы хотели бы войти в систему, используя "
+"другую учётную запись?"
+
+#: backend/apps/core/admin_messages.py:133
+msgid "Toggle navigation"
+msgstr "Переключить навигацию"
+
+#: backend/apps/core/admin_messages.py:134
+msgid "Sidebar"
+msgstr "Боковая панель"
+
+#: backend/apps/core/admin_messages.py:135
+msgid "Start typing to filter…"
+msgstr "Начните печатать для фильтрации..."
+
+#: backend/apps/core/admin_messages.py:136
+msgid "Filter navigation items"
+msgstr "Фильтр элементов навигации"
+
+#: backend/apps/core/admin_messages.py:137
+msgid "Date/time"
+msgstr "Дата и время"
+
+#: backend/apps/core/admin_messages.py:138
+msgid "User"
+msgstr "Пользователь"
+
+#: backend/apps/core/admin_messages.py:139
+msgid "Action"
+msgstr "Действие"
+
+#: backend/apps/core/admin_messages.py:243
+msgid "entry"
+msgid_plural "entries"
+msgstr[0] "запись"
+msgstr[1] "записи"
+msgstr[2] "записей"
+
+#: backend/apps/core/admin_messages.py:140
+msgid ""
+"This object doesn’t have a change history. It probably wasn’t added via this "
+"admin site."
+msgstr ""
+"Данный объект не имеет истории изменений. Возможно, он был добавлен не через "
+"данный административный сайт."
+
+#: backend/apps/core/admin_messages.py:141
+msgid "Show all"
+msgstr "Показать все"
+
+#: backend/apps/core/admin_messages.py:142
+msgid "Popup closing…"
+msgstr "Всплывающее окно закрывается..."
+
+#: backend/apps/core/admin_messages.py:248
+#, python-format
+msgid "%(counter)s result"
+msgid_plural "%(counter)s results"
+msgstr[0] "%(counter)s результат"
+msgstr[1] "%(counter)s результата"
+msgstr[2] "%(counter)s результатов"
+
+#: backend/apps/core/admin_messages.py:143
+#, python-format
+msgid "%(full_result_count)s total"
+msgstr "%(full_result_count)s всего"
+
+#: backend/apps/core/admin_messages.py:144
+msgid "Save as new"
+msgstr "Сохранить как новый объект"
+
+#: backend/apps/core/admin_messages.py:145
+msgid "Save and add another"
+msgstr "Сохранить и добавить другой объект"
+
+#: backend/apps/core/admin_messages.py:146
+msgid "Save and continue editing"
+msgstr "Сохранить и продолжить редактирование"
+
+#: backend/apps/core/admin_messages.py:147
+msgid "Save and view"
+msgstr "Сохранить и просмотреть"
+
+#: backend/apps/core/admin_messages.py:148
+#, python-format
+msgid "Change selected %(model)s"
+msgstr "Изменить выбранный объект типа \"%(model)s\""
+
+#: backend/apps/core/admin_messages.py:149
+#, python-format
+msgid "Add another %(model)s"
+msgstr "Добавить ещё один объект типа \"%(model)s\""
+
+#: backend/apps/core/admin_messages.py:150
+#, python-format
+msgid "Delete selected %(model)s"
+msgstr "Удалить выбранный объект типа \"%(model)s\""
+
+#: backend/apps/core/admin_messages.py:151
+#, python-format
+msgid "View selected %(model)s"
+msgstr "Просмотреть выбранный объект типа \"%(model)s\""
+
+#: backend/apps/core/admin_messages.py:152
+msgid "Thanks for spending some quality time with the web site today."
+msgstr "Благодарим вас за время, проведенное на этом сайте."
+
+#: backend/apps/core/admin_messages.py:153
+msgid "Log in again"
+msgstr "Войти снова"
+
+#: backend/apps/core/admin_messages.py:154
+msgid "Password change"
+msgstr "Изменение пароля"
+
+#: backend/apps/core/admin_messages.py:155
+msgid "Your password was changed."
+msgstr "Ваш пароль был изменен."
+
+#: backend/apps/core/admin_messages.py:156
+msgid ""
+"Please enter your old password, for security’s sake, and then enter your new "
+"password twice so we can verify you typed it in correctly."
+msgstr ""
+"В целях безопасности, пожалуйста, введите свой старый пароль, затем введите "
+"новый пароль дважды, чтобы мы могли убедиться в правильности написания."
+
+#: backend/apps/core/admin_messages.py:157
+msgid "Change my password"
+msgstr "Изменить мой пароль"
+
+#: backend/apps/core/admin_messages.py:158
+msgid "Select all objects on this page for an action"
+msgstr "Выбрать все объекты на этой странице, чтобы применить к ним действие"
+
+#: backend/apps/core/admin_messages.py:159
+msgid "All dates"
+msgstr "Все даты"
+
+#: backend/apps/core/admin_messages.py:160
+#, python-format
+msgid "Select %s"
+msgstr "Выберите %s"
+
+#: backend/apps/core/admin_messages.py:161
+#, python-format
+msgid "Select %s to change"
+msgstr "Выберите %s для изменения"
+
+#: backend/apps/core/admin_messages.py:162
+#, python-format
+msgid "Select %s to view"
+msgstr "Выберите %s для просмотра"
+
+#: backend/apps/core/admin_messages.py:163
+msgid "Date:"
+msgstr "Дата:"
+
+#: backend/apps/core/admin_messages.py:164
+msgid "Time:"
+msgstr "Время:"
+
+#: backend/apps/core/admin_messages.py:165
+msgid "Lookup"
+msgstr "Поиск"
+
+#: backend/apps/core/admin_messages.py:166
+msgid "Currently:"
+msgstr "Сейчас:"
+
+#: backend/apps/core/admin_messages.py:167
+msgid "Change:"
+msgstr "Изменить:"
+
+#: backend/apps/core/admin_messages.py:168
+msgid "Permissions"
+msgstr "Права доступа"
+
+#: backend/apps/core/admin_messages.py:169
+msgid "Password changed successfully."
+msgstr "Пароль успешно изменен."
+
+#: backend/apps/core/admin_messages.py:170
+msgid "Password-based authentication was disabled."
+msgstr "Аутентификация по паролю была запрещена."
+
+#: backend/apps/core/admin_messages.py:171
+#, python-format
+msgid "Change password: %s"
+msgstr "Изменить пароль: %s"
+
+#: backend/apps/core/admin_messages.py:172
+#, python-format
+msgid "Set password: %s"
+msgstr "Задать пароль: %s"
+
+#: backend/apps/core/admin_messages.py:173
+msgid "Authentication and Authorization"
+msgstr "Пользователи и группы"
+
+#: backend/apps/core/admin_messages.py:174
+msgid "password"
+msgstr "пароль"
+
+#: backend/apps/core/admin_messages.py:175
+msgid "No password set."
+msgstr "Пароль не задан."
+
+#: backend/apps/core/admin_messages.py:176
+msgid "Reset password"
+msgstr "Сбросить пароль"
+
+#: backend/apps/core/admin_messages.py:177
+msgid "The two password fields didn’t match."
+msgstr "Введенные пароли не совпадают."
+
+#: backend/apps/core/admin_messages.py:178
+msgid "Password confirmation"
+msgstr "Подтверждение пароля"
+
+#: backend/apps/core/admin_messages.py:179
+msgid "Enter the same password as before, for verification."
+msgstr "Для подтверждения введите, пожалуйста, пароль ещё раз."
+
+#: backend/apps/core/admin_messages.py:180
+msgid ""
+"Whether the user will be able to authenticate using a password or not. If "
+"disabled, they may still be able to authenticate using other backends, such "
+"as Single Sign-On or LDAP."
+msgstr ""
+"Может ли пользователь аутентифироваться по паролю. Если эта возможность "
+"выключена, пользователь всё ещё может аутентифицироваться иными способами, "
+"например, Single Sing-On или LDAP, если они сконфигурированы и разрешены."
+
+#: backend/apps/core/admin_messages.py:181
+msgid "Password-based authentication"
+msgstr "Аутентификация по паролю"
+
+#: backend/apps/core/admin_messages.py:182
+msgid "Enabled"
+msgstr "Разрешена"
+
+#: backend/apps/core/admin_messages.py:183
+msgid "Disabled"
+msgstr "Запрещена"
+
+#: backend/apps/core/admin_messages.py:184
+msgid ""
+"Raw passwords are not stored, so there is no way to see the user’s password."
+msgstr ""
+"Мы не храним сырые пароли, поэтому не существует способа посмотреть пароль "
+"пользователя."
+
+#: backend/apps/core/admin_messages.py:185
+msgid ""
+"Enable password-based authentication for this user by setting a password."
+msgstr ""
+"Разрешить аутентификацию по паролю для этого пользователя, задав его пароль."
+
+#: backend/apps/core/admin_messages.py:186
+#, python-format
+msgid ""
+"Please enter a correct %(username)s and password. Note that both fields may "
+"be case-sensitive."
+msgstr ""
+"Пожалуйста, введите правильные %(username)s и пароль. Оба поля могут быть "
+"чувствительны к регистру."
+
+#: backend/apps/core/admin_messages.py:187
+msgid "This account is inactive."
+msgstr "Эта учетная запись отключена."
+
+#: backend/apps/core/admin_messages.py:188
+msgid "Email"
+msgstr "Адрес электронной почты"
+
+#: backend/apps/core/admin_messages.py:189
+msgid "New password confirmation"
+msgstr "Подтверждение нового пароля"
+
+#: backend/apps/core/admin_messages.py:190
+msgid "Your old password was entered incorrectly. Please enter it again."
+msgstr "Ваш старый пароль введен неправильно. Пожалуйста, введите его снова."
+
+#: backend/apps/core/admin_messages.py:191
+msgid "Old password"
+msgstr "Старый пароль"
+
+#: backend/apps/core/admin_messages.py:192
+msgid "algorithm"
+msgstr "алгоритм"
+
+#: backend/apps/core/admin_messages.py:193
+msgid "iterations"
+msgstr "итерации"
+
+#: backend/apps/core/admin_messages.py:194
+msgid "salt"
+msgstr "соль"
+
+#: backend/apps/core/admin_messages.py:195
+msgid "hash"
+msgstr "хэш"
+
+#: backend/apps/core/admin_messages.py:196
+msgid "permission"
+msgstr "право"
+
+#: backend/apps/core/admin_messages.py:197
+msgid "permissions"
+msgstr "права"
+
+#: backend/apps/core/admin_messages.py:198
+msgid "groups"
+msgstr "группы"
+
+#: backend/apps/core/admin_messages.py:199
+msgid "superuser status"
+msgstr "статус суперпользователя"
+
+#: backend/apps/core/admin_messages.py:200
+msgid ""
+"Designates that this user has all permissions without explicitly assigning "
+"them."
+msgstr "Указывает, что пользователь имеет все права без явного их назначения."
+
+#: backend/apps/core/admin_messages.py:201
+msgid ""
+"The groups this user belongs to. A user will get all permissions granted to "
+"each of their groups."
+msgstr ""
+"Группы, к которым принадлежит данный пользователь. Пользователь получит все "
+"права, указанные в каждой из его/её групп."
+
+#: backend/apps/core/admin_messages.py:202
+msgid "user permissions"
+msgstr "права пользователя"
+
+#: backend/apps/core/admin_messages.py:203
+msgid "Specific permissions for this user."
+msgstr "Индивидуальные права данного пользователя."
+
+#: backend/apps/core/admin_messages.py:204
+msgid "username"
+msgstr "имя пользователя"
+
+#: backend/apps/core/admin_messages.py:205
+msgid "Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only."
+msgstr ""
+"Обязательное поле. Не более 150 символов. Только буквы, цифры и символы @/./"
+"+/-/_."
+
+#: backend/apps/core/admin_messages.py:206
+msgid "A user with that username already exists."
+msgstr "Пользователь с таким именем уже существует."
+
+#: backend/apps/core/admin_messages.py:207
+msgid "first name"
+msgstr "имя"
+
+#: backend/apps/core/admin_messages.py:208
+msgid "last name"
+msgstr "фамилия"
+
+#: backend/apps/core/admin_messages.py:209
+msgid "email address"
+msgstr "адрес электронной почты"
+
+#: backend/apps/core/admin_messages.py:210
+msgid "staff status"
+msgstr "статус персонала"
+
+#: backend/apps/core/admin_messages.py:211
+msgid "Designates whether the user can log into this admin site."
+msgstr ""
+"Отметьте, если пользователь может входить в административную часть сайта."
+
+#: backend/apps/core/admin_messages.py:212
+msgid ""
+"Designates whether this user should be treated as active. Unselect this "
+"instead of deleting accounts."
+msgstr ""
+"Отметьте, если пользователь должен считаться активным. Уберите эту отметку "
+"вместо удаления учётной записи."
+
+#: backend/apps/core/admin_messages.py:213
+msgid "date joined"
+msgstr "дата регистрации"
+
+#: backend/apps/core/admin_messages.py:214
+msgid "users"
+msgstr "пользователи"
+
+#: backend/apps/core/admin_messages.py:253
+#, python-format
+msgid "This password is too short. It must contain at least %d character."
+msgid_plural ""
+"This password is too short. It must contain at least %d characters."
+msgstr[0] ""
+"Введённый пароль слишком короткий. Он должен состоять из как минимум %d "
+"символ."
+msgstr[1] ""
+"Введённый пароль слишком короткий. Он должен состоять из как минимум %d "
+"символа."
+msgstr[2] ""
+"Введённый пароль слишком короткий. Он должен состоять из как минимум %d "
+"символов."
+
+#: backend/apps/core/admin_messages.py:258
+#, python-format
+msgid "Your password must contain at least %(min_length)d character."
+msgid_plural "Your password must contain at least %(min_length)d characters."
+msgstr[0] "Ваш пароль должен содержать как минимум %(min_length)d символ."
+msgstr[1] "Ваш пароль должен содержать как минимум %(min_length)d символа."
+msgstr[2] "Ваш пароль должен содержать как минимум %(min_length)d символов."
+
+#: backend/apps/core/admin_messages.py:215
+#, python-format
+msgid "The password is too similar to the %(verbose_name)s."
+msgstr "Введённый пароль слишком похож на %(verbose_name)s."
+
+#: backend/apps/core/admin_messages.py:216
+msgid "Your password can’t be too similar to your other personal information."
+msgstr "Пароль не должен быть слишком похож на другую вашу личную информацию."
+
+#: backend/apps/core/admin_messages.py:217
+msgid "This password is too common."
+msgstr "Введённый пароль слишком широко распространён."
+
+#: backend/apps/core/admin_messages.py:218
+msgid "Your password can’t be a commonly used password."
+msgstr "Пароль не должен быть слишком простым и распространенным."
+
+#: backend/apps/core/admin_messages.py:219
+msgid "This password is entirely numeric."
+msgstr "Введённый пароль состоит только из цифр."
+
+#: backend/apps/core/admin_messages.py:220
+msgid "Your password can’t be entirely numeric."
+msgstr "Пароль не может состоять только из цифр."
+
+#: backend/apps/core/admin_messages.py:221
+msgid ""
+"Enter a valid username. This value may contain only letters, numbers, and "
+"@/./+/-/_ characters."
+msgstr ""
+"Введите правильное имя пользователя. Оно может содержать только буквы, цифры "
+"и знаки @/./+/-/_."
+
+#: backend/apps/core/admin_messages.py:222
+msgid "Logged out"
+msgstr "Не авторизован"
+
+#: backend/apps/core/admin_messages.py:223
+msgid "Password change successful"
+msgstr "Пароль успешно изменен"
+
+#: backend/apps/core/models.py:246
+msgid "prefix"
+msgstr "префикс"
+
+#: backend/apps/core/models.py:246
+msgid "last number"
+msgstr "последний номер"
+
+#: backend/apps/core/models.py:246
+msgid "number counter"
+msgstr "счётчик номеров"
+
+#: backend/apps/core/models.py:246
+msgid "number counters"
+msgstr "счётчики номеров"
+
+#: backend/apps/mobile/apps.py:1
+msgid "Mobile app"
+msgstr "Мобильное приложение"
+
+#: backend/apps/core/django_messages.py:1
+msgid "Currently"
+msgstr "Сейчас"
+
+#: backend/apps/core/django_messages.py:1
+msgid "Clear"
+msgstr "Очистить"
