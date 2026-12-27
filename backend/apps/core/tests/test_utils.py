@@ -7,6 +7,7 @@ from apps.core.services import lead_time_range, return_deadline
 from apps.core.utils import (
     add_business_days,
     clean_part_number,
+    clean_social_username,
     format_amount,
     is_valid_vin,
     latin_to_cyrillic,
@@ -15,6 +16,24 @@ from apps.core.utils import (
     percent_of,
     round_up_to,
 )
+
+
+@pytest.mark.parametrize("raw,expected", [
+    ("autozapchast_uz", "autozapchast_uz"), (" @autozapchast_uz ", "autozapchast_uz"),
+    ("https://t.me/autozapchast_uz", "autozapchast_uz"), ("t.me/@autozapchast_uz/", "autozapchast_uz"),
+    ("https://www.instagram.com/auto.zapchast/?igsh=abc123", "auto.zapchast"), ("", ""), (None, ""),
+])
+def test_clean_social_username(raw, expected):
+    assert clean_social_username(raw) == expected
+
+
+@pytest.mark.django_db
+def test_contact_links_survive_full_url_in_settings(client):
+    obj = BusinessSettings.get()
+    obj.telegram_username = "https://t.me/autozapchast_uz"
+    obj.save()
+    html = client.get("/aloqa/").content.decode()
+    assert 'href="https://t.me/autozapchast_uz"' in html and "t.me/https" not in html
 
 
 @pytest.mark.parametrize(

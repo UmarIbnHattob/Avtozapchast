@@ -11,6 +11,7 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.models import BusinessSettings
+from apps.core.utils import clean_social_username
 
 from .forms import DEC, NUM, DecimalInputField, MoneyField
 
@@ -197,6 +198,18 @@ _INT_FIELDS = (
 )
 
 
+class SocialUsernameField(forms.CharField):
+    """To'liq havola qo'yilsa ham faqat username qoladi; uzunlik tozalangandan keyin tekshiriladi."""
+
+    def to_python(self, value):
+        return clean_social_username(super().to_python(value))
+
+    def widget_attrs(self, widget):
+        attrs = super().widget_attrs(widget)
+        attrs.pop("maxlength", None)  # brauzer uzun havolani kesib qo'ymasin
+        return attrs
+
+
 class BusinessSettingsForm(forms.ModelForm):
     class Meta:
         model = BusinessSettings
@@ -204,6 +217,7 @@ class BusinessSettingsForm(forms.ModelForm):
         field_classes = {
             "advance_threshold": MoneyField, "price_rounding": MoneyField,
             "default_markup_percent": DecimalInputField,
+            "telegram_username": SocialUsernameField, "instagram_username": SocialUsernameField,
         }
         widgets = {
             "advance_threshold": forms.TextInput(attrs=NUM),
@@ -232,12 +246,6 @@ class BusinessSettingsForm(forms.ModelForm):
         )
         self.fields["telegram_username"].help_text = _("Without @, for example: autozapchast_uz")
         self.fields["instagram_username"].help_text = _("Without @.")
-
-    def clean_telegram_username(self):
-        return (self.cleaned_data.get("telegram_username") or "").strip().lstrip("@")
-
-    def clean_instagram_username(self):
-        return (self.cleaned_data.get("instagram_username") or "").strip().lstrip("@")
 
     def groups(self):
         """Shablon uchun: [(sarlavha, [BoundField, ...]), ...]"""

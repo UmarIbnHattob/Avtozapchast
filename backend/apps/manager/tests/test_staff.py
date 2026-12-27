@@ -281,6 +281,17 @@ def test_settings_return_commission_base(client, owner):
     assert BusinessSettings.get().return_commission_base == "item"
 
 
+def test_settings_accept_full_social_links(client, owner):
+    client.force_login(owner)
+    response = client.post(reverse("manager:settings"), _settings_data(
+        telegram_username="https://t.me/autozapchast_uz",
+        instagram_username="https://www.instagram.com/autozapchast.uz/?igsh=" + "x" * 60,
+    ))
+    assert response.status_code == 302
+    obj = BusinessSettings.objects.get(pk=1)
+    assert (obj.telegram_username, obj.instagram_username) == ("autozapchast_uz", "autozapchast.uz")
+
+
 def test_settings_include_photo_retention_and_auto_rates(client, owner):
     """Avval faqat alohida admin panelda edi: endi hamma sozlama shu sahifada."""
     client.force_login(owner)

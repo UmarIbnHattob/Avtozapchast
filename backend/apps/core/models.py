@@ -7,6 +7,8 @@ from django.db import IntegrityError, models, transaction
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from .utils import clean_social_username
+
 PERCENT_VALIDATORS = [MinValueValidator(0), MaxValueValidator(100)]
 
 
@@ -195,6 +197,8 @@ class BusinessSettings(models.Model):
 
     def save(self, *args, **kwargs):
         self.pk = 1
+        self.telegram_username = clean_social_username(self.telegram_username)
+        self.instagram_username = clean_social_username(self.instagram_username)
         super().save(*args, **kwargs)
         cache.delete(self.CACHE_KEY)
 
