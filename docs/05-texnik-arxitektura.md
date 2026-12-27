@@ -66,9 +66,10 @@ Qo'shimcha:
 **Hozir (egasi qarori, 2026-12-16): statik QR orqali to'lov.** Onlayn to'lov integratsiyasi (merchant API) hozircha
 qilinmaydi. To'lov Click / Payme / Uzum yoki bank ilovasining **statik QR kodi** orqali qabul qilinadi:
 
-1. Ega yoki admin QR rasmlarini yuklaydi: menejer paneli → "Yana" → "To'lov QR kodlari" (yoki admin →
-   "Payment QR codes", model `orders.PaymentQR`: nomi 4 tilda, ilova turi, rasm — PNG/JPG/WEBP yoki skriptsiz SVG,
-   qabul qiluvchi, karta raqami (niqoblangan holda yozish mumkin), izoh, tartib, faol). Rasm ochiq `/media/` da
+1. Ega yoki admin rekvizitlarni kiritadi: menejer paneli → "Yana" → "To'lov QR kodlari va kartalar" (yoki admin →
+   "Payment QR codes", model `orders.PaymentQR`: nomi 4 tilda, ilova turi, QR rasmi — PNG/JPG/WEBP, ixtiyoriy;
+   qabul qiluvchi, karta raqami, izoh, tartib, faol). QR rasmi yoki karta raqamidan kamida bittasi bo'lishi shart:
+   faqat karta kiritilsa, mijozga nusxalanadigan karta raqami ko'rinadi (egasi qarori, 2026-12-27). Rasm ochiq `/media/` da
    (Caddy u yerda SVG uchun `sandbox` CSP qo'yadi).
 2. To'lov kutilganda (oldindan to'lov tasdiqlanmagan — `advance_due`; qism yetib kelgan / jo'natilgan / olib
    ketishga tayyor — `balance_due`) mijozning buyurtma sahifasida **to'lov kartasi** chiqadi: aniq summa (nusxalash

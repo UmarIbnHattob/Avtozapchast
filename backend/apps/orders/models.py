@@ -1,5 +1,6 @@
 """Buyurtmalar, to'lovlar, jo'natish, bekor qilish va qaytarish."""
 
+import re
 import secrets
 
 from django.conf import settings
@@ -466,7 +467,8 @@ def validate_qr_image(file):
 
 
 class PaymentQR(models.Model):
-    """To'lov uchun statik QR kod (Click, Payme, Uzum, bank ilovasi). Ega yoki admin yuklaydi."""
+    """To'lov rekviziti: statik QR kod (Click, Payme, Uzum, bank ilovasi) va/yoki karta raqami. Ega yoki admin kiritadi.
+    Rasm ixtiyoriy, lekin QR rasmi yoki karta raqamidan kamida bittasi bo'lishi shart (clean)."""
 
     class Provider(models.TextChoices):
         CLICK = "click", "Click"
@@ -487,8 +489,8 @@ class PaymentQR(models.Model):
     title = models.CharField(_("title"), max_length=60, help_text=_("For example: Click, Payme, Uzum, Bank card."))
     provider = models.CharField(_("payment app"), max_length=16, choices=Provider.choices, default=Provider.CLICK)
     image = models.FileField(
-        _("QR code image"), upload_to="payment_qr/", validators=[validate_qr_image],
-        help_text=_("PNG, JPG or WEBP. The static QR code from the payment app or bank."),
+        _("QR code image"), upload_to="payment_qr/", validators=[validate_qr_image], blank=True,
+        help_text=_("PNG, JPG or WEBP. Not needed if you enter only a card number."),
     )
     recipient_name = models.CharField(_("recipient"), max_length=120, blank=True)
     card_number = models.CharField(
@@ -511,6 +513,19 @@ class PaymentQR(models.Model):
 
     def __str__(self):
         return self.title
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        super().clean()
+        if not self.image and not self.card_number.strip():
+            raise ValidationError({"card_number": _("Enter a card number or upload a QR code image.")})
+
+    @property
+    def card_copy_text(self) -> str:
+        """Nusxalash uchun karta raqami (bo'shliqsiz). Niqoblangan raqamni nusxalash foydasiz — bo'sh qaytadi."""
+        text = re.sub(r"\s+", "", self.card_number)
+        return text if text.isdigit() else ""
 
     @property
     def payment_method(self) -> str:

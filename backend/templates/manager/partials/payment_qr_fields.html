@@ -3,7 +3,6 @@
 <form method="post" enctype="multipart/form-data" class="card stack" novalidate
   action="{% if qr %}{% url 'manager:payment_qr_edit' qr.pk %}{% else %}{% url 'manager:payment_qrs' %}{% endif %}">{% csrf_token %}
   {% include "manager/partials/field.html" with field=form.provider %}
-  {% include "manager/partials/field.html" with field=form.image %}
   {% include "manager/partials/field.html" with field=form.title_uz %}
   <details class="disclosure">
     <summary class="link-summary">{% icon "globe" %}{% translate "Title in other languages" %}{% icon "chevron-down" class="chev" %}</summary>
@@ -17,6 +16,7 @@
     {% include "manager/partials/field.html" with field=form.recipient_name %}
     {% include "manager/partials/field.html" with field=form.card_number %}
   </div>
+  {% include "manager/partials/field.html" with field=form.image %}
   {% include "manager/partials/field.html" with field=form.note_uz %}
   {% include "manager/partials/field.html" with field=form.note_uz_cyrl %}
   {% include "manager/partials/field.html" with field=form.note_ru %}
@@ -25,5 +25,5 @@
     {% include "manager/partials/field.html" with field=form.sort_order %}
     {% include "manager/partials/field.html" with field=form.is_active %}
   </div>
-  <button class="btn btn-primary btn-block btn-lg">{% if qr %}{% translate "Save" %}{% else %}{% icon "plus" %}{% translate "Add QR code" %}{% endif %}</button>
+  <button class="btn btn-primary btn-block btn-lg">{% if qr %}{% translate "Save" %}{% else %}{% icon "plus" %}{% translate "Add" %}{% endif %}</button>
 </form>

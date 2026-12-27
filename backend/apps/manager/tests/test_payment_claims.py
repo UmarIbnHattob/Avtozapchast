@@ -291,6 +291,27 @@ def test_owner_manages_qr_codes(owner_client):
     assert not PaymentQR.objects.exists() and not storage.exists(qr.image.name)
 
 
+def test_owner_adds_card_without_qr_image(owner_client):
+    url = reverse("manager:payment_qrs")
+    data = {"provider": "bank", "title_uz": "Bank kartasi", "sort_order": "0", "is_active": "on"}
+    assert owner_client.post(url, data).status_code == 400  # rasm ham, karta raqami ham yo'q
+    assert owner_client.post(url, data | {"card_number": "8600 0000 0000 0000"}).status_code == 302
+    card = PaymentQR.objects.get()
+    assert not card.image and owner_client.get(url).status_code == 200
+    edit = reverse("manager:payment_qr_edit", kwargs={"pk": card.pk})
+    assert owner_client.get(edit).status_code == 200
+    # QR qo'shib, keyin olib tashlash: fayl o'chadi, karta qoladi
+    owner_client.post(edit, data | {"card_number": "8600 0000 0000 0000", "image": make_png("a.png")})
+    card.refresh_from_db()
+    name, storage = card.image.name, card.image.storage
+    assert name and storage.exists(name)
+    owner_client.post(edit, data | {"card_number": "8600 0000 0000 0000", "image-clear": "on"})
+    card.refresh_from_db()
+    assert not card.image and not storage.exists(name)
+    owner_client.post(reverse("manager:payment_qr_delete", kwargs={"pk": card.pk}))
+    assert not PaymentQR.objects.exists()
+
+
 @pytest.mark.parametrize("content", [
     b'<svg xmlns="http://www.w3.org/2000/svg"><script>x</script></svg>',
     b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1"/></svg>',

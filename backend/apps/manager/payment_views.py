@@ -99,7 +99,7 @@ def claim_reject(request, pk):
     return _claim_redirect(request, claim)
 
 
-# --- To'lov QR kodlari (ega va adminlar) ----------------------------------------------------
+# --- To'lov QR kodlari va kartalar (ega va adminlar) ----------------------------------------------------
 
 
 @admin_required
@@ -108,7 +108,7 @@ def qr_list(request):
     if request.method == "POST":
         if form.is_valid():
             qr = form.save()
-            messages.success(request, _("QR code “%(title)s” added.") % {"title": qr.title})
+            messages.success(request, _("“%(title)s” added.") % {"title": qr.title})
             return redirect("manager:payment_qrs")
         _form_errors(request, form)
     return render(request, "manager/payment_qrs.html", {
@@ -126,7 +126,7 @@ def qr_edit(request, pk):
     if request.method == "POST":
         if form.is_valid():
             form.save()
-            messages.success(request, _("QR code saved."))
+            messages.success(request, _("Payment details saved."))
             return redirect("manager:payment_qrs")
         _form_errors(request, form)
     return render(request, "manager/payment_qr_form.html", {
@@ -145,5 +145,5 @@ def qr_delete(request, pk):
     qr.delete()  # mijoz xabarlarida QR bog'lanishi bo'shatiladi (to'lov usuli saqlanib qoladi)
     if name:
         storage.delete(name)
-    messages.success(request, _("QR code “%(title)s” deleted.") % {"title": title})
+    messages.success(request, _("“%(title)s” deleted.") % {"title": title})
     return redirect("manager:payment_qrs")

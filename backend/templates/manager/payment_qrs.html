@@ -1,16 +1,16 @@
 {% extends "manager/base.html" %}
 {% load i18n ui %}
 {% block body_class %}page-narrow{% endblock %}
-{% block title %}{% translate "Payment QR codes" %}{% endblock %}
-{% block heading %}{% translate "Payment QR codes" %}{% endblock %}
+{% block title %}{% translate "Payment QR codes and cards" %}{% endblock %}
+{% block heading %}{% translate "Payment QR codes and cards" %}{% endblock %}
 {% block back %}<a class="back" href="{% url 'manager:more' %}" aria-label="{% translate 'Back' %}">{% icon "arrow-left" %}</a>{% endblock %}
 {% block content %}
-<p class="hint">{% translate "Static QR codes from Click, Payme, Uzum or a bank app. Active codes are shown to customers on the order page when a payment is due; the customer enters the amount and sends the receipt." %}</p>
+<p class="hint">{% translate "Static QR codes (Click, Payme, Uzum, bank app) or a card number. Active ones are shown to customers on the order page when a payment is due; the customer enters the amount and sends the receipt." %}</p>
 {% if qrs %}
 <ul class="list-rows">
   {% for qr in qrs %}
   <li><a class="list-row{% if not qr.is_active %} is-off{% endif %}" href="{% url 'manager:payment_qr_edit' qr.pk %}">
-    <span class="qr-thumb"><img src="{{ qr.image.url }}" alt="" loading="lazy"></span>
+    {% if qr.image %}<span class="qr-thumb"><img src="{{ qr.image.url }}" alt="" loading="lazy"></span>{% else %}<span class="list-row-icon">{% icon "credit-card" %}</span>{% endif %}
     <span class="list-row-text">
       <span class="list-row-label">{{ qr.title }}</span>
       <span class="list-row-sub">{{ qr.get_provider_display }}{% if qr.recipient_name %} · {{ qr.recipient_name }}{% endif %}{% if qr.card_number %} · {{ qr.card_number }}{% endif %}</span>
@@ -23,12 +23,12 @@
 {% else %}
 <div class="card empty-state">
   <span class="empty-state-icon">{% icon "qr-code" %}</span>
-  <p class="empty-state-text">{% translate "No QR codes yet. Customers see only the payment instructions from the settings." %}</p>
+  <p class="empty-state-text">{% translate "No QR codes or cards yet. Customers see only the payment instructions from the settings." %}</p>
 </div>
 {% endif %}
 
 <details class="disclosure" {% if form.is_bound or not qrs %}open{% endif %}>
-  <summary class="btn btn-add btn-block">{% icon "plus" %}<span>{% translate "Add QR code" %}</span>{% icon "chevron-down" class="chev" %}</summary>
+  <summary class="btn btn-add btn-block">{% icon "plus" %}<span>{% translate "Add QR code or card" %}</span>{% icon "chevron-down" class="chev" %}</summary>
   <div class="disclosure-body">{% include "manager/partials/payment_qr_fields.html" %}</div>
 </details>
 <ul class="list-rows">

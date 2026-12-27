@@ -2410,17 +2410,17 @@ msgstr "To‘lov haqida xabar rad etildi. Mijozga xabar yuborildi."
 
 #: backend/apps/manager/payment_views.py:111
 #, python-format
-msgid "QR code “%(title)s” added."
-msgstr "“%(title)s” QR kodi qo‘shildi."
+msgid "“%(title)s” added."
+msgstr "“%(title)s” qo‘shildi."
 
 #: backend/apps/manager/payment_views.py:129
-msgid "QR code saved."
-msgstr "QR kod saqlandi."
+msgid "Payment details saved."
+msgstr "To‘lov rekviziti saqlandi."
 
 #: backend/apps/manager/payment_views.py:148
 #, python-format
-msgid "QR code “%(title)s” deleted."
-msgstr "“%(title)s” QR kodi o‘chirildi."
+msgid "“%(title)s” deleted."
+msgstr "“%(title)s” o‘chirildi."
 
 #: backend/apps/manager/staff_forms.py:40
 msgid ""
@@ -3712,8 +3712,8 @@ msgid "QR code image"
 msgstr "QR kod rasmi"
 
 #: backend/apps/orders/models.py:491
-msgid "PNG, JPG or WEBP. The static QR code from the payment app or bank."
-msgstr "PNG, JPG yoki WEBP. To‘lov ilovasi yoki bankdan olingan statik QR kod."
+msgid "PNG, JPG or WEBP. Not needed if you enter only a card number."
+msgstr "PNG, JPG yoki WEBP. Faqat karta raqamini kiritsangiz, rasm kerak emas."
 
 #: backend/apps/orders/models.py:493
 msgid "recipient"
@@ -5999,8 +5999,8 @@ msgstr "Boshqaruv"
 #: backend/templates/manager/payment_qrs.html:4
 #: backend/templates/manager/payment_qrs.html:5
 #: backend/templates/manager/settings.html:15
-msgid "Payment QR codes"
-msgstr "To‘lov QR kodlari"
+msgid "Payment QR codes and cards"
+msgstr "To‘lov QR kodlari va kartalar"
 
 #: backend/templates/manager/more.html:33
 msgid "Catalog"
@@ -6548,8 +6548,8 @@ msgstr "Boshqa tillardagi nomi"
 
 #: backend/templates/manager/partials/payment_qr_fields.html:28
 #: backend/templates/manager/payment_qrs.html:31
-msgid "Add QR code"
-msgstr "QR kod qo‘shish"
+msgid "Add QR code or card"
+msgstr "QR kod yoki karta qo‘shish"
 
 #: backend/templates/manager/partials/price_preview.html:6
 #: backend/templates/manager/partials/quote_form.html:49
@@ -6733,21 +6733,17 @@ msgid "No payments are waiting for confirmation."
 msgstr "Tasdiqlashni kutayotgan to‘lovlar yo‘q."
 
 #: backend/templates/manager/payment_qr_form.html:11
-msgid "Delete this QR code? Customers will no longer see it."
-msgstr "Bu QR kod o‘chirilsinmi? Mijozlar uni boshqa ko‘rmaydi."
-
-#: backend/templates/manager/payment_qr_form.html:12
-msgid "Delete QR code"
-msgstr "QR kodni o‘chirish"
+msgid "Delete these payment details? Customers will no longer see them."
+msgstr "Bu to‘lov rekviziti o‘chirilsinmi? Mijozlar uni boshqa ko‘rmaydi."
 
 #: backend/templates/manager/payment_qrs.html:8
 msgid ""
-"Static QR codes from Click, Payme, Uzum or a bank app. Active codes are "
-"shown to customers on the order page when a payment is due; the customer "
+"Static QR codes (Click, Payme, Uzum, bank app) or a card number. Active ones "
+"are shown to customers on the order page when a payment is due; the customer "
 "enters the amount and sends the receipt."
 msgstr ""
-"Click, Payme, Uzum yoki bank ilovasidan olingan statik QR kodlar. Faol "
-"kodlar to‘lov vaqti kelganda mijozlarga buyurtma sahifasida ko‘rsatiladi; "
+"Statik QR kodlar (Click, Payme, Uzum, bank ilovasi) yoki karta raqami. "
+"Faollari to‘lov vaqti kelganda mijozlarga buyurtma sahifasida ko‘rsatiladi; "
 "mijoz summani kiritadi va chekni yuboradi."
 
 #: backend/templates/manager/payment_qrs.html:17
@@ -6760,11 +6756,11 @@ msgstr "Yashirilgan"
 
 #: backend/templates/manager/payment_qrs.html:26
 msgid ""
-"No QR codes yet. Customers see only the payment instructions from the "
-"settings."
+"No QR codes or cards yet. Customers see only the payment instructions from "
+"the settings."
 msgstr ""
-"Hozircha QR kodlar yo‘q. Mijozlar faqat sozlamalardagi to‘lov yo‘riqnomasini "
-"ko‘radi."
+"Hozircha QR kod ham, karta ham yo‘q. Mijozlar faqat sozlamalardagi to‘lov "
+"yo‘riqnomasini ko‘radi."
 
 #: backend/templates/manager/payment_qrs.html:35
 msgid "Payment instructions and receipt settings"
@@ -7935,10 +7931,10 @@ msgstr ""
 #, python-format
 msgid ""
 "Advance payment %(low)s%% or %(high)s%% of the goods amount, payment by QR "
-"code (Click, Payme, Uzum) and cancellation terms."
+"code or card transfer and cancellation terms."
 msgstr ""
 "Tovar summasining %(low)s%% yoki %(high)s%% miqdorida oldindan to‘lov, QR "
-"kod orqali to‘lov (Click, Payme, Uzum) va bekor qilish shartlari."
+"kod yoki karta orqali to‘lov va bekor qilish shartlari."
 
 #: backend/templates/pages/payment.html:8
 msgid ""
@@ -7998,13 +7994,14 @@ msgstr "Qanday to‘lash mumkin"
 
 #: backend/templates/pages/payment.html:21
 msgid ""
-"We accept payment by QR code: Click, Payme, Uzum or your bank app. When a "
-"payment is due, the order page shows the exact amount, the QR codes and the "
-"order number to write in the payment comment."
+"We accept payment by QR code or by transfer to a card: Click, Payme, Uzum or "
+"your bank app. When a payment is due, the order page shows the exact amount, "
+"the payment details and the order number to write in the payment comment."
 msgstr ""
-"To‘lovni QR kod orqali qabul qilamiz: Click, Payme, Uzum yoki bank "
-"ilovangiz. To‘lov vaqti kelganda buyurtma sahifasida aniq summa, QR kodlar "
-"va to‘lov izohiga yoziladigan buyurtma raqami ko‘rsatiladi."
+"To‘lovni QR kod yoki kartaga o‘tkazma orqali qabul qilamiz: Click, Payme, "
+"Uzum yoki bank ilovangiz. To‘lov vaqti kelganda buyurtma sahifasida aniq "
+"summa, to‘lov rekvizitlari va to‘lov izohiga yoziladigan buyurtma raqami "
+"ko‘rsatiladi."
 
 #: backend/templates/pages/payment.html:23
 msgid ""
@@ -8016,11 +8013,11 @@ msgstr ""
 
 #: backend/templates/pages/payment.html:24
 msgid ""
-"Scan the QR code in your payment app. Paying from the same phone? Save the "
-"QR code and choose it from the gallery in the app."
+"Scan the QR code in your payment app or transfer the money to the card "
+"number shown on the order page."
 msgstr ""
-"QR kodni to‘lov ilovangizda skanerlang. Shu telefondan to‘layapsizmi? QR "
-"kodni saqlang va ilovada uni galereyadan tanlang."
+"QR kodni to‘lov ilovangizda skanerlang yoki pulni buyurtma sahifasidagi "
+"karta raqamiga o‘tkazing."
 
 #: backend/templates/pages/payment.html:25
 msgid ""
@@ -8061,11 +8058,8 @@ msgstr ""
 "yopilgach avtomatik o‘chiriladi."
 
 #: backend/templates/pages/payment.html:31
-msgid ""
-"Online payment on the website (without scanning a QR code) may be added "
-"later."
-msgstr ""
-"Saytda onlayn to‘lov (QR kodni skanerlamasdan) keyinroq qo‘shilishi mumkin."
+msgid "Automatic online payment on the website may be added later."
+msgstr "Saytda avtomatik onlayn to‘lov keyinroq qo‘shilishi mumkin."
 
 #: backend/templates/pages/payment.html:33
 msgid "If you cancel the order"
@@ -8838,3 +8832,24 @@ msgstr "Matn juda uzun: ko‘pi bilan %(n)s ta belgi."
 #, python-format
 msgid "%(number)s: %(status)s"
 msgstr "%(number)s: %(status)s"
+
+msgid "Enter a card number or upload a QR code image."
+msgstr "Karta raqamini kiriting yoki QR kod rasmini yuklang."
+
+msgid "Add"
+msgstr "Qo‘shish"
+
+msgid "Copy the card number"
+msgstr "Karta raqamini nusxalash"
+
+msgid ""
+"Scan the QR code in your payment app or transfer the money to the card "
+"number above."
+msgstr ""
+"QR kodni to‘lov ilovangizda skanerlang yoki pulni yuqoridagi karta raqamiga "
+"o‘tkazing."
+
+msgid ""
+"Transfer the money to the card number above from your payment or bank app."
+msgstr ""
+"To‘lov yoki bank ilovangizdan pulni yuqoridagi karta raqamiga o‘tkazing."

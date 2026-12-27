@@ -1,10 +1,10 @@
 {% load i18n zap ui %}
-{% comment %} To'lov kartasi: statik QR orqali to'lash va "To'ladim" (chek) shakli. Faqat to'lov kutilayotganda (due).
+{% comment %} To'lov kartasi: statik QR (qrs) yoki karta raqami (cards) orqali to'lash va "To'ladim" (chek) shakli. Faqat to'lov kutilayotganda (due).
 Summa va buyurtma raqami nusxalanadi (payment.js), QR bosilsa pastki varaqda kattalashadi (ui.js, oq fon — skaner uchun),
 "Saqlash" — rasmni yuklab olish (shu telefondan to'lash uchun galereyadan tanlanadi). {% endcomment %}
 <section class="card pay-card" id="pay" aria-labelledby="pay-title">
   <div class="pay-head">
-    <span class="pay-head-icon" aria-hidden="true">{% icon "qr-code" size=24 %}</span>
+    <span class="pay-head-icon" aria-hidden="true">{% if cards and not qrs %}{% icon "credit-card" size=24 %}{% else %}{% icon "qr-code" size=24 %}{% endif %}</span>
     <div>
       <h2 class="card-title" id="pay-title">{% if due.is_advance %}{% translate "Pay the advance payment" %}{% else %}{% translate "Pay the remaining amount" %}{% endif %}</h2>
       {% if due.is_advance %}
@@ -81,8 +81,27 @@ Summa va buyurtma raqami nusxalanadi (payment.js), QR bosilsa pastki varaqda kat
   <p class="pay-hint">{% icon "smartphone" size=16 %}<span>{% translate "Paying from this phone? Save the QR code (or take a screenshot), then in Click, Payme, Uzum or your bank app choose “Scan QR” and pick the image from the gallery." %}</span></p>
   {% endif %}
 
+  {% if cards %}
+  <div class="pay-amount pay-cards">
+    {% for card in cards %}
+    <div class="pay-copy-row">
+      <div class="pay-copy-text">
+        <span class="pay-label">{{ card.title }}</span>
+        <span class="pay-ref card-number">{{ card.card_number }}</span>
+        {% if card.recipient_name %}<span class="pay-label">{% translate "Recipient" %}: {{ card.recipient_name }}</span>{% endif %}
+        {% if card.note %}<span class="pay-label">{{ card.note }}</span>{% endif %}
+      </div>
+      {% if card.card_copy_text %}<button type="button" class="btn btn-secondary btn-sm pay-copy" data-copy-text="{{ card.card_copy_text }}" data-copied="{% translate 'Copied' %}"
+        aria-label="{% translate 'Copy the card number' %}">{% icon "copy" size=16 %}<span>{% translate "Copy" %}</span></button>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
   <ol class="pay-steps">
-    {% if qrs %}<li>{% translate "Scan the QR code in your payment app (or open the saved image from the gallery)." %}</li>
+    {% if qrs and cards %}<li>{% translate "Scan the QR code in your payment app or transfer the money to the card number above." %}</li>
+    {% elif cards %}<li>{% translate "Transfer the money to the card number above from your payment or bank app." %}</li>
+    {% elif qrs %}<li>{% translate "Scan the QR code in your payment app (or open the saved image from the gallery)." %}</li>
     {% else %}<li>{% translate "Transfer the money using the payment details below." %}</li>{% endif %}
     <li>{% blocktranslate with a=due.to_pay|som %}Enter the amount yourself: {{ a }}.{% endblocktranslate %}</li>
     <li>{% blocktranslate with n=order.number %}In the payment comment write the order number {{ n }}.{% endblocktranslate %}</li>
@@ -93,7 +112,7 @@ Summa va buyurtma raqami nusxalanadi (payment.js), QR bosilsa pastki varaqda kat
 
   {% if biz.payment_instructions %}
   <div class="note">{% icon "info" %}<div>{{ biz.payment_instructions|linebreaks }}</div></div>
-  {% elif not qrs and due.to_pay %}
+  {% elif not qrs and not cards and due.to_pay %}
   <p class="note">{% icon "info" %}<span>{% translate "The manager will contact you and send the payment details." %}</span></p>
   {% endif %}
 

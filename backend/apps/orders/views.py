@@ -84,7 +84,9 @@ def _render_public(request, order, claim_form=None, status=200):
             "show_telegram": not order.customer.telegram_id,
             "awaiting_advance": order.status == Order.Status.AWAITING_ADVANCE,
             "due": due,
-            "qrs": qrs,
+            # QR rasmi borlar — kod bo'lib, faqat kartalar — nusxalanadigan qator bo'lib chiqadi
+            "qrs": [qr for qr in qrs if qr.image],
+            "cards": [qr for qr in qrs if not qr.image],
             "claim_form": claim_form if due else None,
             "claims": claims,
             "pending_claims": [c for c in claims if c.status == PaymentClaim.Status.PENDING],

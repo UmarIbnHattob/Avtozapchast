@@ -2412,17 +2412,17 @@ msgstr "Сообщение об оплате отклонено. Клиент у
 
 #: backend/apps/manager/payment_views.py:111
 #, python-format
-msgid "QR code “%(title)s” added."
-msgstr "QR-код «%(title)s» добавлен."
+msgid "“%(title)s” added."
+msgstr "Добавлено: «%(title)s»."
 
 #: backend/apps/manager/payment_views.py:129
-msgid "QR code saved."
-msgstr "QR-код сохранён."
+msgid "Payment details saved."
+msgstr "Платёжные реквизиты сохранены."
 
 #: backend/apps/manager/payment_views.py:148
 #, python-format
-msgid "QR code “%(title)s” deleted."
-msgstr "QR-код «%(title)s» удалён."
+msgid "“%(title)s” deleted."
+msgstr "Удалено: «%(title)s»."
 
 #: backend/apps/manager/staff_forms.py:40
 msgid ""
@@ -3703,9 +3703,8 @@ msgid "QR code image"
 msgstr "изображение QR-кода"
 
 #: backend/apps/orders/models.py:491
-msgid "PNG, JPG or WEBP. The static QR code from the payment app or bank."
-msgstr ""
-"PNG, JPG или WEBP. Статический QR-код из платёжного приложения или банка."
+msgid "PNG, JPG or WEBP. Not needed if you enter only a card number."
+msgstr "PNG, JPG или WEBP. Не нужно, если указываете только номер карты."
 
 #: backend/apps/orders/models.py:493
 msgid "recipient"
@@ -5981,8 +5980,8 @@ msgstr "Администрирование"
 #: backend/templates/manager/payment_qrs.html:4
 #: backend/templates/manager/payment_qrs.html:5
 #: backend/templates/manager/settings.html:15
-msgid "Payment QR codes"
-msgstr "Платёжные QR-коды"
+msgid "Payment QR codes and cards"
+msgstr "Платёжные QR-коды и карты"
 
 #: backend/templates/manager/more.html:33
 msgid "Catalog"
@@ -6529,8 +6528,8 @@ msgstr "Название на других языках"
 
 #: backend/templates/manager/partials/payment_qr_fields.html:28
 #: backend/templates/manager/payment_qrs.html:31
-msgid "Add QR code"
-msgstr "Добавить QR-код"
+msgid "Add QR code or card"
+msgstr "Добавить QR-код или карту"
 
 #: backend/templates/manager/partials/price_preview.html:6
 #: backend/templates/manager/partials/quote_form.html:49
@@ -6715,21 +6714,17 @@ msgid "No payments are waiting for confirmation."
 msgstr "Нет оплат, ожидающих подтверждения."
 
 #: backend/templates/manager/payment_qr_form.html:11
-msgid "Delete this QR code? Customers will no longer see it."
-msgstr "Удалить этот QR-код? Клиенты больше не будут его видеть."
-
-#: backend/templates/manager/payment_qr_form.html:12
-msgid "Delete QR code"
-msgstr "Удалить QR-код"
+msgid "Delete these payment details? Customers will no longer see them."
+msgstr "Удалить эти реквизиты? Клиенты больше не будут их видеть."
 
 #: backend/templates/manager/payment_qrs.html:8
 msgid ""
-"Static QR codes from Click, Payme, Uzum or a bank app. Active codes are "
-"shown to customers on the order page when a payment is due; the customer "
+"Static QR codes (Click, Payme, Uzum, bank app) or a card number. Active ones "
+"are shown to customers on the order page when a payment is due; the customer "
 "enters the amount and sends the receipt."
 msgstr ""
-"Статические QR-коды из Click, Payme, Uzum или банковского приложения. "
-"Активные коды показываются клиентам на странице заказа, когда нужно внести "
+"Статические QR-коды (Click, Payme, Uzum, банковское приложение) или номер "
+"карты. Активные показываются клиентам на странице заказа, когда нужно внести "
 "оплату; клиент вводит сумму и отправляет чек."
 
 #: backend/templates/manager/payment_qrs.html:17
@@ -6742,10 +6737,11 @@ msgstr "Скрыт"
 
 #: backend/templates/manager/payment_qrs.html:26
 msgid ""
-"No QR codes yet. Customers see only the payment instructions from the "
-"settings."
+"No QR codes or cards yet. Customers see only the payment instructions from "
+"the settings."
 msgstr ""
-"QR-кодов пока нет. Клиенты видят только инструкцию по оплате из настроек."
+"QR-кодов и карт пока нет. Клиенты видят только инструкцию по оплате из "
+"настроек."
 
 #: backend/templates/manager/payment_qrs.html:35
 msgid "Payment instructions and receipt settings"
@@ -7896,10 +7892,10 @@ msgstr "Черновик: текст проверяется юристом и м
 #, python-format
 msgid ""
 "Advance payment %(low)s%% or %(high)s%% of the goods amount, payment by QR "
-"code (Click, Payme, Uzum) and cancellation terms."
+"code or card transfer and cancellation terms."
 msgstr ""
 "Предоплата %(low)s%% или %(high)s%% от стоимости товара, оплата по QR-коду "
-"(Click, Payme, Uzum) и условия отмены."
+"или переводом на карту и условия отмены."
 
 #: backend/templates/pages/payment.html:8
 msgid ""
@@ -7958,13 +7954,14 @@ msgstr "Как оплатить"
 
 #: backend/templates/pages/payment.html:21
 msgid ""
-"We accept payment by QR code: Click, Payme, Uzum or your bank app. When a "
-"payment is due, the order page shows the exact amount, the QR codes and the "
-"order number to write in the payment comment."
+"We accept payment by QR code or by transfer to a card: Click, Payme, Uzum or "
+"your bank app. When a payment is due, the order page shows the exact amount, "
+"the payment details and the order number to write in the payment comment."
 msgstr ""
-"Мы принимаем оплату по QR-коду: Click, Payme, Uzum или приложение Вашего "
-"банка. Когда нужно внести оплату, на странице заказа указаны точная сумма, "
-"QR-коды и номер заказа, который нужно написать в комментарии к платежу."
+"Мы принимаем оплату по QR-коду или переводом на карту: Click, Payme, Uzum "
+"или приложение Вашего банка. Когда нужно внести оплату, на странице заказа "
+"указаны точная сумма, реквизиты и номер заказа, который нужно написать в "
+"комментарии к платежу."
 
 #: backend/templates/pages/payment.html:23
 msgid ""
@@ -7976,11 +7973,11 @@ msgstr ""
 
 #: backend/templates/pages/payment.html:24
 msgid ""
-"Scan the QR code in your payment app. Paying from the same phone? Save the "
-"QR code and choose it from the gallery in the app."
+"Scan the QR code in your payment app or transfer the money to the card "
+"number shown on the order page."
 msgstr ""
-"Отсканируйте QR-код в платёжном приложении. Оплачиваете с того же телефона? "
-"Сохраните QR-код и выберите его из галереи в приложении."
+"Отсканируйте QR-код в платёжном приложении или переведите деньги на номер "
+"карты, указанный на странице заказа."
 
 #: backend/templates/pages/payment.html:25
 msgid ""
@@ -8020,11 +8017,8 @@ msgstr ""
 "удаляются после закрытия заказа."
 
 #: backend/templates/pages/payment.html:31
-msgid ""
-"Online payment on the website (without scanning a QR code) may be added "
-"later."
-msgstr ""
-"Онлайн-оплата на сайте (без сканирования QR-кода) может появиться позже."
+msgid "Automatic online payment on the website may be added later."
+msgstr "Автоматическая онлайн-оплата на сайте может появиться позже."
 
 #: backend/templates/pages/payment.html:33
 msgid "If you cancel the order"
@@ -8793,3 +8787,25 @@ msgstr "Текст слишком длинный: максимум %(n)s сим�
 #, python-format
 msgid "%(number)s: %(status)s"
 msgstr "%(number)s: %(status)s"
+
+msgid "Enter a card number or upload a QR code image."
+msgstr "Укажите номер карты или загрузите изображение QR-кода."
+
+msgid "Add"
+msgstr "Добавить"
+
+msgid "Copy the card number"
+msgstr "Копировать номер карты"
+
+msgid ""
+"Scan the QR code in your payment app or transfer the money to the card "
+"number above."
+msgstr ""
+"Отсканируйте QR-код в платёжном приложении или переведите деньги на номер "
+"карты, указанный выше."
+
+msgid ""
+"Transfer the money to the card number above from your payment or bank app."
+msgstr ""
+"Переведите деньги на номер карты, указанный выше, через платёжное или "
+"банковское приложение."

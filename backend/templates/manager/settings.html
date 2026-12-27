@@ -12,7 +12,7 @@
     {% if request.user.is_owner %}<li><a class="list-row" href="{% url 'manager:staff' %}"><span class="list-row-icon">{% icon "users" %}</span><span class="list-row-label">{% translate "Staff" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>{% endif %}
     <li><a class="list-row" href="{% url 'manager:holidays' %}"><span class="list-row-icon">{% icon "calendar" %}</span><span class="list-row-label">{% translate "Holidays" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
     <li><a class="list-row" href="{% url 'manager:rates' %}"><span class="list-row-icon">{% icon "arrow-left-right" %}</span><span class="list-row-label">{% translate "Currency rates" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
-    <li><a class="list-row" href="{% url 'manager:payment_qrs' %}"><span class="list-row-icon">{% icon "qr-code" %}</span><span class="list-row-label">{% translate "Payment QR codes" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
+    <li><a class="list-row" href="{% url 'manager:payment_qrs' %}"><span class="list-row-icon">{% icon "qr-code" %}</span><span class="list-row-label">{% translate "Payment QR codes and cards" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
     {% if request.user.is_admin_role %}<li><a class="list-row" href="{% url 'admin:core_businesssettings_changelist' %}"><span class="list-row-icon">{% icon "sliders-horizontal" %}</span><span class="list-row-label">{% translate "All settings in the full admin panel" %}</span>{% icon "external-link" class="list-row-chevron" %}</a></li>{% endif %}
   </ul>
 

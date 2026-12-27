@@ -198,6 +198,41 @@ def test_order_page_shows_pay_card_with_amount_and_qrs(client, order, qr):
     assert "js/payment.js" in html
 
 
+def test_order_page_shows_card_without_qr_image(client, order):
+    """Faqat karta raqami kiritilgan: rasm yo'q, raqam nusxalanadi, qadamlar karta haqida."""
+    card = PaymentQR.objects.create(
+        title="Bank kartasi", provider=PaymentQR.Provider.BANK, card_number="8600 0000 0000 0000", recipient_name="Test Egasi"
+    )
+    for lang in ("uz", "uz-cyrl", "ru", "en"):
+        with translation.override(lang):
+            response = client.get(order.get_public_url())
+            step = translation.gettext("Transfer the money to the card number above from your payment or bank app.")
+        html = response.content.decode()
+        assert response.status_code == 200 and step in html
+        assert "8600 0000 0000 0000" in html and "Test Egasi" in html
+        assert 'data-copy-text="8600000000000000"' in html
+        assert "pay-qrs" not in html and "qr-sheet" not in html
+    # Mijoz to'lov xabarida shu kartani tanlay oladi
+    assert _post_claim(client, order, order.advance_amount, app=str(card.pk)).status_code == 302
+    claim = PaymentClaim.objects.get()
+    assert claim.qr == card and claim.method == Payment.Method.CARD_TRANSFER
+
+
+def test_order_page_shows_qr_and_card_together(client, order, qr):
+    PaymentQR.objects.create(title="Karta", provider=PaymentQR.Provider.BANK, card_number="8600 **** **** 5678")
+    html = client.get(order.get_public_url()).content.decode()
+    assert qr.image.url in html and "8600 **** **** 5678" in html
+    assert "8600********5678" not in html  # niqoblangan raqamni nusxalash tugmasi yo'q
+    assert translation.gettext("Scan the QR code in your payment app or transfer the money to the card number above.") in html
+
+
+def test_payment_details_need_image_or_card():
+    with pytest.raises(ValidationError) as exc:
+        PaymentQR(title="Bo'sh", provider=PaymentQR.Provider.BANK).full_clean()
+    assert "card_number" in exc.value.message_dict
+    PaymentQR(title="Karta", provider=PaymentQR.Provider.BANK, card_number="8600 0000 0000 0000").full_clean()
+
+
 def test_order_page_without_qrs_falls_back_to_instructions(client, order):
     biz = BusinessSettings.get()
     biz.payment_instructions = "Karta: 8600 0000 0000 0000"

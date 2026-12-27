@@ -2311,16 +2311,16 @@ msgstr ""
 
 #: backend/apps/manager/payment_views.py:111
 #, python-format
-msgid "QR code “%(title)s” added."
+msgid "“%(title)s” added."
 msgstr ""
 
 #: backend/apps/manager/payment_views.py:129
-msgid "QR code saved."
+msgid "Payment details saved."
 msgstr ""
 
 #: backend/apps/manager/payment_views.py:148
 #, python-format
-msgid "QR code “%(title)s” deleted."
+msgid "“%(title)s” deleted."
 msgstr ""
 
 #: backend/apps/manager/staff_forms.py:40
@@ -3566,7 +3566,7 @@ msgid "QR code image"
 msgstr ""
 
 #: backend/apps/orders/models.py:491
-msgid "PNG, JPG or WEBP. The static QR code from the payment app or bank."
+msgid "PNG, JPG or WEBP. Not needed if you enter only a card number."
 msgstr ""
 
 #: backend/apps/orders/models.py:493
@@ -5727,7 +5727,7 @@ msgstr ""
 #: backend/templates/manager/payment_qrs.html:4
 #: backend/templates/manager/payment_qrs.html:5
 #: backend/templates/manager/settings.html:15
-msgid "Payment QR codes"
+msgid "Payment QR codes and cards"
 msgstr ""
 
 #: backend/templates/manager/more.html:33
@@ -6259,7 +6259,7 @@ msgstr ""
 
 #: backend/templates/manager/partials/payment_qr_fields.html:28
 #: backend/templates/manager/payment_qrs.html:31
-msgid "Add QR code"
+msgid "Add QR code or card"
 msgstr ""
 
 #: backend/templates/manager/partials/price_preview.html:6
@@ -6433,17 +6433,13 @@ msgid "No payments are waiting for confirmation."
 msgstr ""
 
 #: backend/templates/manager/payment_qr_form.html:11
-msgid "Delete this QR code? Customers will no longer see it."
-msgstr ""
-
-#: backend/templates/manager/payment_qr_form.html:12
-msgid "Delete QR code"
+msgid "Delete these payment details? Customers will no longer see them."
 msgstr ""
 
 #: backend/templates/manager/payment_qrs.html:8
 msgid ""
-"Static QR codes from Click, Payme, Uzum or a bank app. Active codes are "
-"shown to customers on the order page when a payment is due; the customer "
+"Static QR codes (Click, Payme, Uzum, bank app) or a card number. Active ones "
+"are shown to customers on the order page when a payment is due; the customer "
 "enters the amount and sends the receipt."
 msgstr ""
 
@@ -6457,8 +6453,8 @@ msgstr ""
 
 #: backend/templates/manager/payment_qrs.html:26
 msgid ""
-"No QR codes yet. Customers see only the payment instructions from the "
-"settings."
+"No QR codes or cards yet. Customers see only the payment instructions from "
+"the settings."
 msgstr ""
 
 #: backend/templates/manager/payment_qrs.html:35
@@ -7492,7 +7488,7 @@ msgstr ""
 #, python-format
 msgid ""
 "Advance payment %(low)s%% or %(high)s%% of the goods amount, payment by QR "
-"code (Click, Payme, Uzum) and cancellation terms."
+"code or card transfer and cancellation terms."
 msgstr ""
 
 #: backend/templates/pages/payment.html:8
@@ -7542,9 +7538,9 @@ msgstr ""
 
 #: backend/templates/pages/payment.html:21
 msgid ""
-"We accept payment by QR code: Click, Payme, Uzum or your bank app. When a "
-"payment is due, the order page shows the exact amount, the QR codes and the "
-"order number to write in the payment comment."
+"We accept payment by QR code or by transfer to a card: Click, Payme, Uzum or "
+"your bank app. When a payment is due, the order page shows the exact amount, "
+"the payment details and the order number to write in the payment comment."
 msgstr ""
 
 #: backend/templates/pages/payment.html:23
@@ -7555,8 +7551,8 @@ msgstr ""
 
 #: backend/templates/pages/payment.html:24
 msgid ""
-"Scan the QR code in your payment app. Paying from the same phone? Save the "
-"QR code and choose it from the gallery in the app."
+"Scan the QR code in your payment app or transfer the money to the card "
+"number shown on the order page."
 msgstr ""
 
 #: backend/templates/pages/payment.html:25
@@ -7589,9 +7585,7 @@ msgid ""
 msgstr ""
 
 #: backend/templates/pages/payment.html:31
-msgid ""
-"Online payment on the website (without scanning a QR code) may be added "
-"later."
+msgid "Automatic online payment on the website may be added later."
 msgstr ""
 
 #: backend/templates/pages/payment.html:33
@@ -8252,4 +8246,22 @@ msgstr ""
 #: bot/services.py:723
 #, python-format
 msgid "%(number)s: %(status)s"
+msgstr ""
+
+msgid "Enter a card number or upload a QR code image."
+msgstr ""
+
+msgid "Add"
+msgstr ""
+
+msgid "Copy the card number"
+msgstr ""
+
+msgid ""
+"Scan the QR code in your payment app or transfer the money to the card "
+"number above."
+msgstr ""
+
+msgid ""
+"Transfer the money to the card number above from your payment or bank app."
 msgstr ""
