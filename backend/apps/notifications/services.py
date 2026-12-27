@@ -135,6 +135,8 @@ def _inquiry_manager_text(inquiry, title):
     lines.append(_("Channel: %(channel)s") % {"channel": _esc(inquiry.get_channel_display())})
     if inquiry.vehicle_label:
         lines.append(_("Vehicle: %(vehicle)s") % {"vehicle": _esc(inquiry.vehicle_label)})
+    if inquiry.vehicle_note:
+        lines.append(f"“{_esc(inquiry.vehicle_note)}”")
     if inquiry.vin:
         lines.append(f"VIN: <code>{_esc(inquiry.vin)}</code>")
     if inquiry.registration_photo:

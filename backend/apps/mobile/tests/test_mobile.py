@@ -309,11 +309,12 @@ def test_pwa_js_busy_page_rule():
     """Banner va yangilanish xabari formali sahifalarda chiqmaydi (pwa.js dagi qoida)."""
     js = (settings.BASE_DIR / "static" / "js" / "pwa.js").read_text(encoding="utf-8")
     assert 'main form:not([role="search"])' in js
-    assert ".totals-bar" in js and "[data-wizard]" in js
+    assert ".totals-bar" in js
     assert "keyboardLikelyOpen()" in js
     assert '"appUrlOpen"' in js and "getLaunchUrl" in js
     assert "res.completed" in js  # AppLauncher {completed:false} → muqobil
-    assert "[data-prev]" in js  # Android "orqaga" — so'rov ustasining oldingi qadami
+    # Sichqoncha bilan ochilgan <select> da sahifa surilmaydi (brauzer ochiq ro'yxatni yopib qo'yardi)
+    assert 'el.tagName === "SELECT" && Date.now() - lastPointerDown' in js
     assert "revealFocused" in js  # fokusdagi maydon yopishqoq panel ostidan chiqariladi
 
 

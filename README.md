@@ -97,7 +97,7 @@ Katalog yordamchi vazifani bajaradi: ilgari olib kelingan va tez-tez so'raladiga
 | Manzil | Nima |
 |---|---|
 | `/` | Bosh sahifa (o'zbek lotin; `/uz-cyrl/`, `/ru/`, `/en/` — boshqa tillar) |
-| `/sorov/` | 4 qadamli VIN so'rov shakli |
+| `/sorov/` | So'rov shakli: bitta sahifa, uchta maydon (avtomobil yoki VIN, qism, telefon) |
 | `/sorov/<maxfiy-kod>/` | So'rov holati va narx variantlarini tanlash |
 | `/buyurtma/`, `/buyurtma/<maxfiy-kod>/` | Buyurtmani topish va holati |
 | `/katalog/` | Yordamchi katalog va qidiruv |

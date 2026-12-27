@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: autozapchast.uz\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 22:01+0500\n"
+"POT-Creation-Date: 2026-12-27 23:28+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -191,8 +191,8 @@ msgstr "группа"
 msgid "Search"
 msgstr "Поиск"
 
-#: backend/apps/catalog/admin.py:76 backend/apps/manager/forms.py:482
-#: backend/templates/manager/order_detail.html:326
+#: backend/apps/catalog/admin.py:76 backend/apps/manager/forms.py:437
+#: backend/templates/manager/order_detail.html:327
 msgid "Description"
 msgstr "Описание"
 
@@ -304,7 +304,7 @@ msgstr ""
 "выключено."
 
 #: backend/apps/catalog/models.py:34 backend/apps/catalog/models.py:281
-#: backend/apps/inquiries/models.py:212 backend/apps/orders/models.py:214
+#: backend/apps/inquiries/models.py:220 backend/apps/orders/models.py:214
 msgid "brand"
 msgstr "бренд"
 
@@ -486,7 +486,7 @@ msgstr "Категорию нельзя поместить в её собств�
 msgid "Categories can be at most %(depth)s levels deep."
 msgstr "Вложенность категорий — не более %(depth)s уровней."
 
-#: backend/apps/catalog/models.py:282 backend/apps/inquiries/models.py:213
+#: backend/apps/catalog/models.py:282 backend/apps/inquiries/models.py:221
 #: backend/apps/orders/models.py:215
 msgid "part number"
 msgstr "номер детали"
@@ -495,8 +495,9 @@ msgstr "номер детали"
 msgid "cleaned number"
 msgstr "очищенный номер"
 
-#: backend/apps/catalog/models.py:290 backend/apps/inquiries/models.py:64
-#: backend/apps/vehicles/models.py:16 backend/apps/vehicles/models.py:40
+#: backend/apps/catalog/models.py:290 backend/apps/customers/models.py:73
+#: backend/apps/inquiries/models.py:64 backend/apps/vehicles/models.py:16
+#: backend/apps/vehicles/models.py:40
 msgid "vehicle type"
 msgstr "тип транспорта"
 
@@ -631,8 +632,8 @@ msgstr "марка"
 msgid "Empty = fits all models of the make."
 msgstr "Пусто = подходит для всех моделей марки."
 
-#: backend/apps/catalog/models.py:546 backend/apps/inquiries/models.py:69
-#: backend/apps/vehicles/models.py:97
+#: backend/apps/catalog/models.py:546 backend/apps/customers/models.py:76
+#: backend/apps/inquiries/models.py:69 backend/apps/vehicles/models.py:97
 msgid "modification"
 msgstr "модификация"
 
@@ -729,7 +730,6 @@ msgstr "Персональные данные"
 #: backend/apps/core/admin.py:26 backend/apps/manager/staff_forms.py:179
 #: backend/templates/includes/site_footer.html:32
 #: backend/templates/includes/site_header.html:16
-#: backend/templates/inquiries/create.html:13
 #: backend/templates/pages/_info_base.html:18
 #: backend/templates/pages/contacts.html:3
 #: backend/templates/pages/contacts.html:4
@@ -2130,11 +2130,11 @@ msgstr "срок возврата считается в рабочих днях"
 msgid "Owner's decision: calendar days. Off = calendar days."
 msgstr "Решение владельца: календарные дни. Выключено = календарные дни."
 
-#: backend/apps/core/models.py:103 backend/apps/inquiries/models.py:246
+#: backend/apps/core/models.py:103 backend/apps/inquiries/models.py:254
 msgid "lead time from, business days"
 msgstr "срок от, рабочих дней"
 
-#: backend/apps/core/models.py:104 backend/apps/inquiries/models.py:247
+#: backend/apps/core/models.py:104 backend/apps/inquiries/models.py:255
 msgid "lead time to, business days"
 msgstr "срок до, рабочих дней"
 
@@ -2238,6 +2238,10 @@ msgstr ""
 "Открытый вопрос: источник курса ещё не согласован. Выключено = курсы вводит "
 "менеджер."
 
+#: backend/apps/core/models.py:164
+msgid "updated at"
+msgstr "обновлено"
+
 #: backend/apps/core/models.py:167 backend/apps/core/models.py:168
 msgid "business settings"
 msgstr "настройки бизнеса"
@@ -2260,11 +2264,11 @@ msgid ""
 "threshold."
 msgstr "Процент выше порога не должен быть меньше процента до порога."
 
-#: backend/apps/core/models.py:190 backend/apps/manager/forms.py:362
+#: backend/apps/core/models.py:190 backend/apps/manager/forms.py:317
 msgid "“To” must not be less than “from”."
 msgstr "«До» не может быть меньше «от»."
 
-#: backend/apps/core/models.py:192 backend/apps/manager/forms.py:343
+#: backend/apps/core/models.py:192 backend/apps/manager/forms.py:298
 msgid "The markup cannot be negative."
 msgstr "Наценка не может быть отрицательной."
 
@@ -2323,20 +2327,19 @@ msgstr "Изображение слишком большое. Максимум %
 msgid "Customers"
 msgstr "Клиенты"
 
-#: backend/apps/customers/forms.py:18 backend/apps/inquiries/forms.py:84
-#: backend/apps/inquiries/models.py:26 backend/apps/manager/forms.py:165
+#: backend/apps/customers/forms.py:18 backend/apps/inquiries/forms.py:71
+#: backend/apps/inquiries/models.py:26 backend/apps/manager/forms.py:120
 #: backend/apps/orders/forms.py:37 backend/templates/manager/staff_list.html:29
 #: backend/templates/pages/contacts.html:13
 msgid "Phone"
 msgstr "Телефон"
 
-#: backend/apps/customers/forms.py:24 backend/apps/inquiries/forms.py:109
+#: backend/apps/customers/forms.py:24 backend/apps/inquiries/forms.py:94
 msgid "I agree to the processing of my personal data"
 msgstr "Я согласен(на) на обработку моих персональных данных"
 
-#: backend/apps/customers/forms.py:29 backend/apps/inquiries/forms.py:149
-#: backend/apps/orders/forms.py:48 backend/templates/inquiries/create.html:18
-#: bot/handlers/request.py:245
+#: backend/apps/customers/forms.py:29 backend/apps/inquiries/forms.py:39
+#: backend/apps/orders/forms.py:48 bot/handlers/request.py:245
 msgid "Enter a valid phone number, for example +998 90 123 45 67."
 msgstr "Введите корректный номер телефона, например +998 90 123 45 67."
 
@@ -2353,46 +2356,38 @@ msgid "Language of messages"
 msgstr "Язык сообщений"
 
 #: backend/apps/customers/forms.py:61 backend/apps/customers/forms.py:93
-#: backend/apps/customers/forms.py:97 backend/apps/inquiries/forms.py:56
-#: backend/apps/inquiries/forms.py:62 backend/apps/inquiries/forms.py:91
-#: backend/apps/inquiries/forms.py:219 backend/templates/catalog/list.html:72
-#: backend/templates/customers/_make_options.html:1
+#: backend/apps/customers/forms.py:97 backend/apps/inquiries/forms.py:148
+#: backend/templates/catalog/list.html:72
 #: backend/templates/customers/_model_options.html:1
 msgid "— choose —"
 msgstr "— выберите —"
 
-#: backend/apps/customers/forms.py:66 backend/apps/inquiries/forms.py:170
+#: backend/apps/customers/forms.py:66
 msgid "Enter the workshop name."
 msgstr "Введите название автосервиса."
 
-#: backend/apps/customers/forms.py:93 backend/apps/inquiries/forms.py:56
-#: backend/templates/catalog/list.html:63
+#: backend/apps/customers/forms.py:93 backend/templates/catalog/list.html:63
 msgid "Make"
 msgstr "Марка"
 
-#: backend/apps/customers/forms.py:96 backend/apps/inquiries/forms.py:59
-#: backend/templates/catalog/list.html:70
+#: backend/apps/customers/forms.py:96 backend/templates/catalog/list.html:70
 #: backend/templates/manager/assistant_usage.html:19
 #: backend/templates/manager/partials/assistant_status.html:14
 msgid "Model"
 msgstr "Модель"
 
-#: backend/apps/customers/forms.py:100 backend/apps/inquiries/forms.py:65
-#: backend/templates/catalog/list.html:77
+#: backend/apps/customers/forms.py:100 backend/templates/catalog/list.html:77
 #: backend/templates/manager/holidays.html:27
 msgid "Year"
 msgstr "Год"
 
-#: backend/apps/customers/forms.py:104 backend/apps/inquiries/forms.py:44
-#: backend/apps/inquiries/models.py:62 backend/apps/manager/forms.py:178
+#: backend/apps/customers/forms.py:104 backend/apps/inquiries/models.py:62
+#: backend/apps/manager/forms.py:133
 #: backend/templates/inquiries/_vehicle_rows.html:4
-#: backend/templates/pages/home.html:22
 msgid "VIN or frame number"
 msgstr "VIN или номер кузова"
 
-#: backend/apps/customers/forms.py:109 backend/apps/customers/forms.py:140
-#: backend/apps/inquiries/forms.py:142
-#: backend/templates/inquiries/create.html:17
+#: backend/apps/customers/forms.py:109 backend/apps/customers/forms.py:141
 msgid ""
 "Check the VIN: 5–20 Latin letters and digits (a frame number may contain a "
 "hyphen)."
@@ -2408,15 +2403,15 @@ msgstr "Название (необязательно)"
 msgid "e.g. Dad's car"
 msgstr "например, папина машина"
 
-#: backend/apps/customers/forms.py:133
+#: backend/apps/customers/forms.py:134
 msgid "Check the year."
 msgstr "Проверьте год."
 
-#: backend/apps/customers/forms.py:147 backend/apps/inquiries/forms.py:160
+#: backend/apps/customers/forms.py:148
 msgid "This model does not belong to the chosen make."
 msgstr "Эта модель не относится к выбранной марке."
 
-#: backend/apps/customers/forms.py:151
+#: backend/apps/customers/forms.py:152
 msgid "Choose the make or enter the VIN."
 msgstr "Выберите марку или введите VIN."
 
@@ -2478,8 +2473,8 @@ msgstr "примечание менеджера"
 msgid "last login"
 msgstr "последний вход"
 
-#: backend/apps/customers/models.py:49 backend/apps/inquiries/models.py:55
-#: backend/apps/orders/models.py:73
+#: backend/apps/customers/models.py:49 backend/apps/customers/models.py:71
+#: backend/apps/inquiries/models.py:55 backend/apps/orders/models.py:73
 msgid "customer"
 msgstr "клиент"
 
@@ -2493,6 +2488,11 @@ msgstr "клиенты"
 msgid "selected"
 msgstr "выбран"
 
+#: backend/apps/customers/models.py:80 backend/apps/inquiries/models.py:260
+#: backend/apps/orders/models.py:306 backend/apps/suppliers/models.py:84
+msgid "created at"
+msgstr "создано"
+
 #: backend/apps/customers/models.py:84
 msgid "garage vehicle"
 msgstr "автомобиль в гараже"
@@ -2501,10 +2501,8 @@ msgstr "автомобиль в гараже"
 msgid "garage"
 msgstr "гараж"
 
-#: backend/apps/customers/models.py:95 backend/apps/manager/forms.py:182
+#: backend/apps/customers/models.py:95 backend/apps/manager/forms.py:137
 #: backend/templates/inquiries/_vehicle_rows.html:3
-#: backend/templates/inquiries/create.html:13
-#: backend/templates/inquiries/create.html:30
 #: backend/templates/inquiries/public.html:164
 #: backend/templates/inquiries/public.html:194
 #: backend/templates/manager/inquiry_detail.html:70
@@ -2635,144 +2633,85 @@ msgstr "Доставка из-за рубежа"
 msgid "Requests"
 msgstr "Заявки"
 
-#: backend/apps/inquiries/forms.py:22
+#: backend/apps/inquiries/forms.py:17
 msgid "Upload a photo in JPG, PNG or WEBP format."
 msgstr "Загрузите фото в формате JPG, PNG или WEBP."
 
-#: backend/apps/inquiries/forms.py:53 backend/templates/catalog/list.html:56
-#: backend/templates/catalog/part.html:82
-#: backend/templates/inquiries/_vehicle_rows.html:5
-msgid "Vehicle type"
-msgstr "Тип транспорта"
+#: backend/apps/inquiries/forms.py:41
+msgid ""
+"Write the VIN or the make, model and year of the vehicle — or attach a photo "
+"of the registration certificate."
+msgstr ""
+"Укажите VIN или марку, модель и год автомобиля — либо прикрепите фото "
+"техпаспорта."
 
-#: backend/apps/inquiries/forms.py:53
-msgid "— any —"
-msgstr "— любой —"
+#: backend/apps/inquiries/forms.py:43
+msgid "Write which part you need."
+msgstr "Напишите, какая деталь нужна."
 
-#: backend/apps/inquiries/forms.py:69
-msgid "Engine"
-msgstr "Двигатель"
-
-#: backend/apps/inquiries/forms.py:70
-msgid "e.g. 1GR-FE 4.0 petrol"
-msgstr "например, 1GR-FE 4.0 бензин"
-
-#: backend/apps/inquiries/forms.py:73
-msgid "Make and model, if not in the list"
-msgstr "Марка и модель, если нет в списке"
-
-#: backend/apps/inquiries/forms.py:74
-msgid "e.g. Hino 500, 2012"
-msgstr "например, Hino 500, 2012"
-
-#: backend/apps/inquiries/forms.py:76
-msgid "Photo of the vehicle registration certificate"
-msgstr "Фото техпаспорта"
-
-#: backend/apps/inquiries/forms.py:77
-msgid "Save this vehicle to my garage"
-msgstr "Сохранить этот автомобиль в мой гараж"
-
-#: backend/apps/inquiries/forms.py:81
-msgid "Your name"
-msgstr "Ваше имя"
-
-#: backend/apps/inquiries/forms.py:91 backend/apps/inquiries/forms.py:219
-#: backend/apps/manager/forms.py:174
-#: backend/templates/inquiries/_vehicle_rows.html:6
-#: backend/templates/orders/public.html:162
-msgid "Region"
-msgstr "Область"
-
-#: backend/apps/inquiries/forms.py:94
-msgid "How should we contact you?"
-msgstr "Как с Вами связаться?"
-
-#: backend/apps/inquiries/forms.py:100
-msgid "You are"
-msgstr "Вы"
-
-#: backend/apps/inquiries/forms.py:102
-msgid "Workshop name"
-msgstr "Название автосервиса"
-
-#: backend/apps/inquiries/forms.py:104
-msgid "Comment for the manager"
-msgstr "Комментарий для менеджера"
-
-#: backend/apps/inquiries/forms.py:120
+#: backend/apps/inquiries/forms.py:44
 msgid "Please confirm that you agree to the processing of your personal data."
 msgstr ""
 "Пожалуйста, подтвердите согласие на обработку Ваших персональных данных."
 
-#: backend/apps/inquiries/forms.py:122
-msgid "Enter your phone number."
-msgstr "Введите номер телефона."
+#: backend/apps/inquiries/forms.py:52 backend/templates/pages/home.html:22
+msgid "VIN or make, model and year"
+msgstr "VIN или марка, модель и год"
 
-#: backend/apps/inquiries/forms.py:123
-msgid "Choose your region."
-msgstr "Выберите область."
-
-#: backend/apps/inquiries/forms.py:156
-msgid "The request could not be sent. Please try again."
-msgstr "Не удалось отправить заявку. Пожалуйста, попробуйте ещё раз."
-
-#: backend/apps/inquiries/forms.py:166
-#: backend/templates/inquiries/create.html:16
+#: backend/apps/inquiries/forms.py:55 backend/templates/pages/home.html:24
 msgid ""
-"Enter the VIN (or frame number), or choose the make and model, or write the "
-"vehicle in text."
+"The VIN is in the registration certificate. With it the manager finds "
+"exactly the right part."
 msgstr ""
-"Укажите VIN (или номер кузова), либо выберите марку и модель, либо опишите "
-"автомобиль текстом."
+"VIN указан в техпаспорте. По нему менеджер найдёт точно подходящую деталь."
 
-#: backend/apps/inquiries/forms.py:176
-msgid "Part name"
-msgstr "Название запчасти"
+#: backend/apps/inquiries/forms.py:58 backend/templates/pages/home.html:23
+msgid "e.g. Toyota Camry 2018"
+msgstr "например, Toyota Camry 2018"
 
-#: backend/apps/inquiries/forms.py:177 backend/templates/pages/home.html:28
+#: backend/apps/inquiries/forms.py:62 backend/templates/pages/home.html:27
+msgid "Which part do you need?"
+msgstr "Какая запчасть Вам нужна?"
+
+#: backend/apps/inquiries/forms.py:65
+msgid "Several parts? Write each one on a new line."
+msgstr "Нужно несколько деталей? Пишите каждую с новой строки."
+
+#: backend/apps/inquiries/forms.py:67 backend/templates/pages/home.html:28
 msgid "e.g. front shock absorber"
 msgstr "например, передний амортизатор"
 
-#: backend/apps/inquiries/forms.py:180
-msgid "Part number (if known)"
-msgstr "Номер детали (если известен)"
+#: backend/apps/inquiries/forms.py:73 backend/apps/inquiries/forms.py:76
+msgid "Enter your phone number."
+msgstr "Введите номер телефона."
 
-#: backend/apps/inquiries/forms.py:184 backend/apps/manager/forms.py:254
-#: backend/apps/manager/forms.py:480 backend/apps/orders/forms.py:60
-#: backend/templates/manager/inquiry_detail.html:108
-#: backend/templates/manager/order_detail.html:321
-msgid "Quantity"
-msgstr "Количество"
+#: backend/apps/inquiries/forms.py:82
+msgid "Photo of the vehicle registration certificate"
+msgstr "Фото техпаспорта"
 
-#: backend/apps/inquiries/forms.py:187 backend/apps/inquiries/forms.py:224
-#: backend/apps/manager/forms.py:190 backend/apps/manager/forms.py:468
-#: backend/apps/orders/forms.py:114
-#: backend/templates/manager/inquiry_detail.html:242
-#: backend/templates/manager/order_detail.html:56
-#: backend/templates/manager/order_detail.html:76
-msgid "Comment"
-msgstr "Комментарий"
-
-#: backend/apps/inquiries/forms.py:188
-#: backend/templates/manager/inquiry_detail.html:96
+#: backend/apps/inquiries/forms.py:83
+#: backend/templates/manager/inquiry_detail.html:97
 msgid "Photo of the old part"
 msgstr "Фото старой детали"
 
-#: backend/apps/inquiries/forms.py:193 backend/apps/inquiries/forms.py:203
-#: backend/apps/inquiries/services.py:92
-#: backend/apps/inquiries/tests/test_views.py:477
-#: backend/apps/manager/forms.py:216 bot/handlers/request.py:166
-#: bot/services.py:560
-msgid "Add at least one part."
-msgstr "Добавьте хотя бы одну запчасть."
+#: backend/apps/inquiries/forms.py:85
+msgid "Your name"
+msgstr "Ваше имя"
 
-#: backend/apps/inquiries/forms.py:194
+#: backend/apps/inquiries/forms.py:88
+msgid "Comment for the manager"
+msgstr "Комментарий для менеджера"
+
+#: backend/apps/inquiries/forms.py:120
 #, python-format
 msgid "You can add at most %(num)d parts to one request."
 msgstr "В одну заявку можно добавить не более %(num)d запчастей."
 
-#: backend/apps/inquiries/forms.py:215
+#: backend/apps/inquiries/forms.py:133
+msgid "The request could not be sent. Please try again."
+msgstr "Не удалось отправить заявку. Пожалуйста, попробуйте ещё раз."
+
+#: backend/apps/inquiries/forms.py:144
 #: backend/templates/includes/site_footer.html:29
 #: backend/templates/includes/site_header.html:15
 #: backend/templates/inquiries/public.html:136
@@ -2785,19 +2724,33 @@ msgstr "В одну заявку можно добавить не более %(n
 msgid "Delivery"
 msgstr "Доставка"
 
-#: backend/apps/inquiries/forms.py:221 backend/templates/orders/public.html:163
+#: backend/apps/inquiries/forms.py:148 backend/apps/manager/forms.py:129
+#: backend/templates/inquiries/_vehicle_rows.html:6
+#: backend/templates/orders/public.html:162
+msgid "Region"
+msgstr "Область"
+
+#: backend/apps/inquiries/forms.py:150 backend/templates/orders/public.html:163
 msgid "District / city"
 msgstr "Район / город"
 
-#: backend/apps/inquiries/forms.py:222 backend/templates/orders/public.html:164
+#: backend/apps/inquiries/forms.py:151 backend/templates/orders/public.html:164
 msgid "Address"
 msgstr "Адрес"
 
-#: backend/apps/inquiries/forms.py:228
+#: backend/apps/inquiries/forms.py:153 backend/apps/manager/forms.py:145
+#: backend/apps/manager/forms.py:423 backend/apps/orders/forms.py:114
+#: backend/templates/manager/inquiry_detail.html:243
+#: backend/templates/manager/order_detail.html:56
+#: backend/templates/manager/order_detail.html:76
+msgid "Comment"
+msgstr "Комментарий"
+
+#: backend/apps/inquiries/forms.py:157
 msgid "I agree to the public offer and to the processing of my personal data"
 msgstr "Я согласен с публичной офертой и на обработку моих персональных данных"
 
-#: backend/apps/inquiries/forms.py:234
+#: backend/apps/inquiries/forms.py:163
 msgid ""
 "Please confirm that you agree to the public offer and to the processing of "
 "your personal data."
@@ -2805,7 +2758,7 @@ msgstr ""
 "Пожалуйста, подтвердите согласие с публичной офертой и на обработку Ваших "
 "персональных данных."
 
-#: backend/apps/inquiries/forms.py:240
+#: backend/apps/inquiries/forms.py:169
 msgid "Choose the region for delivery."
 msgstr "Выберите область для доставки."
 
@@ -2842,13 +2795,13 @@ msgid "Accepted — order created"
 msgstr "Принята — заказ создан"
 
 #: backend/apps/inquiries/models.py:37
-#: backend/templates/manager/inquiry_detail.html:204
+#: backend/templates/manager/inquiry_detail.html:205
 msgid "Not found"
 msgstr "Не найдено"
 
 #: backend/apps/inquiries/models.py:38
-#: backend/templates/manager/inquiry_detail.html:152
-#: backend/templates/manager/inquiry_detail.html:231
+#: backend/templates/manager/inquiry_detail.html:153
+#: backend/templates/manager/inquiry_detail.html:232
 msgid "Declined by customer"
 msgstr "Отклонена клиентом"
 
@@ -2856,7 +2809,7 @@ msgstr "Отклонена клиентом"
 msgid "Price"
 msgstr "Цена"
 
-#: backend/apps/inquiries/models.py:43 backend/apps/inquiries/models.py:191
+#: backend/apps/inquiries/models.py:43 backend/apps/inquiries/models.py:199
 #: backend/apps/orders/forms.py:121 backend/apps/orders/models.py:479
 msgid "Other"
 msgstr "Другое"
@@ -2868,6 +2821,10 @@ msgstr "Телефонный звонок"
 #: backend/apps/inquiries/models.py:52 backend/apps/orders/models.py:71
 msgid "number"
 msgstr "номер"
+
+#: backend/apps/inquiries/models.py:53 backend/apps/orders/models.py:72
+msgid "secret link code"
+msgstr "код секретной ссылки"
 
 #: backend/apps/inquiries/models.py:57
 msgid "channel"
@@ -2940,7 +2897,8 @@ msgstr "закрыта"
 msgid "photos deleted"
 msgstr "фото удалены"
 
-#: backend/apps/inquiries/models.py:110 backend/apps/orders/models.py:75
+#: backend/apps/inquiries/models.py:110 backend/apps/inquiries/models.py:172
+#: backend/apps/orders/models.py:75
 msgid "request"
 msgstr "заявка"
 
@@ -2948,157 +2906,167 @@ msgstr "заявка"
 msgid "requests"
 msgstr "заявки"
 
-#: backend/apps/inquiries/models.py:165
+#: backend/apps/inquiries/models.py:173
 msgid "part name"
 msgstr "название запчасти"
 
-#: backend/apps/inquiries/models.py:166
+#: backend/apps/inquiries/models.py:174
 msgid "part number (if known)"
 msgstr "номер детали (если известен)"
 
-#: backend/apps/inquiries/models.py:167 backend/apps/orders/models.py:216
+#: backend/apps/inquiries/models.py:175 backend/apps/orders/models.py:216
 #: backend/apps/orders/models.py:376
 msgid "quantity"
 msgstr "количество"
 
-#: backend/apps/inquiries/models.py:168 backend/apps/orders/models.py:266
+#: backend/apps/inquiries/models.py:176 backend/apps/orders/models.py:266
 #: backend/apps/orders/models.py:304 backend/apps/orders/models.py:329
 msgid "comment"
 msgstr "комментарий"
 
-#: backend/apps/inquiries/models.py:170
+#: backend/apps/inquiries/models.py:178
 msgid "photo of the old part"
 msgstr "фото старой детали"
 
-#: backend/apps/inquiries/models.py:176
+#: backend/apps/inquiries/models.py:184 backend/apps/inquiries/models.py:217
 msgid "requested part"
 msgstr "запрошенная запчасть"
 
-#: backend/apps/inquiries/models.py:177
+#: backend/apps/inquiries/models.py:185
 msgid "requested parts"
 msgstr "запрошенные запчасти"
 
-#: backend/apps/inquiries/models.py:186
+#: backend/apps/inquiries/models.py:194
 msgid "Air cargo"
 msgstr "Авиакарго"
 
-#: backend/apps/inquiries/models.py:187
+#: backend/apps/inquiries/models.py:195
 msgid "Road cargo (truck)"
 msgstr "Автокарго (грузовик)"
 
-#: backend/apps/inquiries/models.py:188
+#: backend/apps/inquiries/models.py:196
 msgid "Rail cargo"
 msgstr "Ж/д карго"
 
-#: backend/apps/inquiries/models.py:189
+#: backend/apps/inquiries/models.py:197
 msgid "Sea cargo"
 msgstr "Морское карго"
 
-#: backend/apps/inquiries/models.py:190
+#: backend/apps/inquiries/models.py:198
 msgid "Courier express (DHL, FedEx etc.)"
 msgstr "Курьерская экспресс-доставка (DHL, FedEx и др.)"
 
-#: backend/apps/inquiries/models.py:203 backend/templates/catalog/part.html:62
+#: backend/apps/inquiries/models.py:211 backend/templates/catalog/part.html:62
 msgid "Original"
 msgstr "Оригинал"
 
-#: backend/apps/inquiries/models.py:204
+#: backend/apps/inquiries/models.py:212
 msgid "Analog"
 msgstr "Аналог"
 
-#: backend/apps/inquiries/models.py:205
+#: backend/apps/inquiries/models.py:213
 msgid "Used (contract)"
 msgstr "Б/у (контрактная)"
 
-#: backend/apps/inquiries/models.py:210
+#: backend/apps/inquiries/models.py:218
 msgid "catalog part"
 msgstr "запчасть из каталога"
 
-#: backend/apps/inquiries/models.py:211 backend/apps/orders/models.py:213
+#: backend/apps/inquiries/models.py:219 backend/apps/orders/models.py:213
 #: backend/apps/orders/models.py:297
 msgid "type"
 msgstr "тип"
 
-#: backend/apps/inquiries/models.py:216 backend/apps/suppliers/models.py:50
+#: backend/apps/inquiries/models.py:224 backend/apps/suppliers/models.py:50
 msgid "supplier"
 msgstr "поставщик"
 
-#: backend/apps/inquiries/models.py:218
+#: backend/apps/inquiries/models.py:226
 msgid "cost price (1 pc)"
 msgstr "себестоимость (1 шт.)"
 
-#: backend/apps/inquiries/models.py:219 backend/apps/suppliers/models.py:38
+#: backend/apps/inquiries/models.py:227 backend/apps/suppliers/models.py:38
 #: backend/apps/suppliers/models.py:62 backend/apps/suppliers/models.py:79
 msgid "currency"
 msgstr "валюта"
 
-#: backend/apps/inquiries/models.py:220
+#: backend/apps/inquiries/models.py:228
 msgid "rate"
 msgstr "курс"
 
-#: backend/apps/inquiries/models.py:221 backend/apps/suppliers/models.py:120
+#: backend/apps/inquiries/models.py:229 backend/apps/suppliers/models.py:120
 msgid "markup, %"
 msgstr "наценка, %"
 
-#: backend/apps/inquiries/models.py:223
+#: backend/apps/inquiries/models.py:231
 msgid "part price (1 pc), so'm"
 msgstr "цена запчасти (1 шт.), сум"
 
-#: backend/apps/inquiries/models.py:227 backend/apps/orders/models.py:221
+#: backend/apps/inquiries/models.py:235 backend/apps/orders/models.py:221
 msgid "shipping method"
 msgstr "способ доставки"
 
-#: backend/apps/inquiries/models.py:230 backend/apps/orders/models.py:223
+#: backend/apps/inquiries/models.py:238 backend/apps/orders/models.py:223
 msgid "shipping comment"
 msgstr "комментарий к доставке"
 
-#: backend/apps/inquiries/models.py:231
+#: backend/apps/inquiries/models.py:239
 msgid "For example, the cargo company or route. Shown to the customer."
 msgstr "Например, карго-компания или маршрут. Показывается клиенту."
 
-#: backend/apps/inquiries/models.py:234
+#: backend/apps/inquiries/models.py:242
 msgid "weight (1 pc), kg"
 msgstr "вес (1 шт.), кг"
 
-#: backend/apps/inquiries/models.py:235
+#: backend/apps/inquiries/models.py:243
 msgid ""
 "Optional. Used to suggest the shipping cost from the country logistics rate."
 msgstr ""
 "Необязательно. Используется, чтобы предложить себестоимость доставки по "
 "логистическому тарифу страны."
 
-#: backend/apps/inquiries/models.py:238 backend/apps/orders/models.py:225
+#: backend/apps/inquiries/models.py:246 backend/apps/orders/models.py:225
 msgid "shipping cost (all pcs), so'm"
 msgstr "себестоимость доставки (все шт.), сум"
 
-#: backend/apps/inquiries/models.py:239
+#: backend/apps/inquiries/models.py:247
 msgid "Internal: what the cargo company charges us. Not shown to the customer."
 msgstr ""
 "Внутреннее: сколько берёт с нас карго-компания. Клиенту не показывается."
 
-#: backend/apps/inquiries/models.py:242
+#: backend/apps/inquiries/models.py:250
 msgid "shipping price for the customer (all pcs), so'm"
 msgstr "стоимость доставки для клиента (все шт.), сум"
 
-#: backend/apps/inquiries/models.py:243
+#: backend/apps/inquiries/models.py:251
 msgid "Shown to the customer separately from the part price."
 msgstr "Показывается клиенту отдельно от цены запчасти."
 
-#: backend/apps/inquiries/models.py:248
+#: backend/apps/inquiries/models.py:256
 msgid "price valid until"
 msgstr "цена действительна до"
 
-#: backend/apps/inquiries/models.py:249 backend/apps/orders/models.py:502
+#: backend/apps/inquiries/models.py:257 backend/apps/orders/models.py:502
 msgid "note for the customer"
 msgstr "примечание для клиента"
 
-#: backend/apps/inquiries/models.py:256
+#: backend/apps/inquiries/models.py:259 backend/apps/orders/models.py:305
+#: backend/apps/orders/models.py:351
+msgid "created by"
+msgstr "кем создано"
+
+#: backend/apps/inquiries/models.py:264
 msgid "price offer"
 msgstr "ценовое предложение"
 
-#: backend/apps/inquiries/models.py:257
+#: backend/apps/inquiries/models.py:265
 msgid "price offers"
 msgstr "ценовые предложения"
+
+#: backend/apps/inquiries/services.py:92 backend/apps/manager/forms.py:171
+#: bot/handlers/request.py:166 bot/services.py:538
+msgid "Add at least one part."
+msgstr "Добавьте хотя бы одну запчасть."
 
 #: backend/apps/inquiries/services.py:142 backend/apps/suppliers/pricing.py:102
 #, python-format
@@ -3107,7 +3075,7 @@ msgstr "Не введён курс для %(currency)s. Сначала доба�
 
 #: backend/apps/inquiries/services.py:167
 #: backend/apps/manager/tests/test_views.py:510
-#: backend/templates/manager/inquiry_detail.html:199
+#: backend/templates/manager/inquiry_detail.html:200
 msgid "Add at least one price option first."
 msgstr "Сначала добавьте хотя бы один вариант цены."
 
@@ -3116,7 +3084,7 @@ msgid "The customer has already accepted the offer."
 msgstr "Клиент уже принял предложение."
 
 #: backend/apps/inquiries/services.py:171
-#: backend/templates/manager/inquiry_detail.html:195
+#: backend/templates/manager/inquiry_detail.html:196
 msgid "All price options have expired. Update the “valid until” date first."
 msgstr "Срок всех вариантов цены истёк. Сначала обновите дату «действует до»."
 
@@ -3125,26 +3093,21 @@ msgid "This status cannot be set manually."
 msgstr "Этот статус нельзя установить вручную."
 
 #: backend/apps/inquiries/services.py:198 backend/apps/manager/views.py:661
-#: backend/apps/manager/views.py:729 bot/services.py:737
+#: backend/apps/manager/views.py:729 bot/services.py:715
 msgid "The request has already become an order."
 msgstr "Заявка уже стала заказом."
 
-#: backend/apps/inquiries/tests/test_views.py:508
+#: backend/apps/inquiries/tests/test_views.py:452
 #: backend/templates/inquiries/public.html:51
 msgid "Please reply to the manager"
 msgstr "Пожалуйста, ответьте менеджеру"
 
-#: backend/apps/inquiries/views.py:51
-#, python-format
-msgid "From the catalogue: %(brand)s %(number)s"
-msgstr "Из каталога: %(brand)s %(number)s"
-
-#: backend/apps/inquiries/views.py:98 backend/apps/inquiries/views.py:100
+#: backend/apps/inquiries/views.py:81 backend/apps/inquiries/views.py:83
 #, python-format
 msgid "Contact phone: %(phone)s"
 msgstr "Контактный телефон: %(phone)s"
 
-#: backend/apps/inquiries/views.py:136
+#: backend/apps/inquiries/views.py:100
 msgid ""
 "Too many requests from your network. Please try again in an hour or write to "
 "us in Telegram."
@@ -3152,21 +3115,21 @@ msgstr ""
 "Слишком много заявок из Вашей сети. Попробуйте через час или напишите нам в "
 "Telegram."
 
-#: backend/apps/inquiries/views.py:237
+#: backend/apps/inquiries/views.py:177
 msgid "This request can no longer be changed."
 msgstr "Эту заявку больше нельзя изменить."
 
-#: backend/apps/inquiries/views.py:248 backend/apps/orders/services.py:168
+#: backend/apps/inquiries/views.py:188 backend/apps/orders/services.py:168
 msgid "Invalid option."
 msgstr "Недопустимый вариант."
 
-#: backend/apps/inquiries/views.py:252 backend/apps/orders/services.py:173
+#: backend/apps/inquiries/views.py:192 backend/apps/orders/services.py:173
 #, python-format
 msgid "The price for “%(name)s” has expired. Please contact the manager."
 msgstr ""
 "Срок действия цены на «%(name)s» истёк. Пожалуйста, свяжитесь с менеджером."
 
-#: backend/apps/inquiries/views.py:257 backend/apps/orders/services.py:164
+#: backend/apps/inquiries/views.py:197 backend/apps/orders/services.py:164
 msgid "Choose at least one option."
 msgstr "Выберите хотя бы один вариант."
 
@@ -3223,41 +3186,41 @@ msgstr "номер карты"
 msgid "Paste the supplier message first."
 msgstr "Сначала вставьте сообщение поставщика."
 
-#: backend/apps/manager/forms.py:77 backend/apps/orders/services.py:387
+#: backend/apps/manager/forms.py:78 backend/apps/orders/services.py:387
 msgid "The date cannot be in the future."
 msgstr "Дата не может быть в будущем."
 
-#: backend/apps/manager/forms.py:89
+#: backend/apps/manager/forms.py:90
 msgid "This account has no access to the manager panel."
 msgstr "У этой учётной записи нет доступа к панели менеджера."
 
-#: backend/apps/manager/forms.py:158
+#: backend/apps/manager/forms.py:113
 #: backend/templates/manager/partials/inquiry_filters.html:15
 msgid "Channel"
 msgstr "Канал"
 
-#: backend/apps/manager/forms.py:169
+#: backend/apps/manager/forms.py:124
 msgid "Instagram / Telegram username"
 msgstr "Имя пользователя Instagram / Telegram"
 
-#: backend/apps/manager/forms.py:172 backend/apps/manager/staff_forms.py:59
+#: backend/apps/manager/forms.py:127 backend/apps/manager/staff_forms.py:59
 #: backend/templates/manager/staff_list.html:29
 msgid "Name"
 msgstr "Имя"
 
-#: backend/apps/manager/forms.py:175 backend/apps/manager/forms.py:316
+#: backend/apps/manager/forms.py:130 backend/apps/manager/forms.py:271
 msgid "— not specified —"
 msgstr "— не указано —"
 
-#: backend/apps/manager/forms.py:183
+#: backend/apps/manager/forms.py:138
 msgid "e.g. Toyota Camry 2018 2.5"
 msgstr "например, Toyota Camry 2018 2.5"
 
-#: backend/apps/manager/forms.py:186
+#: backend/apps/manager/forms.py:141
 msgid "Parts (one per line)"
 msgstr "Запчасти (по одной на строку)"
 
-#: backend/apps/manager/forms.py:187
+#: backend/apps/manager/forms.py:142
 msgid ""
 "Oil filter × 2\n"
 "Front shock absorber"
@@ -3265,71 +3228,78 @@ msgstr ""
 "Масляный фильтр × 2\n"
 "Передний амортизатор"
 
-#: backend/apps/manager/forms.py:188
+#: backend/apps/manager/forms.py:143
 msgid ""
 "Add “× 2” at the end of a line for quantity, “| number” for a part number."
 msgstr ""
 "Добавьте «× 2» в конце строки для количества, «| номер» — для номера детали."
 
-#: backend/apps/manager/forms.py:198 bot/handlers/request.py:227
-#: bot/services.py:543
+#: backend/apps/manager/forms.py:153 bot/handlers/request.py:227
+#: bot/services.py:521
 msgid "Enter a valid phone number."
 msgstr "Введите корректный номер телефона."
 
-#: backend/apps/manager/forms.py:210
+#: backend/apps/manager/forms.py:165
 msgid "Enter a valid VIN or frame number."
 msgstr "Введите корректный VIN или номер кузова."
 
-#: backend/apps/manager/forms.py:223
+#: backend/apps/manager/forms.py:178
 msgid "Enter a phone number or a username."
 msgstr "Введите номер телефона или имя пользователя."
 
-#: backend/apps/manager/forms.py:225
+#: backend/apps/manager/forms.py:180
 msgid "A phone number is required for this channel."
 msgstr "Для этого канала нужен номер телефона."
 
-#: backend/apps/manager/forms.py:230
+#: backend/apps/manager/forms.py:185
 msgid "Enter a valid username: Latin letters, digits, “_” and “.”."
 msgstr ""
 "Введите корректное имя пользователя: латинские буквы, цифры, «_» и «.»."
 
-#: backend/apps/manager/forms.py:249
+#: backend/apps/manager/forms.py:204
 msgid "Write what the customer should clarify."
 msgstr "Напишите, что клиенту нужно уточнить."
 
-#: backend/apps/manager/forms.py:256
-#: backend/templates/manager/inquiry_detail.html:114
+#: backend/apps/manager/forms.py:209 backend/apps/manager/forms.py:435
+#: backend/apps/orders/forms.py:60
+#: backend/templates/manager/inquiry_detail.html:109
+#: backend/templates/manager/order_detail.html:322
+msgid "Quantity"
+msgstr "Количество"
+
+#: backend/apps/manager/forms.py:211
+#: backend/templates/manager/inquiry_detail.html:115
 msgid "Send the updated prices to the customer again"
 msgstr "Повторно отправить клиенту обновлённые цены"
 
-#: backend/apps/manager/forms.py:261
-#: backend/templates/manager/inquiry_detail.html:181
-#: backend/templates/manager/inquiry_detail.html:183
-#: backend/templates/manager/order_detail.html:386
-#: backend/templates/manager/order_detail.html:388
+#: backend/apps/manager/forms.py:216
+#: backend/templates/manager/inquiry_detail.html:182
+#: backend/templates/manager/inquiry_detail.html:184
+#: backend/templates/manager/order_detail.html:387
+#: backend/templates/manager/order_detail.html:389
 msgid "Internal note"
 msgstr "Внутреннее примечание"
 
-#: backend/apps/manager/forms.py:276
+#: backend/apps/manager/forms.py:231
 msgid "Part price (1 pc), so'm"
 msgstr "Цена запчасти (1 шт.), сум"
 
-#: backend/apps/manager/forms.py:277 backend/apps/manager/forms.py:282
-#: backend/apps/manager/forms.py:287
+#: backend/apps/manager/forms.py:232 backend/apps/manager/forms.py:237
+#: backend/apps/manager/forms.py:242
 #: backend/templates/manager/partials/price_preview.html:35
 #: backend/templates/manager/partials/price_preview.html:36
 msgid "auto"
 msgstr "авто"
 
-#: backend/apps/manager/forms.py:278
+#: backend/apps/manager/forms.py:233
 msgid "Without shipping. Leave empty to use the calculated price."
 msgstr "Без доставки. Оставьте пустым, чтобы использовать расчётную цену."
 
-#: backend/apps/manager/forms.py:281
+#: backend/apps/manager/forms.py:236
 msgid "Shipping cost (all pcs), so'm"
 msgstr "Себестоимость доставки (все шт.), сум"
 
-#: backend/apps/manager/forms.py:283
+#: backend/apps/manager/forms.py:238
 msgid ""
 "Internal: what the cargo company charges. Empty — calculated from the "
 "weight, if entered."
@@ -3337,112 +3307,112 @@ msgstr ""
 "Внутреннее: сколько берёт карго-компания. Пусто — рассчитывается по весу, "
 "если он указан."
 
-#: backend/apps/manager/forms.py:286
+#: backend/apps/manager/forms.py:241
 msgid "Shipping price for the customer (all pcs), so'm"
 msgstr "Стоимость доставки для клиента (все шт.), сум"
 
-#: backend/apps/manager/forms.py:288
+#: backend/apps/manager/forms.py:243
 msgid "Shown to the customer separately. Empty — equal to the shipping cost."
 msgstr "Показывается клиенту отдельно. Пусто — равна себестоимости доставки."
 
-#: backend/apps/manager/forms.py:323
+#: backend/apps/manager/forms.py:278
 msgid "Choose the shipping method."
 msgstr "Выберите способ доставки."
 
-#: backend/apps/manager/forms.py:337
+#: backend/apps/manager/forms.py:292
 msgid "Enter the cost price."
 msgstr "Введите себестоимость."
 
-#: backend/apps/manager/forms.py:349
+#: backend/apps/manager/forms.py:304
 msgid "Enter a value greater than zero."
 msgstr "Введите значение больше нуля."
 
-#: backend/apps/manager/forms.py:355
+#: backend/apps/manager/forms.py:310
 msgid "The date cannot be in the past."
 msgstr "Дата не может быть в прошлом."
 
-#: backend/apps/manager/forms.py:364
+#: backend/apps/manager/forms.py:319
 msgid "Describe the shipping method."
 msgstr "Опишите способ доставки."
 
-#: backend/apps/manager/forms.py:378 backend/apps/manager/payment_forms.py:22
+#: backend/apps/manager/forms.py:333 backend/apps/manager/payment_forms.py:22
 #: backend/templates/manager/partials/payment_claim.html:26
 msgid "The customer really paid more than the balance due"
 msgstr "Клиент действительно заплатил больше остатка к оплате"
 
-#: backend/apps/manager/forms.py:402 backend/apps/orders/forms.py:108
+#: backend/apps/manager/forms.py:357 backend/apps/orders/forms.py:108
 #: backend/apps/orders/forms.py:146 backend/apps/orders/payments.py:93
 #: backend/apps/orders/services.py:287
 msgid "The amount must be greater than zero."
 msgstr "Сумма должна быть больше нуля."
 
-#: backend/apps/manager/forms.py:410 backend/apps/manager/forms.py:453
-#: backend/apps/manager/forms.py:467 backend/apps/manager/forms.py:481
+#: backend/apps/manager/forms.py:365 backend/apps/manager/forms.py:408
+#: backend/apps/manager/forms.py:422 backend/apps/manager/forms.py:436
 #: backend/apps/orders/forms.py:61
-#: backend/templates/manager/inquiry_detail.html:236
-#: backend/templates/manager/order_detail.html:323
+#: backend/templates/manager/inquiry_detail.html:237
+#: backend/templates/manager/order_detail.html:324
 #: backend/templates/orders/public.html:72
 msgid "Reason"
 msgstr "Причина"
 
-#: backend/apps/manager/forms.py:414
-#: backend/templates/manager/order_detail.html:121
+#: backend/apps/manager/forms.py:369
+#: backend/templates/manager/order_detail.html:122
 msgid "Advance received on"
 msgstr "Предоплата получена"
 
-#: backend/apps/manager/forms.py:415
+#: backend/apps/manager/forms.py:370
 msgid "Confirm even if the advance is not paid in full"
 msgstr "Подтвердить, даже если предоплата внесена не полностью"
 
-#: backend/apps/manager/forms.py:423
+#: backend/apps/manager/forms.py:378
 msgid "Delivery to the region, so'm"
 msgstr "Доставка в область, сум"
 
-#: backend/apps/manager/forms.py:428
+#: backend/apps/manager/forms.py:383
 msgid "Set status “Sent to the region” and notify the customer"
 msgstr "Установить статус «Отправлен в область» и уведомить клиента"
 
-#: backend/apps/manager/forms.py:451
+#: backend/apps/manager/forms.py:406
 msgid "Travel costs, so'm"
 msgstr "Транспортные расходы, сум"
 
-#: backend/apps/manager/forms.py:454
+#: backend/apps/manager/forms.py:409
 msgid "The customer refused"
 msgstr "Клиент отказался"
 
-#: backend/apps/manager/forms.py:461
-#: backend/templates/manager/order_detail.html:303
+#: backend/apps/manager/forms.py:416
+#: backend/templates/manager/order_detail.html:304
 msgid "Refund method"
 msgstr "Способ возврата денег"
 
-#: backend/apps/manager/forms.py:474 backend/templates/catalog/part.html:79
-#: backend/templates/manager/order_detail.html:209
+#: backend/apps/manager/forms.py:429 backend/templates/catalog/part.html:79
+#: backend/templates/manager/order_detail.html:210
 msgid "Brand"
 msgstr "Бренд"
 
-#: backend/apps/manager/forms.py:475 backend/templates/catalog/part.html:80
-#: backend/templates/manager/order_detail.html:210
+#: backend/apps/manager/forms.py:430 backend/templates/catalog/part.html:80
+#: backend/templates/manager/order_detail.html:211
 #: backend/templates/pages/home.html:37
 msgid "Part number"
 msgstr "Номер запчасти"
 
-#: backend/apps/manager/forms.py:489 backend/apps/manager/forms.py:500
+#: backend/apps/manager/forms.py:444 backend/apps/manager/forms.py:455
 msgid "Date"
 msgstr "Дата"
 
-#: backend/apps/manager/forms.py:490
+#: backend/apps/manager/forms.py:445
 msgid "Name (Uzbek, Latin)"
 msgstr "Название (узбекский, латиница)"
 
-#: backend/apps/manager/forms.py:495
+#: backend/apps/manager/forms.py:450
 msgid "This date is already in the list."
 msgstr "Эта дата уже есть в списке."
 
-#: backend/apps/manager/forms.py:502
+#: backend/apps/manager/forms.py:457
 msgid "Currency"
 msgstr "Валюта"
 
-#: backend/apps/manager/forms.py:505
+#: backend/apps/manager/forms.py:460
 msgid "Rate, so'm for 1 unit"
 msgstr "Курс, сум за 1 единицу"
 
@@ -3687,7 +3657,7 @@ msgstr ""
 "Слишком много неудачных попыток входа. Повторите попытку через %(minutes)s "
 "мин."
 
-#: backend/apps/manager/views.py:338 backend/apps/orders/admin.py:134
+#: backend/apps/manager/views.py:338 backend/apps/orders/admin.py:137
 #: bot/handlers/common.py:119 bot/handlers/orders.py:84
 msgid "Open"
 msgstr "Открытые"
@@ -4056,8 +4026,8 @@ msgstr "Редкие запчасти для иномарок под заказ"
 #: backend/templates/includes/site_footer.html:19
 #: backend/templates/includes/site_header.html:13
 #: backend/templates/inquiries/create.html:3
-#: backend/templates/inquiries/create.html:6
-#: backend/templates/inquiries/create.html:21
+#: backend/templates/inquiries/create.html:5
+#: backend/templates/inquiries/create.html:14
 #: backend/templates/pages/home.html:51 bot/main.py:125
 msgid "Request a part"
 msgstr "Запросить запчасть"
@@ -4076,10 +4046,10 @@ msgstr "Запросить запчасть"
 msgid "Catalogue"
 msgstr "Каталог"
 
-#: backend/apps/mobile/views.py:112 backend/apps/notifications/services.py:275
-#: backend/apps/notifications/services.py:318
-#: backend/apps/notifications/services.py:364
-#: backend/apps/notifications/services.py:435
+#: backend/apps/mobile/views.py:112 backend/apps/notifications/services.py:277
+#: backend/apps/notifications/services.py:320
+#: backend/apps/notifications/services.py:366
+#: backend/apps/notifications/services.py:437
 #: backend/templates/includes/site_footer.html:21
 #: backend/templates/includes/site_header.html:14
 #: backend/templates/orders/lookup.html:3
@@ -4097,7 +4067,7 @@ msgstr "Быстрое добавление"
 #: backend/apps/mobile/views.py:142 backend/apps/orders/apps.py:8
 #: backend/templates/includes/bottom_nav.html:10
 #: backend/templates/includes/bottom_nav.html:13
-#: backend/templates/manager/inquiry_detail.html:171
+#: backend/templates/manager/inquiry_detail.html:172
 #: backend/templates/manager/order_list.html:3
 #: backend/templates/manager/order_list.html:4
 #: backend/templates/manager/partials/nav.html:6
@@ -4119,69 +4089,69 @@ msgstr "Канал: %(channel)s"
 msgid "Vehicle: %(vehicle)s"
 msgstr "Автомобиль: %(vehicle)s"
 
-#: backend/apps/notifications/services.py:141
+#: backend/apps/notifications/services.py:143
 msgid "Registration photo attached"
 msgstr "Фото техпаспорта приложено"
 
-#: backend/apps/notifications/services.py:142 bot/handlers/request.py:301
+#: backend/apps/notifications/services.py:144 bot/handlers/request.py:301
 msgid "Parts:"
 msgstr "Запчасти:"
 
-#: backend/apps/notifications/services.py:150
-#: backend/apps/notifications/services.py:253
-#: backend/apps/notifications/services.py:388
+#: backend/apps/notifications/services.py:152
+#: backend/apps/notifications/services.py:255
+#: backend/apps/notifications/services.py:390
 #, python-format
 msgid "Customer: %(customer)s"
 msgstr "Клиент: %(customer)s"
 
-#: backend/apps/notifications/services.py:152
+#: backend/apps/notifications/services.py:154
 #, python-format
 msgid "Workshop: %(name)s"
 msgstr "Автосервис: %(name)s"
 
-#: backend/apps/notifications/services.py:154 bot/handlers/request.py:309
+#: backend/apps/notifications/services.py:156 bot/handlers/request.py:309
 #, python-format
 msgid "Region: %(region)s"
 msgstr "Область: %(region)s"
 
-#: backend/apps/notifications/services.py:155
+#: backend/apps/notifications/services.py:157
 #, python-format
 msgid "Preferred contact: %(method)s"
 msgstr "Способ связи: %(method)s"
 
-#: backend/apps/notifications/services.py:157
+#: backend/apps/notifications/services.py:159
 #, python-format
 msgid "Comment: %(text)s"
 msgstr "Комментарий: %(text)s"
 
-#: backend/apps/notifications/services.py:164
+#: backend/apps/notifications/services.py:166
 msgid "🔎 Reviewing"
 msgstr "🔎 Рассматриваю"
 
-#: backend/apps/notifications/services.py:165
+#: backend/apps/notifications/services.py:167
 msgid "❓ Need info"
 msgstr "❓ Нужны данные"
 
-#: backend/apps/notifications/services.py:168
+#: backend/apps/notifications/services.py:170
 msgid "✅ Prices sent"
 msgstr "✅ Цены отправлены"
 
-#: backend/apps/notifications/services.py:169
+#: backend/apps/notifications/services.py:171
 msgid "🚫 Not found"
 msgstr "🚫 Не найдено"
 
-#: backend/apps/notifications/services.py:171
-#: backend/apps/notifications/services.py:267
-#: backend/apps/notifications/services.py:345
-#: backend/apps/notifications/services.py:394
+#: backend/apps/notifications/services.py:173
+#: backend/apps/notifications/services.py:269
+#: backend/apps/notifications/services.py:347
+#: backend/apps/notifications/services.py:396
 msgid "Open in panel"
 msgstr "Открыть в панели"
 
-#: backend/apps/notifications/services.py:180 bot/services.py:628
+#: backend/apps/notifications/services.py:182 bot/services.py:606
 msgid "🆕 New request"
 msgstr "🆕 Новая заявка"
 
-#: backend/apps/notifications/services.py:184
+#: backend/apps/notifications/services.py:186
 #, python-format
 msgid ""
 "Your request %(number)s has been received. The manager will find the part "
@@ -4189,12 +4159,12 @@ msgid ""
 msgstr ""
 "Ваша заявка %(number)s получена. Менеджер найдёт запчасть и отправит цены."
 
-#: backend/apps/notifications/services.py:186
-#: backend/apps/notifications/services.py:221 bot/handlers/request.py:406
+#: backend/apps/notifications/services.py:188
+#: backend/apps/notifications/services.py:223 bot/handlers/request.py:406
 msgid "Request status"
 msgstr "Статус заявки"
 
-#: backend/apps/notifications/services.py:208
+#: backend/apps/notifications/services.py:210
 #, python-format
 msgid ""
 "Prices for request %(number)s are ready. Open the link, choose an option and "
@@ -4203,82 +4173,82 @@ msgstr ""
 "Цены по заявке %(number)s готовы. Откройте ссылку, выберите вариант и "
 "подтвердите заказ."
 
-#: backend/apps/notifications/services.py:210
+#: backend/apps/notifications/services.py:212
 msgid "View prices"
 msgstr "Посмотреть цены"
 
-#: backend/apps/notifications/services.py:211
+#: backend/apps/notifications/services.py:213
 #, python-format
 msgid "autozapchast.uz: prices for %(number)s are ready: %(url)s"
 msgstr "autozapchast.uz: цены по %(number)s готовы: %(url)s"
 
-#: backend/apps/notifications/services.py:218
+#: backend/apps/notifications/services.py:220
 #, python-format
 msgid "Request %(number)s: the manager needs more information."
 msgstr "Заявка %(number)s: менеджеру нужна дополнительная информация."
 
-#: backend/apps/notifications/services.py:220
+#: backend/apps/notifications/services.py:222
 msgid "Reply to this message or call us."
 msgstr "Ответьте на это сообщение или позвоните нам."
 
-#: backend/apps/notifications/services.py:222
+#: backend/apps/notifications/services.py:224
 #, python-format
 msgid "autozapchast.uz: more information is needed for %(number)s: %(url)s"
 msgstr ""
 "autozapchast.uz: по %(number)s нужна дополнительная информация: %(url)s"
 
-#: backend/apps/notifications/services.py:229
+#: backend/apps/notifications/services.py:231
 #, python-format
 msgid "Unfortunately, we could not find the part for request %(number)s."
 msgstr "К сожалению, нам не удалось найти запчасть по заявке %(number)s."
 
-#: backend/apps/notifications/services.py:231
+#: backend/apps/notifications/services.py:233
 #, python-format
 msgid "autozapchast.uz: unfortunately, the part for %(number)s was not found."
 msgstr "autozapchast.uz: к сожалению, запчасть по %(number)s не найдена."
 
-#: backend/apps/notifications/services.py:252
+#: backend/apps/notifications/services.py:254
 #, python-format
 msgid "Request: %(number)s"
 msgstr "Заявка: %(number)s"
 
-#: backend/apps/notifications/services.py:254
+#: backend/apps/notifications/services.py:256
 #, python-format
 msgid "Goods total: %(amount)s"
 msgstr "Сумма товаров: %(amount)s"
 
-#: backend/apps/notifications/services.py:255
+#: backend/apps/notifications/services.py:257
 #, python-format
 msgid "Shipping from abroad: %(amount)s"
 msgstr "Доставка из-за рубежа: %(amount)s"
 
-#: backend/apps/notifications/services.py:258
+#: backend/apps/notifications/services.py:260
 #, python-format
 msgid "Delivery to the region: %(amount)s"
 msgstr "Доставка в регион: %(amount)s"
 
-#: backend/apps/notifications/services.py:262
+#: backend/apps/notifications/services.py:264
 #, python-format
 msgid "Total: %(amount)s"
 msgstr "Итого: %(amount)s"
 
-#: backend/apps/notifications/services.py:263
+#: backend/apps/notifications/services.py:265
 #, python-format
 msgid "Advance payment: %(percent)s%% — %(amount)s"
 msgstr "Предоплата: %(percent)s%% — %(amount)s"
 
-#: backend/apps/notifications/services.py:270
+#: backend/apps/notifications/services.py:272
 #, python-format
 msgid "Order %(number)s has been created."
 msgstr "Заказ %(number)s создан."
 
-#: backend/apps/notifications/services.py:271
+#: backend/apps/notifications/services.py:273
 #, python-format
 msgid "Goods: %(goods)s, shipping from abroad: %(shipping)s, total: %(total)s."
 msgstr ""
 "Товар: %(goods)s, доставка из-за рубежа: %(shipping)s, итого: %(total)s."
 
-#: backend/apps/notifications/services.py:273
+#: backend/apps/notifications/services.py:275
 #, python-format
 msgid ""
 "Advance payment: %(amount)s. The part is ordered after the advance payment "
@@ -4286,7 +4256,7 @@ msgid ""
 msgstr ""
 "Предоплата: %(amount)s. Запчасть заказывается после получения предоплаты."
 
-#: backend/apps/notifications/services.py:276
+#: backend/apps/notifications/services.py:278
 #, python-format
 msgid ""
 "autozapchast.uz: order %(number)s created, advance payment %(amount)s: "
@@ -4294,37 +4264,37 @@ msgid ""
 msgstr ""
 "autozapchast.uz: заказ %(number)s создан, предоплата %(amount)s: %(url)s"
 
-#: backend/apps/notifications/services.py:290
+#: backend/apps/notifications/services.py:292
 #, python-format
 msgid "Order %(number)s: %(status)s"
 msgstr "Заказ %(number)s: %(status)s"
 
-#: backend/apps/notifications/services.py:293
+#: backend/apps/notifications/services.py:295
 #, python-format
 msgid "Expected arrival: %(from)s – %(to)s."
 msgstr "Ожидаемое прибытие: %(from)s – %(to)s."
 
-#: backend/apps/notifications/services.py:303
+#: backend/apps/notifications/services.py:305
 #, python-format
 msgid "Sent via: %(details)s"
 msgstr "Отправлено: %(details)s"
 
-#: backend/apps/notifications/services.py:305
+#: backend/apps/notifications/services.py:307
 #, python-format
 msgid "Remaining payment: %(amount)s"
 msgstr "Остаток к оплате: %(amount)s"
 
-#: backend/apps/notifications/services.py:307
+#: backend/apps/notifications/services.py:309
 #, python-format
 msgid "Amount to be refunded: %(amount)s"
 msgstr "Сумма к возврату: %(amount)s"
 
-#: backend/apps/notifications/services.py:319
+#: backend/apps/notifications/services.py:321
 #, python-format
 msgid "autozapchast.uz: order %(number)s — %(status)s. %(url)s"
 msgstr "autozapchast.uz: заказ %(number)s — %(status)s. %(url)s"
 
-#: backend/apps/notifications/services.py:358
+#: backend/apps/notifications/services.py:360
 #, python-format
 msgid ""
 "Your return for order %(number)s is approved. Amount to be refunded: "
@@ -4332,51 +4302,51 @@ msgid ""
 msgstr ""
 "Ваш возврат по заказу %(number)s одобрен. Сумма к возврату: %(amount)s."
 
-#: backend/apps/notifications/services.py:361
+#: backend/apps/notifications/services.py:363
 #, python-format
 msgid "Your return for order %(number)s was rejected."
 msgstr "Ваш возврат по заказу %(number)s отклонён."
 
-#: backend/apps/notifications/services.py:386
+#: backend/apps/notifications/services.py:388
 #, python-format
 msgid "Amount: %(amount)s"
 msgstr "Сумма: %(amount)s"
 
-#: backend/apps/notifications/services.py:387
+#: backend/apps/notifications/services.py:389
 #, python-format
 msgid "App: %(app)s"
 msgstr "Приложение: %(app)s"
 
-#: backend/apps/notifications/services.py:393
+#: backend/apps/notifications/services.py:395
 #: backend/templates/manager/partials/payment_claim.html:15
 msgid "No receipt attached."
 msgstr "Чек не приложен."
 
-#: backend/apps/notifications/services.py:397
+#: backend/apps/notifications/services.py:399
 msgid "Receipt"
 msgstr "Чек"
 
-#: backend/apps/notifications/services.py:414
+#: backend/apps/notifications/services.py:416
 #, python-format
 msgid "Payment of %(amount)s for order %(number)s is confirmed. Thank you!"
 msgstr "Оплата %(amount)s по заказу %(number)s подтверждена. Спасибо!"
 
-#: backend/apps/notifications/services.py:417
+#: backend/apps/notifications/services.py:419
 #, python-format
 msgid "Left to pay: %(amount)s"
 msgstr "Осталось оплатить: %(amount)s"
 
-#: backend/apps/notifications/services.py:421
+#: backend/apps/notifications/services.py:423
 #, python-format
 msgid "autozapchast.uz: payment of %(amount)s for %(number)s is confirmed."
 msgstr "autozapchast.uz: оплата %(amount)s по %(number)s подтверждена."
 
-#: backend/apps/notifications/services.py:425
+#: backend/apps/notifications/services.py:427
 #, python-format
 msgid "The payment of %(amount)s for order %(number)s was not confirmed."
 msgstr "Оплата %(amount)s по заказу %(number)s не подтверждена."
 
-#: backend/apps/notifications/services.py:430
+#: backend/apps/notifications/services.py:432
 #, python-format
 msgid ""
 "autozapchast.uz: the payment for %(number)s was not confirmed. Details: "
@@ -4384,8 +4354,8 @@ msgid ""
 msgstr ""
 "autozapchast.uz: оплата по %(number)s не подтверждена. Подробнее: %(url)s"
 
-#: backend/apps/orders/admin.py:128 backend/apps/orders/models.py:554
-#: backend/templates/manager/order_detail.html:147
+#: backend/apps/orders/admin.py:131 backend/apps/orders/models.py:554
+#: backend/templates/manager/order_detail.html:148
 msgid "receipt"
 msgstr "чек"
 
@@ -4401,8 +4371,7 @@ msgstr "Деталь бракованная"
 msgid "I ordered the wrong part (my mistake)"
 msgstr "Я заказал(а) не ту деталь (моя ошибка)"
 
-#: backend/apps/orders/forms.py:59 backend/templates/inquiries/_item_row.html:4
-#: backend/templates/inquiries/public.html:112
+#: backend/apps/orders/forms.py:59 backend/templates/inquiries/public.html:112
 #: backend/templates/manager/partials/price_preview.html:13
 #: backend/templates/manager/partials/quote_form.html:17
 msgid "Part"
@@ -4414,7 +4383,7 @@ msgstr "Опишите проблему"
 
 #: backend/apps/orders/forms.py:65
 #: backend/templates/includes/form_field.html:33
-#: backend/templates/manager/order_detail.html:267
+#: backend/templates/manager/order_detail.html:268
 msgid "Photo"
 msgstr "Фото"
 
@@ -4583,6 +4552,21 @@ msgstr "заказ"
 msgid "orders"
 msgstr "заказы"
 
+#: backend/apps/orders/models.py:209 backend/apps/orders/models.py:263
+#: backend/apps/orders/models.py:296 backend/apps/orders/models.py:323
+#: backend/apps/orders/models.py:343 backend/apps/orders/models.py:505
+#: backend/apps/orders/models.py:544
+msgid "order"
+msgstr "порядок"
+
+#: backend/apps/orders/models.py:210
+msgid "price option"
+msgstr "вариант цены"
+
+#: backend/apps/orders/models.py:211
+msgid "catalogue part"
+msgstr "деталь каталога"
+
 #: backend/apps/orders/models.py:217
 msgid "price (1 pc), so'm"
 msgstr "цена (1 шт.), сум"
@@ -4595,13 +4579,17 @@ msgstr "себестоимость (1 шт.), сум"
 msgid "shipping price (all pcs), so'm"
 msgstr "стоимость доставки (все шт.), сум"
 
-#: backend/apps/orders/models.py:229
+#: backend/apps/orders/models.py:229 backend/apps/orders/models.py:375
 msgid "order item"
 msgstr "позиция заказа"
 
 #: backend/apps/orders/models.py:230
 msgid "order items"
 msgstr "позиции заказа"
+
+#: backend/apps/orders/models.py:265
+msgid "changed by"
+msgstr "кем изменено"
 
 #: backend/apps/orders/models.py:271 backend/apps/orders/models.py:272
 msgid "status history"
@@ -4695,7 +4683,7 @@ msgid "reason"
 msgstr "причина"
 
 #: backend/apps/orders/models.py:345
-#: backend/templates/manager/order_detail.html:341
+#: backend/templates/manager/order_detail.html:342
 msgid "customer refused"
 msgstr "клиент отказался"
 
@@ -4756,8 +4744,8 @@ msgid "Rejected"
 msgstr "Отклонён"
 
 #: backend/apps/orders/models.py:373
-#: backend/templates/manager/order_detail.html:306
-#: backend/templates/manager/order_detail.html:353
+#: backend/templates/manager/order_detail.html:307
+#: backend/templates/manager/order_detail.html:354
 msgid "Money refunded"
 msgstr "Деньги возвращены"
 
@@ -4785,9 +4773,17 @@ msgstr "комиссия, уже удержанная при прежних во
 msgid "manager comment"
 msgstr "комментарий менеджера"
 
+#: backend/apps/orders/models.py:398 backend/apps/orders/models.py:566
+msgid "decided by"
+msgstr "кто принял решение"
+
 #: backend/apps/orders/models.py:399 backend/apps/orders/models.py:567
 msgid "decided at"
 msgstr "дата решения"
+
+#: backend/apps/orders/models.py:401
+msgid "photos deleted at"
+msgstr "фото удалены"
 
 #: backend/apps/orders/models.py:405
 msgid "return"
@@ -4844,10 +4840,6 @@ msgstr ""
 msgid "For example: “Shop name in the app: AUTOZAPCHAST”."
 msgstr "Например: «Название магазина в приложении: AUTOZAPCHAST»."
 
-#: backend/apps/orders/models.py:505
-msgid "order"
-msgstr "порядок"
-
 #: backend/apps/orders/models.py:512
 msgid "payment QR code"
 msgstr "платёжный QR-код"
@@ -4871,6 +4863,10 @@ msgstr "QR-код"
 #: backend/apps/orders/models.py:561
 msgid "rejection reason"
 msgstr "причина отклонения"
+
+#: backend/apps/orders/models.py:569
+msgid "receipt deleted at"
+msgstr "чек удалён"
 
 #: backend/apps/orders/models.py:573
 msgid "payment report"
@@ -5020,7 +5016,7 @@ msgid "The date cannot be earlier than the last payment (%(date)s)."
 msgstr "Дата не может быть раньше последней оплаты (%(date)s)."
 
 #: backend/apps/orders/services.py:446
-#: backend/templates/manager/order_detail.html:370
+#: backend/templates/manager/order_detail.html:371
 msgid "This order cannot be cancelled."
 msgstr "Этот заказ нельзя отменить."
 
@@ -5441,7 +5437,6 @@ msgstr ""
 
 #: backend/templates/403_csrf.html:19 backend/templates/admin/base_site.html:33
 #: backend/templates/includes/inner_header.html:9
-#: backend/templates/inquiries/create.html:163
 #: backend/templates/manager/app.html:5
 #: backend/templates/manager/assistant_usage.html:6
 #: backend/templates/manager/holidays.html:6
@@ -5586,6 +5581,12 @@ msgstr "Категория"
 msgid "All categories"
 msgstr "Все категории"
 
+#: backend/templates/catalog/list.html:56
+#: backend/templates/catalog/part.html:82
+#: backend/templates/inquiries/_vehicle_rows.html:5
+msgid "Vehicle type"
+msgstr "Тип транспорта"
+
 #: backend/templates/catalog/list.html:58
 msgid "All types"
 msgstr "Все типы"
@@ -5665,7 +5666,6 @@ msgstr "Назад"
 #: backend/templates/catalog/part.html:38
 #: backend/templates/catalog/part.html:132
 #: backend/templates/includes/pagination.html:6
-#: backend/templates/inquiries/create.html:164
 #: backend/templates/manager/partials/pagination.html:5
 msgid "Next"
 msgstr "Далее"
@@ -5727,7 +5727,6 @@ msgid "%(low)s%% for orders up to %(threshold)s, %(high)s%% above that."
 msgstr "%(low)s%% для заказов до %(threshold)s, %(high)s%% — свыше."
 
 #: backend/templates/catalog/part.html:102
-#: backend/templates/inquiries/create.html:144
 #, python-format
 msgid ""
 "Lead time: %(min)s–%(max)s business days from the day of the advance payment."
@@ -5761,8 +5760,8 @@ msgstr "Аналоги"
 #: backend/templates/includes/messages.html:7
 #: backend/templates/includes/sheets.html:7
 #: backend/templates/includes/sheets.html:22
-#: backend/templates/manager/inquiry_detail.html:219
-#: backend/templates/manager/inquiry_detail.html:232
+#: backend/templates/manager/inquiry_detail.html:220
+#: backend/templates/manager/inquiry_detail.html:233
 #: backend/templates/manager/order_detail.html:73
 #: backend/templates/manager/partials/payment_claim.html:43
 #: backend/templates/manager/partials/quote_card.html:42
@@ -5869,10 +5868,6 @@ msgid "New request"
 msgstr "Новая заявка"
 
 #: backend/templates/customers/cabinet.html:32
-#: backend/templates/inquiries/create.html:87
-#: backend/templates/inquiries/create.html:125
-#: backend/templates/inquiries/create.html:129
-#: backend/templates/inquiries/create.html:133
 #: backend/templates/manager/partials/quote_card.html:34
 #: backend/templates/manager/staff_list.html:29
 #: backend/templates/manager/staff_list.html:37
@@ -5880,7 +5875,7 @@ msgid "Edit"
 msgstr "Изменить"
 
 #: backend/templates/customers/cabinet.html:44
-#: backend/templates/manager/inquiry_detail.html:111
+#: backend/templates/manager/inquiry_detail.html:112
 #: backend/templates/manager/partials/payment_qr_fields.html:28
 #: backend/templates/manager/quote_edit.html:17
 #: backend/templates/manager/staff_form.html:34
@@ -5981,7 +5976,6 @@ msgstr "Выбрать"
 #: backend/templates/customers/garage.html:43
 #: backend/templates/customers/garage.html:54
 #: backend/templates/includes/form_field.html:30
-#: backend/templates/inquiries/_item_row.html:5
 msgid "Remove"
 msgstr "Удалить"
 
@@ -6105,7 +6099,7 @@ msgstr ""
 "по SMS."
 
 #: backend/templates/customers/login.html:74
-#: backend/templates/inquiries/create.html:152
+#: backend/templates/inquiries/create.html:42
 #: backend/templates/telegram_app/entry.html:38
 #, python-format
 msgid ""
@@ -6251,20 +6245,6 @@ msgstr "Тёмная тема"
 msgid "Write in Telegram"
 msgstr "Написать в Telegram"
 
-#: backend/templates/inquiries/_item_row.html:14
-#: backend/templates/manager/inquiry_detail.html:107
-msgid "Decrease"
-msgstr "Уменьшить"
-
-#: backend/templates/inquiries/_item_row.html:16
-#: backend/templates/manager/inquiry_detail.html:109
-msgid "Increase"
-msgstr "Увеличить"
-
-#: backend/templates/inquiries/_item_row.html:22
-msgid "Optional. Helps the manager identify the part."
-msgstr "Необязательно. Помогает менеджеру определить запчасть."
-
 #: backend/templates/inquiries/create.html:4
 msgid ""
 "Send a request by VIN: the manager will find a rare spare part for your "
@@ -6273,28 +6253,12 @@ msgstr ""
 "Отправьте заявку по VIN: менеджер найдёт редкую запчасть для Вашей иномарки "
 "и пришлёт цены со сроками."
 
-#: backend/templates/inquiries/create.html:13
-#: backend/templates/orders/public.html:105
-msgid "Parts"
-msgstr "Запчасти"
-
-#: backend/templates/inquiries/create.html:13
-msgid "Confirmation"
-msgstr "Подтверждение"
-
 #: backend/templates/inquiries/create.html:15
-msgid "Please fill in the required fields."
-msgstr "Пожалуйста, заполните обязательные поля."
-
-#: backend/templates/inquiries/create.html:22
 msgid ""
-"Fill in the form — the manager will check the part and send you prices. It "
-"is free and without obligation."
-msgstr ""
-"Заполните форму — менеджер проверит запчасть и пришлёт Вам цены. Это "
-"бесплатно и ни к чему не обязывает."
+"Fill in three lines — the manager will find the part and send you the price."
+msgstr "Заполните три поля — менеджер найдёт деталь и пришлёт цену."
 
-#: backend/templates/inquiries/create.html:37
+#: backend/templates/inquiries/create.html:18
 msgid ""
 "The form has errors, so the photos were not saved. Please correct the errors "
 "and attach the photos again."
@@ -6302,113 +6266,33 @@ msgstr ""
 "В форме есть ошибки, поэтому фото не сохранены. Пожалуйста, исправьте ошибки "
 "и прикрепите фото заново."
 
-#: backend/templates/inquiries/create.html:43
-msgid ""
-"Strongly recommended: with the VIN the manager finds exactly the right part, "
-"without mistakes."
-msgstr ""
-"Настоятельно рекомендуем: по VIN менеджер точно найдёт нужную запчасть, без "
-"ошибок."
-
-#: backend/templates/inquiries/create.html:46
+#: backend/templates/inquiries/create.html:22
 msgid "Choose from my garage"
 msgstr "Выбрать из моего гаража"
 
-#: backend/templates/inquiries/create.html:51
-msgid "Where to find the VIN?"
-msgstr "Где найти VIN?"
+#: backend/templates/inquiries/create.html:29
+msgid "Add a photo or comment"
+msgstr "Добавить фото или комментарий"
 
-#: backend/templates/inquiries/create.html:54
-msgid ""
-"In the vehicle registration certificate (tech passport) — the “VIN” or “body "
-"number” line."
-msgstr "В техпаспорте — строка «VIN» или «номер кузова»."
+#: backend/templates/inquiries/create.html:29
+msgid "(optional)"
+msgstr "(необязательно)"
 
-#: backend/templates/inquiries/create.html:55
+#: backend/templates/inquiries/create.html:31
 msgid ""
-"On a plate under the windshield on the driver's side, or on the door pillar."
+"Only the manager sees it; it is deleted automatically after the order is "
+"closed."
 msgstr ""
-"На табличке под лобовым стеклом со стороны водителя или на стойке двери."
+"Его видит только менеджер; после закрытия заказа оно удаляется автоматически."
 
-#: backend/templates/inquiries/create.html:56
-msgid ""
-"Japanese domestic market cars have a frame number instead, for example "
-"GRS200-1234567."
-msgstr ""
-"У автомобилей для внутреннего рынка Японии вместо VIN — номер кузова, "
-"например GRS200-1234567."
-
-#: backend/templates/inquiries/create.html:58
-msgid ""
-"You can also simply upload a photo of the registration certificate below."
-msgstr "Также можно просто загрузить фото техпаспорта ниже."
-
-#: backend/templates/inquiries/create.html:62
-msgid "or choose the vehicle"
-msgstr "или выберите автомобиль"
-
-#: backend/templates/inquiries/create.html:74
-msgid ""
-"Optional. Only the manager sees it; it is deleted automatically after the "
-"order is closed."
-msgstr ""
-"Необязательно. Видит только менеджер; удаляется автоматически после закрытия "
-"заказа."
-
-#: backend/templates/inquiries/create.html:84
-msgid "You can add several parts to one request."
-msgstr "В одну заявку можно добавить несколько запчастей."
-
-#: backend/templates/inquiries/create.html:95
-msgid "Add another part"
-msgstr "Добавить ещё запчасть"
-
-#: backend/templates/inquiries/create.html:102
-msgid "The manager will contact you with prices."
-msgstr "Менеджер свяжется с Вами и сообщит цены."
-
-#: backend/templates/inquiries/create.html:121
-msgid "Check the request before sending."
-msgstr "Проверьте заявку перед отправкой."
-
-#: backend/templates/inquiries/create.html:140
-msgid "What happens next"
-msgstr "Что дальше"
-
-#: backend/templates/inquiries/create.html:142
-msgid ""
-"The manager checks the part numbers and sends you options with prices and "
-"lead times."
-msgstr ""
-"Менеджер проверит номера запчастей и пришлёт Вам варианты с ценами и сроками."
-
-#: backend/templates/inquiries/create.html:143
-#, python-format
-msgid ""
-"If you confirm the order, an advance payment is required: %(low)s%% for "
-"orders up to %(threshold)s, %(high)s%% above that."
-msgstr ""
-"Если Вы подтвердите заказ, потребуется предоплата: %(low)s%% для заказов до "
-"%(threshold)s, %(high)s%% — свыше."
-
-#: backend/templates/inquiries/create.html:145
-#: backend/templates/inquiries/public.html:159
-#, python-format
-msgid ""
-"If you cancel after paying the advance, the travel expenses and %(p)s%% of "
-"the goods total are withheld."
-msgstr ""
-"При отмене после внесения предоплаты удерживаются транспортные расходы и "
-"%(p)s%% от суммы товаров."
-
-#: backend/templates/inquiries/create.html:145
-msgid "More"
-msgstr "Подробнее"
-
-#: backend/templates/inquiries/create.html:158
-#: backend/templates/inquiries/create.html:165
+#: backend/templates/inquiries/create.html:48
 msgid "Send the request"
 msgstr "Отправить заявку"
+
+#: backend/templates/inquiries/create.html:49
+#: backend/templates/pages/home.html:31 backend/templates/pages/home.html:51
+msgid "Free of charge and without obligation."
+msgstr "Бесплатно и ни к чему не обязывает."
 
 #: backend/templates/inquiries/public.html:3
 #: backend/templates/inquiries/public.html:17
@@ -6572,6 +6456,15 @@ msgid ""
 msgstr ""
 "Доставка из-за рубежа и доставка в регион не входят в предоплату — они "
 "оплачиваются с остатком."
+
+#: backend/templates/inquiries/public.html:159
+#, python-format
+msgid ""
+"If you cancel after paying the advance, the travel expenses and %(p)s%% of "
+"the goods total are withheld."
+msgstr ""
+"При отмене после внесения предоплаты удерживаются транспортные расходы и "
+"%(p)s%% от суммы товаров."
 
 #: backend/templates/inquiries/public.html:172
 #: backend/templates/manager/order_detail.html:110
@@ -6782,7 +6675,7 @@ msgstr[1] "<b>%(n)s</b> прибыли"
 msgstr[2] "<b>%(n)s</b> прибыли"
 
 #: backend/templates/manager/dashboard.html:37
-#: backend/templates/manager/order_detail.html:261
+#: backend/templates/manager/order_detail.html:262
 #: backend/templates/orders/public.html:184
 #: backend/templates/pages/home.html:81
 msgid "Returns"
@@ -6963,10 +6856,10 @@ msgstr "Согласованная скидка"
 msgid "Edit data"
 msgstr "Изменить данные"
 
-#: backend/templates/manager/inquiry_detail.html:73
-#: backend/templates/manager/inquiry_detail.html:94
-#: backend/templates/manager/inquiry_detail.html:163
-#: backend/templates/manager/inquiry_detail.html:197
+#: backend/templates/manager/inquiry_detail.html:74
+#: backend/templates/manager/inquiry_detail.html:95
+#: backend/templates/manager/inquiry_detail.html:164
+#: backend/templates/manager/inquiry_detail.html:198
 #: backend/templates/manager/order_detail.html:45
 #: backend/templates/manager/staff_password.html:15
 #: backend/templates/manager/staff_password.html:18
@@ -6976,115 +6869,123 @@ msgstr "Изменить данные"
 msgid "Copy"
 msgstr "Копировать"
 
-#: backend/templates/manager/inquiry_detail.html:76
-#: backend/templates/manager/inquiry_detail.html:78
+#: backend/templates/manager/inquiry_detail.html:77
+#: backend/templates/manager/inquiry_detail.html:79
 msgid "Vehicle registration photo"
 msgstr "Фото техпаспорта"
 
-#: backend/templates/manager/inquiry_detail.html:79
+#: backend/templates/manager/inquiry_detail.html:80
 msgid "Photos were deleted after the retention period."
 msgstr "Фото удалены после окончания срока хранения."
 
-#: backend/templates/manager/inquiry_detail.html:103
+#: backend/templates/manager/inquiry_detail.html:104
 msgid "Change quantity"
 msgstr "Изменить количество"
 
-#: backend/templates/manager/inquiry_detail.html:116
+#: backend/templates/manager/inquiry_detail.html:108
+msgid "Decrease"
+msgstr "Уменьшить"
+
+#: backend/templates/manager/inquiry_detail.html:110
+msgid "Increase"
+msgstr "Увеличить"
+
+#: backend/templates/manager/inquiry_detail.html:117
 msgid ""
 "The shipping prices of the options are recalculated for the new quantity."
 msgstr "Стоимость доставки вариантов пересчитывается для нового количества."
 
-#: backend/templates/manager/inquiry_detail.html:124
+#: backend/templates/manager/inquiry_detail.html:125
 msgid "No price options yet."
 msgstr "Ценовых вариантов пока нет."
 
-#: backend/templates/manager/inquiry_detail.html:129
+#: backend/templates/manager/inquiry_detail.html:130
 msgid "Add another option"
 msgstr "Добавить ещё вариант"
 
-#: backend/templates/manager/inquiry_detail.html:129
+#: backend/templates/manager/inquiry_detail.html:130
 msgid "Add price option"
 msgstr "Добавить вариант"
 
-#: backend/templates/manager/inquiry_detail.html:133
+#: backend/templates/manager/inquiry_detail.html:134
 msgid "Save option"
 msgstr "Сохранить вариант"
 
-#: backend/templates/manager/inquiry_detail.html:143
+#: backend/templates/manager/inquiry_detail.html:144
 msgid "Actions"
 msgstr "Действия"
 
-#: backend/templates/manager/inquiry_detail.html:148
+#: backend/templates/manager/inquiry_detail.html:149
 msgid "Reviewing"
 msgstr "На рассмотрении"
 
-#: backend/templates/manager/inquiry_detail.html:151
-#: backend/templates/manager/inquiry_detail.html:218
+#: backend/templates/manager/inquiry_detail.html:152
+#: backend/templates/manager/inquiry_detail.html:219
 msgid "Need info from customer"
 msgstr "Нужна информация от клиента"
 
-#: backend/templates/manager/inquiry_detail.html:160
-#: backend/templates/manager/inquiry_detail.html:162
-#: backend/templates/manager/inquiry_detail.html:197
+#: backend/templates/manager/inquiry_detail.html:161
+#: backend/templates/manager/inquiry_detail.html:163
+#: backend/templates/manager/inquiry_detail.html:198
 #: backend/templates/manager/order_detail.html:44
 msgid "Customer's link"
 msgstr "Ссылка для клиента"
 
-#: backend/templates/manager/inquiry_detail.html:161
+#: backend/templates/manager/inquiry_detail.html:162
 msgid "Customer's link (send it by phone, Instagram or Telegram):"
 msgstr "Ссылка для клиента (отправьте по телефону, в Instagram или Telegram):"
 
-#: backend/templates/manager/inquiry_detail.html:164
+#: backend/templates/manager/inquiry_detail.html:165
 #: backend/templates/manager/order_detail.html:46
 msgid "Share via Telegram"
 msgstr "Поделиться через Telegram"
 
-#: backend/templates/manager/inquiry_detail.html:185
-#: backend/templates/manager/order_detail.html:390
+#: backend/templates/manager/inquiry_detail.html:186
+#: backend/templates/manager/order_detail.html:391
 msgid "Save note"
 msgstr "Сохранить заметку"
 
-#: backend/templates/manager/inquiry_detail.html:197
+#: backend/templates/manager/inquiry_detail.html:198
 msgid "The customer has no Telegram/SMS — send the link below manually."
 msgstr "У клиента нет Telegram/SMS — отправьте ссылку ниже вручную."
 
-#: backend/templates/manager/inquiry_detail.html:202
+#: backend/templates/manager/inquiry_detail.html:203
 msgid "Tell the customer that the part was not found?"
 msgstr "Сообщить клиенту, что запчасть не найдена?"
 
-#: backend/templates/manager/inquiry_detail.html:206
+#: backend/templates/manager/inquiry_detail.html:207
 msgid "Send prices to the customer?"
 msgstr "Отправить цены клиенту?"
 
-#: backend/templates/manager/inquiry_detail.html:207
+#: backend/templates/manager/inquiry_detail.html:208
 msgid "Send prices again"
 msgstr "Отправить цены повторно"
 
-#: backend/templates/manager/inquiry_detail.html:207
+#: backend/templates/manager/inquiry_detail.html:208
 msgid "Send prices to customer"
 msgstr "Отправить цены клиенту"
 
-#: backend/templates/manager/inquiry_detail.html:223
+#: backend/templates/manager/inquiry_detail.html:224
 msgid "Message to the customer"
 msgstr "Сообщение клиенту"
 
-#: backend/templates/manager/inquiry_detail.html:224
+#: backend/templates/manager/inquiry_detail.html:225
 msgid "e.g. Please send the VIN or a photo of the old part"
 msgstr "например: Пожалуйста, пришлите VIN или фото старой запчасти"
 
-#: backend/templates/manager/inquiry_detail.html:226
+#: backend/templates/manager/inquiry_detail.html:227
 msgid "Send to customer"
 msgstr "Отправить клиенту"
 
-#: backend/templates/manager/inquiry_detail.html:242
+#: backend/templates/manager/inquiry_detail.html:243
 #: backend/templates/manager/order_detail.html:56
 #: backend/templates/manager/order_detail.html:76
-#: backend/templates/manager/order_detail.html:326
+#: backend/templates/manager/order_detail.html:327
 #: backend/templates/manager/partials/field.html:13
 msgid "optional"
 msgstr "необязательно"
 
-#: backend/templates/manager/inquiry_detail.html:245
+#: backend/templates/manager/inquiry_detail.html:246
 msgid "Close request"
 msgstr "Закрыть заявку"
 
@@ -7186,7 +7087,7 @@ msgstr "Клиент получает уведомление о каждом с�
 
 #: backend/templates/manager/order_detail.html:93
 #: backend/templates/manager/order_detail.html:115
-#: backend/templates/manager/order_detail.html:343
+#: backend/templates/manager/order_detail.html:344
 #: backend/templates/orders/public.html:152
 msgid "Paid"
 msgstr "Оплачено"
@@ -7223,7 +7124,7 @@ msgid "Delivery to the region"
 msgstr "Доставка в регион"
 
 #: backend/templates/manager/order_detail.html:116
-#: backend/templates/manager/order_detail.html:349
+#: backend/templates/manager/order_detail.html:350
 #: backend/templates/orders/public.html:153
 msgid "Refunded"
 msgstr "Возвращено"
@@ -7236,111 +7137,111 @@ msgstr "Предоплата к оплате"
 msgid "Balance due"
 msgstr "Остаток к оплате"
 
-#: backend/templates/manager/order_detail.html:119
+#: backend/templates/manager/order_detail.html:120
 msgid "Profit (internal)"
 msgstr "Прибыль (внутр.)"
 
-#: backend/templates/manager/order_detail.html:124
+#: backend/templates/manager/order_detail.html:125
 msgid "Change delivery fee"
 msgstr "Изменить стоимость доставки"
 
-#: backend/templates/manager/order_detail.html:127
+#: backend/templates/manager/order_detail.html:128
 msgid "The advance payment does not change."
 msgstr "Предоплата не меняется."
 
-#: backend/templates/manager/order_detail.html:128
+#: backend/templates/manager/order_detail.html:129
 msgid "Save and recalculate"
 msgstr "Сохранить и пересчитать"
 
-#: backend/templates/manager/order_detail.html:136
-#: backend/templates/manager/order_detail.html:362
+#: backend/templates/manager/order_detail.html:137
+#: backend/templates/manager/order_detail.html:363
 msgid "Payments"
 msgstr "Платежи"
 
-#: backend/templates/manager/order_detail.html:139
+#: backend/templates/manager/order_detail.html:140
 msgid "Customer payment reports (QR)"
 msgstr "Сообщения клиентов об оплате (QR)"
 
-#: backend/templates/manager/order_detail.html:150
-#: backend/templates/manager/order_detail.html:153
+#: backend/templates/manager/order_detail.html:151
+#: backend/templates/manager/order_detail.html:154
 msgid "Cancel payment"
 msgstr "Отменить оплату"
 
-#: backend/templates/manager/order_detail.html:151
+#: backend/templates/manager/order_detail.html:152
 msgid "Cancel this payment? It will no longer count as paid."
 msgstr "Отменить эту оплату? Она больше не будет считаться оплаченной."
 
-#: backend/templates/manager/order_detail.html:158
+#: backend/templates/manager/order_detail.html:159
 msgid "No payments yet."
 msgstr "Платежей пока нет."
 
-#: backend/templates/manager/order_detail.html:162
+#: backend/templates/manager/order_detail.html:163
 msgid "Add payment"
 msgstr "Добавить платёж"
 
-#: backend/templates/manager/order_detail.html:165
+#: backend/templates/manager/order_detail.html:166
 msgid ""
 "Before the advance is confirmed, every payment counts as the advance payment."
 msgstr "До подтверждения предоплаты любая оплата засчитывается как предоплата."
 
-#: backend/templates/manager/order_detail.html:178
+#: backend/templates/manager/order_detail.html:179
 msgid "Save payment"
 msgstr "Сохранить платёж"
 
-#: backend/templates/manager/order_detail.html:188
+#: backend/templates/manager/order_detail.html:189
 msgid "Items"
 msgstr "Позиции"
 
-#: backend/templates/manager/order_detail.html:197
+#: backend/templates/manager/order_detail.html:198
 #: backend/templates/manager/partials/quote_card.html:24
 msgid "Cost"
 msgstr "Себестоимость"
 
-#: backend/templates/manager/order_detail.html:197
+#: backend/templates/manager/order_detail.html:198
 msgid "shipping cost"
 msgstr "себестоимость доставки"
 
-#: backend/templates/manager/order_detail.html:198
+#: backend/templates/manager/order_detail.html:199
 #: backend/templates/manager/partials/quote_card.html:15
 msgid "Profit"
 msgstr "Прибыль"
 
-#: backend/templates/manager/order_detail.html:202
 #: backend/templates/manager/order_detail.html:203
 #: backend/templates/manager/order_detail.html:204
+#: backend/templates/manager/order_detail.html:205
 msgid "In catalog"
 msgstr "В каталоге"
 
-#: backend/templates/manager/order_detail.html:213
+#: backend/templates/manager/order_detail.html:214
 msgid "Add to catalog"
 msgstr "Добавить в каталог"
 
-#: backend/templates/manager/order_detail.html:224
+#: backend/templates/manager/order_detail.html:225
 msgid "Shipment"
 msgstr "Отправка"
 
-#: backend/templates/manager/order_detail.html:238
+#: backend/templates/manager/order_detail.html:239
 msgid "Add shipment"
 msgstr "Добавить отправку"
 
-#: backend/templates/manager/order_detail.html:251
+#: backend/templates/manager/order_detail.html:252
 msgid "Save shipment"
 msgstr "Сохранить отправку"
 
-#: backend/templates/manager/order_detail.html:269
+#: backend/templates/manager/order_detail.html:270
 msgid "Goods amount"
 msgstr "Сумма товаров"
 
-#: backend/templates/manager/order_detail.html:270
+#: backend/templates/manager/order_detail.html:271
 msgid "Shipping refunded"
 msgstr "Доставка возвращена"
 
-#: backend/templates/manager/order_detail.html:272
+#: backend/templates/manager/order_detail.html:273
 msgid "Commission base"
 msgstr "База расчёта комиссии"
 
-#: backend/templates/manager/order_detail.html:273
-#: backend/templates/manager/order_detail.html:345
+#: backend/templates/manager/order_detail.html:274
+#: backend/templates/manager/order_detail.html:346
 #: backend/templates/manager/partials/cancel_preview.html:7
 #: backend/templates/orders/return.html:46
 #: backend/templates/pages/payment.html:42
@@ -7348,115 +7249,115 @@ msgstr "База расчёта комиссии"
 msgid "Commission"
 msgstr "Комиссия"
 
-#: backend/templates/manager/order_detail.html:274
+#: backend/templates/manager/order_detail.html:275
 msgid "Already withheld by earlier returns"
 msgstr "Уже удержано при прежних возвратах"
 
-#: backend/templates/manager/order_detail.html:275
+#: backend/templates/manager/order_detail.html:276
 msgid "Withheld now"
 msgstr "Удержано сейчас"
 
-#: backend/templates/manager/order_detail.html:277
-#: backend/templates/manager/order_detail.html:346
+#: backend/templates/manager/order_detail.html:278
+#: backend/templates/manager/order_detail.html:347
 #: backend/templates/manager/partials/cancel_preview.html:8
 msgid "To refund"
 msgstr "К возврату"
 
-#: backend/templates/manager/order_detail.html:279
+#: backend/templates/manager/order_detail.html:280
 msgid ""
 "The commission is not less than the returned amount — nothing will be "
 "refunded."
 msgstr "Комиссия не меньше возвращаемой суммы — деньги не будут возвращены."
 
-#: backend/templates/manager/order_detail.html:284
+#: backend/templates/manager/order_detail.html:285
 msgid "Reason (decides the commission)"
 msgstr "Причина (определяет комиссию)"
 
-#: backend/templates/manager/order_detail.html:287
+#: backend/templates/manager/order_detail.html:288
 msgid "incl. shipping"
 msgstr "вкл. доставку"
 
-#: backend/templates/manager/order_detail.html:287
+#: backend/templates/manager/order_detail.html:288
 msgid "commission"
 msgstr "комиссия"
 
-#: backend/templates/manager/order_detail.html:287
+#: backend/templates/manager/order_detail.html:288
 msgid "already withheld"
 msgstr "уже удержано"
 
-#: backend/templates/manager/order_detail.html:287
+#: backend/templates/manager/order_detail.html:288
 #: backend/templates/orders/return.html:49
 msgid "Nothing will be refunded"
 msgstr "Ничего не будет возвращено"
 
-#: backend/templates/manager/order_detail.html:292
+#: backend/templates/manager/order_detail.html:293
 msgid "Comment for the customer (optional)"
 msgstr "Комментарий для клиента (необязательно)"
 
-#: backend/templates/manager/order_detail.html:296
+#: backend/templates/manager/order_detail.html:297
 msgid "Approve"
 msgstr "Одобрить"
 
-#: backend/templates/manager/order_detail.html:297
+#: backend/templates/manager/order_detail.html:298
 msgid "Reject this return?"
 msgstr "Отклонить этот возврат?"
 
-#: backend/templates/manager/order_detail.html:297
+#: backend/templates/manager/order_detail.html:298
 #: backend/templates/manager/partials/payment_claim.html:33
 #: backend/templates/manager/partials/payment_claim.html:42
 #: backend/templates/manager/partials/payment_claim.html:50
 msgid "Reject"
 msgstr "Отклонить"
 
-#: backend/templates/manager/order_detail.html:301
-#: backend/templates/manager/order_detail.html:351
+#: backend/templates/manager/order_detail.html:302
+#: backend/templates/manager/order_detail.html:352
 msgid "Record that the money was refunded?"
 msgstr "Отметить, что деньги возвращены?"
 
-#: backend/templates/manager/order_detail.html:310
+#: backend/templates/manager/order_detail.html:311
 msgid "No returns."
 msgstr "Возвратов нет."
 
-#: backend/templates/manager/order_detail.html:314
+#: backend/templates/manager/order_detail.html:315
 msgid "Create return for the customer"
 msgstr "Создать возврат для клиента"
 
-#: backend/templates/manager/order_detail.html:328
+#: backend/templates/manager/order_detail.html:329
 msgid "Create return"
 msgstr "Создать возврат"
 
-#: backend/templates/manager/order_detail.html:339
+#: backend/templates/manager/order_detail.html:340
 msgid "Cancellation"
 msgstr "Отмена"
 
-#: backend/templates/manager/order_detail.html:341
+#: backend/templates/manager/order_detail.html:342
 msgid "by us"
 msgstr "с нашей стороны"
 
-#: backend/templates/manager/order_detail.html:344
+#: backend/templates/manager/order_detail.html:345
 #: backend/templates/manager/partials/cancel_preview.html:6
 msgid "Travel costs"
 msgstr "Транспортные расходы"
 
-#: backend/templates/manager/order_detail.html:353
+#: backend/templates/manager/order_detail.html:354
 msgid "Close (nothing to refund)"
 msgstr "Закрыть (возвращать нечего)"
 
-#: backend/templates/manager/order_detail.html:358
-#: backend/templates/manager/order_detail.html:367
+#: backend/templates/manager/order_detail.html:359
+#: backend/templates/manager/order_detail.html:368
 msgid "Cancel order"
 msgstr "Отменить заказ"
 
-#: backend/templates/manager/order_detail.html:361
+#: backend/templates/manager/order_detail.html:362
 msgid "Cancel the order? The customer will be notified."
 msgstr "Отменить заказ? Клиент получит уведомление."
 
-#: backend/templates/manager/order_detail.html:362
+#: backend/templates/manager/order_detail.html:363
 #: backend/templates/manager/partials/cancel_preview.html:3
 msgid "Confirm or reject pending payments first."
 msgstr "Сначала подтвердите или отклоните ожидающие оплаты."
 
-#: backend/templates/manager/order_detail.html:375
+#: backend/templates/manager/order_detail.html:376
 msgid "History"
 msgstr "История"
 
@@ -8544,7 +8445,7 @@ msgid "Created"
 msgstr "Создан"
 
 #: backend/templates/orders/public.html:24 backend/templates/pages/home.html:63
-#: bot/handlers/orders.py:17 bot/services.py:759
+#: bot/handlers/orders.py:17 bot/services.py:737
 msgid "Request"
 msgstr "Заявка"
 
@@ -8609,6 +8510,10 @@ msgstr "деньги возвращены %(d)s"
 #: backend/templates/orders/public.html:78
 msgid "in progress"
 msgstr "в процессе"
+
+#: backend/templates/orders/public.html:105
+msgid "Parts"
+msgstr "Запчасти"
 
 #: backend/templates/orders/public.html:131
 msgid "Your payment reports"
@@ -8920,21 +8825,9 @@ msgstr "Оригинал, аналог или контрактная (б/у) —
 msgid "Quick request"
 msgstr "Быстрая заявка"
 
-#: backend/templates/pages/home.html:24
-msgid "Recommended: with the VIN the manager will find exactly the right part."
-msgstr "Рекомендуем: по VIN менеджер найдёт именно нужную запчасть."
-
-#: backend/templates/pages/home.html:27
-msgid "Which part do you need?"
-msgstr "Какая запчасть Вам нужна?"
-
 #: backend/templates/pages/home.html:30
 msgid "Continue"
 msgstr "Продолжить"
-
-#: backend/templates/pages/home.html:31 backend/templates/pages/home.html:51
-msgid "Free of charge and without obligation."
-msgstr "Бесплатно и ни к чему не обязывает."
 
 #: backend/templates/pages/home.html:35
 msgid "Already know the part number?"
@@ -9558,11 +9451,11 @@ msgstr ""
 msgid "Please send text or a photo, or press /cancel."
 msgstr "Пожалуйста, отправьте текст или фото либо нажмите /cancel."
 
-#: bot/handlers/manager.py:68 bot/services.py:697 bot/services.py:732
+#: bot/handlers/manager.py:68 bot/services.py:675 bot/services.py:710
 msgid "Access denied."
 msgstr "Доступ запрещён."
 
-#: bot/handlers/manager.py:75 bot/services.py:702 bot/services.py:735
+#: bot/handlers/manager.py:75 bot/services.py:680 bot/services.py:713
 msgid "Request not found."
 msgstr "Заявка не найдена."
 
@@ -9783,7 +9676,7 @@ msgstr ""
 "\n"
 "Выберите регион доставки:"
 
-#: bot/handlers/request.py:275 bot/handlers/request.py:287 bot/services.py:547
+#: bot/handlers/request.py:275 bot/handlers/request.py:287 bot/services.py:525
 msgid "Choose the region with the buttons:"
 msgstr "Выберите регион кнопками:"
 
@@ -9912,51 +9805,39 @@ msgstr "Товар: %(goods)s сум, доставка из-за рубежа: %
 msgid "Expected by: %(date)s"
 msgstr "Ожидается к: %(date)s"
 
-#: bot/services.py:596
+#: bot/services.py:574
 #, python-format
 msgid "Contact phone for this request: %(phone)s"
 msgstr "Контактный телефон по этой заявке: %(phone)s"
 
-#: bot/services.py:613
+#: bot/services.py:591
 #, python-format
 msgid "Photos not received from Telegram: %(count)s"
 msgstr "Фото, не полученные из Telegram: %(count)s"
 
-#: bot/services.py:658
+#: bot/services.py:636
 #, python-format
 msgid "💬 Customer reply: %(number)s"
 msgstr "💬 Ответ клиента: %(number)s"
 
-#: bot/services.py:699
+#: bot/services.py:677
 msgid "Unknown action."
 msgstr "Неизвестное действие."
 
-#: bot/services.py:706
+#: bot/services.py:684
 msgid "Add price options in the panel first."
 msgstr "Сначала добавьте ценовые варианты в панели."
 
-#: bot/services.py:710
+#: bot/services.py:688
 msgid "Write what needs to be clarified."
 msgstr "Напишите, что нужно уточнить."
 
-#: bot/services.py:713
+#: bot/services.py:691
 #, python-format
 msgid "The text is too long: maximum %(n)s characters."
 msgstr "Текст слишком длинный: максимум %(n)s символов."
 
-#: bot/services.py:723
+#: bot/services.py:701
 #, python-format
 msgid "%(number)s: %(status)s"
 msgstr "%(number)s: %(status)s"
-
-#~ msgid "Suppliers"
-#~ msgstr "Поставщики"
-
-#~ msgid "Price rules"
-#~ msgstr "Правила цен"
-
-#~ msgid "Full admin panel"
-#~ msgstr "Полная админ-панель"
-
-#~ msgid "All settings in the full admin panel"
-#~ msgstr "Все настройки — в полной админ-панели"

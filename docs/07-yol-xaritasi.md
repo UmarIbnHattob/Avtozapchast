@@ -19,7 +19,7 @@ Har bir band — GitHub'da alohida vazifa (issue). Muddatlar ataylab yozilmadi.
 
 **Mijoz tomoni**
 - [x] Bosh sahifa: "Qismni topib beramiz" shakli
-- [x] 4 qadamli VIN so'rov shakli (rasm yuklash, viloyat, mijoz turi)
+- [x] Bitta sahifalik so'rov shakli: VIN yoki avtomobil, qism, telefon (rasm, ism va izoh ixtiyoriy)
 - [x] So'rovga javob sahifasi (maxfiy havola): variantlar, narx, muddat, oldindan to'lov
 - [x] Buyurtma holati sahifasi
 - [x] Qism raqami bo'yicha qidiruv → topilmasa so'rov shakli

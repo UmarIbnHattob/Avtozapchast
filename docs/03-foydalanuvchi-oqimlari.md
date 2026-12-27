@@ -21,14 +21,20 @@
 
 ## 3.2. VIN so'rov shakli
 
-Namuna: avtomega.uz dagi 4 qadamli shakl va Exist dagi "menejerga tanlash so'rovi".
+Loyiha egasining qarori (2026-12-27): so'rov **bitta qisqa sahifada** yuboriladi. Avvalgi 4 qadamli shakl bekor qilindi —
+oddiy mijoz uzun shaklni to'ldirishga erinadi.
 
-| Qadam | Mijoz nima qiladi | Majburiy maydonlar |
+| Maydon | Mijoz nima yozadi | Majburiymi |
 |---|---|---|
-| 1. Avtomobil | VIN kiritadi **yoki** tur, marka, model, yil, dvigatelni tanlaydi. Texpasport rasmini yuklashi mumkin | VIN yoki marka + model |
-| 2. Qismlar | Bir yoki bir nechta qism: nomi, soni, izoh, eski qism rasmi, ma'lum bo'lsa qism raqami | Kamida bitta qism nomi |
-| 3. Aloqa | Ism, telefon, viloyat, qulay aloqa usuli (qo'ng'iroq / Telegram), mijoz turi (haydovchi / ustaxona) | Telefon, viloyat |
-| 4. Tasdiqlash | Ma'lumotlarni ko'radi; oldindan to'lov va bekor qilish shartlari haqida ogohlantirish; shaxsiy ma'lumotlarga rozilik | Rozilik |
+| Avtomobil | VIN **yoki** marka, model, yil — bitta maydonda, erkin matn | Ha (texpasport rasmi biriktirilsa — yo'q) |
+| Qism | Nima kerakligi; bir nechta bo'lsa har biri yangi qatorda, soni bilan ("2 dona") | Ha |
+| Telefon | Raqam | Ha |
+| Qo'shimcha (yopiq bo'lim) | Texpasport rasmi, eski qism rasmi, ism, izoh | Yo'q |
+| Rozilik | Shaxsiy ma'lumotlarni qayta ishlashga; ilgari rozilik bergan kirgan mijozga ko'rsatilmaydi | Ha |
+
+VIN, marka, model, yil, soni va qism raqamini tizim matndan o'zi ajratadi (`apps/inquiries/parsing.py`, bot ham shundan
+foydalanadi). Ajrata olmagan matn menejerga o'zicha ko'rinadi. Viloyat va yetkazish usuli buyurtmani tasdiqlashda so'raladi;
+oldindan to'lov va bekor qilish shartlari ham o'sha sahifada ko'rsatiladi.
 
 **Muhim:** kam uchraydigan qismda xato narxga tushadi, shuning uchun shaklda VIN kiritish **qattiq tavsiya** qilinadi
 va texpasport rasmini yuklash oson bo'lishi kerak. Partsouq ham VIN qidiruvi ba'zi qismlarning mosligini

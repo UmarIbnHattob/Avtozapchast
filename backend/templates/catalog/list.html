@@ -60,7 +60,7 @@ Desktopda (≥1024) chapda 260px ustun: kategoriyalar daraxti (yig'iladigan guru
           </div>
           <div class="field">
             <label class="field-label" for="f-make">{% translate "Make" %}</label>
-            <select id="f-make" name="make" hx-get="{% url 'customers:models_options' %}" hx-target="#f-model" hx-trigger="change">
+            <select id="f-make" name="make" hx-get="{% url 'customers:models_options' %}" hx-target="#f-model" hx-trigger="change" hx-disabled-elt="#f-model">
               <option value="">{% translate "All makes" %}</option>
               {% for m in makes %}<option value="{{ m.pk }}"{% if vehicle and vehicle.make.pk == m.pk %} selected{% endif %}>{{ m.name }}</option>{% endfor %}
             </select>

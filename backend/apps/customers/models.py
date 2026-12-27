@@ -68,16 +68,16 @@ class Customer(models.Model):
 class GarageVehicle(models.Model):
     """Ro'yxatdan o'tgan mijozning garaji. Ro'yxatdan o'tmagan mijozda garaj faqat brauzerda saqlanadi."""
 
-    customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name="garage")
+    customer = models.ForeignKey(Customer, verbose_name=_("customer"), on_delete=models.CASCADE, related_name="garage")
     title = models.CharField(_("name"), max_length=150, blank=True)
-    vehicle_type = models.ForeignKey(VehicleType, on_delete=models.SET_NULL, null=True, blank=True)
+    vehicle_type = models.ForeignKey(VehicleType, verbose_name=_("vehicle type"), on_delete=models.SET_NULL, null=True, blank=True)
     make = models.ForeignKey(Make, verbose_name=_("make"), on_delete=models.SET_NULL, null=True, blank=True)
     model = models.ForeignKey(VehicleModel, verbose_name=_("model"), on_delete=models.SET_NULL, null=True, blank=True)
-    modification = models.ForeignKey(Modification, on_delete=models.SET_NULL, null=True, blank=True)
+    modification = models.ForeignKey(Modification, verbose_name=_("modification"), on_delete=models.SET_NULL, null=True, blank=True)
     year = models.PositiveSmallIntegerField(_("year"), null=True, blank=True)
     vin = models.CharField(_("VIN"), max_length=20, blank=True)
     is_primary = models.BooleanField(_("selected"), default=False)
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(_("created at"), auto_now_add=True)
 
     class Meta:
         ordering = ["-is_primary", "-created_at"]

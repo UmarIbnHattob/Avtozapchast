@@ -69,7 +69,7 @@ class Order(models.Model):
         PICKUP = "pickup", _("Pickup")
 
     number = models.CharField(_("number"), max_length=20, unique=True, editable=False)
-    token = models.CharField(max_length=32, unique=True, default=new_token, editable=False)
+    token = models.CharField(_("secret link code"), max_length=32, unique=True, default=new_token, editable=False)
     customer = models.ForeignKey(Customer, verbose_name=_("customer"), on_delete=models.PROTECT, related_name="orders")
     inquiry = models.ForeignKey(
         Inquiry, verbose_name=_("request"), on_delete=models.PROTECT, null=True, blank=True, related_name="orders"
@@ -206,9 +206,9 @@ class Order(models.Model):
 
 
 class OrderItem(models.Model):
-    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="items")
-    quote = models.ForeignKey(Quote, on_delete=models.PROTECT, null=True, blank=True, related_name="order_items")
-    part = models.ForeignKey(Part, on_delete=models.SET_NULL, null=True, blank=True, related_name="order_items")
+    order = models.ForeignKey(Order, verbose_name=_("order"), on_delete=models.CASCADE, related_name="items")
+    quote = models.ForeignKey(Quote, verbose_name=_("price option"), on_delete=models.PROTECT, null=True, blank=True, related_name="order_items")
+    part = models.ForeignKey(Part, verbose_name=_("catalogue part"), on_delete=models.SET_NULL, null=True, blank=True, related_name="order_items")
     name = models.CharField(_("name"), max_length=255)
     kind = models.CharField(_("type"), max_length=16, choices=Quote.Kind.choices, default=Quote.Kind.ORIGINAL)
     brand_name = models.CharField(_("brand"), max_length=100, blank=True)
@@ -260,9 +260,9 @@ class OrderItem(models.Model):
 
 
 class OrderStatusLog(models.Model):
-    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="status_logs")
+    order = models.ForeignKey(Order, verbose_name=_("order"), on_delete=models.CASCADE, related_name="status_logs")
     status = models.CharField(_("status"), max_length=20, choices=Order.Status.choices)
-    changed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    changed_by = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name=_("changed by"), on_delete=models.SET_NULL, null=True, blank=True)
     note = models.CharField(_("comment"), max_length=500, blank=True)
     created_at = models.DateTimeField(_("time"), default=timezone.now)
 
@@ -293,7 +293,7 @@ class Payment(models.Model):
         CONFIRMED = "confirmed", _("Confirmed")
         CANCELLED = "cancelled", _("Cancelled")
 
-    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="payments")
+    order = models.ForeignKey(Order, verbose_name=_("order"), on_delete=models.CASCADE, related_name="payments")
     kind = models.CharField(_("type"), max_length=16, choices=Kind.choices)
     method = models.CharField(_("method"), max_length=16, choices=Method.choices, default=Method.CARD_TRANSFER)
     amount = models.BigIntegerField(_("amount, so'm"))
@@ -302,8 +302,8 @@ class Payment(models.Model):
     transaction_id = models.CharField(_("transaction ID"), max_length=100, blank=True)
     fiscal_receipt = models.CharField(_("fiscal receipt"), max_length=255, blank=True)
     note = models.CharField(_("comment"), max_length=255, blank=True)
-    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name=_("created by"), on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(_("created at"), auto_now_add=True)
 
     class Meta:
         ordering = ["paid_at", "id"]
@@ -320,7 +320,7 @@ class Shipment(models.Model):
         COURIER = "courier", _("Courier")
         PICKUP = "pickup", _("Pickup")
 
-    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="shipments")
+    order = models.ForeignKey(Order, verbose_name=_("order"), on_delete=models.CASCADE, related_name="shipments")
     method = models.CharField(_("method"), max_length=16, choices=Method.choices, default=Method.TAXI)
     carrier_name = models.CharField(_("driver / courier name"), max_length=100, blank=True)
     carrier_phone = models.CharField(_("driver / courier phone"), max_length=20, blank=True)
@@ -340,7 +340,7 @@ class Shipment(models.Model):
 class OrderCancellation(models.Model):
     """Mijoz voz kechganda: qaytariladigan summa = oldindan to'lov − yo'lkira − tovar summasi × 20%."""
 
-    order = models.OneToOneField(Order, on_delete=models.CASCADE, related_name="cancellation")
+    order = models.OneToOneField(Order, verbose_name=_("order"), on_delete=models.CASCADE, related_name="cancellation")
     reason = models.CharField(_("reason"), max_length=255)
     initiated_by_customer = models.BooleanField(_("customer refused"), default=True)
     advance_paid = models.BigIntegerField(_("advance paid, so'm"), default=0)
@@ -348,7 +348,7 @@ class OrderCancellation(models.Model):
     commission_percent = models.PositiveSmallIntegerField(_("commission, %"), default=0)
     commission_amount = models.BigIntegerField(_("commission, so'm"), default=0)
     refund_amount = models.BigIntegerField(_("amount to refund, so'm"), default=0)
-    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name=_("created by"), on_delete=models.SET_NULL, null=True, blank=True)
     created_at = models.DateTimeField(_("time"), auto_now_add=True)
     refunded_at = models.DateTimeField(_("refunded at"), null=True, blank=True)
 
@@ -372,7 +372,7 @@ class ReturnRequest(models.Model):
         REJECTED = "rejected", _("Rejected")
         REFUNDED = "refunded", _("Money refunded")
 
-    order_item = models.ForeignKey(OrderItem, on_delete=models.CASCADE, related_name="returns")
+    order_item = models.ForeignKey(OrderItem, verbose_name=_("order item"), on_delete=models.CASCADE, related_name="returns")
     quantity = models.PositiveSmallIntegerField(_("quantity"), default=1)
     reason = models.CharField(_("reason"), max_length=16, choices=Reason.choices, default=Reason.DEFECT)
     description = models.TextField(_("customer description"), blank=True)
@@ -395,10 +395,10 @@ class ReturnRequest(models.Model):
     refund_amount = models.BigIntegerField(_("amount to refund, so'm"), default=0)
     manager_note = models.CharField(_("manager comment"), max_length=500, blank=True)
     created_at = models.DateTimeField(_("created"), auto_now_add=True)
-    decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name=_("decided by"), on_delete=models.SET_NULL, null=True, blank=True)
     decided_at = models.DateTimeField(_("decided at"), null=True, blank=True)
     refunded_at = models.DateTimeField(_("refunded at"), null=True, blank=True)
-    photos_purged_at = models.DateTimeField(null=True, blank=True)
+    photos_purged_at = models.DateTimeField(_("photos deleted at"), null=True, blank=True)
 
     class Meta:
         ordering = ["-created_at"]
@@ -541,7 +541,7 @@ class PaymentClaim(models.Model):
         CONFIRMED = "confirmed", _("Confirmed")
         REJECTED = "rejected", _("Rejected")
 
-    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="payment_claims")
+    order = models.ForeignKey(Order, verbose_name=_("order"), on_delete=models.CASCADE, related_name="payment_claims")
     amount = models.BigIntegerField(_("amount, so'm"))
     qr = models.ForeignKey(
         PaymentQR, verbose_name=_("QR code"), on_delete=models.SET_NULL, null=True, blank=True,
@@ -563,10 +563,10 @@ class PaymentClaim(models.Model):
         Payment, verbose_name=_("payment"), on_delete=models.SET_NULL, null=True, blank=True,
         related_name="claim",
     )
-    decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name=_("decided by"), on_delete=models.SET_NULL, null=True, blank=True)
     decided_at = models.DateTimeField(_("decided at"), null=True, blank=True)
     created_at = models.DateTimeField(_("created"), default=timezone.now, db_index=True)
-    receipt_purged_at = models.DateTimeField(null=True, blank=True)
+    receipt_purged_at = models.DateTimeField(_("receipt deleted at"), null=True, blank=True)
 
     class Meta:
         ordering = ["-created_at", "-id"]

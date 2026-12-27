@@ -125,7 +125,7 @@ def test_search_by_number(client, catalog_part, other_part):
 def test_search_unknown_number_redirects_to_request(client):
     response = client.get(reverse("catalog:search"), {"q": "90915-YZZE1"}, follow=True)
     assert response.redirect_chain[0][0] == reverse("inquiries:create") + "?number=90915-YZZE1"
-    assert response.context["formset"].forms[0].initial["part_number"] == "90915-YZZE1"
+    assert response.context["form"].initial["parts"] == "90915-YZZE1"
     assert list(response.context["messages"])
 
 

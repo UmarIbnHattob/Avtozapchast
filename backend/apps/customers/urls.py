@@ -15,5 +15,4 @@ urlpatterns = [
     path("garaj/", views.garage, name="garage"),
     path("garaj/sinxron/", views.garage_sync, name="garage_sync"),
     path("garaj/modellar/", views.models_options, name="models_options"),
-    path("garaj/markalar/", views.makes_options, name="makes_options"),
 ]

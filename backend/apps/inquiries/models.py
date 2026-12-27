@@ -50,7 +50,7 @@ class Inquiry(models.Model):
     CLOSED_STATUSES = (Status.ACCEPTED, Status.NOT_FOUND, Status.REJECTED)
 
     number = models.CharField(_("number"), max_length=20, unique=True, editable=False)
-    token = models.CharField(max_length=32, unique=True, default=new_token, editable=False)
+    token = models.CharField(_("secret link code"), max_length=32, unique=True, default=new_token, editable=False)
     customer = models.ForeignKey(
         Customer, verbose_name=_("customer"), on_delete=models.PROTECT, related_name="inquiries"
     )
@@ -140,6 +140,14 @@ class Inquiry(models.Model):
         return " ".join(parts)
 
     @property
+    def vehicle_note(self) -> str:
+        """Mijoz avtomobil haqida yozgan matn — sarlavhada (marka, model, yil) ko'rinmaydigan so'zi bo'lsa.
+        Masalan, "Toyota Camry 70 gibrid 2018": "70 gibrid" menejerga ham ko'rinishi kerak."""
+        shown = set(self.vehicle_label.lower().replace(",", " ").split())
+        words = self.vehicle_text.lower().replace(",", " ").split()
+        return self.vehicle_text if any(w not in shown for w in words) else ""
+
+    @property
     def is_open(self) -> bool:
         return self.status in self.OPEN_STATUSES
 
@@ -161,7 +169,7 @@ class Inquiry(models.Model):
 
 
 class InquiryItem(models.Model):
-    inquiry = models.ForeignKey(Inquiry, on_delete=models.CASCADE, related_name="items")
+    inquiry = models.ForeignKey(Inquiry, verbose_name=_("request"), on_delete=models.CASCADE, related_name="items")
     name = models.CharField(_("part name"), max_length=255)
     part_number = models.CharField(_("part number (if known)"), max_length=64, blank=True)
     quantity = models.PositiveSmallIntegerField(_("quantity"), default=1)
@@ -206,7 +214,7 @@ class Quote(models.Model):
 
     ShippingMethod = ShippingMethod
 
-    item = models.ForeignKey(InquiryItem, on_delete=models.CASCADE, related_name="quotes")
+    item = models.ForeignKey(InquiryItem, verbose_name=_("requested part"), on_delete=models.CASCADE, related_name="quotes")
     part = models.ForeignKey(Part, verbose_name=_("catalog part"), on_delete=models.SET_NULL, null=True, blank=True)
     kind = models.CharField(_("type"), max_length=16, choices=Kind.choices, default=Kind.ORIGINAL)
     brand_name = models.CharField(_("brand"), max_length=100, blank=True)
@@ -248,8 +256,8 @@ class Quote(models.Model):
     valid_until = models.DateField(_("price valid until"))
     note = models.CharField(_("note for the customer"), max_length=255, blank=True)
 
-    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name=_("created by"), on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(_("created at"), auto_now_add=True)
 
     class Meta:
         ordering = ["item", "sale_price"]

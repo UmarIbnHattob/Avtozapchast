@@ -19,9 +19,9 @@
     <form class="card quick-form" action="{% url 'inquiries:create' %}" method="get" aria-labelledby="qf-title">
       <h2 class="card-title" id="qf-title">{% translate "Quick request" %}</h2>
       <div class="field">
-        <label class="field-label" for="qf-vin">{% translate "VIN or frame number" %}</label>
-        <input id="qf-vin" class="vin" type="text" name="vin" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="JTMHV05J604123456" aria-describedby="qf-vin-help">
-        <p class="help" id="qf-vin-help">{% translate "Recommended: with the VIN the manager will find exactly the right part." %}</p>
+        <label class="field-label" for="qf-vehicle">{% translate "VIN or make, model and year" %}</label>
+        <input id="qf-vehicle" type="text" name="vehicle" maxlength="200" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="{% translate 'e.g. Toyota Camry 2018' %}" aria-describedby="qf-vehicle-help">
+        <p class="help" id="qf-vehicle-help">{% translate "The VIN is in the registration certificate. With it the manager finds exactly the right part." %}</p>
       </div>
       <div class="field">
         <label class="field-label" for="qf-name">{% translate "Which part do you need?" %}</label>

@@ -139,9 +139,8 @@ Eski nomlar hali ishlaydi (2–3-bosqichda olib tashlanadi): `.btn-accent` (= pr
 - **Bosh sahifa**: hero (eyebrow badge, H1, tezkor forma kartasi), qism raqami qidiruvi, `.tile` lar (keng `tile-primary`
   + 2×2), "qanday ishlaydi" (desktopda 01–04 ustunlar), ishonch bloklari, katalog kartalari, Telegram kartasi.
   `.hero`, `.steps`, `.trust`, `.truck-banner` — eski uslublar.
-- **So'rov ustasi**: pastki menyu allaqachon yashirin. `wizard-progress` → `.stepper`; navigatsiya → `.sticky-bar`
-  (Orqaga 112px + asosiy); 2-qadam — `garage_chip`, `.qty-stepper`, `.upload`, `.btn-add`; 3-qadam — `.segmented`.
-  Sarlavha: `inner_header.html` (`meta="2 / 4"`). `site.js` dagi `data-progress`, `data-prev/next` mantiqi saqlansin.
+- **So'rov shakli**: loyiha egasi qarori bilan (2026-12-27) 4 qadamli usta (`Wizard1–4`) o'rniga bitta sahifa: `.request` →
+  `.request-card` (3 maydon), `.request-more` (ixtiyoriy, yopiq), bitta `.btn-primary`. Stepper va yopishqoq panel yo'q.
 - **Narx variantlari**: `.quote` → `.option-card`; `.totals-bar` → `.sticky-bar` + `.amounts` (`[data-tick]` qo'shing);
   planshetda 300px o'ng ustun. `site.js` `initQuoteForm` `data-goods/shipping/total/advance` atributlariga tayanadi.
 - **Buyurtma kuzatish**: `ol.timeline` (`done/current` → `is-done/is-current`, `data-animate`), muddat kartasi, `.amounts`,

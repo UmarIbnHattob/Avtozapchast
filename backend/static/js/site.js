@@ -100,7 +100,7 @@
           if (stored.indexOf(String(rest.active)) !== -1) rest.active = null;
           writeGarage(rest);
         }
-        if (res.added > 0 && !document.querySelector("[data-wizard]")) window.location.reload();
+        if (res.added > 0 && !document.querySelector("[data-request-form]")) window.location.reload();
       }
     }).catch(function () { /* keyingi safar qayta urinadi */ });
   }
@@ -262,245 +262,19 @@
     update();
   }
 
-  function loadModels(makeSelect, modelSelect, makeId, modelId) {
-    var base = makeSelect.getAttribute("hx-get");
-    if (!base || !modelSelect) return Promise.resolve();
-    var url = base + "?make=" + encodeURIComponent(makeId || "") + (modelId ? "&model=" + encodeURIComponent(modelId) : "");
-    return fetch(url, { credentials: "same-origin" }).then(function (r) { return r.text(); }).then(function (html) {
-      modelSelect.innerHTML = html;
-      if (modelId) modelSelect.value = String(modelId);
-    });
-  }
-
-  // --- So'rov ustasi ---
-  function initWizard() {
-    var form = document.querySelector("[data-wizard]");
+  // --- So'rov shakli (bitta sahifa): garajdan tanlash; texpasport rasmi biriktirilsa avtomobil matni shart emas ---
+  // Maydon xatolari va "yuborilmoqda" holati — ui.js (data-validate)
+  function initRequestForm() {
+    var form = document.querySelector("[data-request-form]");
     if (!form) return;
-    form.noValidate = true;
-    var steps = Array.prototype.slice.call(form.querySelectorAll(".wizard-step[data-step]"));
-    var progress = form.querySelectorAll("[data-progress]");
-    var prevBtn = form.querySelector("[data-prev]");
-    var nextBtn = form.querySelector("[data-next]");
-    var current = 1;
-
-    var submitBtn = form.querySelector("[data-wizard-nav] [data-submit]");
-    var headerMeta = document.querySelector("[data-header-meta]");
-    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    // Avtomobil xulosasi (2-qadamdagi chip va desktop chap panel): VIN, marka/model/yil yoki matn
-    function vehicleSummary() {
-      function text(name) {
-        var el = form.querySelector("[name=" + name + "]");
-        if (!el) return "";
-        if (el.tagName === "SELECT") return el.value ? el.options[el.selectedIndex].text.replace(/\s*\(.*\)$/, "") : "";
-        return (el.value || "").trim();
-      }
-      var make = text("make"), model = text("model");
-      if (make && model.indexOf(make) === 0) make = "";
-      var label = [make, model, text("year")].filter(Boolean).join(" ") || text("vehicle_text");
-      var vin = text("vin").toUpperCase();
-      return [label, vin].filter(Boolean).join(" · ");
-    }
-    function renderVehicle() {
-      var summary = vehicleSummary();
-      document.querySelectorAll("[data-vehicle-summary]").forEach(function (el) { el.textContent = summary; });
-      document.querySelectorAll("[data-vehicle-box]").forEach(function (el) { el.hidden = !summary; });
-    }
-
-    function show(n, focus) {
-      var previous = current;
-      current = Math.max(1, Math.min(steps.length, n));
-      steps.forEach(function (s) {
-        var on = Number(s.getAttribute("data-step")) === current;
-        s.hidden = !on;
-        s.classList.remove("is-entering", "is-entering-back");
-        if (on && focus && !reduce) { void s.offsetWidth; s.classList.add(current < previous ? "is-entering-back" : "is-entering"); }
-      });
-      progress.forEach(function (p) {
-        var i = Number(p.getAttribute("data-progress"));
-        var wasDone = p.classList.contains("is-done");
-        p.classList.toggle("is-current", i === current);
-        p.classList.toggle("is-done", i < current);
-        p.classList.toggle("is-new", i < current && !wasDone && !!focus);
-        var stepper = p.parentNode;
-        if (focus && stepper && !stepper.classList.contains("is-animated")) stepper.classList.add("is-animated");
-      });
-      prevBtn.hidden = current === 1;
-      nextBtn.hidden = current === steps.length;
-      if (submitBtn) submitBtn.hidden = current !== steps.length;
-      if (headerMeta) headerMeta.textContent = current + " / " + steps.length;
-      renderVehicle();
-      if (current === steps.length) buildSummary();
-      if (focus) {
-        var title = steps[current - 1].querySelector("h2");
-        if (title) { title.setAttribute("tabindex", "-1"); title.focus({ preventScroll: true }); }
-        window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
-      }
-    }
-    form.addEventListener("click", function (e) {
-      var go = e.target.closest && e.target.closest("[data-goto]");
-      if (!go) return;
-      var target = Number(go.getAttribute("data-goto"));
-      if (target < current) show(target, true);
-    });
-    form.addEventListener("change", function (e) {
-      if (e.target && /^(vin|make|model|year|vehicle_text)$/.test(e.target.name)) renderVehicle();
+    var vehicle = form.querySelector("[name=vehicle]");
+    var photo = form.querySelector("[name=registration_photo]");
+    if (photo) photo.addEventListener("change", function () {
+      var has = !!(photo.files && photo.files.length);
+      vehicle.toggleAttribute("data-required", !has);
+      if (has && window.zapForm) window.zapForm.clearError(vehicle);
     });
 
-    function stepError(step, message) {
-      var box = step.querySelector("[data-step-error]");
-      if (!box) {
-        box = document.createElement("ul");
-        box.className = "errorlist nonfield";
-        box.setAttribute("role", "alert");
-        box.setAttribute("data-step-error", "");
-        step.insertBefore(box, step.children[1]);
-      }
-      box.innerHTML = "";
-      if (message) {
-        var li = document.createElement("li");
-        li.textContent = message;
-        box.appendChild(li);
-        box.hidden = false;
-      } else {
-        box.hidden = true;
-      }
-    }
-
-    // Qadam tekshiruvi: brauzer pufakchasi o'rniga maydon ostida xato (ui.js zapForm, §3.2) — serverdagi qoidalar bilan
-    // bir xil: majburiy maydonlar, VIN formati, telefon (normalize_phone), ustaxona nomi
-    function customCheck(c) {
-      if (c.name === "vin") {
-        var cleanVin = (c.value || "").toUpperCase().replace(/\s+/g, "");
-        c.value = cleanVin;
-        return cleanVin && !/^[A-Z0-9-]{5,20}$/.test(cleanVin) ? form.getAttribute("data-i18n-vin") : "";
-      }
-      if (c.name === "phone" && c.value.trim()) {
-        var raw = c.value.trim();
-        var digits = raw.replace(/\D/g, "");
-        var okPhone = digits.length === 9 || (digits.length === 12 && digits.indexOf("998") === 0) ||
-          (raw.charAt(0) === "+" && digits.length >= 10 && digits.length <= 15 && digits.indexOf("998") !== 0);
-        return okPhone ? "" : form.getAttribute("data-i18n-phone");
-      }
-      if (c.name === "workshop_name") {
-        var type = form.querySelector("input[name=customer_type]:checked");
-        if (type && type.value === "workshop" && !(c.value || "").trim()) return window.zapForm.message(c) ||
-          document.documentElement.getAttribute("data-i18n-required");
-      }
-      return "";
-    }
-
-    function validateStep(n) {
-      var step = steps[n - 1];
-      if (!window.zapForm) return true; // server baribir tekshiradi
-      var first = window.zapForm.validate(step, customCheck);
-      if (first) {
-        stepError(step, "");
-        window.zapForm.focus(first);
-        return false;
-      }
-      if (n === 1) {
-        var vin = form.querySelector("[name=vin]");
-        var model = form.querySelector("[name=model]");
-        var text = form.querySelector("[name=vehicle_text]");
-        if (!(vin.value || "").trim() && !model.value && !(text.value || "").trim()) {
-          stepError(step, form.getAttribute("data-i18n-vehicle"));
-          var box = step.querySelector("[data-step-error]");
-          if (box) box.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
-          vin.focus({ preventScroll: true });
-          return false;
-        }
-        stepError(step, "");
-      }
-      return true;
-    }
-
-    nextBtn.addEventListener("click", function () { if (validateStep(current)) show(current + 1, true); });
-    prevBtn.addEventListener("click", function () { show(current - 1, true); });
-
-    form.addEventListener("submit", function (e) {
-      for (var n = 1; n <= steps.length; n++) {
-        if (n !== current) show(n, false);
-        if (!validateStep(n)) {
-          e.preventDefault();
-          return;
-        }
-      }
-      var btn = e.submitter || form.querySelector("[data-submit]");
-      if (btn) { btn.classList.add("is-loading"); btn.setAttribute("aria-busy", "true"); }
-      // Ro'yxatdan o'tmagan mijoz: avtomobilni brauzer garajiga saqlash
-      var save = form.querySelector("[name=save_to_garage]");
-      if (!loggedIn && save && save.checked) {
-        var make = form.querySelector("[name=make]");
-        var model = form.querySelector("[name=model]");
-        var vinEl = form.querySelector("[name=vin]");
-        var yearEl = form.querySelector("[name=year]");
-        if (make.value || vinEl.value) {
-          var d = readGarage();
-          var v = {
-            id: Date.now(),
-            make: make.value ? parseInt(make.value, 10) : null,
-            makeName: make.value ? make.options[make.selectedIndex].text : "",
-            model: model.value ? parseInt(model.value, 10) : null,
-            modelName: model.value ? model.options[model.selectedIndex].text.replace(/\s*\(.*\)$/, "").replace(make.value ? make.options[make.selectedIndex].text + " " : "", "") : "",
-            year: yearEl.value ? parseInt(yearEl.value, 10) : null,
-            vin: vinEl.value || "",
-            title: ""
-          };
-          var dup = d.vehicles.some(function (x) { return x.make === v.make && x.model === v.model && x.year === v.year && (x.vin || "") === v.vin; });
-          if (!dup) { d.vehicles.push(v); if (!d.active) d.active = v.id; writeGarage(d); }
-        }
-      }
-    });
-
-    // Qismlar ro'yxati (Django formset)
-    var itemsBox = form.querySelector("[data-items]");
-    var template = document.getElementById("item-template");
-    var total = form.querySelector("[name=items-TOTAL_FORMS]");
-    var maxForms = form.querySelector("[name=items-MAX_NUM_FORMS]");
-    function renumber() {
-      var rows = itemsBox.querySelectorAll("[data-item-row]");
-      rows.forEach(function (row, index) {
-        row.querySelector("[data-item-num]").textContent = index + 1;
-        row.querySelectorAll("[name^=items-], [id^=id_items-], label[for^=id_items-], [aria-describedby*=id_items-]").forEach(function (el) {
-          ["name", "id", "for", "aria-describedby"].forEach(function (attr) {
-            var val = el.getAttribute(attr);
-            if (val) el.setAttribute(attr, val.replace(/items-(\d+|__prefix__)-/g, "items-" + index + "-"));
-          });
-        });
-        var remove = row.querySelector("[data-item-remove]");
-        if (remove) remove.hidden = rows.length === 1;
-        var nameInput = row.querySelector("[name$=-name]");
-        if (nameInput) nameInput.required = true;
-      });
-      total.value = rows.length;
-      var addBtn = form.querySelector("[data-item-add]");
-      if (addBtn) addBtn.hidden = maxForms && rows.length >= Number(maxForms.value || 1000);
-    }
-    form.querySelector("[data-item-add]").addEventListener("click", function () {
-      var html = template.innerHTML.replace(/__prefix__/g, String(itemsBox.children.length)).replace(/__num__/g, "");
-      var wrap = document.createElement("div");
-      wrap.innerHTML = html.trim();
-      var row = wrap.firstElementChild;
-      itemsBox.appendChild(row);
-      row.classList.add("is-entering");
-      var qty = row.querySelector("[name$=-quantity]");
-      if (qty && !qty.value) qty.value = 1;
-      renumber();
-      var first = row.querySelector("input");
-      if (first) first.focus();
-    });
-    itemsBox.addEventListener("click", function (e) {
-      var btn = e.target.closest("[data-item-remove]");
-      if (!btn) return;
-      var rows = itemsBox.querySelectorAll("[data-item-row]");
-      if (rows.length <= 1) return;
-      btn.closest("[data-item-row]").remove();
-      renumber();
-    });
-    renumber();
-
-    // Garajdan tanlash
     var pick = form.querySelector("[data-garage-pick]");
     var vehicles = loggedIn ? serverGarage() : readGarage().vehicles;
     if (pick && vehicles.length) {
@@ -509,120 +283,15 @@
         var b = document.createElement("button");
         b.type = "button";
         b.className = "chip";
-        b.setAttribute("aria-pressed", "false");
         b.textContent = vehicleTitle(v);
         b.addEventListener("click", function () {
-          var vin = form.querySelector("[name=vin]");
-          var make = form.querySelector("[name=make]");
-          var model = form.querySelector("[name=model]");
-          var year = form.querySelector("[name=year]");
-          var type = form.querySelector("[name=vehicle_type]");
-          vin.value = v.vin || "";
-          year.value = v.year || "";
-          if (type) type.value = "";
-          var finish = function () {
-            pick.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
-            renderVehicle();
-          };
-          if (v.make) {
-            make.value = String(v.make);
-            if (make.value !== String(v.make)) {
-              // marka joriy ro'yxatda yo'q (tur filtri) — ro'yxatni qayta yuklaymiz
-              var url = make.closest("form").querySelector("[name=vehicle_type]").getAttribute("hx-get");
-              fetch(url + "?make=" + v.make, { credentials: "same-origin" }).then(function (r) { return r.text(); }).then(function (html) {
-                make.innerHTML = html; make.value = String(v.make);
-                loadModels(make, model, v.make, v.model).then(finish);
-              });
-            } else {
-              loadModels(make, model, v.make, v.model).then(finish);
-            }
-          } else {
-            finish();
-          }
+          var name = [v.makeName, v.modelName, v.year].filter(Boolean).join(" ");
+          vehicle.value = [name, v.vin].filter(Boolean).join(" ");
+          pick.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+          if (window.zapForm) window.zapForm.clearError(vehicle);
         });
+        b.setAttribute("aria-pressed", "false");
         pick.appendChild(b);
-      });
-    }
-
-    initWorkshopToggle(form);
-
-    // Server xato qaytargan bo'lsa — xatosi bor birinchi qadamni ochamiz
-    var startStep = 1;
-    for (var i = 0; i < steps.length; i++) {
-      if (steps[i].querySelector(".field-error, .errorlist")) { startStep = i + 1; break; }
-    }
-    var hasErrors = !!form.querySelector(".errorlist");
-    show(startStep, false);
-    if (hasErrors) form.scrollIntoView({ block: "start" });
-  }
-
-  // 4-qadam: uchta xulosa kartasi (avtomobil, qismlar, aloqa) — "O'zgartirish" tugmasi qadamga qaytaradi
-  function buildSummary() {
-    var form = document.querySelector("[data-wizard]");
-    if (!form) return;
-    function val(name) {
-      var el = form.querySelector("[name=" + name + "]");
-      if (!el) return "";
-      if (el.closest(".workshop-field[hidden]")) return "";
-      if (el.tagName === "SELECT") return el.value ? el.options[el.selectedIndex].text : "";
-      if (el.type === "radio") {
-        var c = form.querySelector("[name=" + name + "]:checked");
-        return c ? c.parentElement.textContent.trim() : "";
-      }
-      if (el.type === "checkbox") return "";
-      if (el.type === "file") return el.files && el.files.length ? el.files[0].name : "";
-      return (el.value || "").trim();
-    }
-    function label(name) {
-      var wrap = form.querySelector('[data-field="' + name + '"]');
-      var l = wrap ? wrap.querySelector(".field-label, label, legend") : null;
-      return l ? l.textContent.replace("*", "").replace(/\s+/g, " ").trim() : name;
-    }
-    function rows(box, names) {
-      if (!box) return;
-      box.innerHTML = "";
-      names.forEach(function (n) {
-        var v = val(n);
-        if (!v) return;
-        var div = document.createElement("div");
-        var dt = document.createElement("dt"); dt.textContent = label(n);
-        var dd = document.createElement("dd"); dd.textContent = v;
-        if (n === "vin" || n === "phone") dd.className = "tabular";
-        div.appendChild(dt); div.appendChild(dd); box.appendChild(div);
-      });
-      if (!box.children.length) {
-        var empty = document.createElement("div");
-        empty.innerHTML = "<dd>—</dd>";
-        box.appendChild(empty);
-      }
-    }
-    rows(form.querySelector('[data-summary="vehicle"]'), ["vin", "vehicle_type", "make", "model", "year", "engine", "vehicle_text", "registration_photo"]);
-    rows(form.querySelector('[data-summary="contact"]'), ["customer_name", "phone", "region", "contact_method", "customer_type", "workshop_name", "comment"]);
-    var parts = form.querySelector('[data-summary="parts"]');
-    if (parts) {
-      parts.innerHTML = "";
-      form.querySelectorAll("[data-item-row]").forEach(function (row) {
-        var name = row.querySelector("[name$=-name]");
-        var num = row.querySelector("[name$=-part_number]");
-        var qty = row.querySelector("[name$=-quantity]");
-        var photo = row.querySelector("input[type=file]");
-        if (!name || !name.value.trim()) return;
-        var li = document.createElement("li");
-        var title = document.createElement("span");
-        title.className = "review-part-name";
-        title.textContent = name.value.trim();
-        var q = document.createElement("span");
-        q.className = "review-part-qty";
-        q.textContent = "× " + (qty && qty.value ? qty.value : 1);
-        li.appendChild(title); li.appendChild(q);
-        var meta = [num && num.value.trim(), photo && photo.files && photo.files.length ? photo.files[0].name : ""].filter(Boolean).join(" · ");
-        if (meta) {
-          var m = document.createElement("span");
-          m.className = "review-part-meta";
-          m.textContent = meta;
-          li.appendChild(m);
-        }
-        parts.appendChild(li);
       });
     }
   }
@@ -864,16 +533,6 @@
     tick();
   }
 
-  // --- HTMX: marka almashtirilganda model ro'yxatini tozalash ---
-  document.addEventListener("htmx:afterSwap", function (e) {
-    var target = e.detail && e.detail.target;
-    if (target && target.tagName === "SELECT" && target.name === "make") {
-      var form = target.closest("form");
-      var model = form ? form.querySelector("select[name=model]") : null;
-      if (model) model.innerHTML = '<option value="">' + (model.options[0] ? model.options[0].text : "—") + "</option>";
-    }
-  });
-
   // Marka tanlanmasdan (guruhlangan ro'yxatdan) model tanlansa — markani ham belgilaymiz
   document.addEventListener("change", function (e) {
     var model = e.target;
@@ -909,9 +568,9 @@
   catalogRedirect();
   syncGarage();
   initLocalGarage();
-  initWizard();
+  initRequestForm();
   initQuoteForm();
   initGallery();
   initOtpForms();
-  document.querySelectorAll("form").forEach(function (f) { if (!f.hasAttribute("data-wizard")) initWorkshopToggle(f); });
+  document.querySelectorAll("form").forEach(initWorkshopToggle);
 })();

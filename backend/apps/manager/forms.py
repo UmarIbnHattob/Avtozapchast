@@ -11,6 +11,7 @@ from django.utils.translation import gettext_lazy as _
 from apps.core.models import Holiday, Region
 from apps.core.utils import is_valid_vin, normalize_phone, normalize_vin
 from apps.inquiries.models import Channel, Inquiry, Quote
+from apps.inquiries.parsing import parse_parts
 from apps.orders.models import Order, Payment, ReturnRequest, Shipment
 from apps.suppliers.models import Currency, CurrencyRate, Supplier
 
@@ -101,52 +102,6 @@ class StaffLoginForm(AuthenticationForm):
 
 
 # --- Tez qo'shish -------------------------------------------------------------------------
-
-# Soni faqat aniq yozilgan bo'lsa olinadi (qator yoki "|" dan oldingi qism oxirida):
-#   "Moy filtri × 2", "Moy filtri *2", "Moy filtri, x2", "Moy filtri - x2", "Amortizator 2 ta", "Svecha 4 dona".
-# Lotin "x" faqat oldida vergul/chiziqcha bo'lsa — "Kolodka bmw x5", "Bolt M8 x 20" — model/o'lcham, son emas.
-_QTY_PATTERNS = (
-    re.compile(r"^(?P<name>.+?)\s*[×*]\s*(?P<q>\d{1,3})$"),
-    re.compile(r"^(?P<name>.+?)\s*[,;\-–—]\s*[xXхХ]\s*(?P<q>\d{1,3})$"),
-    re.compile(r"^(?P<name>.+?)[\s,;\-–—]+(?P<q>\d{1,3})\s*(?i:ta|dona|шт|pcs|pc)\.?$"),
-)
-# "|" dan keyingi qism raqam — unda bo'shliq + "x3" model nomi bo'lishi mumkin emas, son deb olinadi
-_QTY_AFTER_NUMBER = re.compile(r"^(?P<name>.+?)\s+[xXхХ]\s*(?P<q>\d{1,3})$")
-_NAME_TRAILING = " ,;-–—"
-
-
-def _split_quantity(text: str, part_number: bool = False) -> tuple[str, int | None]:
-    text = text.strip()
-    patterns = _QTY_PATTERNS + ((_QTY_AFTER_NUMBER,) if part_number else ())
-    for pattern in patterns:
-        match = pattern.match(text)
-        if match:
-            name = match.group("name").strip().rstrip(_NAME_TRAILING).strip()
-            if name:
-                return name, int(match.group("q"))
-    return text, None
-
-
-def parse_parts(text: str) -> list[dict]:
-    """Har bir qator — bitta qism. Oxirida "× 2" (yoki *2, "2 ta", "2 dona") bo'lsa — soni.
-    "nomi | raqami" ko'rinishida yozilsa, raqam alohida olinadi (son "|" dan oldin ham, keyin ham yozilishi mumkin)."""
-    items = []
-    for raw in (text or "").splitlines():
-        line = raw.strip().lstrip("-•*").strip()
-        if not line:
-            continue
-        part_number = ""
-        if "|" in line:
-            line, part_number = (x.strip() for x in line.split("|", 1))
-        line, quantity = _split_quantity(line)
-        if quantity is None and part_number:
-            part_number, quantity = _split_quantity(part_number, part_number=True)
-        if not line:
-            continue
-        quantity = quantity or 1
-        items.append({"name": line[:255], "part_number": part_number[:64], "quantity": max(1, min(quantity, 999))})
-    return items
-
 
 # Foydalanuvchi nomlari: Instagram — harf, raqam, nuqta, pastki chiziq (30 gacha); Telegram — 5–32, nuqtasiz
 _INSTAGRAM_USERNAME = re.compile(r"^[A-Za-z0-9._]{1,30}$")

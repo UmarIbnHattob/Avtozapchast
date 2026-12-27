@@ -19,6 +19,7 @@ from apps.core.models import BusinessSettings, Region
 from apps.core.utils import is_valid_vin, normalize_phone, normalize_vin
 from apps.customers.models import Customer, TelegramLoginToken
 from apps.inquiries.models import Channel, Inquiry, Quote
+from apps.inquiries.parsing import match_vehicle  # noqa: F401 — bot/handlers/request.py ishlatadi
 from apps.inquiries.services import (
     change_inquiry_status,
     create_inquiry,
@@ -51,7 +52,6 @@ MAX_ITEMS = 20
 MAX_TEXT = 255
 NUMBER_RE = re.compile(r"\b([ZBzb])\s*-?\s*(\d{4})\s*-?\s*(\d{1,6})\b")
 _QTY_RE = re.compile(r"^(?P<name>.+?)\s*(?:[x×х*]\s*(?P<q1>\d{1,3})|[-–—,]?\s*(?P<q2>\d{1,3})\s*(?:dona|шт|pcs|pc|дона)\.?)$", re.IGNORECASE)
-_YEAR_RE = re.compile(r"\b(19[5-9]\d|20[0-4]\d)\b")
 
 ORDER_FINAL_STATUSES = (Order.Status.COMPLETED, Order.Status.CANCELLED, Order.Status.RETURNED)
 
@@ -398,28 +398,6 @@ def validate_vin(text: str) -> str:
     """To'g'ri VIN/kuzov raqami bo'lsa — normallashtirilgan qiymat, aks holda bo'sh satr."""
     vin = normalize_vin(text)
     return vin if is_valid_vin(vin) else ""
-
-
-def match_vehicle(text: str) -> dict:
-    """"Toyota Land Cruiser 200 2015" → marka, model (ro'yxatda bo'lsa) va yil."""
-    text = (text or "").strip()
-    result = {"vehicle_text": text[:200], "make_id": None, "model_id": None, "year": None}
-    year = _YEAR_RE.search(text)
-    if year:
-        result["year"] = int(year.group(1))
-    low = f" {text.lower()} "
-    makes = sorted(Make.objects.filter(is_active=True).values_list("id", "name"), key=lambda m: -len(m[1]))
-    for make_id, name in makes:
-        if f" {name.lower()} " in low:
-            result["make_id"] = make_id
-            make = Make.objects.get(pk=make_id)
-            models_ = sorted(make.models.filter(is_active=True).values_list("id", "name"), key=lambda m: -len(m[1]))
-            for model_id, model_name in models_:
-                if f" {model_name.lower()} " in low:
-                    result["model_id"] = model_id
-                    break
-            break
-    return result
 
 
 def active_regions(language: str = "") -> list[tuple[int, str]]:

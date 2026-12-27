@@ -316,19 +316,6 @@ def test_models_options(client, make_model):
     assert f'value="{model.pk}"' not in response.content.decode()
 
 
-def test_makes_options(client, make_model):
-    from apps.vehicles.models import VehicleType
-
-    make, _model = make_model
-    car = VehicleType.objects.get(code="car")
-    html = client.get(reverse("customers:makes_options"), {"vehicle_type": car.pk}).content.decode()
-    assert make.name in html
-    other = VehicleType.objects.exclude(pk=car.pk).first()
-    if other:
-        html = client.get(reverse("customers:makes_options"), {"vehicle_type": other.pk}).content.decode()
-        assert make.name not in html
-
-
 # --- Tekshiruv (QA) tuzatishlari ---------------------------------------------------------
 
 

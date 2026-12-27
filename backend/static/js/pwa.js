@@ -41,7 +41,7 @@
   // Bunday sahifalarda pastdan chiqadigan banner/xabarlar ko'rsatilmaydi — tugma va maydonlarni yopmasin.
   function isBusyPage() {
     return !!document.querySelector(
-      'main form:not([role="search"]), form[method="post" i] input[type=file], .totals-bar, [data-wizard], [data-no-install-banner]'
+      'main form:not([role="search"]), form[method="post" i] input[type=file], .totals-bar, [data-no-install-banner]'
     );
   }
   function all(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
@@ -67,9 +67,14 @@
   // qolsa — ko'rinadigan joyga suriladi. Brauzer o'zi faqat ekrandan tashqaridagi maydonni suradi (scroll-padding
   // ni har doim ham hisobga olmaydi), panel ostidagisini emas. WCAG 2.2 SC 2.4.11.
   var STICKY_BARS = ".bottom-nav, .sticky-actions, .sticky-bar, .totals-bar, .pwa-banner, .pwa-toast, .topbar, .app-header, .offline-banner";
+  var lastPointerDown = 0;
+  document.addEventListener("pointerdown", function () { lastPointerDown = Date.now(); }, true);
   function revealFocused() {
     var el = document.activeElement;
     if (!isTextField(el) || !el.getBoundingClientRect) return;
+    // Sichqoncha/barmoq bilan ochilgan <select>: sahifa surilsa brauzer ochiq ro'yxatni darhol yopib qo'yadi —
+    // faqat klaviatura bilan (Tab) kelinganda suriladi (:focus-visible yaramaydi — Chrome'da bosilganda ham mos keladi)
+    if (el.tagName === "SELECT" && Date.now() - lastPointerDown < 1000) return;
     var vv = window.visualViewport;
     var viewTop = vv ? vv.offsetTop : 0;
     var viewBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
@@ -405,11 +410,8 @@
           else if (dlg.close) dlg.close(); else dlg.removeAttribute("open");
           return;
         }
-        var det = document.querySelector("details[open].vin-hint, details[open][data-close-on-back]");
+        var det = document.querySelector("details[open][data-close-on-back]");
         if (det) { det.removeAttribute("open"); return; }
-        var wizard = document.querySelector("[data-wizard]");
-        var prev = wizard && wizard.querySelector("[data-prev]");
-        if (prev && !prev.hidden && !prev.disabled) { prev.click(); return; }
         if (formDirty && !window.confirm(i18n("leave-form", "Leave this page? The data you entered will be lost."))) return;
         formDirty = false;
         if (ev && ev.canGoBack) window.history.back();

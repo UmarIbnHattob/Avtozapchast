@@ -74,15 +74,15 @@ main:focus { outline: none; }
 
 /* --- Pastki menyu (telefon va planshet) --- */
 @media (min-width: 1024px) { .customer-nav { display: none; } }
-/* So'rov ustasi va yopishqoq amal paneli bor sahifalarda yashiriladi (§3.8) */
-body:has([data-wizard]) .customer-nav, body:has(.sticky-bar) .customer-nav,
+/* Yopishqoq amal paneli bor sahifalarda yashiriladi (§3.8) */
+body:has(.sticky-bar) .customer-nav,
 html.has-totals-bar .customer-nav, html.has-sticky-actions .customer-nav { display: none; }
 /* Ekran klaviaturasi ochiq: pastki menyu yashiriladi (maydonni yopmasin) */
 @media (max-height: 600px) { .kb-open .customer-nav { display: none; } }
 @media (max-width: 1023.98px) {
   body:has(> .customer-nav) .site-footer { padding-bottom: calc(var(--space-5) + var(--bottom-nav-h) + var(--safe-bottom)); }
   body:has(> .customer-nav) .pwa-banner { bottom: calc(var(--space-3) + var(--bottom-nav-h) + var(--safe-bottom)); }
-  body:has([data-wizard]) .site-footer, body:has(.sticky-bar) .site-footer {
+  body:has(.sticky-bar) .site-footer {
     padding-bottom: calc(var(--space-5) + var(--safe-bottom));
   }
 }
@@ -452,113 +452,36 @@ html:has(.sticky-bar) { scroll-padding-bottom: calc(var(--sticky-bottom-h, 10rem
 }
 @media (prefers-reduced-motion: reduce) { .part-card-link, .cat-tile { transition-property: border-color; } .part-card-link:hover, .part-card-link:active, .cat-tile:hover, .cat-tile:active { transform: none; } }
 
-/* ============================== So'rov ustasi (§5.1 Wizard) ============================== */
-.wizard { display: grid; gap: var(--space-4); padding-top: var(--space-4); padding-bottom: 0; }
-.wizard-aside, .wizard-main { min-width: 0; }
-.wizard-main { display: grid; gap: var(--space-4); align-content: start; }
-.wizard-main > * { margin: 0; }
-.wizard-title, .wizard-intro { display: none; }
-.wizard-stepper { margin: 0; }
-.wizard-vehicle { display: none; }
-.stepper-dot .icon { display: none; }
-.stepper > li.is-done .stepper-dot .icon { display: block; }
-.stepper > li.is-done .stepper-num { display: none; }
-.wizard-step { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
-.wizard-step > * { margin: 0; min-width: 0; }
-.js .wizard-step[hidden] { display: none; }
-.wizard-step.is-entering { animation: step-in var(--duration-slow) var(--ease-standard) both; }
-.wizard-step.is-entering-back { animation: step-in-back var(--duration-slow) var(--ease-standard) both; }
-@keyframes step-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
-@keyframes step-in-back { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
-.step-head > * { margin: 0; }
-.step-head h2 { font-size: var(--font-size-xl); line-height: 1.25; letter-spacing: -0.01em; }
-.step-head h2:focus { outline: none; }
-.step-head p { margin-top: 4px; color: var(--color-text-muted); font-size: 14px; }
-.step-num { color: var(--color-accent-text); font-variant-numeric: tabular-nums; }
-.js .step-num { display: none; } /* JS bilan stepper raqamni ko'rsatadi; JS'siz qadamlar ketma-ket raqamlanadi */
-.wizard .card > .field:last-child, .wizard .card > .form-grid:last-child > .field:last-child { margin-bottom: 0; }
-.or-divider { margin: 0; }
-
-/* VIN qayerda? (ochiladigan) */
-.vin-hint { margin-top: var(--space-3); border-radius: var(--radius-sm); background: var(--color-surface-2); }
-.vin-hint summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; cursor: pointer; list-style: none;
-  font-size: 14px; font-weight: 600; color: var(--color-accent-text); }
-.vin-hint summary::-webkit-details-marker { display: none; }
-.vin-hint summary > span { flex: 1; }
-.vin-hint-chevron { transition: transform var(--duration-base) var(--ease-standard); }
-.vin-hint[open] .vin-hint-chevron { transform: rotate(180deg); }
-.vin-hint-body { padding: 0 12px 12px 42px; font-size: 14px; color: var(--color-text); }
-.vin-hint[open] .vin-hint-body { animation: fade-in var(--duration-base) var(--ease-standard); }
-.vin-hint-body ul { margin: 0 0 var(--space-2); padding-left: 1rem; display: grid; gap: 4px; }
-.vin-hint-body p { margin: 0; color: var(--color-text-muted); }
+/* ============================== So'rov shakli (bitta sahifa) ============================== */
+.request { display: grid; gap: var(--space-4); max-width: calc(560px + 2 * var(--gutter)); padding-top: var(--space-4); }
+.request > * { min-width: 0; margin: 0; }
+.request-head { display: grid; gap: 6px; }
+.request-head > * { margin: 0; }
+.request-title { display: none; } /* telefonda sarlavha yuqori panelda */
+.request-head p { color: var(--color-text-muted); font-size: 15px; line-height: 1.45; }
+.request-card { display: grid; gap: var(--space-4); }
+.request-card > * { margin: 0; min-width: 0; }
+.request-card .quick-form-note { margin-top: calc(-1 * var(--space-1, 4px)); }
+.request-more { border-radius: var(--radius-sm); background: var(--color-surface-2); }
+.request-more > summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; cursor: pointer; list-style: none;
+  border-radius: inherit; font-size: 14px; font-weight: 600; color: var(--color-accent-text); }
+.request-more > summary::-webkit-details-marker { display: none; }
+.request-more > summary > span { flex: 1; }
+.request-more .opt { font-weight: 400; color: var(--color-text-muted); }
+.request-more-chevron { transition: transform var(--duration-base) var(--ease-standard); }
+.request-more[open] .request-more-chevron { transform: rotate(180deg); }
+.request-more-body { display: grid; gap: var(--space-4); padding: var(--space-2) 14px 14px; }
+.request-more-body > * { margin: 0; min-width: 0; }
+.request-more[open] .request-more-body { animation: fade-in var(--duration-base) var(--ease-standard); }
+@media (min-width: 1024px) {
+  .request { padding-block: var(--space-8); }
+  .request-title { display: block; font-size: 28px; letter-spacing: -0.02em; }
+}
+@media (prefers-reduced-motion: reduce) { .request-more[open] .request-more-body { animation: none; } }
 
 /* Garajdan tanlash */
 .garage-pick { align-items: center; }
 .garage-pick-label { flex-basis: 100%; font-size: var(--font-size-sm); font-weight: 500; }
-.vehicle-chip { justify-self: start; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; color: var(--color-text); }
-.vehicle-chip .icon:last-of-type { color: var(--color-text-muted); }
-
-/* Qism kartalari */
-.item-list { display: grid; gap: var(--space-3); }
-.item-card.is-entering { animation: rise-in var(--duration-slow) var(--ease-standard) both; }
-.item-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin: -6px -6px var(--space-2) 0; }
-.item-card-title { margin: 0; font-size: 16px; }
-.item-remove { border-color: transparent; color: var(--color-text-muted); }
-.item-remove:hover { background: var(--color-danger-soft); color: var(--color-danger-text); }
-.item-card-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-3); align-items: end; }
-.field:has(> .qty-stepper) { opacity: 1; } /* minimal qiymatda "−" o'chiq — maydon xira bo'lmasin */
-.item-card-row > * { min-width: 0; }
-@media (max-width: 359.98px) { .item-card-row { grid-template-columns: 1fr; } }
-
-/* 4-qadam: xulosa kartalari */
-.review { display: grid; gap: var(--space-3); }
-.review-card .card-head { margin: -6px -8px var(--space-3) 0; }
-.review-card .card-title { font-size: 16px; }
-.review-parts { list-style: none; margin: 0; padding: 0; display: grid; }
-.review-parts li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--space-3); padding: 10px 0; border-top: 1px solid var(--color-border); }
-.review-parts li:first-child { border-top: 0; padding-top: 0; }
-.review-parts li:last-child { padding-bottom: 0; }
-.review-part-name { font-weight: 500; overflow-wrap: anywhere; }
-.review-part-qty { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
-.review-part-meta { grid-column: 1 / -1; font-size: var(--font-size-sm); color: var(--color-text-muted); font-variant-numeric: normal; overflow-wrap: anywhere; }
-.consent-card { padding-block: var(--space-2); }
-
-/* Yopishqoq panel: telefonda ekran pastida (forma ichida), desktopda forma ostida oddiy qator */
-.wizard-bar { margin: var(--space-2) calc(-1 * var(--gutter)) 0; }
-.wizard-bar .btn-secondary { flex: 0 0 auto; min-width: 112px; }
-.wizard-bar .btn-primary { flex: 1 1 auto; }
-@media (min-width: 768px) {
-  .wizard { max-width: calc(560px + 2 * var(--gutter)); }
-  /* Planshetda panel — suzuvchi karta (radius 20), ekran pastidan 12px yuqorida */
-  .wizard-bar { bottom: 12px; margin: var(--space-2) 0 var(--space-3); padding: 12px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
-}
-@media (min-width: 1024px) {
-  .wizard { max-width: calc(var(--content-max) + 2 * var(--gutter)); grid-template-columns: 280px minmax(0, 640px); column-gap: 56px; justify-content: center; padding-bottom: var(--space-8); }
-  .wizard-aside { position: sticky; top: calc(var(--header-h) + var(--safe-top) + var(--space-6)); align-self: start; display: grid; gap: var(--space-5); }
-  .wizard-title { display: block; margin: 0; font-size: 28px; letter-spacing: -0.02em; }
-  .wizard-intro { display: block; margin: -12px 0 0; color: var(--color-text-muted); font-size: 15px; }
-  /* Vertikal stepper (§3.4) */
-  .wizard-stepper { grid-template-columns: 1fr; gap: 0; }
-  .wizard-stepper > li { flex-direction: row; align-items: center; gap: var(--space-3); min-height: 56px; text-align: left; }
-  .wizard-stepper > li:not(:last-child)::after, .wizard-stepper > li:not(:last-child)::before { top: 42px; left: 13px; width: 2px; height: calc(100% - 28px); transform-origin: 50% 0; }
-  .wizard-stepper > li:not(:last-child)::before { transform: scaleY(0); }
-  .wizard-stepper > li.is-done::before { transform: scaleY(1); }
-  .js .wizard-stepper.is-animated > li.is-done.is-new::before { animation-name: draw-y; }
-  .wizard-stepper .stepper-label { font-size: 15px; }
-  .wizard-vehicle:not([hidden]) { display: grid; gap: 6px; padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-glass); }
-  .wizard-vehicle .overline { margin: 0; }
-  .wizard-vehicle-text { display: flex; gap: 10px; margin: 0; font-weight: 600; overflow-wrap: anywhere; }
-  .wizard-vehicle-text .icon { flex: none; color: var(--color-accent-text); }
-  .vehicle-chip { display: none !important; }
-  .wizard-stepper.stepper { display: grid; }
-  .wizard-bar { position: static; margin: var(--space-2) 0 0; padding: 0; background: none; border: 0; box-shadow: none; }
-  .wizard-bar .sticky-bar-actions { justify-content: flex-end; }
-  .wizard-bar .btn-primary { flex: 0 0 auto; min-width: 200px; }
-  .step-head h2 { font-size: 26px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .wizard-step.is-entering, .wizard-step.is-entering-back, .item-card.is-entering, .vin-hint[open] .vin-hint-body { animation: none; }
-}
 
 /* ============================== So'rov sahifasi va narx variantlari (§5.1 Options, §3.3) ============================== */
 /* Holat belgisi: tor telefonda (<480) sahifa sarlavhasi yonida (ichki sarlavhada raqam qisqarmasin), 480–1023 da ichki sarlavhada */

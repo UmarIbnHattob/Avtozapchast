@@ -121,7 +121,8 @@ class GarageVehicleForm(forms.Form):
         if allow_vin_only:
             self.fields["make"].required = False
         self.fields["make"].widget.attrs.update(
-            {"hx-get": reverse("customers:models_options"), "hx-target": "#id_model", "hx-trigger": "change"}
+            {"hx-get": reverse("customers:models_options"), "hx-target": "#id_model", "hx-trigger": "change",
+             "hx-disabled-elt": "#id_model"}
         )
         make_id = self.data.get("make") if self.is_bound else self.initial.get("make")
         setup_model_field(self, make_id)

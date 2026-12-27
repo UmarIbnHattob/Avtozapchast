@@ -1,4 +1,4 @@
-"""Saytdagi so'rov ustasi (4 qadam) va so'rovning maxfiy havoladagi sahifasi."""
+"""Saytdagi so'rov shakli (bitta sahifa) va so'rovning maxfiy havoladagi sahifasi."""
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -10,13 +10,14 @@ from django.views.decorators.cache import never_cache
 
 from apps.catalog.models import Part
 from apps.core.utils import normalize_vin
-from apps.customers.models import Customer, GarageVehicle
+from apps.customers.models import Customer
 from apps.customers.security import client_ip, current_customer, hit, rate_limited
 from apps.orders.services import create_order_from_quotes, selection_totals
 from apps.vehicles.models import Make, VehicleModel
 
-from .forms import ChooseDeliveryForm, InquiryForm, InquiryItemFormSet
+from .forms import ChooseDeliveryForm, InquiryForm
 from .models import Inquiry, Quote
+from .parsing import parse_vehicle
 from .services import create_inquiry, get_or_create_customer
 
 # Bitta IP manzildan soatiga ko'pi bilan shuncha so'rov (spamdan himoya)
@@ -31,64 +32,46 @@ def _int_or_none(value):
         return None
 
 
+def _line(value, limit=255) -> str:
+    return " ".join((value or "").split())[:limit]
+
+
 def _prefill(request, customer):
-    """GET parametrlari (bosh sahifa, katalog, qidiruv) va kirgan mijoz ma'lumotidan boshlang'ich qiymatlar."""
-    initial = {}
-    item = {"quantity": 1}
-    vin = normalize_vin(request.GET.get("vin", ""))[:20]
-    if vin:
-        initial["vin"] = vin
-    if request.GET.get("name"):
-        item["name"] = request.GET["name"].strip()[:255]
-    if request.GET.get("number"):
-        item["part_number"] = request.GET["number"].strip()[:64]
-    part_id = _int_or_none(request.GET.get("part"))
-    if part_id:
-        part = Part.objects.select_related("brand").filter(pk=part_id).first()
-        if part:
-            item["name"] = part.name
-            item["part_number"] = part.number
-            item["note"] = _("From the catalogue: %(brand)s %(number)s") % {
-                "brand": part.brand.name,
-                "number": part.number,
-            }
-    make_id = _int_or_none(request.GET.get("make"))
-    if make_id and Make.objects.filter(pk=make_id, is_active=True).exists():
-        initial["make"] = make_id
-        model_id = _int_or_none(request.GET.get("model"))
-        if model_id and VehicleModel.objects.filter(pk=model_id, make_id=make_id).exists():
-            initial["model"] = model_id
-    year = _int_or_none(request.GET.get("year"))
-    if year and 1950 <= year <= 2100:
-        initial["year"] = year
+    """GET parametrlari (bosh sahifa, garaj, katalog, qidiruv) va kirgan mijoz ma'lumotidan boshlang'ich qiymatlar."""
+    params = request.GET
+    vehicle = _line(params.get("vehicle"), 200)
+    if not vehicle:
+        words = []
+        make = Make.objects.filter(pk=_int_or_none(params.get("make")), is_active=True).first()
+        if make:
+            words.append(make.name)
+            model = VehicleModel.objects.filter(pk=_int_or_none(params.get("model")), make=make).first()
+            if model:
+                words.append(model.name)
+        year = _int_or_none(params.get("year"))
+        if year and 1950 <= year <= 2100:
+            words.append(str(year))
+        words.append(normalize_vin(params.get("vin", ""))[:20])
+        vehicle = " ".join(w for w in words if w)
+
+    name, number = _line(params.get("name")), _line(params.get("number"), 64)
+    part = Part.objects.select_related("brand").filter(pk=_int_or_none(params.get("part"))).first()
+    if part:
+        name, number = f"{part.name} {part.brand.name}", part.number
+    # Raqam qavsda ko'rsatiladi — parse_parts uni qaytadan ajratib oladi
+    initial = {"vehicle": vehicle, "parts": f"{name} ({number})" if name and number else name or number}
     if customer:
-        initial.update(
-            {
-                "customer_name": customer.name,
-                "phone": customer.phone or "",
-                "region": customer.region_id,
-                "customer_type": customer.customer_type,
-                "workshop_name": customer.workshop_name,
-            }
-        )
-    return initial, item
+        initial.update({"customer_name": customer.name, "phone": customer.phone or ""})
+    return initial
 
 
 def _update_logged_in_customer(customer: Customer, data: dict) -> list[str]:
     """Kirgan mijozning bo'sh maydonlarini to'ldiradi. Qo'shimcha izoh qatorlarini qaytaradi."""
     notes = []
     changed = []
-    for field, value in (
-        ("name", data.get("customer_name")),
-        ("region", data.get("region")),
-        ("workshop_name", data.get("workshop_name")),
-    ):
-        if value and not getattr(customer, field):
-            setattr(customer, field, value)
-            changed.append(field)
-    if data.get("customer_type") == Customer.Type.WORKSHOP and customer.customer_type != Customer.Type.WORKSHOP:
-        customer.customer_type = Customer.Type.WORKSHOP
-        changed.append("customer_type")
+    if data.get("customer_name") and not customer.name:
+        customer.name = data["customer_name"]
+        changed.append("name")
     phone = data["phone"]
     if not customer.phone:
         if not Customer.objects.filter(phone=phone).exclude(pk=customer.pk).exists():
@@ -106,110 +89,67 @@ def _update_logged_in_customer(customer: Customer, data: dict) -> list[str]:
     return notes
 
 
-def _save_to_garage(customer: Customer, data: dict):
-    make, model, vin, year = data.get("make"), data.get("model"), data.get("vin") or "", data.get("year")
-    if not (make or vin):
-        return
-    exists = customer.garage.filter(make=make, model=model, year=year, vin=vin).exists()
-    if exists:
-        return
-    GarageVehicle.objects.create(
-        customer=customer,
-        vehicle_type=data.get("vehicle_type") or (model.vehicle_type if model else None),
-        make=make,
-        model=model,
-        year=year,
-        vin=vin,
-        is_primary=not customer.garage.filter(is_primary=True).exists(),
-    )
-
-
 def create(request):
     customer = current_customer(request)
     rate_key = f"inquiry:{client_ip(request)}"
     status = 200
     if request.method == "POST":
-        form = InquiryForm(request.POST, request.FILES)
-        formset = InquiryItemFormSet(request.POST, request.FILES, prefix="items")
+        form = InquiryForm(request.POST, request.FILES, customer=customer)
         if rate_limited(rate_key, INQUIRY_RATE_LIMIT, RATE_WINDOW, increment=False):
             form.is_valid()
             form.add_error(None, _("Too many requests from your network. Please try again in an hour or write to us in Telegram."))
             status = 429
         else:
             form_ok = form.is_valid()
-            formset_ok = formset.is_valid()
             if request.POST.get("website"):
                 # Honeypot to'ldirilgan — bot. Hisoblagich oshiriladi.
                 hit(rate_key, RATE_WINDOW)
-            if form_ok and formset_ok:
-                inquiry = _create_from_forms(request, customer, form.cleaned_data, formset)
+            if form_ok:
+                inquiry = _create_from_form(customer, form.cleaned_data)
                 hit(rate_key, RATE_WINDOW)
                 return redirect(inquiry.get_public_url() + "?new=1")
             status = 400
         # Xatoli shaklda brauzer fayllarni qayta yubormaydi — mijozga rasmlarni qayta biriktirishni aytamiz
         photos_dropped = any(f for f in request.FILES.values())
     else:
-        initial, item_initial = _prefill(request, customer)
-        form = InquiryForm(initial=initial)
-        formset = InquiryItemFormSet(prefix="items", initial=[item_initial])
+        form = InquiryForm(initial=_prefill(request, customer), customer=customer)
         photos_dropped = False
     return render(
         request,
         "inquiries/create.html",
-        {"form": form, "formset": formset, "photos_dropped": photos_dropped},
+        {"form": form, "photos_dropped": photos_dropped},
         status=status,
     )
 
 
-def _create_from_forms(request, customer, data, formset) -> Inquiry:
+def _create_from_form(customer, data) -> Inquiry:
     language = get_language() or "uz"
     comment = (data.get("comment") or "").strip()
     if customer:
         notes = _update_logged_in_customer(customer, data)
         if notes:
             comment = "\n".join([comment, *notes]).strip()
-        if data.get("save_to_garage"):
-            _save_to_garage(customer, data)
     else:
         customer = get_or_create_customer(
-            phone=data["phone"],
-            name=data.get("customer_name", ""),
-            region=data.get("region"),
-            customer_type=data.get("customer_type", ""),
-            workshop_name=data.get("workshop_name", ""),
-            language=language,
-            consent=True,
+            phone=data["phone"], name=data.get("customer_name", ""), language=language, consent=True
         )
-    items = []
-    for item_form in formset.forms:
-        cd = getattr(item_form, "cleaned_data", None) or {}
-        if not cd.get("name"):
-            continue
-        items.append(
-            {
-                "name": cd["name"],
-                "part_number": cd.get("part_number", ""),
-                "quantity": cd.get("quantity") or 1,
-                "note": cd.get("note", ""),
-                "photo": cd.get("photo"),
-            }
-        )
-    model = data.get("model")
+    items = data["parts"]
+    if data.get("part_photo"):
+        items[0]["photo"] = data["part_photo"]
+    vehicle = parse_vehicle(data["vehicle"])
+    model = VehicleModel.objects.filter(pk=vehicle["model_id"]).select_related("vehicle_type").first()
     return create_inquiry(
         customer,
         items,
         channel="site",
         language=language,
-        vin=data.get("vin", ""),
-        vehicle_type=data.get("vehicle_type") or (model.vehicle_type if model else None),
-        make=data.get("make"),
+        vin=vehicle["vin"],
+        vehicle_type=model.vehicle_type if model else None,
+        make_id=vehicle["make_id"],
         model=model,
-        vehicle_text=(data.get("vehicle_text") or "").strip(),
-        year=data.get("year"),
-        engine=(data.get("engine") or "").strip(),
+        vehicle_text=vehicle["vehicle_text"],
+        year=vehicle["year"],
         registration_photo=data.get("registration_photo") or "",
-        region=data.get("region"),
-        contact_method=data.get("contact_method") or Inquiry.ContactMethod.CALL,
         customer_comment=comment,
     )
 

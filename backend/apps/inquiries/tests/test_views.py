@@ -1,9 +1,11 @@
+import re
+
 import pytest
 from django.urls import reverse
-from django.utils import translation
+from django.utils import timezone, translation
 
 from apps.customers.middleware import SESSION_KEY
-from apps.customers.models import Customer, GarageVehicle
+from apps.customers.models import Customer
 from apps.inquiries.models import Inquiry
 from apps.orders.models import Order
 from conftest import add_quote, make_png
@@ -18,208 +20,176 @@ def _default_language():
     translation.activate("uz")
 
 
-def management(total=1, initial=1):
-    return {
-        "items-TOTAL_FORMS": str(total),
-        "items-INITIAL_FORMS": str(initial),
-        "items-MIN_NUM_FORMS": "1",
-        "items-MAX_NUM_FORMS": "20",
-    }
-
-
-def wizard_data(region, **overrides):
+def request_data(**overrides):
     data = {
-        "vin": "jtmhv05j6 04123456",
-        "customer_name": "Bobur",
+        "vehicle": "jtmhv05j6 04123456",
+        "parts": "Old amortizator (48510-60320) 2 dona\n\nMoy filtri",
         "phone": "90 111 22 33",
-        "region": str(region.pk),
-        "contact_method": "telegram",
-        "customer_type": "driver",
+        "customer_name": "Bobur",
         "consent": "on",
         "website": "",
-        **management(2),
-        "items-0-name": "Amortizator",
-        "items-0-part_number": "48510-60320",
-        "items-0-quantity": "2",
-        "items-0-note": "old",
-        "items-1-name": "",
-        "items-1-quantity": "1",
     }
     data.update(overrides)
     return data
 
 
-def test_create_page_renders(client):
+def login(client, customer):
+    session = client.session
+    session[SESSION_KEY] = customer.pk
+    session.save()
+
+
+def test_create_page_is_one_short_page(client):
     response = client.get(reverse("inquiries:create"))
     assert response.status_code == 200
     html = response.content.decode()
-    assert "data-wizard" in html
-    assert 'name="items-0-name"' in html
-    assert 'id="item-template"' in html
+    form = html[html.index("data-request-form"):html.index("</form>", html.index("data-request-form"))]
+    visible = form[:form.index("<details")]
+    # Ko'rinib turadigan maydonlar — atigi uchta; qadam, ro'yxat (select) va majburiy viloyat yo'q
+    names = [n for n in re.findall(r'<(?:input|textarea|select)[^>]* name="(\w+)"', visible) if n != "csrfmiddlewaretoken"]
+    assert names == ["vehicle", "parts", "phone"]
+    assert "<select" not in form and "data-step" not in form
+    assert form.count('type="submit"') == 1
 
 
-def test_wizard_happy_path(client, region):
-    response = client.post(reverse("inquiries:create"), wizard_data(region))
+def test_request_happy_path(client):
+    response = client.post(reverse("inquiries:create"), request_data())
     inquiry = Inquiry.objects.get()
     assert response.status_code == 302
     assert response["Location"] == inquiry.get_public_url() + "?new=1"
     assert inquiry.vin == "JTMHV05J604123456"
     assert inquiry.channel == "site"
-    assert inquiry.region == region
-    assert inquiry.contact_method == "telegram"
     assert inquiry.language == "uz"
-    items = list(inquiry.items.all())
-    assert len(items) == 1
-    assert items[0].quantity == 2 and items[0].part_number == "48510-60320"
+    items = [(i.name, i.part_number, i.quantity) for i in inquiry.items.order_by("pk")]
+    assert items == [("Old amortizator", "48510-60320", 2), ("Moy filtri", "", 1)]
     customer = inquiry.customer
     assert customer.phone == "+998901112233"
     assert customer.name == "Bobur"
     assert customer.consent_at is not None
 
 
-def test_wizard_with_files_and_model(client, region, make_model):
+def test_request_with_vehicle_words_and_photos(client, make_model):
     make, model = make_model
-    data = wizard_data(
-        region,
-        vin="",
-        make=str(make.pk),
-        model=str(model.pk),
-        year="2015",
-        engine="1VD",
-        registration_photo=make_png("tex.png"),
-        **{"items-0-photo": make_png("old.png")},
+    data = request_data(
+        vehicle=f"{make.name.lower()} {model.name}, 2015 dizel", registration_photo=make_png("tex.png"), part_photo=make_png("old.png")
     )
     response = client.post("/ru" + reverse("inquiries:create"), data)
     assert response.status_code == 302
     inquiry = Inquiry.objects.get()
-    assert inquiry.model == model and inquiry.make == make and inquiry.year == 2015
-    assert inquiry.registration_photo.name.startswith("registration/")
-    assert inquiry.items.get().photo.name.startswith("items/")
-    assert inquiry.language == "ru"
+    assert inquiry.make == make and inquiry.model == model and inquiry.year == 2015
     assert inquiry.vehicle_type == model.vehicle_type
+    assert "dizel" in inquiry.vehicle_note  # mijoz yozgan qo'shimcha so'z menejerga ham ko'rinadi
+    assert inquiry.registration_photo.name.startswith("registration/")
+    first, second = inquiry.items.order_by("pk")
+    assert first.photo.name.startswith("items/") and not second.photo
+    assert inquiry.language == "ru"
 
 
-def test_wizard_vehicle_text_is_enough(client, region):
-    response = client.post(reverse("inquiries:create"), wizard_data(region, vin="", vehicle_text="Hino 500"))
+def test_unknown_vehicle_text_is_enough(client):
+    response = client.post(reverse("inquiries:create"), request_data(vehicle="Hino 500"))
     assert response.status_code == 302
-    assert Inquiry.objects.get().vehicle_text == "Hino 500"
+    inquiry = Inquiry.objects.get()
+    assert inquiry.vehicle_text == "Hino 500" and inquiry.vin == "" and inquiry.vehicle_note == ""
 
 
-def test_wizard_requires_vehicle_info(client, region):
-    response = client.post(reverse("inquiries:create"), wizard_data(region, vin=""))
+def test_registration_photo_replaces_vehicle_text(client):
+    response = client.post(reverse("inquiries:create"), request_data(vehicle="", registration_photo=make_png("tex.png")))
+    assert response.status_code == 302
+    assert Inquiry.objects.get().registration_photo
+
+
+@pytest.mark.parametrize(
+    ("field", "value"), [("vehicle", " "), ("parts", " \n "), ("phone", "12345"), ("phone", ""), ("consent", "")]
+)
+def test_request_required_fields(client, field, value):
+    response = client.post(reverse("inquiries:create"), request_data(**{field: value}))
     assert response.status_code == 400
-    assert not Inquiry.objects.exists()
-    assert response.context["form"].non_field_errors()
-
-
-def test_wizard_invalid_vin(client, region):
-    response = client.post(reverse("inquiries:create"), wizard_data(region, vin="AB"))
-    assert response.status_code == 400
-    assert "vin" in response.context["form"].errors
-
-
-def test_wizard_invalid_phone(client, region):
-    response = client.post(reverse("inquiries:create"), wizard_data(region, phone="12345"))
-    assert response.status_code == 400
-    assert "phone" in response.context["form"].errors
+    assert list(response.context["form"].errors) == [field]
     assert not Inquiry.objects.exists()
 
 
-def test_wizard_requires_consent(client, region):
-    data = wizard_data(region)
-    data.pop("consent")
-    response = client.post(reverse("inquiries:create"), data)
+def test_too_many_parts(client):
+    response = client.post(reverse("inquiries:create"), request_data(parts="\n".join(f"Qism {i}" for i in range(21))))
     assert response.status_code == 400
-    assert "consent" in response.context["form"].errors
+    assert "parts" in response.context["form"].errors
 
 
-def test_wizard_requires_a_part(client, region):
-    response = client.post(reverse("inquiries:create"), wizard_data(region, **{"items-0-name": ""}))
-    assert response.status_code == 400
-    assert not Inquiry.objects.exists()
-
-
-def test_wizard_workshop_requires_name(client, region):
-    response = client.post(reverse("inquiries:create"), wizard_data(region, customer_type="workshop"))
-    assert response.status_code == 400
-    assert "workshop_name" in response.context["form"].errors
-
-
-def test_wizard_model_must_match_make(client, region, make_model):
-    from apps.vehicles.models import Make
-
-    _make, model = make_model
-    other = Make.objects.create(name="Nissan")
-    response = client.post(
-        reverse("inquiries:create"), wizard_data(region, vin="", make=str(other.pk), model=str(model.pk))
-    )
-    assert response.status_code == 400
-
-
-def test_wizard_honeypot(client, region):
-    response = client.post(reverse("inquiries:create"), wizard_data(region, website="http://spam"))
-    assert response.status_code == 400
-    assert not Inquiry.objects.exists()
-
-
-def test_wizard_rate_limit(client, region):
+def test_request_rate_limit(client):
     from apps.inquiries import views
 
     for _ in range(views.INQUIRY_RATE_LIMIT):
-        assert client.post(reverse("inquiries:create"), wizard_data(region)).status_code == 302
-    response = client.post(reverse("inquiries:create"), wizard_data(region))
+        assert client.post(reverse("inquiries:create"), request_data()).status_code == 302
+    response = client.post(reverse("inquiries:create"), request_data())
     assert response.status_code == 429
     assert Inquiry.objects.count() == views.INQUIRY_RATE_LIMIT
 
 
 def test_prefill_from_get(client, catalog_part, make_model):
     make, model = make_model
-    response = client.get(
-        reverse("inquiries:create"), {"vin": "abc12345", "name": "Fara", "number": "81110-60K00"}
-    )
-    form, formset = response.context["form"], response.context["formset"]
-    assert form.initial["vin"] == "ABC12345"
-    assert formset.forms[0].initial["name"] == "Fara"
-    assert formset.forms[0].initial["part_number"] == "81110-60K00"
+    url = reverse("inquiries:create")
+    initial = client.get(url, {"vehicle": " Toyota  Camry 2018 ", "name": "Fara"}).context["form"].initial
+    assert initial["vehicle"] == "Toyota Camry 2018" and initial["parts"] == "Fara"
 
-    response = client.get(reverse("inquiries:create"), {"part": catalog_part.pk, "make": make.pk, "model": model.pk})
-    formset = response.context["formset"]
-    assert formset.forms[0].initial["name"] == catalog_part.name
-    assert formset.forms[0].initial["part_number"] == catalog_part.number
-    assert response.context["form"].initial["model"] == model.pk
-    assert 'value="81110' not in response.content.decode()
+    # Garaj va katalog havolalari
+    params = {"vin": "abc12345", "make": make.pk, "model": model.pk, "year": 2015, "name": "Fara", "number": "81110-60K00"}
+    initial = client.get(url, params).context["form"].initial
+    assert initial["vehicle"] == f"{make.name} {model.name} 2015 ABC12345"
+    assert initial["parts"] == "Fara (81110-60K00)"
+    initial = client.get(url, {"part": catalog_part.pk}).context["form"].initial
+    assert initial["parts"] == f"{catalog_part.name} {catalog_part.brand.name} ({catalog_part.number})"
+
+    # Buzuq parametrlar xato bermaydi
+    assert client.get(url, {"make": "x", "model": "9999", "part": "-", "year": "20"}).status_code == 200
 
 
-def test_prefill_for_logged_in_customer(client, customer):
-    session = client.session
-    session[SESSION_KEY] = customer.pk
-    session.save()
+def test_catalog_prefill_round_trip(client, catalog_part):
+    """Katalogdan kelgan matn o'zgartirilmay yuborilsa, qism raqami alohida saqlanadi."""
+    parts = client.get(reverse("inquiries:create"), {"part": catalog_part.pk}).context["form"].initial["parts"]
+    client.post(reverse("inquiries:create"), request_data(parts=parts))
+    assert Inquiry.objects.get().items.get().part_number == catalog_part.number
+
+
+def test_logged_in_customer(client, customer):
+    customer.consent_at = timezone.now()
+    customer.save()
+    login(client, customer)
     response = client.get(reverse("inquiries:create"))
-    initial = response.context["form"].initial
-    assert initial["phone"] == customer.phone
-    assert initial["customer_name"] == customer.name
-    assert initial["region"] == customer.region_id
+    assert response.context["form"].initial["phone"] == customer.phone
+    assert response.context["form"].initial["customer_name"] == customer.name
+    assert 'name="consent"' not in response.content.decode()  # rozilik ilgari berilgan
 
-
-def test_logged_in_customer_is_used_and_garage_saved(client, customer, region, make_model):
-    make, model = make_model
-    session = client.session
-    session[SESSION_KEY] = customer.pk
-    session.save()
-    data = wizard_data(region, phone="+998 97 000 00 01", make=str(make.pk), model=str(model.pk), save_to_garage="on")
-    response = client.post(reverse("inquiries:create"), data)
-    assert response.status_code == 302
+    data = request_data(phone="+998 97 000 00 01")
+    data.pop("consent")
+    assert client.post(reverse("inquiries:create"), data).status_code == 302
     inquiry = Inquiry.objects.get()
     assert inquiry.customer == customer
+    assert inquiry.region == customer.region
     assert "+998970000001" in inquiry.customer_comment
     assert Customer.objects.count() == 1
-    vehicle = GarageVehicle.objects.get(customer=customer)
-    assert vehicle.model == model and vehicle.is_primary
 
 
-def test_existing_customer_found_by_phone(client, customer, region):
-    client.post(reverse("inquiries:create"), wizard_data(region, phone="+998 90 123 45 67"))
+def test_logged_in_customer_without_consent_is_asked(client, customer):
+    customer.consent_at = None
+    customer.save()
+    login(client, customer)
+    assert 'name="consent"' in client.get(reverse("inquiries:create")).content.decode()
+
+
+def test_existing_customer_found_by_phone(client, customer):
+    client.post(reverse("inquiries:create"), request_data(phone="+998 90 123 45 67"))
     assert Inquiry.objects.get().customer == customer
+
+
+@pytest.mark.parametrize("raw", [
+    "901234567", "90 123 45 67", "+998 90 123-45-67", "998(90)1234567", "+7 916 123 45 67", "12345", "8 90 123 45 67",
+    "+998 90 123 45", "+99890123456789", "abc", "+971 50 123 4567",
+])
+def test_phone_pattern_matches_server_rule(raw):
+    """Brauzerdagi tekshiruv serverdagi normalize_phone bilan bir xil natija beradi."""
+    from apps.core.utils import normalize_phone
+    from apps.inquiries.forms import PHONE_PATTERN
+
+    assert bool(re.fullmatch(PHONE_PATTERN, raw)) == bool(normalize_phone(raw))
 
 
 # --- Ommaviy so'rov sahifasi -----------------------------------------------------------
@@ -421,33 +391,34 @@ def test_order_form_requires_consent(client, quoted_inquiry, region):
     assert customer.consent_at is not None
 
 
-def test_honeypot_shows_generic_error(client, region):
-    response = client.post(reverse("inquiries:create"), wizard_data(region, website="http://x"))
+def test_honeypot_shows_generic_error(client):
+    response = client.post(reverse("inquiries:create"), request_data(website="http://x"))
     assert response.status_code == 400
+    assert not Inquiry.objects.exists()
     form = response.context["form"]
     assert form.non_field_errors()
     assert "website" not in form.errors
     assert 'class="errorlist nonfield"' in response.content.decode()
 
 
-def test_photos_dropped_warning(client, region):
-    data = wizard_data(region, phone="12")
-    data["items-0-photo"] = make_png()
+def test_photos_dropped_warning(client):
+    data = request_data(phone="12")
+    data["part_photo"] = make_png()
     response = client.post(reverse("inquiries:create"), data)
     assert response.status_code == 400
     assert response.context["photos_dropped"]
     assert 'class="banner banner-warning"' in response.content.decode()
     # Matn maydonlari saqlanadi
     assert response.context["form"]["customer_name"].value() == "Bobur"
-    response = client.post(reverse("inquiries:create"), wizard_data(region, phone="12"))
+    response = client.post(reverse("inquiries:create"), request_data(phone="12"))
     assert not response.context["photos_dropped"]
 
 
-def test_image_wrong_extension_single_short_error(client, region):
+def test_image_wrong_extension_single_short_error(client):
     from django.core.files.uploadedfile import SimpleUploadedFile
 
     png = make_png()
-    data = wizard_data(region)
+    data = request_data()
     data["registration_photo"] = SimpleUploadedFile("reg.php", png.read(), content_type="image/png")
     response = client.post(reverse("inquiries:create"), data)
     assert response.status_code == 400
@@ -465,33 +436,6 @@ def test_heic_not_advertised():
 
     assert "heic" not in IMAGE_EXTENSIONS and "heif" not in IMAGE_EXTENSIONS
     assert "heic" not in IMAGE_ACCEPT
-
-
-def test_empty_part_name_friendly_message(client, region):
-    data = wizard_data(region, **{"items-0-name": "", "items-0-part_number": "", "items-0-note": "",
-                                  "items-0-quantity": "1", **management(1, 0)})
-    response = client.post(reverse("inquiries:create"), data)
-    assert response.status_code == 400
-    errors = list(response.context["formset"].non_form_errors())
-    with translation.override("uz"):
-        assert errors == [translation.gettext("Add at least one part.")]
-
-
-def test_models_listed_without_js(client, make_model):
-    """Marka tanlanmagan shaklda barcha modellar markalar bo'yicha guruhlangan (#17)."""
-    make, model = make_model
-    html = client.get(reverse("inquiries:create")).content.decode()
-    assert f'<optgroup label="{make.name}">' in html
-    assert f'value="{model.pk}"' in html
-
-
-def test_wizard_model_without_make_sets_make(client, region, make_model):
-    make, model = make_model
-    data = wizard_data(region, vin="", model=str(model.pk))
-    response = client.post(reverse("inquiries:create"), data)
-    assert response.status_code == 302
-    inquiry = Inquiry.objects.get()
-    assert inquiry.make == make and inquiry.model == model
 
 
 def test_contact_line_hidden_without_contacts(client, inquiry, settings):

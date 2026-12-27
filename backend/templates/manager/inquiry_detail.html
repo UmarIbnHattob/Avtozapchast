@@ -68,6 +68,7 @@
     {# --- Avtomobil: nom, VIN (nusxa), texpasport rasmi, izoh --- #}
     <section class="card stack" aria-labelledby="vehicle-title">
       <h2 class="card-title" id="vehicle-title">{% icon "car" %}{{ inquiry.vehicle_label|default:_("Vehicle") }}</h2>
+      {% if inquiry.vehicle_note %}<p class="hint">“{{ inquiry.vehicle_note }}”</p>{% endif %}
       {% if inquiry.vin %}
       <div class="copy-row"><span class="copy-value is-vin">{{ inquiry.vin }}</span>
         <button type="button" class="btn btn-secondary btn-icon" data-copy="{{ inquiry.vin }}" aria-label="{% translate 'Copy' %} VIN">{% icon "copy" %}</button></div>

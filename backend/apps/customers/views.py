@@ -19,7 +19,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.notifications import sms
 from apps.telegram_app.utils import is_mini_app, mini_app_login_url
-from apps.vehicles.models import Make, VehicleModel
+from apps.vehicles.models import VehicleModel
 
 from .forms import CodeForm, GarageVehicleForm, PhoneForm, ProfileForm
 from .middleware import login_customer, logout_customer
@@ -475,15 +475,3 @@ def models_options(request):
                 models = typed
     selected = request.GET.get("model", "")
     return render(request, "customers/_model_options.html", {"models": models, "selected": selected})
-
-
-@require_GET
-def makes_options(request):
-    """HTMX: transport turi bo'yicha markalar <option> ro'yxati."""
-    makes = Make.objects.filter(is_active=True)
-    type_id = request.GET.get("vehicle_type", "")
-    if type_id.isdigit():
-        makes = makes.filter(vehicle_types__id=type_id).distinct()
-    return render(
-        request, "customers/_make_options.html", {"makes": makes, "selected": request.GET.get("make", "")}
-    )

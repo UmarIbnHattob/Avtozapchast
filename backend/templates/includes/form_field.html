@@ -1,6 +1,6 @@
 {% load i18n ui %}{% comment %}
 Bitta maydon (§3.2): yorliq, kiritish, yordam matni, xatolar.
-  {% include "includes/form_field.html" with field=form.x %}   (+ help="..." extra_class="...")
+  {% include "includes/form_field.html" with field=form.x %}   (+ help="..." extra_class="..." mark=1 — shart bilan majburiy maydonga ham yulduzcha)
 Vidjet turiga qarab: belgilash katakchasi → .check; radio (≤4 variant) → .segmented, ko'p bo'lsa → .chips (5 ta segmentda yorliq so'z o'rtasidan bo'linardi),
 stacked=1 — uzun yorliqli variantlar ustma-ust (.radio-list);
 fayl → .upload (rasm oldindan ko'rish, ui.js). Qolganlari — oddiy maydon (52px, 16px shrift).
@@ -34,7 +34,7 @@ fayl → .upload (rasm oldindan ko'rish, ui.js). Qolganlari — oddiy maydon (52
       </label>
     </div>
   {% else %}
-    <label class="field-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="required-mark" aria-hidden="true">*</span>{% endif %}</label>
+    <label class="field-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required or mark %} <span class="required-mark" aria-hidden="true">*</span>{% endif %}</label>
     {{ field }}
   {% endif %}
   {% if help %}<p class="help" id="{{ field.id_for_label }}_help">{{ help }}</p>{% elif field.help_text %}<p class="help" id="{{ field.id_for_label }}_help">{{ field.help_text }}</p>{% endif %}

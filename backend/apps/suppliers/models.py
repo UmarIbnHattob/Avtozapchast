@@ -81,7 +81,7 @@ class CurrencyRate(models.Model):
         _("rate, so'm for 1 unit"), max_digits=14, decimal_places=4, validators=[MinValueValidator(Decimal("0.0001"))]
     )
     source = models.CharField(_("source"), max_length=8, choices=Source.choices, default=Source.MANUAL)
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(_("created at"), auto_now_add=True)
 
     class Meta:
         ordering = ["-date", "currency"]

@@ -161,7 +161,7 @@ class BusinessSettings(models.Model):
         help_text=_("Open question: the rate source is not agreed yet. Off = the manager enters rates."),
     )
 
-    updated_at = models.DateTimeField(auto_now=True)
+    updated_at = models.DateTimeField(_("updated at"), auto_now=True)
 
     class Meta:
         verbose_name = _("business settings")

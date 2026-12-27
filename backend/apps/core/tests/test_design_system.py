@@ -164,7 +164,7 @@ def test_customer_base_renders_with_design_system(client, lang):
 
 
 @pytest.mark.django_db
-def test_wizard_hides_bottom_nav(client):
+def test_request_form_hides_bottom_nav(client):
     html = client.get(reverse("inquiries:create")).content.decode()
     assert "customer-nav" not in html
 

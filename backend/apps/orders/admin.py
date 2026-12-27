@@ -34,6 +34,9 @@ class StatusLogInline(admin.TabularInline):
     readonly_fields = ("status", "changed_by", "note", "created_at")
     can_delete = False
 
+    def has_add_permission(self, request, obj=None):
+        return False  # tarix o'zi yoziladi
+
 
 @admin.register(Order)
 class OrderAdmin(PanelPageMixin, admin.ModelAdmin):
