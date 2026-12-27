@@ -22,15 +22,17 @@ Tovarni **ega** va **administrator** rolidagi xodimlar qo'shadi. "Menejer" rolid
 8. **Kategoriya** — nomini yozib qidiring (`kolodka`, `filtr`, `svecha`) va eng aniq bo'limni tanlang.
 9. **Rasm qo'shish** — hamma rasmni birdaniga tanlang. Birinchisi katalogda ko'rinadigan asosiy rasm bo'ladi.
    Logo qo'yish, kesish, fonni tekislash kerak emas: sayt buni o'zi qiladi.
-10. **Katalogda ko'rsatish** — belgi yoqilgan tursin. O'chirilsa, mijozlar qismni ko'rmaydi.
-11. **Taxminiy narx, so'm** — faqat aniq bilsangiz yozing. Bilmasangiz bo'sh qoldiring, saytda
+10. **Omborda bor** — faqat tovar hozir omborimizda bo'lsa belgilang. Belgilanmasa, "buyurtma asosida" bo'ladi.
+    Oxirgisi sotilgach, belgini olib qo'ying.
+11. **Katalogda ko'rsatish** — belgi yoqilgan tursin. O'chirilsa, mijozlar qismni ko'rmaydi.
+12. **Taxminiy narx, so'm** — faqat aniq bilsangiz yozing. Bilmasangiz bo'sh qoldiring, saytda
     "Narxi so'rov bo'yicha" deb chiqadi.
-12. **Tavsif [uz]** va **Tavsif [ru]** — 1–3 gap: nima uchun, komplektda nechta, nimasiga e'tibor berish kerak.
-13. **Mosliklar** → **Yana qo'shish: Moslik** — marka, model, yildan, yilgacha. Bir nechta avtomobilga tushsa,
+13. **Tavsif [uz]** va **Tavsif [ru]** — 1–3 gap: nima uchun, komplektda nechta, nimasiga e'tibor berish kerak.
+14. **Mosliklar** → **Yana qo'shish: Moslik** — marka, model, yildan, yilgacha. Bir nechta avtomobilga tushsa,
     har birini alohida qator qiling. Ishonchingiz komil bo'lmasa, yozmang.
-14. **Analoglar** — shu qismning boshqa brenddagi o'rinbosari katalogda bo'lsa, qo'shing (ixtiyoriy).
-15. **Saqlash** ni bosing. Ketma-ket bir nechta tovar qo'shsangiz: **Saqlash va yana qo'shish**.
-16. Saytning **Katalog** sahifasida tovarni oching va tekshiring: rasm, nom, raqam, kategoriya to'g'rimi?
+15. **Analoglar** — shu qismning boshqa brenddagi o'rinbosari katalogda bo'lsa, qo'shing (ixtiyoriy).
+16. **Saqlash** ni bosing. Ketma-ket bir nechta tovar qo'shsangiz: **Saqlash va yana qo'shish**.
+17. Saytning **Katalog** sahifasida tovarni oching va tekshiring: rasm, nom, raqam, kategoriya to'g'rimi?
 
 Kirillcha matnlarni to'ldirish shart emas: bo'sh qolsa, lotinchadan avtomatik yoziladi.
 
@@ -46,7 +48,8 @@ Kirillcha matnlarni to'ldirish shart emas: bo'sh qolsa, lotinchadan avtomatik yo
 | Xato | To'g'risi |
 |---|---|
 | Nomga hamma narsani yozish: `Kolodka Toyota 04465 original arzon` | `Oldingi tormoz kolodkalari, komplekt` |
-| "Omborda bor", "tayyor" deb yozish | Har bir qism buyurtma asosida keltiriladi |
+| Nom yoki tavsifga "omborda bor" deb yozish | **Omborda bor** belgisini qo'yish |
+| Tovar tugagach belgini qoldirish | Belgini darhol olib qo'yish |
 | Bitta tovarni ikki marta qo'shish | Avval raqami bo'yicha qidirish |
 | Taxmin bilan narx yoki moslik yozish | Bo'sh qoldirish: menejer VIN bo'yicha aniqlaydi |
 

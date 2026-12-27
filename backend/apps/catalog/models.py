@@ -294,6 +294,10 @@ class Part(models.Model):
         _("show in catalog"), default=False,
         help_text=_("Shown to customers as an example of parts we bring."),
     )
+    in_stock = models.BooleanField(
+        _("in stock"), default=False, db_index=True,
+        help_text=_("Tick only if the part is in our warehouse right now. Not ticked — the part is brought to order."),
+    )
     approx_price = models.BigIntegerField(
         _("approximate price, so'm"), null=True, blank=True,
         help_text=_("Shown as 'approximately'. Empty = 'price on request'."),

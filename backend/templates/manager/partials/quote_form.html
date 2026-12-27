@@ -3,7 +3,8 @@
 {% if item %}{% include "manager/partials/assistant_box.html" %}{% endif %}
 <form method="post" action="{{ action }}" class="quote-form" novalidate
       hx-post="{{ preview_url }}" hx-trigger="{% if load_preview %}load, {% endif %}input delay:500ms, change"
-      hx-target="#preview-{{ prefix }}" hx-swap="innerHTML" hx-sync="this:queue last" hx-indicator="#preview-{{ prefix }}" data-quote-form>
+      hx-target="#preview-{{ prefix }}" hx-swap="innerHTML" hx-sync="this:queue last" hx-indicator="#preview-{{ prefix }}" data-quote-form
+      data-lead="{{ biz.lead_time_min_days }},{{ biz.lead_time_max_days }}" data-lead-stock="{{ biz.stock_lead_time_min_days }},{{ biz.stock_lead_time_max_days }}">
   {% csrf_token %}
   <input type="hidden" name="_prefix" value="{{ prefix }}">
   {% if quote %}<input type="hidden" name="_quote" value="{{ quote.pk }}">{% endif %}
@@ -30,16 +31,18 @@
 
     {# --- Chet eldan olib kelish: usul, muddat, xarajat va mijoz narxi --- #}
     <fieldset class="form-group">
-      <legend>{% icon "plane" %}{% translate "Shipping from abroad" %}</legend>
+      <legend>{% icon "plane" %}{% translate "Shipping" %}</legend>
       {% include "manager/partials/field.html" with field=form.shipping_method %}
       {% include "manager/partials/field.html" with field=form.shipping_note %}
       <div class="grid-2">
         {% include "manager/partials/field.html" with field=form.lead_time_min %}
         {% include "manager/partials/field.html" with field=form.lead_time_max %}
       </div>
+      <div class="stack" data-abroad-only>
       {% include "manager/partials/field.html" with field=form.weight_kg %}
       {% include "manager/partials/field.html" with field=form.shipping_cost %}
       {% include "manager/partials/field.html" with field=form.shipping_price %}
+      </div>
     </fieldset>
   </div>
 

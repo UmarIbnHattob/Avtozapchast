@@ -2,7 +2,7 @@
 {% load i18n zap ui catalog_tags cache %}
 {% block title %}{% if category %}{{ category.name }} — {% endif %}{% translate "Catalogue of spare parts" %}{% endblock %}
 {% block meta_description %}{% translate "Examples of rare spare parts for foreign cars and trucks that we have brought to order. Approximate prices and lead times." %}{% endblock %}
-{% block robots %}{% if request.GET.make or request.GET.q or request.GET.page or request.GET.all %}<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
+{% block robots %}{% if only_stock or request.GET.make or request.GET.q or request.GET.page or request.GET.all %}<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
 {% block body_class %}page-catalog{% endblock %}
 {% block body_attrs %}data-catalog-page="1"{% if 'make' in request.GET or request.GET.all or request.customer %} data-no-garage-redirect="1"{% endif %}{% endblock %}
 {% block content %}
@@ -19,7 +19,7 @@ Desktopda (≥1024) chapda 260px ustun: kategoriyalar daraxti (yig'iladigan guru
       {% else %}<li><span aria-current="page">{% translate "Catalogue" %}</span></li>{% endif %}
     </ol>
     <h1>{% if category %}{{ category.name }}{% else %}{% translate "Catalogue" %}{% endif %}</h1>
-    <p class="lead">{% translate "Examples of parts we have brought. Every part is brought to order — the price may change; the exact price is given by the manager." %}</p>
+    <p class="lead">{% translate "Some parts are in stock, the rest we bring to order. The price may change; the exact price is given by the manager." %}</p>
   </div>
 
   <div class="catalog-layout">
@@ -51,6 +51,7 @@ Desktopda (≥1024) chapda 260px ustun: kategoriyalar daraxti (yig'iladigan guru
         <summary class="chip">{% icon "sliders-horizontal" size=16 %}{% translate "Filters" %}{% if vtype or vehicle or q %}<span class="filters-dot" aria-hidden="true"></span>{% endif %}</summary>
         <form method="get" action="{% url 'catalog:list' %}" class="filters-form">
           {% if category %}<input type="hidden" name="category" value="{{ category.slug }}">{% endif %}
+          {% if only_stock %}<input type="hidden" name="stock" value="1">{% endif %}
           <div class="field">
             <label class="field-label" for="f-type">{% translate "Vehicle type" %}</label>
             <select id="f-type" name="type">
@@ -88,6 +89,7 @@ Desktopda (≥1024) chapda 260px ustun: kategoriyalar daraxti (yig'iladigan guru
         {% icon "search" class="search-field-icon" %}
         <input id="f-q" type="search" name="q" value="{{ q }}" placeholder="{% translate 'Name or number' %}" autocomplete="off" enterkeyhint="search">
         {% if category %}<input type="hidden" name="category" value="{{ category.slug }}">{% endif %}
+        {% if only_stock %}<input type="hidden" name="stock" value="1">{% endif %}
         {% if request.GET.all %}<input type="hidden" name="all" value="1">{% endif %}
         <button class="btn btn-secondary" type="submit">{% translate "Find" %}</button>
       </form>
@@ -118,6 +120,9 @@ Desktopda (≥1024) chapda 260px ustun: kategoriyalar daraxti (yig'iladigan guru
       </div>
       {% endif %}
 
+      {% if has_stock %}
+      <div class="chips stock-filter"><a class="chip" href="{{ stock_url }}"{% if only_stock %} aria-current="true"{% endif %} rel="nofollow">{% icon "check" size=16 %}{% translate "In stock" %}{% if only_stock %}<span class="visually-hidden">— {% translate "Reset filters" %}</span>{% icon "x" size=16 %}{% endif %}</a></div>
+      {% endif %}
       <p class="result-count" aria-live="polite">{% blocktranslate count n=page_obj.paginator.count %}{{ n }} part{% plural %}{{ n }} parts{% endblocktranslate %}</p>
       {% if parts %}
       <div class="parts-grid stagger-in">

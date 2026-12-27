@@ -219,6 +219,25 @@
     }, reducedMotion ? 0 : 220);
   });
 
+  // "Omborda bor" usuli: chet eldan olib kelish maydonlari yashirinadi, muddat (qo'lda o'zgartirilmagan bo'lsa)
+  // sozlamadagi ombor muddatiga almashadi va usul qaytarilsa — yana odatdagisiga.
+  function stockUpdate(form) {
+    var picked = form.querySelector('[name$="shipping_method"]:checked');
+    var stock = !!picked && picked.value === "stock";
+    form.querySelectorAll("[data-abroad-only]").forEach(function (box) { box.hidden = stock; });
+    var from = form.querySelector('[name$="lead_time_min"]'), to = form.querySelector('[name$="lead_time_max"]');
+    var other = form.getAttribute(stock ? "data-lead" : "data-lead-stock");
+    var wanted = form.getAttribute(stock ? "data-lead-stock" : "data-lead").split(",");
+    if (from && to && from.value + "," + to.value === other) { from.value = wanted[0]; to.value = wanted[1]; }
+  }
+  document.addEventListener("change", function (event) {
+    if (event.target.matches('form[data-quote-form] [name$="shipping_method"]')) stockUpdate(event.target.closest("form"));
+  });
+  document.querySelectorAll("form[data-quote-form]").forEach(function (form) {
+    var picked = form.querySelector('[name$="shipping_method"]:checked');
+    if (picked && picked.value === "stock") stockUpdate(form);
+  });
+
   // Oldindan to'lov foizi (partials/advance_percent.html): tez tanlash tugmalari va jonli summa.
   // Yaxlitlash serverdagi percent_of bilan bir xil (0,5 — yuqoriga).
   function percentUpdate(box) {

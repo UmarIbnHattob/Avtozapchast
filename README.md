@@ -17,7 +17,7 @@ Katalog yordamchi vazifani bajaradi: ilgari olib kelingan va tez-tez so'raladiga
 |---|---|
 | Yo'nalish | Chet el avtomobillari (inomarka), O'zbekistonda kam uchraydigan qismlar. Chevrolet qismlari kam |
 | Avtomobil turlari | Yengil va yuk avtomobillari |
-| Ombor | Yo'q — faqat buyurtma asosida |
+| Ombor | Standart — buyurtma asosida; omborda bor qismlar "Omborda bor" belgisi bilan (2026-12-28) |
 | Qayerdan olib kelinadi | Qism bor barcha davlatlardan; asosan BAA (Dubay), Xitoy, Rossiya |
 | O'zbekistondagi yetkazib beruvchilar | Deyarli yo'q |
 | Oldindan to'lov | Tovar summasi 50 000 000 so'mgacha — **30%**, undan oshsa — **50%** |

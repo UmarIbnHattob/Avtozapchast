@@ -90,6 +90,7 @@
       <h2 class="item-name" id="item-{{ item.pk }}-name">{{ item.name }}</h2>
       <span class="item-qty"><span class="muted">×</span> {{ item.quantity }}</span>
     </div>
+    {% if item.stock_part %}<div class="banner banner-success">{% icon "check" %}<span>{% blocktranslate with part=item.stock_part.name brand=item.stock_part.brand.name number=item.stock_part.number %}In stock: {{ part }}, {{ brand }} {{ number }}{% endblocktranslate %}</span></div>{% endif %}
     {% if item.part_number or item.note or item.photo %}
     <div class="item-facts">
       {% if item.part_number %}<div class="copy-row"><span class="copy-value">{{ item.part_number }}</span><button type="button" class="btn btn-secondary btn-icon" data-copy="{{ item.part_number }}" aria-label="{% translate 'Copy' %}: {{ item.part_number }}">{% icon "copy" %}</button></div>{% endif %}

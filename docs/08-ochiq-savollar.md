@@ -7,7 +7,7 @@ Yangilangan: 2026-12-16.
 | № | Savol | Javob (2026-12-16) |
 |---|---|---|
 | 1 | Yuridik shaxsmi yoki yakka tartibdagi tadbirkormi? | Hozircha **noma'lum**. Dastlabki ma'lumot — yuridik shaxs, lekin tasdiqlanmagan |
-| 2 | Ombor bormi? | **Yo'q**. Faqat buyurtma asosida, qism chet eldan olib kelib beriladi |
+| 2 | Ombor bormi? | **Ba'zan** (2026-12-28 da yangilandi). Standart — buyurtma asosida; omborda bor qismga belgi qo'yiladi |
 | 3 | Qaysi davlatlardan olib kelinadi? | Qism bor barcha davlatlardan; asosan **BAA (Dubay), Xitoy, Rossiya** |
 | 4 | O'zbekistondagi yetkazib beruvchilar | **Deyarli yo'q** — barchasi chetdan keladi |
 | 5 | Oldindan to'lov | **30–50%** |

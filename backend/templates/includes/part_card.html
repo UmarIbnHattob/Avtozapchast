@@ -11,6 +11,7 @@ Butun karta bitta havola (bosish maydoni — butun karta). {% endcomment %}
       {% if part.category %}<span class="part-card-cat">{{ part.category.name }}</span>{% endif %}
       <span class="part-card-name">{{ part.name }}</span>
       <span class="part-card-meta"><span>{{ part.brand.name }}</span> · <span class="part-number">{{ part.number }}</span></span>
+      {% if part.in_stock %}<span class="part-card-stock">{% icon "check" size=16 %}{% translate "In stock" %}</span>{% endif %}
       <span class="part-card-price">{% if part.approx_price %}<span class="price">≈ {{ part.approx_price|som }}</span>{% else %}<span class="part-card-ask">{% translate "Price on request" %}</span>{% endif %}</span>
     </span>
   </a>

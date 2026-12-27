@@ -7,6 +7,8 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from apps.catalog.models import Part
+from apps.core.utils import clean_part_number
 from apps.core.models import BusinessSettings
 from apps.customers.models import Customer
 from apps.suppliers.models import CurrencyRate, PriceRule
@@ -121,11 +123,21 @@ def default_markup(country: str = "", category_id=None):
     return BusinessSettings.get().default_markup_percent, 0
 
 
-def quote_defaults() -> dict:
+def stock_parts(numbers) -> dict:
+    """So'ralgan raqamlardan omborda borlari: {tozalangan raqam: Part}."""
+    clean = {clean_part_number(n) for n in numbers if n}
+    clean.discard("")
+    if not clean:
+        return {}
+    parts = Part.objects.filter(in_stock=True, number_clean__in=clean).select_related("brand").order_by("-pk")
+    return {part.number_clean: part for part in parts}
+
+
+def quote_defaults(in_stock: bool = False) -> dict:
     settings = BusinessSettings.get()
     return {
-        "lead_time_min": settings.lead_time_min_days,
-        "lead_time_max": settings.lead_time_max_days,
+        "lead_time_min": settings.stock_lead_time_min_days if in_stock else settings.lead_time_min_days,
+        "lead_time_max": settings.stock_lead_time_max_days if in_stock else settings.lead_time_max_days,
         "valid_until": timezone.localdate() + dt.timedelta(days=settings.quote_valid_days),
     }
 

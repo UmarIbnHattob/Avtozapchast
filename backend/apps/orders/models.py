@@ -181,7 +181,16 @@ class Order(models.Model):
         return min(max(self.advance_amount, self.advance_requested), max(self.total, self.advance_amount))
 
     def allowed_transitions(self):
+        if self.status == self.Status.ADVANCE_RECEIVED and self.is_from_stock:
+            # Ombordagi qism chet eldan kelmaydi — to'g'ridan-to'g'ri jo'natiladi yoki olib ketiladi
+            return [self.Status.SHIPPED_TO_REGION, self.Status.READY_FOR_PICKUP]
         return [self.Status(s) for s in self.TRANSITIONS.get(self.status, [])]
+
+    @property
+    def is_from_stock(self) -> bool:
+        """Buyurtmadagi barcha qismlar ombordan. Bittasi ham chet eldan bo'lsa — odatdagi bosqichlar."""
+        methods = [item.shipping_method for item in self.items.all()]
+        return bool(methods) and all(m == ShippingMethod.STOCK for m in methods)
 
     @property
     def is_cancellable(self) -> bool:
@@ -209,6 +218,9 @@ class Order(models.Model):
             and not self.status_logs.filter(status=self.Status.AWAITING_CONFIRMATION).exists()
         ):
             steps.remove(self.Status.AWAITING_CONFIRMATION)
+        if self.is_from_stock:
+            abroad = (self.Status.ORDERED_ABROAD, self.Status.IN_TRANSIT, self.Status.AT_CUSTOMS, self.Status.ARRIVED)
+            steps = [s for s in steps if s not in abroad or s == self.status]
         current_index = steps.index(self.status) if self.status in steps else -1
         if self.status in (self.Status.CANCELLED, self.Status.RETURNED):
             current_index = -1

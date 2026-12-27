@@ -237,6 +237,7 @@ def _settings_data(**extra):
         "return_commission_base": "goods_total",
         "manager_error_return_commission_percent": "0", "return_period_days": "3",
         "lead_time_min_days": "5", "lead_time_max_days": "21",
+        "stock_lead_time_min_days": "1", "stock_lead_time_max_days": "3",
         "contact_phone": "+998 90 123 45 67", "telegram_username": "@autozapchast_uz", "instagram_username": "",
         "working_hours_uz": "Du–Ju 9:00–18:00", "working_hours_uz_cyrl": "", "working_hours_ru": "",
         "working_hours_en": "",

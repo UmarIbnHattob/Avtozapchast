@@ -20,7 +20,8 @@ class BusinessSettingsAdmin(PanelPageMixin, TranslationAdmin):
             "manager_error_return_commission_percent", "refund_shipping_on_defect", "return_period_days",
             "return_period_business_days",
         )}),
-        (_("Lead time"), {"fields": ("lead_time_min_days", "lead_time_max_days", "saturday_is_workday")}),
+        (_("Lead time"), {"fields": ("lead_time_min_days", "lead_time_max_days", "stock_lead_time_min_days",
+                                      "stock_lead_time_max_days", "saturday_is_workday")}),
         (_("Prices"), {"fields": ("default_markup_percent", "price_rounding", "quote_valid_days")}),
         (_("Personal data"), {"fields": ("photo_retention_days",)}),
         (_("Contacts"), {"fields": (

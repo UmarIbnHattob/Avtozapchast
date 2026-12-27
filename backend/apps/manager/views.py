@@ -434,13 +434,20 @@ def _supplier_options():
     return result
 
 
-def _quote_initial():
-    initial = inquiry_services.quote_defaults()
+def _quote_initial(stock_part=None):
+    """Bo'sh variant shakli. `stock_part` — so'ralgan qism omborda bo'lsa: ombor usuli, muddati va qism tayyor."""
+    initial = inquiry_services.quote_defaults(in_stock=stock_part is not None)
     markup, _min = inquiry_services.default_markup("")
     initial.update({
         "markup_percent": markup, "currency": Currency.USD, "cost": None,
         "shipping_method": Quote.ShippingMethod.AIR,
     })
+    if stock_part is not None:
+        initial.update({
+            "shipping_method": Quote.ShippingMethod.STOCK, "brand_name": stock_part.brand.name,
+            "part_number": stock_part.number,
+            "kind": Quote.Kind.ORIGINAL if stock_part.brand.is_original else Quote.Kind.ANALOG,
+        })
     return initial
 
 
@@ -465,6 +472,8 @@ def _quote_copy_initial(source: Quote, method: str) -> dict:
     if not result or result["calc"].sale_price != source.sale_price:
         initial["sale_price"] = source.sale_price
     initial["shipping_method"] = method
+    if method == Quote.ShippingMethod.STOCK:
+        initial.update(inquiry_services.quote_defaults(in_stock=True))
     return initial
 
 
@@ -489,12 +498,14 @@ def _render_inquiry(request, pk, bound_form=None, bound_item_pk=None, status=200
     copy_pk, copy_method = request.GET.get("copy", ""), request.GET.get("method", "")
     if copy_method not in Quote.ShippingMethod.values:
         copy_pk = ""
+    stock_parts = inquiry_services.stock_parts([item.part_number for item in items])
     for item in items:
         item.copy_source = None
+        item.stock_part = stock_parts.get(clean_part_number(item.part_number))
         if bound_form is not None and item.pk == bound_item_pk:
             item.quote_form = bound_form
         else:
-            initial = _quote_initial()
+            initial = _quote_initial(item.stock_part)
             if copy_pk and str(item.pk) == open_item:
                 source = next((q for q in item.quotes.all() if str(q.pk) == copy_pk), None)
                 if source is not None:
@@ -695,11 +706,14 @@ def item_quantity(request, pk):
 
 def _calc_quote(data, item):
     """Shakl ma'lumotlaridan narx hisobini qaytaradi: (natija, xato). Saqlash va preview bir xil hisoblaydi."""
+    # Ombordagi qismda chet eldan olib kelish yo'q: xarajat ham, narx ham 0 (yozib qo'yilgan bo'lsa ham)
+    in_stock = data.get("shipping_method") == Quote.ShippingMethod.STOCK
     return inquiry_services.price_preview(
         data["cost"], data["currency"],
         markup_percent=data.get("markup_percent"), supplier=data.get("supplier"), customer=item.inquiry.customer,
-        shipping_cost=data.get("shipping_cost"), shipping_price=data.get("shipping_price"),
-        weight_kg=data.get("weight_kg"), quantity=item.quantity,
+        shipping_cost=0 if in_stock else data.get("shipping_cost"),
+        shipping_price=0 if in_stock else data.get("shipping_price"),
+        weight_kg=None if in_stock else data.get("weight_kg"), quantity=item.quantity,
     )
 
 
@@ -1047,7 +1061,7 @@ def order_detail(request, pk):
         "method": Payment.Method.CARD_TRANSFER,
     }
     can_ship = Order.Status.SHIPPED_TO_REGION in order.allowed_transitions()
-    shipment_allowed = order.status in SHIPMENT_STATUSES
+    shipment_allowed = _shipment_allowed(order)
     shipment_initial = {
         "method": Shipment.Method.PICKUP if order.delivery_method == Order.DeliveryMethod.PICKUP else
         Shipment.Method.TAXI if order.delivery_method == Order.DeliveryMethod.TAXI else Shipment.Method.COURIER,
@@ -1120,6 +1134,12 @@ def _percent_options() -> list[int]:
 
 # Jo'natish yozuvi faqat qism O'zbekistonga yetib kelgandan keyin ma'noli
 SHIPMENT_STATUSES = {Order.Status.ARRIVED, Order.Status.SHIPPED_TO_REGION, Order.Status.READY_FOR_PICKUP}
+
+
+def _shipment_allowed(order) -> bool:
+    return order.status in SHIPMENT_STATUSES or (
+        order.status == Order.Status.ADVANCE_RECEIVED and order.is_from_stock
+    )
 
 
 def _order_redirect(order, anchor=""):
@@ -1289,7 +1309,7 @@ def order_delivery_fee(request, pk):
 @require_POST
 def order_shipment(request, pk):
     order = get_object_or_404(Order, pk=pk)
-    if order.status not in SHIPMENT_STATUSES:
+    if not _shipment_allowed(order):
         messages.error(request, _("A shipment can be recorded only after the part has arrived."))
         return _order_redirect(order, "shipment")
     form = forms.ShipmentForm(request.POST)

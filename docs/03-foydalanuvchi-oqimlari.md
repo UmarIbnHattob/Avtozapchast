@@ -67,6 +67,18 @@ kafolatlamasligini ochiq yozadi [11] — menejer har doim qism raqamini qo'shimc
 | `bekor_qilindi` | menejer / mijoz | ha |
 | `qaytarildi` | menejer | ha |
 
+### Ombordagi qismlar
+
+Biznes egasi qarori (2026-12-28): tovar ba'zan omborda bo'ladi. Standart — buyurtma asosida.
+
+- Qism shaklida **"Omborda bor"** belgisi. Katalogda yozuv va filtr chiqadi, qism sahifasida qisqa muddat ko'rinadi
+  (Biznes sozlamalari → Muddat, standart 1–3 ish kuni).
+- So'rovdagi raqam ombordagi qismga mos kelsa, menejerga aytiladi va variant "Omborda bor" usuli bilan to'ldiriladi.
+  Bu usulda chet eldan yetkazish xarajati ham, narxi ham 0.
+- Hamma qismi ombordan bo'lgan buyurtma oldindan to'lovdan keyin to'g'ridan-to'g'ri `viloyatga_jonatildi` yoki
+  `olib_ketishga_tayyor` ga o'tadi. Bittasi ham chet eldan bo'lsa — odatdagi bosqichlar.
+- Donasi hisoblanmaydi: qism tugasa, xodim belgini o'zi olib qo'yadi.
+
 ### Narx tarkibi: tovar + chet eldan olib kelish + viloyatga yetkazish
 
 Biznes egasi qarori (2026-12-16): boshqa xalqaro saytlardagidek, **qism narxi va chet eldan olib kelish narxi

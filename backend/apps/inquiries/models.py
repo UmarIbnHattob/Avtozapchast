@@ -197,6 +197,8 @@ class ShippingMethod(models.TextChoices):
     SEA = "sea", _("Sea cargo")
     EXPRESS = "express", _("Courier express (DHL, FedEx etc.)")
     OTHER = "other", _("Other")
+    # Qism omborimizda bor: chet eldan olib kelinmaydi, olib kelish narxi har doim 0
+    STOCK = "stock", _("In stock (from our warehouse)")
 
 
 class Quote(models.Model):

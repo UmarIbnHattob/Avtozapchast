@@ -102,6 +102,11 @@ class BusinessSettings(models.Model):
     # Muddat
     lead_time_min_days = models.PositiveSmallIntegerField(_("lead time from, business days"), default=5)
     lead_time_max_days = models.PositiveSmallIntegerField(_("lead time to, business days"), default=21)
+    stock_lead_time_min_days = models.PositiveSmallIntegerField(
+        _("parts in stock: from, business days"), default=1,
+        help_text=_("How soon a part from our warehouse is handed over or sent after the advance payment."),
+    )
+    stock_lead_time_max_days = models.PositiveSmallIntegerField(_("parts in stock: to, business days"), default=3)
     saturday_is_workday = models.BooleanField(
         _("Saturday is a business day"),
         default=False,
@@ -188,6 +193,11 @@ class BusinessSettings(models.Model):
             and self.lead_time_min_days > self.lead_time_max_days
         ):
             errors["lead_time_max_days"] = _("“To” must not be less than “from”.")
+        if (
+            self.stock_lead_time_min_days is not None and self.stock_lead_time_max_days is not None
+            and self.stock_lead_time_min_days > self.stock_lead_time_max_days
+        ):
+            errors["stock_lead_time_max_days"] = _("“To” must not be less than “from”.")
         if self.default_markup_percent is not None and self.default_markup_percent < 0:
             errors["default_markup_percent"] = _("The markup cannot be negative.")
         if self.price_rounding is not None and self.price_rounding < 1:

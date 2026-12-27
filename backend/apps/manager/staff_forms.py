@@ -175,7 +175,10 @@ SETTINGS_GROUPS = (
         "manager_error_return_commission_percent", "refund_shipping_on_defect",
         "return_period_days", "return_period_business_days",
     )),
-    (_("Lead time"), ("lead_time_min_days", "lead_time_max_days", "saturday_is_workday")),
+    (_("Lead time"), (
+        "lead_time_min_days", "lead_time_max_days", "stock_lead_time_min_days",
+        "stock_lead_time_max_days", "saturday_is_workday",
+    )),
     (_("Contacts"), (
         "contact_phone", "telegram_username", "instagram_username",
         "working_hours_uz", "working_hours_uz_cyrl", "working_hours_ru", "working_hours_en",
@@ -194,6 +197,7 @@ _LANGUAGE_SUFFIX = {"uz": "O‘zbekcha", "uz_cyrl": "Ўзбекча", "ru": "Р�
 _INT_FIELDS = (
     "advance_percent_low", "advance_percent_high", "cancellation_commission_percent", "return_commission_percent",
     "manager_error_return_commission_percent", "return_period_days", "lead_time_min_days", "lead_time_max_days",
+    "stock_lead_time_min_days", "stock_lead_time_max_days",
     "quote_valid_days", "photo_retention_days",
 )
 

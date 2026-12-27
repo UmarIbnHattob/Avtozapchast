@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n zap ui catalog_tags %}
 {% block title %}{{ part.name }} {{ part.brand.name }} {{ part.number }}{% endblock %}
-{% block meta_description %}{{ part.name }} {{ part.brand.name }} {{ part.number }}. {% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}Brought to order in {{ min }}–{{ max }} business days, delivery to all regions of Uzbekistan.{% endblocktranslate %}{% endblock %}
+{% block meta_description %}{{ part.name }} {{ part.brand.name }} {{ part.number }}. {% if part.in_stock %}{% translate "In stock, delivery to all regions of Uzbekistan." %}{% else %}{% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}Brought to order in {{ min }}–{{ max }} business days, delivery to all regions of Uzbekistan.{% endblocktranslate %}{% endif %}{% endblock %}
 {% block og_title %}{{ part.name }} {{ part.brand.name }} {{ part.number }}{% endblock %}
 {% block extra_head %}{% if images %}<meta property="og:image" content="{{ SITE_URL }}{{ images.0.card.jpg }}">{% endif %}{% endblock %}
 {% block body_class %}page-part{% endblock %}
@@ -59,6 +59,7 @@ suriladi (scroll-snap), rasm bosilsa katta JPEG ochiladi. {% endcomment %}
         <div class="cluster part-badges">
           {% if part.category %}<span class="overline">{{ part.category.name }}</span>{% endif %}
           {% if part.brand.is_original %}<span class="badge badge-original">{% translate "Original" %}</span>{% endif %}
+          {% if part.in_stock %}<span class="badge badge-soft-success">{% icon "check" size=16 %}{% translate "In stock" %}</span>{% endif %}
         </div>
         <h1>{{ part.name }}</h1>
         <p class="part-sub"><span>{{ part.brand.name }}</span> · <span class="part-number">{{ part.number }}</span></p>
@@ -67,7 +68,7 @@ suriladi (scroll-snap), rasm bosilsa katta JPEG ochiladi. {% endcomment %}
       <section class="card price-card">
         <p class="price-card-value">{% if part.approx_price %}<span class="price">≈ {{ part.approx_price|som }}</span>{% else %}<span class="price-card-ask">{% translate "Price on request" %}</span>{% endif %}</p>
         {% if part.approx_price %}<p class="price-card-note">{% translate "Approximate price. The exact price depends on the supplier and exchange rate — the manager will confirm it." %}</p>{% endif %}
-        <p class="price-card-lead">{% icon "clock" size=16 %}<span>{% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}Lead time: {{ min }}–{{ max }} business days{% endblocktranslate %}</span></p>
+        <p class="price-card-lead">{% icon "clock" size=16 %}<span>{% if part.in_stock %}{% blocktranslate with min=biz.stock_lead_time_min_days max=biz.stock_lead_time_max_days %}In stock — ready in {{ min }}–{{ max }} business days{% endblocktranslate %}{% else %}{% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}Lead time: {{ min }}–{{ max }} business days{% endblocktranslate %}{% endif %}</span></p>
         <a class="btn btn-primary btn-lg btn-block price-card-cta" href="{{ create_url }}?part={{ part.pk }}">{% icon "send" %}{% translate "Request this part" %}</a>
         <p class="note fit-note">{% icon "shield" %}<span>{% translate "Add your VIN in the request — the manager will check that the part fits." %}</span></p>
       </section>
@@ -98,7 +99,8 @@ suriladi (scroll-snap), rasm bosilsa katta JPEG ochiladi. {% endcomment %}
         <h2 class="card-title" id="terms-title">{% translate "Terms" %}</h2>
         <ul class="terms-list">
           <li>{% icon "wallet" %}<span>{% blocktranslate with low=biz.advance_percent_low high=biz.advance_percent_high threshold=biz.advance_threshold|som %}{{ low }}% for orders up to {{ threshold }}, {{ high }}% above that.{% endblocktranslate %}</span></li>
-          <li>{% icon "plane" %}<span>{% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}Lead time: {{ min }}–{{ max }} business days from the day of the advance payment.{% endblocktranslate %}</span></li>
+          {% if part.in_stock %}<li>{% icon "package" %}<span>{% blocktranslate with min=biz.stock_lead_time_min_days max=biz.stock_lead_time_max_days %}The part is in our warehouse: we hand it over or send it {{ min }}–{{ max }} business days after the advance payment. No shipping from abroad to pay for.{% endblocktranslate %}</span></li>{% else %}
+          <li>{% icon "plane" %}<span>{% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}Lead time: {{ min }}–{{ max }} business days from the day of the advance payment.{% endblocktranslate %}</span></li>{% endif %}
           <li>{% icon "truck" %}<span>{% translate "Delivery to all regions of Uzbekistan by taxi or courier" %}</span></li>
           <li>{% icon "rotate-ccw" %}<span>{% blocktranslate count days=biz.return_period_days %}A defective part can be returned within {{ days }} day of receipt.{% plural %}A defective part can be returned within {{ days }} days of receipt.{% endblocktranslate %}</span></li>
         </ul>

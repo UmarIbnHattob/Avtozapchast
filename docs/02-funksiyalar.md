@@ -5,7 +5,7 @@ Belgilar: **MVP** — birinchi ishga tushirishda bo'lishi shart; **2-bosqich**, 
 
 ## 2.0. Loyihaning asosiy shartlari (funksiyalar shularga moslangan)
 
-1. **Ombor yo'q** — har bir qism buyurtma asosida chet eldan olib kelinadi. Saytda "omborda bor" degan holat bo'lmaydi.
+1. **Asosan buyurtma asosida** — qism chet eldan olib kelinadi. Omborda bo'lsa, xodim "Omborda bor" belgisini qo'yadi.
 2. **Qismlar kam uchraydigan** — mijoz ko'pincha qismni katalogdan topa olmaydi. Shuning uchun asosiy yo'l — **VIN so'rov**.
 3. **Bitta menejer, telefondan ishlaydi** — barcha menejer funksiyalari telefonda qulay ishlashi shart. Eng tez ish joyi — **Telegram bot**.
 4. **Oyiga taxminan 500 ta murojaat**, telefon, Telegram va Instagram orqali keladi. Sayt ularni **bitta ro'yxatga** yig'ishi kerak.
@@ -68,7 +68,7 @@ Belgilar: **MVP** — birinchi ishga tushirishda bo'lishi shart; **2-bosqich**, 
 
 ## 2.4. MVP'ga kirmaydigan narsalar (ataylab)
 
-- To'liq internet-do'kon (savatcha + darhol to'lov) — ombor yo'qligi sababli kerak emas; har bir buyurtma menejer orqali o'tadi.
+- To'liq internet-do'kon (savatcha + darhol to'lov) — tovarlarning asosiy qismi buyurtma asosida kelgani uchun kerak emas; har bir buyurtma menejer orqali o'tadi.
 - Yetkazib beruvchilar o'zi narx yuklaydigan marketpleys (Emex modeli).
 - To'liq TecDoc integratsiyasi — litsenziya narxi aniq bo'lmaguncha ([05-texnik-arxitektura.md](05-texnik-arxitektura.md)).
 - Instagram Direct xabarlarini avtomatik olish — ⚠️ Meta'ning rasmiy API ruxsatlari talab qilinadi, keyinroq ko'rib chiqiladi.

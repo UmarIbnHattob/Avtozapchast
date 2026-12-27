@@ -62,7 +62,7 @@ Bu — saytdagi "buyurtma holati" bo'limi uchun yaxshi namuna.
 2. **"Mening garajim"** — avtomobil bir marta kiritiladi, keyin hamma narsa unga moslab ko'rsatiladi.
 3. **Original + analoglar** birga: original qism raqami bo'yicha arzonroq analoglar taklif qilinadi.
 4. **Menejer orqali tanlash** — mijoz qismni o'zi topa olmasa, so'rov qoldiradi (Exist, avtomega.uz).
-5. **Muddatni ochiq ko'rsatish** — omborda bor / O'zbekistondan N kun / chet eldan N kun. Bizda ombor yo'q va muddat barcha davlatlar uchun bir xil ko'rsatiladi: "5–21 ish kuni".
+5. **Muddatni ochiq ko'rsatish** — omborda bor / O'zbekistondan N kun / chet eldan N kun. Bizda ikki holat: "Omborda bor" (standart 1–3 ish kuni, sozlamada) va buyurtma asosida ("5–21 ish kuni").
 6. **Ishonch**: moslik shartlari, kafolat, qaytarish qoidasi ochiq yozilgan.
 7. **Yuk mashinalari alohida** — boshqa kataloglar, boshqa mijoz (korxona).
 8. **B2B kabinet** — ustaxona va korxonalar uchun alohida narx va menejer (AUTODOC PRO).

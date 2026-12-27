@@ -4,7 +4,7 @@
 Domen: `autozapchast.uz`. Django `ALLOWED_HOSTS` va sozlamalarda shu domen ishlatiladi.
 
 Chet el avtomobillari uchun O'zbekistonda kam uchraydigan ehtiyot qismlarni buyurtma asosida chet eldan
-(asosan BAA, Xitoy, Rossiya) olib kelib beruvchi xizmat sayti. Ombor yo'q. Asosiy oqim — VIN orqali so'rov →
+(asosan BAA, Xitoy, Rossiya) olib kelib beruvchi xizmat sayti. Ba'zi qismlar omborda ham bo'ladi. Asosiy oqim — VIN orqali so'rov →
 menejer narx beradi → oldindan to'lov (50 mln so'mgacha 30%, undan oshsa 50%) → olib kelish (5–21 ish kuni) → 12 viloyatga yetkazish.
 
 To'liq yo'riqnoma: `docs/` papkasi. Ishni boshlashdan oldin `README.md` va tegishli `docs/` faylini o'qing.
@@ -19,7 +19,8 @@ avval `design/` dagi variantlarga qarang yoki loyiha egasidan so'rang.
 - Foydalanuvchi bilan muloqot va kod izohlari: o'zbek tilida (lotin). Kod nomlari (o'zgaruvchi, model, funksiya) ingliz tilida.
 - Interfeys tillari: `uz` (lotin), `uz-cyrl` (kirill), `ru`, `en`. Har bir yangi matn 4 tilda qo'shiladi.
 - **Mobil birinchi**: menejer faqat telefondan ishlaydi. Menejer sahifalari avval telefon ekrani uchun quriladi.
-- Saytda "omborda bor" degan holat yo'q — har bir qism buyurtma asosida.
+- Qism standart holatda **buyurtma asosida**. Omborda bo'lsa xodim qismda "Omborda bor" belgisini qo'yadi (`Part.in_stock`):
+  chet eldan yetkazish puli yo'q, muddat qisqa (sozlamada), buyurtma chet el bosqichlarini o'tkazib yuboradi. Donasi hisoblanmaydi.
 - Garaj ixtiyoriy filtr: avtomobil tanlansa faqat mos qismlar, tanlanmasa barcha qismlar. Ro'yxatdan o'tmagan mijozda garaj faqat brauzerda (localStorage, try/catch bilan).
 - Shaxsiy ma'lumot minimal: telefon, ism, viloyat, manzil. Texpasport rasmi ixtiyoriy va muddat o'tgach avtomatik o'chiriladi.
 - Server chet elda.

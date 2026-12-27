@@ -307,7 +307,7 @@ def create_order_from_quotes(
 @transaction.atomic
 def change_status(order: Order, new_status: str, user=None, note: str = "", notify_customer: bool = True) -> Order:
     order = Order.objects.select_for_update().get(pk=order.pk)
-    if new_status not in order.TRANSITIONS.get(order.status, []):
+    if new_status not in order.allowed_transitions():
         raise ValidationError(
             _("Status cannot be changed from “%(old)s” to “%(new)s”.")
             % {"old": order.get_status_display(), "new": Order.Status(new_status).label}

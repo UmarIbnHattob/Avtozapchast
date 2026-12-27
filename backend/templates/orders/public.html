@@ -149,7 +149,7 @@ hisobotlar, summalar, yetkazish, qaytarish (keng to'lov kartasi chap ustunda —
         <h2 class="card-title card-title-icon" id="amounts-title">{% icon "wallet" %}{% translate "Amount" %}</h2>
         <div class="amounts">
           <div class="amount-row"><span>{% translate "Goods total" %}</span><span>{{ order.goods_total|som }}</span></div>
-          <div class="amount-row"><span>{% translate "Shipping from abroad" %}</span><span>{{ order.shipping_total|som }}</span></div>
+          {% if not order.is_from_stock %}<div class="amount-row"><span>{% translate "Shipping from abroad" %}</span><span>{{ order.shipping_total|som }}</span></div>{% endif %}
           <div class="amount-row"><span>{% translate "Delivery to the region" %}</span><span>{% if order.delivery_fee %}{{ order.delivery_fee|som }}{% elif order.delivery_method == "pickup" %}—{% else %}<span class="muted amount-text">{% translate "agreed with the manager" %}</span>{% endif %}</span></div>
           <div class="amount-row is-total"><span>{% translate "Total" %}</span><span>{{ order.total|som }}</span></div>
           <div class="amount-row"><span>{% translate "Advance payment" %} ({{ order.advance_percent }}%)</span><span>{{ order.advance_amount|som }}</span></div>

@@ -1,6 +1,6 @@
 # 4. Ma'lumotlar modeli
 
-Asosiy g'oya: biznes **so'rov atrofida** quriladi. Ombor yo'q, shuning uchun markazda
+Asosiy g'oya: biznes **so'rov atrofida** quriladi. Qismlar asosan buyurtma asosida keladi, shuning uchun markazda
 "so'rov → variant (taklif) → buyurtma" zanjiri turadi. Qismlar katalogi esa ilgari topilgan
 qismlar xotirasi bo'lib xizmat qiladi: bir marta topilgan qism keyingi so'rovda tezroq topiladi.
 

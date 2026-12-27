@@ -8,9 +8,9 @@ Summa va buyurtma raqami nusxalanadi (payment.js), QR bosilsa pastki varaqda kat
     <div>
       <h2 class="card-title" id="pay-title">{% if due.is_advance %}{% translate "Pay the advance payment" %}{% else %}{% translate "Pay the remaining amount" %}{% endif %}</h2>
       {% if due.is_advance %}
-      <p class="pay-head-text">{% if biz.advance_includes_shipping %}{% blocktranslate with p=order.advance_percent %}Advance payment is {{ p }}% of the goods and shipping total.{% endblocktranslate %}{% else %}{% blocktranslate with p=order.advance_percent %}Advance payment is {{ p }}% of the goods total.{% endblocktranslate %} {% translate "Shipping from abroad and delivery to the region are paid with the remaining amount." %}{% endif %}
+      <p class="pay-head-text">{% if biz.advance_includes_shipping %}{% blocktranslate with p=order.advance_percent %}Advance payment is {{ p }}% of the goods and shipping total.{% endblocktranslate %}{% else %}{% blocktranslate with p=order.advance_percent %}Advance payment is {{ p }}% of the goods total.{% endblocktranslate %} {% if order.is_from_stock %}{% translate "Delivery to the region is paid with the remaining amount." %}{% else %}{% translate "Shipping from abroad and delivery to the region are paid with the remaining amount." %}{% endif %}{% endif %}
         {% if due.amount > due.minimum %}{% blocktranslate with a=due.minimum|som %}You chose a larger amount; the minimum is {{ a }}.{% endblocktranslate %}{% endif %}
-        {% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}After the advance payment is received the part arrives in {{ min }}–{{ max }} business days.{% endblocktranslate %}</p>
+        {% if order.is_from_stock %}{% blocktranslate with min=biz.stock_lead_time_min_days max=biz.stock_lead_time_max_days %}The part is in stock: we hand it over or send it {{ min }}–{{ max }} business days after the advance payment.{% endblocktranslate %}{% else %}{% blocktranslate with min=biz.lead_time_min_days max=biz.lead_time_max_days %}After the advance payment is received the part arrives in {{ min }}–{{ max }} business days.{% endblocktranslate %}{% endif %}</p>
       {% endif %}
     </div>
   </div>

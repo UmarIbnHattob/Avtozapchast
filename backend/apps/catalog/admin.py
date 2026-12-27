@@ -199,10 +199,10 @@ class PartCrossInline(admin.TabularInline):
 @admin.register(Part)
 class PartAdmin(TranslationAdmin):
     form = PartAdminForm
-    list_display = ("photo", "number", "brand", "name", "category", "show_in_catalog", "approx_price")
+    list_display = ("photo", "number", "brand", "name", "category", "in_stock", "show_in_catalog", "approx_price")
     list_display_links = ("photo", "number")
-    list_filter = ("show_in_catalog", "brand__is_original", PartGroupFilter, PartImageCountFilter, "vehicle_type")
-    list_editable = ("show_in_catalog",)
+    list_filter = ("in_stock", "show_in_catalog", "brand__is_original", PartGroupFilter, PartImageCountFilter, "vehicle_type")
+    list_editable = ("in_stock", "show_in_catalog")
     search_fields = ("number", "number_clean", "name_uz", "name_ru", "name_en", "brand__name")
     autocomplete_fields = ("brand", "category")
     readonly_fields = ("number_clean", "created_at", "updated_at")
@@ -210,7 +210,7 @@ class PartAdmin(TranslationAdmin):
     # Eng kerakli maydonlar birinchi; kirillcha nom va tavsif bo'sh qolsa, lotinchadan avtomatik to'ladi
     fieldsets = (
         (None, {"fields": ("brand", "number", "name_uz", "name_ru", "category", "upload_images",
-                           "show_in_catalog", "approx_price")}),
+                           "in_stock", "show_in_catalog", "approx_price")}),
         (_("Description"), {"fields": ("description_uz", "description_ru")}),
         (_("Cyrillic and English texts"), {
             "classes": ("collapse",),

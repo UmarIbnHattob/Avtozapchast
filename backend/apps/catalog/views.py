@@ -91,6 +91,12 @@ def part_list(request):
     if vehicle:
         qs = filter_for_vehicle(qs, vehicle["make"].pk, vehicle["model"].pk if vehicle["model"] else None, vehicle["year"])
 
+    # "Omborda bor" chipi faqat shu ro'yxatda ombordagi qism bo'lsa (yoki filtr yoqilgan bo'lsa) chiqadi
+    only_stock = request.GET.get("stock") == "1"
+    has_stock = only_stock or qs.filter(in_stock=True).exists()
+    if only_stock:
+        qs = qs.filter(in_stock=True)
+
     qs = qs.order_by("-created_at", "pk")
     page = Paginator(qs, PAGE_SIZE).get_page(request.GET.get("page"))
 
@@ -110,6 +116,9 @@ def part_list(request):
             "vehicle": vehicle,
             "vehicle_label": vehicle_label(vehicle) if vehicle else "",
             "all_url": all_url,
+            "only_stock": only_stock,
+            "has_stock": has_stock,
+            "stock_url": _stock_url(request, not only_stock),
             "show_all": bool(request.GET.get("all")),
             "makes": Make.objects.filter(is_active=True),
         },
@@ -144,6 +153,14 @@ def _vehicle_all_url(request, url_name: str) -> str:
     params = {k: v for k, v in request.GET.items() if k not in ("make", "model", "year", "garage", "page", "all")}
     params["all"] = "1"
     return reverse(url_name) + "?" + urlencode(params)
+
+
+def _stock_url(request, enable: bool) -> str:
+    """"Omborda bor" chipi: qolgan filtrlar saqlanadi, sahifa raqami tashlanadi."""
+    params = {k: v for k, v in request.GET.items() if k not in ("stock", "page")}
+    if enable:
+        params["stock"] = "1"
+    return reverse("catalog:list") + ("?" + urlencode(params) if params else "")
 
 
 def search(request):
