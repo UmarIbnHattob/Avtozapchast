@@ -8,9 +8,18 @@ from django.conf import settings
 from django.core.files.base import ContentFile
 from django.core.files.storage import FileSystemStorage
 from django.urls import reverse
+from django.utils import translation
 
 from apps.catalog.models import Brand, Category, Part
 from apps.core.storage import MinifiedManifestStaticFilesStorage, minify, should_minify
+
+
+@pytest.fixture(autouse=True)
+def _default_language():
+    """Boshqa testdagi so'rov tilni o'zgartirib qoldirsa, reverse() til prefiksi bilan qaytadi — har test "uz" dan boshlanadi."""
+    translation.activate("uz")
+    yield
+    translation.activate("uz")
 
 
 @pytest.fixture

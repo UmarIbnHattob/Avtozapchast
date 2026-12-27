@@ -4,7 +4,7 @@
 Ishlatish (repo ildizidan):
 
     python scripts/make_icons.py                       # vaqtinchalik "AZ" monogramma
-    python scripts/make_icons.py --source logo.png     # haqiqiy logotip (kvadrat PNG, >=1024px, shaffof fon)
+    python scripts/make_icons.py --source logo.png     # haqiqiy logotip (kvadrat PNG, >=4096px, shaffof fon)
 
     # Joriy logotip (design/logo/ — xarita belgisi + bolt), PNG manba SVG dan render qilinadi:
     python scripts/make_icons.py --source mark-white.png --bg "#14213D" --bg-manager "#FF6B35" \
@@ -131,7 +131,9 @@ def place_logo(src: Image.Image, size: int, bg: str | None, scale: float, radius
     big, img, _d = _canvas(size, bg, radius)
     inner = int(big * scale)
     logo = src.convert("RGBA").copy()
-    logo.thumbnail((inner, inner), Image.LANCZOS)
+    # thumbnail() faqat kichraytiradi: kichik manbada katta ikonkalarda belgi mayda chiqib qolardi — resize ikkala tomonga ishlaydi
+    k = inner / max(logo.size)
+    logo = logo.resize((max(1, round(logo.width * k)), max(1, round(logo.height * k))), Image.LANCZOS)
     img.alpha_composite(logo, ((big - logo.width) // 2, (big - logo.height) // 2))
     return img.resize((size, size), Image.LANCZOS)
 
