@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: autozapchast.uz\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 21:57+0500\n"
+"POT-Creation-Date: 2026-12-27 22:01+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3184,7 +3184,7 @@ msgstr "karta raqami"
 msgid "Paste the supplier message first."
 msgstr "Avval yetkazib beruvchi xabarini joylashtiring."
 
-#: backend/apps/manager/forms.py:77 backend/apps/orders/services.py:377
+#: backend/apps/manager/forms.py:77 backend/apps/orders/services.py:387
 msgid "The date cannot be in the future."
 msgstr "Sana kelajakda bo‘lishi mumkin emas."
 
@@ -3454,7 +3454,7 @@ msgstr "To‘lov tasdiqlandi: %(amount)s so‘m. Mijozga xabar yuborildi."
 msgid "Advance still due: %(amount)s so'm."
 msgstr "Oldindan to‘lovning to‘lanmagan qismi: %(amount)s so‘m."
 
-#: backend/apps/manager/payment_views.py:76 backend/apps/manager/views.py:1187
+#: backend/apps/manager/payment_views.py:76 backend/apps/manager/views.py:1196
 #, python-format
 msgid "Advance payment confirmed. Expected: %(from)s – %(to)s."
 msgstr "Oldindan to‘lov tasdiqlandi. Kutilmoqda: %(from)s – %(to)s."
@@ -3677,7 +3677,7 @@ msgid "The customer has no Telegram/SMS — send the link manually: %(url)s"
 msgstr "Mijozda Telegram/SMS yo‘q — havolani qo‘lda yuboring: %(url)s"
 
 #: backend/apps/manager/views.py:568 backend/apps/manager/views.py:612
-#: backend/apps/manager/views.py:1122 backend/apps/manager/views.py:1243
+#: backend/apps/manager/views.py:1123 backend/apps/manager/views.py:1252
 #, python-format
 msgid "Status: %(status)s"
 msgstr "Holat: %(status)s"
@@ -3686,7 +3686,7 @@ msgstr "Holat: %(status)s"
 msgid "The request is assigned to you."
 msgstr "So‘rov Sizga biriktirildi."
 
-#: backend/apps/manager/views.py:595 backend/apps/manager/views.py:1398
+#: backend/apps/manager/views.py:595 backend/apps/manager/views.py:1407
 msgid "Note saved."
 msgstr "Izoh saqlandi."
 
@@ -3745,73 +3745,87 @@ msgstr "Variant saqlandi."
 msgid "Option deleted."
 msgstr "Variant o‘chirildi."
 
-#: backend/apps/manager/views.py:1093
+#: backend/apps/manager/views.py:1094
 #, python-format
 msgid "Order %(number)s"
 msgstr "%(number)s buyurtma"
 
-#: backend/apps/manager/views.py:1148
+#: backend/apps/manager/views.py:1149
 msgid "Payment recorded."
 msgstr "To‘lov qayd etildi."
 
-#: backend/apps/manager/views.py:1167
+#: backend/apps/manager/views.py:1170
 msgid "Payment cancelled."
 msgstr "To‘lov bekor qilindi."
 
-#: backend/apps/manager/views.py:1209
+#: backend/apps/manager/views.py:1172
+#, python-format
+msgid ""
+"The order is back to “%(status)s”. To cancel the order itself, use “Cancel "
+"order”."
+msgstr ""
+"Buyurtma “%(status)s” holatiga qaytdi. Buyurtmaning o‘zini bekor qilish "
+"uchun “Buyurtmani bekor qilish” tugmasidan foydalaning."
+
+#: backend/apps/manager/views.py:1175
+#, python-format
+msgid "The order status has not changed. Balance due: %(amount)s so'm."
+msgstr "Buyurtma holati o‘zgarmadi. Qolgan to‘lov: %(amount)s so‘m."
+
+#: backend/apps/manager/views.py:1218
 #, python-format
 msgid "Delivery fee saved. Total: %(total)s so'm."
 msgstr "Yetkazish narxi saqlandi. Jami: %(total)s so‘m."
 
-#: backend/apps/manager/views.py:1212
+#: backend/apps/manager/views.py:1221
 #, python-format
 msgid "Advance payment recalculated: %(percent)s%% = %(amount)s so'm."
 msgstr "Oldindan to‘lov qayta hisoblandi: %(percent)s%% = %(amount)s so‘m."
 
-#: backend/apps/manager/views.py:1222
+#: backend/apps/manager/views.py:1231
 msgid "A shipment can be recorded only after the part has arrived."
 msgstr "Jo‘natishni faqat qism kelganidan keyin qayd etish mumkin."
 
-#: backend/apps/manager/views.py:1231
+#: backend/apps/manager/views.py:1240
 msgid "Shipment saved."
 msgstr "Jo‘natma saqlandi."
 
-#: backend/apps/manager/views.py:1278
+#: backend/apps/manager/views.py:1287
 #, python-format
 msgid "Order cancelled. To refund: %(amount)s so'm."
 msgstr "Buyurtma bekor qilindi. Qaytariladigan summa: %(amount)s so‘m."
 
-#: backend/apps/manager/views.py:1300 backend/apps/manager/views.py:1363
+#: backend/apps/manager/views.py:1309 backend/apps/manager/views.py:1372
 msgid "Refund recorded."
 msgstr "Pul qaytarilgani qayd etildi."
 
-#: backend/apps/manager/views.py:1321
+#: backend/apps/manager/views.py:1330
 msgid "Return request created."
 msgstr "Qaytarish so‘rovi yaratildi."
 
-#: backend/apps/manager/views.py:1342
+#: backend/apps/manager/views.py:1351
 #, python-format
 msgid "Return approved. To refund: %(amount)s so'm."
 msgstr "Qaytarish tasdiqlandi. Qaytariladigan summa: %(amount)s so‘m."
 
-#: backend/apps/manager/views.py:1345
+#: backend/apps/manager/views.py:1354
 msgid "Return rejected."
 msgstr "Qaytarish rad etildi."
 
-#: backend/apps/manager/views.py:1374
+#: backend/apps/manager/views.py:1383
 msgid "Only parts from completed orders can be added to the catalog."
 msgstr "Katalogga faqat yakunlangan buyurtmalardagi qismlarni qo‘shish mumkin."
 
-#: backend/apps/manager/views.py:1386
+#: backend/apps/manager/views.py:1395
 #, python-format
 msgid "Added to the catalog: %(part)s"
 msgstr "Katalogga qo‘shildi: %(part)s"
 
-#: backend/apps/manager/views.py:1420
+#: backend/apps/manager/views.py:1429
 msgid "Holiday added."
 msgstr "Bayram kuni qo‘shildi."
 
-#: backend/apps/manager/views.py:1456
+#: backend/apps/manager/views.py:1465
 #, python-format
 msgid ""
 "Expected dates of %(count)s open orders include this day; they are not "
@@ -3820,16 +3834,16 @@ msgstr ""
 "%(count)s ta ochiq buyurtmaning kutilayotgan sanalari shu kunni o‘z ichiga "
 "oladi; ular avtomatik qayta hisoblanmaydi."
 
-#: backend/apps/manager/views.py:1467
+#: backend/apps/manager/views.py:1476
 msgid "Holiday deleted."
 msgstr "Bayram kuni o‘chirildi."
 
-#: backend/apps/manager/views.py:1485
+#: backend/apps/manager/views.py:1494
 #, python-format
 msgid "Rate saved: %(currency)s = %(rate)s so'm."
 msgstr "Kurs saqlandi: %(currency)s = %(rate)s so‘m."
 
-#: backend/apps/manager/views.py:1511
+#: backend/apps/manager/views.py:1520
 msgid "Rate deleted."
 msgstr "Kurs o‘chirildi."
 
@@ -4381,7 +4395,7 @@ msgstr "Rasm"
 msgid "I understand that nothing will be refunded for this return"
 msgstr "Ushbu qaytarish bo‘yicha pul qaytarilmasligini tushunaman"
 
-#: backend/apps/orders/forms.py:86 backend/apps/orders/services.py:678
+#: backend/apps/orders/forms.py:86 backend/apps/orders/services.py:688
 #, python-format
 msgid "You can return at most %(n)s pcs."
 msgstr "Ko‘pi bilan %(n)s dona qaytarishingiz mumkin."
@@ -4874,7 +4888,7 @@ msgstr "Bu to‘lov bo‘yicha qaror allaqachon qabul qilingan."
 msgid "QR payment: %(app)s"
 msgstr "QR to‘lov: %(app)s"
 
-#: backend/apps/orders/payments.py:168 backend/apps/orders/services.py:317
+#: backend/apps/orders/payments.py:168 backend/apps/orders/services.py:321
 msgid "Write the reason."
 msgstr "Sababini yozing."
 
@@ -4942,52 +4956,57 @@ msgstr ""
 "Summa qolgan to‘lovdan (%(due)s so‘m) ko‘p. Summani tekshiring yoki ortiqcha "
 "to‘lovni tasdiqlang."
 
-#: backend/apps/orders/services.py:321
+#: backend/apps/orders/services.py:325
 msgid "Refund payments cannot be cancelled here."
 msgstr "Pulni qaytarish to‘lovlarini bu yerda bekor qilib bo‘lmaydi."
 
-#: backend/apps/orders/services.py:323
+#: backend/apps/orders/services.py:327
 msgid "The payment has already been cancelled."
 msgstr "To‘lov allaqachon bekor qilingan."
 
-#: backend/apps/orders/services.py:325
+#: backend/apps/orders/services.py:329
 msgid "Payments of a closed order cannot be changed."
 msgstr "Yopilgan buyurtmaning to‘lovlarini o‘zgartirib bo‘lmaydi."
 
-#: backend/apps/orders/services.py:328
+#: backend/apps/orders/services.py:332
 #, python-format
 msgid "Cancelled: %(reason)s"
 msgstr "Bekor qilindi: %(reason)s"
 
-#: backend/apps/orders/services.py:363
+#: backend/apps/orders/services.py:340
+#, python-format
+msgid "Payment cancelled: %(reason)s"
+msgstr "To‘lov bekor qilindi: %(reason)s"
+
+#: backend/apps/orders/services.py:373
 msgid "The advance payment has already been confirmed."
 msgstr "Oldindan to‘lov allaqachon tasdiqlangan."
 
-#: backend/apps/orders/services.py:366
+#: backend/apps/orders/services.py:376
 msgid "No payment has been recorded yet. Record the payment first."
 msgstr "Hali birorta to‘lov qayd etilmagan. Avval to‘lovni qayd eting."
 
-#: backend/apps/orders/services.py:369
+#: backend/apps/orders/services.py:379
 #, python-format
 msgid "Advance payments received: %(paid)s so'm, required: %(need)s so'm."
 msgstr ""
 "Olingan oldindan to‘lovlar: %(paid)s so‘m, talab qilinadi: %(need)s so‘m."
 
-#: backend/apps/orders/services.py:380
+#: backend/apps/orders/services.py:390
 #, python-format
 msgid "The date cannot be earlier than the last payment (%(date)s)."
 msgstr "Sana oxirgi to‘lovdan (%(date)s) oldin bo‘lishi mumkin emas."
 
-#: backend/apps/orders/services.py:436
+#: backend/apps/orders/services.py:446
 #: backend/templates/manager/order_detail.html:370
 msgid "This order cannot be cancelled."
 msgstr "Bu buyurtmani bekor qilib bo‘lmaydi."
 
-#: backend/apps/orders/services.py:461
+#: backend/apps/orders/services.py:471
 msgid "The refund has already been recorded."
 msgstr "Pulni qaytarish allaqachon qayd etilgan."
 
-#: backend/apps/orders/services.py:656
+#: backend/apps/orders/services.py:666
 #, python-format
 msgid ""
 "The commission (%(commission)s so'm) is not less than the amount of the "
@@ -5000,23 +5019,23 @@ msgstr ""
 "baribir qismni qaytarmoqchi bo‘lsangiz, tasdiqlash belgisini qo‘ying va "
 "so‘rovni qayta yuboring."
 
-#: backend/apps/orders/services.py:673
+#: backend/apps/orders/services.py:683
 msgid "The return period for this order has ended."
 msgstr "Bu buyurtma uchun qaytarish muddati tugagan."
 
-#: backend/apps/orders/services.py:675
+#: backend/apps/orders/services.py:685
 msgid "Only completed orders can be returned."
 msgstr "Faqat yakunlangan buyurtmalarni qaytarish mumkin."
 
-#: backend/apps/orders/services.py:700
+#: backend/apps/orders/services.py:710
 msgid "A decision has already been made on this return."
 msgstr "Bu qaytarish bo‘yicha qaror allaqachon qabul qilingan."
 
-#: backend/apps/orders/services.py:725
+#: backend/apps/orders/services.py:735
 msgid "Only an approved return can be refunded."
 msgstr "Faqat tasdiqlangan qaytarish bo‘yicha pulni qaytarish mumkin."
 
-#: backend/apps/orders/services.py:763
+#: backend/apps/orders/services.py:773
 msgid "Brand and part number are required to add a part to the catalog."
 msgstr "Qismni katalogga qo‘shish uchun brend va qism raqami majburiy."
 
@@ -7607,6 +7626,11 @@ msgstr ""
 #: backend/templates/manager/partials/inquiry_filters.html:7
 msgid "Number, phone, name, VIN, part"
 msgstr "Raqam, telefon, ism, VIN, qism"
+
+#: backend/templates/manager/partials/payment_claim.html:6
+#: backend/templates/orders/public.html:135
+msgid "Payment cancelled"
+msgstr "To‘lov bekor qilingan"
 
 #: backend/templates/manager/partials/payment_claim.html:12
 #: backend/templates/manager/partials/payment_claim.html:13

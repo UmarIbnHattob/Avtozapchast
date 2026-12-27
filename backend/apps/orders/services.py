@@ -311,7 +311,11 @@ def record_payment(
 
 @transaction.atomic
 def void_payment(payment: Payment, reason: str, user=None) -> Payment:
-    """Xato yozilgan mijoz to'lovini bekor qiladi (o'chirilmaydi — "bekor qilindi" holati va sababi qoladi)."""
+    """Xato yozilgan mijoz to'lovini bekor qiladi (o'chirilmaydi — "bekor qilindi" holati va sababi qoladi).
+
+    Oldindan to'lov tasdiqlangan, lekin qism hali buyurtma qilinmagan bo'lsa va qolgan to'lovlar oldindan
+    to'lovga yetmasa — buyurtma "Oldindan to'lov kutilmoqda" ga qaytadi. Keyingi bosqichlarda holat
+    o'zgarmaydi (qism allaqachon yo'lda), qarz esa ochiq ko'rinadi. Mijozga xabar yuborilmaydi."""
     reason = (reason or "").strip()
     if not reason:
         raise ValidationError(_("Write the reason."))
@@ -330,6 +334,12 @@ def void_payment(payment: Payment, reason: str, user=None) -> Payment:
     } + who
     payment.note = payment.note[:255]
     payment.save(update_fields=["status", "note"])
+    if order.status == Order.Status.ADVANCE_RECEIVED and order.amount_paid < order.advance_amount:
+        order.advance_paid_at = order.expected_from = order.expected_to = None
+        order.save(update_fields=["advance_paid_at", "expected_from", "expected_to", "updated_at"])
+        note = _("Payment cancelled: %(reason)s") % {"reason": reason}
+        max_length = OrderStatusLog._meta.get_field("note").max_length
+        _apply_status(order, Order.Status.AWAITING_ADVANCE, user, note[:max_length], False)
     return payment
 
 

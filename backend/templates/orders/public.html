@@ -131,7 +131,7 @@ hisobotlar, summalar, yetkazish, qaytarish (keng to'lov kartasi chap ustunda —
         <ul class="claim-list">
           {% for claim in claims %}
           <li>
-            <div class="claim-head"><strong class="tabular">{{ claim.amount|som }}</strong><span class="{{ claim|status_badge }}">{{ claim.get_status_display }}</span></div>
+            <div class="claim-head"><strong class="tabular">{{ claim.amount|som }}</strong>{% if claim.payment.status == "cancelled" %}<span class="{{ claim.payment|status_badge }}">{% translate "Payment cancelled" %}</span>{% else %}<span class="{{ claim|status_badge }}">{{ claim.get_status_display }}</span>{% endif %}</div>
             <div class="claim-meta">{{ claim.app_label }} · {{ claim.created_at|date:"d.m.Y H:i" }}{% if claim.payment and claim.payment.amount != claim.amount %} · {% translate "confirmed amount" %}: {{ claim.payment.amount|som }}{% endif %}</div>
             {% if claim.status == "rejected" and claim.reject_reason %}<div class="claim-reason">{% icon "circle-alert" size=16 %}<span>{{ claim.reject_reason }}</span></div>{% endif %}
           </li>

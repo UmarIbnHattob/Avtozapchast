@@ -354,9 +354,9 @@
       </form>
       {% endif %}
     {% elif order.is_cancellable %}
-    <details class="disclosure">
+    <details class="disclosure"{% if cancel_open %} open{% endif %}>
       <summary class="btn btn-danger btn-block">{% icon "ban" %}<span>{% translate "Cancel order" %}…</span>{% icon "chevron-down" class="chev" %}</summary>
-      <form method="post" action="{% url 'manager:order_cancel' order.pk %}" class="disclosure-body stack cancel-form" novalidate
+      <form method="post" action="{% url 'manager:order_cancel' order.pk %}" class="disclosure-body stack cancel-form" novalidate data-validate
             hx-post="{% url 'manager:order_cancel_preview' order.pk %}" hx-trigger="load, input delay:400ms, change"
             hx-target="#cancel-preview" data-confirm="{% translate 'Cancel the order? The customer will be notified.' %}">{% csrf_token %}
         {% if pending_claims %}<div class="banner banner-warning" role="alert">{% icon "triangle-alert" %}<span>{% translate "Confirm or reject pending payments first." %} <a href="#payments">{% translate "Payments" %}</a></span></div>{% endif %}

@@ -1085,6 +1085,7 @@ def order_detail(request, pk):
         "brand_suggestions": _brand_suggestions() if order.status in (
             Order.Status.COMPLETED, Order.Status.RETURNED) else [],
         "cancel_form": forms.CancellationForm(),
+        "cancel_open": request.GET.get("cancel") == "1",
         "refund_form": forms.RefundForm(),
         "return_reasons": ReturnRequest.Reason.choices,
         "payment_methods": Payment.Method.choices,
@@ -1164,7 +1165,15 @@ def payment_void(request, pk):
     except ValidationError as exc:
         _error_messages(request, exc)
     else:
+        old_status = order.status
+        order.refresh_from_db()
         messages.success(request, _("Payment cancelled."))
+        if order.status != old_status:
+            messages.info(request, _("The order is back to “%(status)s”. To cancel the order itself, use “Cancel order”.")
+                          % {"status": order.get_status_display()})
+        elif order.status != Order.Status.AWAITING_ADVANCE:
+            messages.warning(request, _("The order status has not changed. Balance due: %(amount)s so'm.")
+                             % {"amount": format_amount(order.balance_due)})
     return _order_redirect(order, "payments")
 
 
@@ -1265,7 +1274,7 @@ def order_cancel(request, pk):
     form = forms.CancellationForm(request.POST)
     if not form.is_valid():
         _form_errors(request, form)
-        return _order_redirect(order, "cancel")
+        return redirect(reverse("manager:order", kwargs={"pk": order.pk}) + "?cancel=1#cancel")  # bo'lim ochiq qoladi
     data = form.cleaned_data
     try:
         cancellation = order_services.cancel_order(

@@ -3,7 +3,7 @@
 <article class="claim{% if claim.status == 'pending' %} is-pending{% endif %}" id="claim-{{ claim.pk }}">
   <div class="row-between">
     <span class="claim-amount">{{ claim.amount|som }}</span>
-    <span class="{{ claim|status_badge }}">{{ claim.get_status_display }}</span>
+    {% if claim.payment.status == "cancelled" %}<span class="{{ claim.payment|status_badge }}">{% translate "Payment cancelled" %}</span>{% else %}<span class="{{ claim|status_badge }}">{{ claim.get_status_display }}</span>{% endif %}
   </div>
   <p class="line-sub">{% if show_order %}<a href="{% url 'manager:order' claim.order_id %}#payments">{{ claim.order.number }}</a> · {{ claim.order.customer.name|default:claim.order.customer.phone }} · {% endif %}{{ claim.app_label }} · {{ claim.created_at|date:"d.m.Y H:i" }}</p>
   {% if claim.comment %}<div class="note-box">{{ claim.comment }}</div>{% endif %}

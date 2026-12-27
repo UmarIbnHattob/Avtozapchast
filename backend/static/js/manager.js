@@ -50,6 +50,11 @@
 
   document.addEventListener("submit", function (event) {
     var form = event.target;
+    // novalidate shakl (HTMX hisob-kitobi uchun): bo'sh majburiy maydon tasdiq so'rashdan OLDIN ko'rsatiladi
+    if (form.hasAttribute("data-validate") && !form.reportValidity()) {
+      event.preventDefault();
+      return;
+    }
     if (form.hasAttribute("data-confirm") && !window.confirm(form.getAttribute("data-confirm"))) {
       event.preventDefault();
       return;

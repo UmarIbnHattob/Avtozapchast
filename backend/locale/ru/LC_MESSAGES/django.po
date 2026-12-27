@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: autozapchast.uz\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 21:57+0500\n"
+"POT-Creation-Date: 2026-12-27 22:01+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3223,7 +3223,7 @@ msgstr "номер карты"
 msgid "Paste the supplier message first."
 msgstr "Сначала вставьте сообщение поставщика."
 
-#: backend/apps/manager/forms.py:77 backend/apps/orders/services.py:377
+#: backend/apps/manager/forms.py:77 backend/apps/orders/services.py:387
 msgid "The date cannot be in the future."
 msgstr "Дата не может быть в будущем."
 
@@ -3493,7 +3493,7 @@ msgstr "Оплата подтверждена: %(amount)s сум. Клиент �
 msgid "Advance still due: %(amount)s so'm."
 msgstr "Осталось внести по предоплате: %(amount)s сум."
 
-#: backend/apps/manager/payment_views.py:76 backend/apps/manager/views.py:1187
+#: backend/apps/manager/payment_views.py:76 backend/apps/manager/views.py:1196
 #, python-format
 msgid "Advance payment confirmed. Expected: %(from)s – %(to)s."
 msgstr "Предоплата подтверждена. Ожидается: %(from)s – %(to)s."
@@ -3712,7 +3712,7 @@ msgid "The customer has no Telegram/SMS — send the link manually: %(url)s"
 msgstr "У клиента нет Telegram/SMS — отправьте ссылку вручную: %(url)s"
 
 #: backend/apps/manager/views.py:568 backend/apps/manager/views.py:612
-#: backend/apps/manager/views.py:1122 backend/apps/manager/views.py:1243
+#: backend/apps/manager/views.py:1123 backend/apps/manager/views.py:1252
 #, python-format
 msgid "Status: %(status)s"
 msgstr "Статус: %(status)s"
@@ -3721,7 +3721,7 @@ msgstr "Статус: %(status)s"
 msgid "The request is assigned to you."
 msgstr "Заявка назначена на Вас."
 
-#: backend/apps/manager/views.py:595 backend/apps/manager/views.py:1398
+#: backend/apps/manager/views.py:595 backend/apps/manager/views.py:1407
 msgid "Note saved."
 msgstr "Примечание сохранено."
 
@@ -3778,73 +3778,87 @@ msgstr "Вариант сохранён."
 msgid "Option deleted."
 msgstr "Вариант удалён."
 
-#: backend/apps/manager/views.py:1093
+#: backend/apps/manager/views.py:1094
 #, python-format
 msgid "Order %(number)s"
 msgstr "Заказ %(number)s"
 
-#: backend/apps/manager/views.py:1148
+#: backend/apps/manager/views.py:1149
 msgid "Payment recorded."
 msgstr "Оплата записана."
 
-#: backend/apps/manager/views.py:1167
+#: backend/apps/manager/views.py:1170
 msgid "Payment cancelled."
 msgstr "Оплата отменена."
 
-#: backend/apps/manager/views.py:1209
+#: backend/apps/manager/views.py:1172
+#, python-format
+msgid ""
+"The order is back to “%(status)s”. To cancel the order itself, use “Cancel "
+"order”."
+msgstr ""
+"Заказ вернулся в статус «%(status)s». Чтобы отменить сам заказ, нажмите "
+"«Отменить заказ»."
+
+#: backend/apps/manager/views.py:1175
+#, python-format
+msgid "The order status has not changed. Balance due: %(amount)s so'm."
+msgstr "Статус заказа не изменился. Остаток к оплате: %(amount)s сум."
+
+#: backend/apps/manager/views.py:1218
 #, python-format
 msgid "Delivery fee saved. Total: %(total)s so'm."
 msgstr "Стоимость доставки сохранена. Итого: %(total)s сум."
 
-#: backend/apps/manager/views.py:1212
+#: backend/apps/manager/views.py:1221
 #, python-format
 msgid "Advance payment recalculated: %(percent)s%% = %(amount)s so'm."
 msgstr "Предоплата пересчитана: %(percent)s%% = %(amount)s сум."
 
-#: backend/apps/manager/views.py:1222
+#: backend/apps/manager/views.py:1231
 msgid "A shipment can be recorded only after the part has arrived."
 msgstr "Отправку можно зафиксировать только после поступления запчасти."
 
-#: backend/apps/manager/views.py:1231
+#: backend/apps/manager/views.py:1240
 msgid "Shipment saved."
 msgstr "Отправка сохранена."
 
-#: backend/apps/manager/views.py:1278
+#: backend/apps/manager/views.py:1287
 #, python-format
 msgid "Order cancelled. To refund: %(amount)s so'm."
 msgstr "Заказ отменён. К возврату: %(amount)s сум."
 
-#: backend/apps/manager/views.py:1300 backend/apps/manager/views.py:1363
+#: backend/apps/manager/views.py:1309 backend/apps/manager/views.py:1372
 msgid "Refund recorded."
 msgstr "Возврат денег записан."
 
-#: backend/apps/manager/views.py:1321
+#: backend/apps/manager/views.py:1330
 msgid "Return request created."
 msgstr "Заявка на возврат создана."
 
-#: backend/apps/manager/views.py:1342
+#: backend/apps/manager/views.py:1351
 #, python-format
 msgid "Return approved. To refund: %(amount)s so'm."
 msgstr "Возврат одобрен. К возврату: %(amount)s сум."
 
-#: backend/apps/manager/views.py:1345
+#: backend/apps/manager/views.py:1354
 msgid "Return rejected."
 msgstr "Возврат отклонён."
 
-#: backend/apps/manager/views.py:1374
+#: backend/apps/manager/views.py:1383
 msgid "Only parts from completed orders can be added to the catalog."
 msgstr "В каталог можно добавлять только запчасти из завершённых заказов."
 
-#: backend/apps/manager/views.py:1386
+#: backend/apps/manager/views.py:1395
 #, python-format
 msgid "Added to the catalog: %(part)s"
 msgstr "Добавлено в каталог: %(part)s"
 
-#: backend/apps/manager/views.py:1420
+#: backend/apps/manager/views.py:1429
 msgid "Holiday added."
 msgstr "Праздничный день добавлен."
 
-#: backend/apps/manager/views.py:1456
+#: backend/apps/manager/views.py:1465
 #, python-format
 msgid ""
 "Expected dates of %(count)s open orders include this day; they are not "
@@ -3853,16 +3867,16 @@ msgstr ""
 "Ожидаемые даты открытых заказов (%(count)s) включают этот день; они не "
 "пересчитываются автоматически."
 
-#: backend/apps/manager/views.py:1467
+#: backend/apps/manager/views.py:1476
 msgid "Holiday deleted."
 msgstr "Праздничный день удалён."
 
-#: backend/apps/manager/views.py:1485
+#: backend/apps/manager/views.py:1494
 #, python-format
 msgid "Rate saved: %(currency)s = %(rate)s so'm."
 msgstr "Курс сохранён: %(currency)s = %(rate)s сум."
 
-#: backend/apps/manager/views.py:1511
+#: backend/apps/manager/views.py:1520
 msgid "Rate deleted."
 msgstr "Курс удалён."
 
@@ -4408,7 +4422,7 @@ msgstr "Фото"
 msgid "I understand that nothing will be refunded for this return"
 msgstr "Я понимаю, что по этому возврату деньги не будут возвращены"
 
-#: backend/apps/orders/forms.py:86 backend/apps/orders/services.py:678
+#: backend/apps/orders/forms.py:86 backend/apps/orders/services.py:688
 #, python-format
 msgid "You can return at most %(n)s pcs."
 msgstr "Можно вернуть не более %(n)s шт."
@@ -4901,7 +4915,7 @@ msgstr "По этой оплате решение уже принято."
 msgid "QR payment: %(app)s"
 msgstr "Оплата по QR: %(app)s"
 
-#: backend/apps/orders/payments.py:168 backend/apps/orders/services.py:317
+#: backend/apps/orders/payments.py:168 backend/apps/orders/services.py:321
 msgid "Write the reason."
 msgstr "Укажите причину."
 
@@ -4965,51 +4979,56 @@ msgstr ""
 "Сумма больше остатка к оплате (%(due)s сум). Проверьте сумму или подтвердите "
 "переплату."
 
-#: backend/apps/orders/services.py:321
+#: backend/apps/orders/services.py:325
 msgid "Refund payments cannot be cancelled here."
 msgstr "Возвраты денег нельзя отменить здесь."
 
-#: backend/apps/orders/services.py:323
+#: backend/apps/orders/services.py:327
 msgid "The payment has already been cancelled."
 msgstr "Оплата уже отменена."
 
-#: backend/apps/orders/services.py:325
+#: backend/apps/orders/services.py:329
 msgid "Payments of a closed order cannot be changed."
 msgstr "Оплаты закрытого заказа нельзя изменить."
 
-#: backend/apps/orders/services.py:328
+#: backend/apps/orders/services.py:332
 #, python-format
 msgid "Cancelled: %(reason)s"
 msgstr "Отменено: %(reason)s"
 
-#: backend/apps/orders/services.py:363
+#: backend/apps/orders/services.py:340
+#, python-format
+msgid "Payment cancelled: %(reason)s"
+msgstr "Платёж отменён: %(reason)s"
+
+#: backend/apps/orders/services.py:373
 msgid "The advance payment has already been confirmed."
 msgstr "Предоплата уже подтверждена."
 
-#: backend/apps/orders/services.py:366
+#: backend/apps/orders/services.py:376
 msgid "No payment has been recorded yet. Record the payment first."
 msgstr "Оплата ещё не зафиксирована. Сначала зафиксируйте оплату."
 
-#: backend/apps/orders/services.py:369
+#: backend/apps/orders/services.py:379
 #, python-format
 msgid "Advance payments received: %(paid)s so'm, required: %(need)s so'm."
 msgstr "Получено предоплат: %(paid)s сум, требуется: %(need)s сум."
 
-#: backend/apps/orders/services.py:380
+#: backend/apps/orders/services.py:390
 #, python-format
 msgid "The date cannot be earlier than the last payment (%(date)s)."
 msgstr "Дата не может быть раньше последней оплаты (%(date)s)."
 
-#: backend/apps/orders/services.py:436
+#: backend/apps/orders/services.py:446
 #: backend/templates/manager/order_detail.html:370
 msgid "This order cannot be cancelled."
 msgstr "Этот заказ нельзя отменить."
 
-#: backend/apps/orders/services.py:461
+#: backend/apps/orders/services.py:471
 msgid "The refund has already been recorded."
 msgstr "Возврат денег уже записан."
 
-#: backend/apps/orders/services.py:656
+#: backend/apps/orders/services.py:666
 #, python-format
 msgid ""
 "The commission (%(commission)s so'm) is not less than the amount of the "
@@ -5022,23 +5041,23 @@ msgstr ""
 "Вы всё же хотите вернуть запчасть, отметьте галочку подтверждения и "
 "отправьте заявку ещё раз."
 
-#: backend/apps/orders/services.py:673
+#: backend/apps/orders/services.py:683
 msgid "The return period for this order has ended."
 msgstr "Срок возврата по этому заказу истёк."
 
-#: backend/apps/orders/services.py:675
+#: backend/apps/orders/services.py:685
 msgid "Only completed orders can be returned."
 msgstr "Вернуть можно только завершённые заказы."
 
-#: backend/apps/orders/services.py:700
+#: backend/apps/orders/services.py:710
 msgid "A decision has already been made on this return."
 msgstr "По этому возврату уже принято решение."
 
-#: backend/apps/orders/services.py:725
+#: backend/apps/orders/services.py:735
 msgid "Only an approved return can be refunded."
 msgstr "Вернуть деньги можно только по одобренному возврату."
 
-#: backend/apps/orders/services.py:763
+#: backend/apps/orders/services.py:773
 msgid "Brand and part number are required to add a part to the catalog."
 msgstr "Чтобы добавить запчасть в каталог, нужны бренд и номер детали."
 
@@ -7625,6 +7644,11 @@ msgstr ""
 #: backend/templates/manager/partials/inquiry_filters.html:7
 msgid "Number, phone, name, VIN, part"
 msgstr "Номер, телефон, имя, VIN, запчасть"
+
+#: backend/templates/manager/partials/payment_claim.html:6
+#: backend/templates/orders/public.html:135
+msgid "Payment cancelled"
+msgstr "Платёж отменён"
 
 #: backend/templates/manager/partials/payment_claim.html:12
 #: backend/templates/manager/partials/payment_claim.html:13

@@ -291,6 +291,27 @@ def test_void_payment_view(staff_client, quoted_inquiry, manager_user):
     assert order.amount_paid == 0
 
 
+def test_void_advance_then_cancel_order(staff_client, quoted_inquiry, manager_user):
+    """To'lov bekor qilinsa holat ortga qaytadi; sababsiz bekor qilishda bo'lim ochiq qoladi."""
+    order = _paid_order(quoted_inquiry, manager_user)
+    payment = order.payments.get()
+    response = staff_client.post(
+        reverse("manager:payment_void", kwargs={"pk": payment.pk}), {"reason": "Sinov"}, follow=True)
+    order.refresh_from_db()
+    assert order.status == Order.Status.AWAITING_ADVANCE
+    assert any(order.get_status_display() in m for m in _messages(response))
+
+    url = reverse("manager:order_cancel", kwargs={"pk": order.pk})
+    response = staff_client.post(url, {"reason": " ", "travel_costs": "0"}, follow=True)
+    order.refresh_from_db()
+    assert order.status == Order.Status.AWAITING_ADVANCE
+    assert response.context["cancel_open"] is True
+
+    staff_client.post(url, {"reason": "Sinov", "travel_costs": "0", "initiated_by_customer": "on"})
+    order.refresh_from_db()
+    assert order.status == Order.Status.CANCELLED and order.cancellation.refund_amount == 0
+
+
 def test_confirm_advance_view_rejects_future_date_and_zero_payment(staff_client, quoted_inquiry):
     order = _order(quoted_inquiry)
     url = reverse("manager:order_confirm_advance", kwargs={"pk": order.pk})

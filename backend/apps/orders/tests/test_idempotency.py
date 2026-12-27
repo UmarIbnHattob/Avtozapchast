@@ -139,6 +139,41 @@ def test_void_payment(quoted_inquiry, manager_user):
 
 
 @pytest.mark.django_db
+def test_void_confirmed_advance_returns_order_to_awaiting(quoted_inquiry, manager_user):
+    order = _order(quoted_inquiry)
+    payment = services.record_payment(order, Payment.Kind.ADVANCE, order.advance_amount, Payment.Method.CASH, manager_user)
+    extra = services.record_payment(order, Payment.Kind.REMAINING, 1000, Payment.Method.CASH, manager_user)
+    order = services.confirm_advance(order, manager_user)
+    services.void_payment(extra, "ortiqcha", manager_user)
+    order.refresh_from_db()
+    assert order.status == Order.Status.ADVANCE_RECEIVED  # qolgan to'lov avansga yetadi
+
+    services.void_payment(payment, "sinov edi", manager_user)
+    order.refresh_from_db()
+    assert order.status == Order.Status.AWAITING_ADVANCE
+    assert (order.advance_paid_at, order.expected_from, order.expected_to) == (None, None, None)
+    assert order.advance_due == order.advance_amount
+    log = order.status_logs.order_by("-pk").first()
+    assert log.status == Order.Status.AWAITING_ADVANCE and "sinov edi" in log.note and log.changed_by == manager_user
+
+    # To'g'ri summa qayta yozilib, yana tasdiqlanadi
+    services.record_payment(order, Payment.Kind.ADVANCE, order.advance_amount, Payment.Method.CASH, manager_user)
+    order = services.confirm_advance(order, manager_user)
+    assert order.status == Order.Status.ADVANCE_RECEIVED and order.expected_from
+
+
+@pytest.mark.django_db
+def test_void_after_ordered_abroad_keeps_status(quoted_inquiry, manager_user):
+    order = _order(quoted_inquiry)
+    payment = services.record_payment(order, Payment.Kind.ADVANCE, order.advance_amount, Payment.Method.CASH, manager_user)
+    services.confirm_advance(order, manager_user)
+    services.change_status(order, Order.Status.ORDERED_ABROAD, manager_user)
+    services.void_payment(payment, "xato", manager_user)
+    order.refresh_from_db()
+    assert order.status == Order.Status.ORDERED_ABROAD and order.balance_due == order.total
+
+
+@pytest.mark.django_db
 def test_confirm_advance_counts_payment_recorded_as_remaining(quoted_inquiry, manager_user):
     order = _order(quoted_inquiry)
     services.record_payment(order, Payment.Kind.REMAINING, order.advance_amount, Payment.Method.CASH, manager_user)
