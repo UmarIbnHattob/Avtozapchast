@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: autozapchast.uz\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 00:15+0500\n"
+"POT-Creation-Date: 2026-12-28 00:43+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -37,52 +37,52 @@ msgid "Important dates"
 msgstr ""
 
 #: backend/apps/accounts/apps.py:9 backend/templates/manager/more.html:37
-#: backend/templates/manager/settings.html:13
+#: backend/templates/manager/settings.html:12
 #: backend/templates/manager/staff_list.html:4
 #: backend/templates/manager/staff_list.html:5
 msgid "Staff"
 msgstr ""
 
-#: backend/apps/accounts/models.py:28
+#: backend/apps/accounts/models.py:27
 msgid "Owner"
 msgstr ""
 
-#: backend/apps/accounts/models.py:29 backend/apps/manager/staff_forms.py:21
+#: backend/apps/accounts/models.py:28 backend/apps/manager/staff_forms.py:21
 msgid "Administrator"
 msgstr ""
 
-#: backend/apps/accounts/models.py:30 backend/apps/manager/staff_forms.py:21
+#: backend/apps/accounts/models.py:29 backend/apps/manager/staff_forms.py:21
 msgid "Manager"
 msgstr ""
 
-#: backend/apps/accounts/models.py:32
+#: backend/apps/accounts/models.py:31
 msgid "role"
 msgstr ""
 
-#: backend/apps/accounts/models.py:33 backend/apps/customers/models.py:24
+#: backend/apps/accounts/models.py:32 backend/apps/customers/models.py:24
 #: backend/apps/manager/assistant_views.py:64
 msgid "phone"
 msgstr ""
 
-#: backend/apps/accounts/models.py:35 backend/apps/customers/models.py:27
+#: backend/apps/accounts/models.py:34 backend/apps/customers/models.py:27
 msgid "Telegram ID"
 msgstr ""
 
-#: backend/apps/accounts/models.py:36
+#: backend/apps/accounts/models.py:35
 msgid ""
 "The manager receives new requests in Telegram and can use the bot's quick "
 "buttons."
 msgstr ""
 
-#: backend/apps/accounts/models.py:38
+#: backend/apps/accounts/models.py:37
 msgid "receives Telegram notifications"
 msgstr ""
 
-#: backend/apps/accounts/models.py:43
+#: backend/apps/accounts/models.py:42
 msgid "staff member"
 msgstr ""
 
-#: backend/apps/accounts/models.py:44
+#: backend/apps/accounts/models.py:43
 msgid "staff"
 msgstr ""
 
@@ -5375,7 +5375,7 @@ msgstr ""
 #: backend/templates/manager/payment_qrs.html:6
 #: backend/templates/manager/quote_edit.html:7
 #: backend/templates/manager/rates.html:7
-#: backend/templates/manager/settings.html:7
+#: backend/templates/manager/settings.html:6
 #: backend/templates/manager/staff_form.html:6
 #: backend/templates/manager/staff_list.html:6
 msgid "Back"
@@ -6382,7 +6382,6 @@ msgid "Owner only"
 msgstr ""
 
 #: backend/templates/manager/403.html:11
-#: backend/templates/manager/settings.html:6
 msgid "Owner and administrators"
 msgstr ""
 
@@ -6589,7 +6588,7 @@ msgstr ""
 #: backend/templates/manager/more.html:24
 #: backend/templates/manager/rates.html:4
 #: backend/templates/manager/rates.html:5
-#: backend/templates/manager/settings.html:15
+#: backend/templates/manager/settings.html:14
 msgid "Currency rates"
 msgstr ""
 
@@ -6652,7 +6651,7 @@ msgstr ""
 #: backend/templates/manager/holidays.html:4
 #: backend/templates/manager/holidays.html:5
 #: backend/templates/manager/more.html:25
-#: backend/templates/manager/settings.html:14
+#: backend/templates/manager/settings.html:13
 msgid "Holidays"
 msgstr ""
 
@@ -6937,7 +6936,7 @@ msgstr ""
 #: backend/templates/manager/more.html:36
 #: backend/templates/manager/payment_qrs.html:4
 #: backend/templates/manager/payment_qrs.html:5
-#: backend/templates/manager/settings.html:16
+#: backend/templates/manager/settings.html:15
 msgid "Payment QR codes and cards"
 msgstr ""
 
@@ -7752,17 +7751,17 @@ msgstr ""
 msgid "No rates yet."
 msgstr ""
 
-#: backend/templates/manager/settings.html:10
+#: backend/templates/manager/settings.html:9
 msgid "Search settings"
 msgstr ""
 
-#: backend/templates/manager/settings.html:19
+#: backend/templates/manager/settings.html:18
 msgid ""
-"These values are used in price and payment calculations. Only the owner and "
-"administrators can change them."
+"These values are used in price and payment calculations. They can be changed "
+"by the owner, administrators and managers."
 msgstr ""
 
-#: backend/templates/manager/settings.html:36
+#: backend/templates/manager/settings.html:35
 msgid "Save settings"
 msgstr ""
 
@@ -7817,8 +7816,7 @@ msgstr ""
 #: backend/templates/manager/staff_list.html:9
 msgid ""
 "Only the owner can add staff, change roles and block access. Administrators "
-"manage settings, the catalog and suppliers; managers work with requests and "
-"orders."
+"and managers have the same access to everything else."
 msgstr ""
 
 #: backend/templates/manager/staff_password.html:13

@@ -313,11 +313,11 @@ def test_manager_more_menu_links_app_page(client, manager_user):
 
 
 @pytest.mark.django_db
-def test_admin_group_can_add_but_manager_cannot(client, manager_user, django_user_model):
+def test_staff_can_add_release_but_not_delete(client, manager_user, django_user_model):
     add_url = reverse("admin:mobile_apprelease_add")
     client.force_login(manager_user)
-    assert client.get(add_url).status_code in (302, 403)
-    assert not manager_user.has_perm("mobile.add_apprelease")
+    assert client.get(add_url).status_code == 200
+    assert not manager_user.has_perm("mobile.delete_apprelease")
 
     admin = django_user_model.objects.create_user(username="admin2", password="Parol-12345", role="admin", is_staff=True)
     admin = django_user_model.objects.get(pk=admin.pk)

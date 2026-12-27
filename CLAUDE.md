@@ -21,6 +21,7 @@ avval `design/` dagi variantlarga qarang yoki loyiha egasidan so'rang.
 - **Mobil birinchi**: menejer faqat telefondan ishlaydi. Menejer sahifalari avval telefon ekrani uchun quriladi.
 - Qism standart holatda **buyurtma asosida**. Omborda bo'lsa xodim qismda "Omborda bor" belgisini qo'yadi (`Part.in_stock`):
   chet eldan yetkazish puli yo'q, muddat qisqa (sozlamada), buyurtma chet el bosqichlarini o'tkazib yuboradi. Donasi hisoblanmaydi.
+- Xodim rollari: ega yagona va cheklovsiz; administrator va menejer huquqlari **bir xil**, lekin ular xodimlarni boshqara olmaydi.
 - Garaj ixtiyoriy filtr: avtomobil tanlansa faqat mos qismlar, tanlanmasa barcha qismlar. Ro'yxatdan o'tmagan mijozda garaj faqat brauzerda (localStorage, try/catch bilan).
 - Shaxsiy ma'lumot minimal: telefon, ism, viloyat, manzil. Texpasport rasmi ixtiyoriy va muddat o'tgach avtomatik o'chiriladi.
 - Server chet elda.

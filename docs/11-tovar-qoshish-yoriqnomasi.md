@@ -1,6 +1,6 @@
 # 11. Katalogga tovar qo'shish — menejerlar uchun yo'riqnoma
 
-Tovarni **ega** va **administrator** rolidagi xodimlar qo'shadi. "Menejer" rolida katalog bo'limi ko'rinmaydi.
+Tovarni hamma xodim qo'sha oladi: ega, administrator va menejer.
 
 ## Boshlashdan oldin tayyorlab qo'ying
 

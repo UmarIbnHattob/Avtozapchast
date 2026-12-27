@@ -3,7 +3,6 @@
 {% block body_class %}has-sticky{% endblock %}
 {% block title %}{% translate "Business settings" %}{% endblock %}
 {% block heading %}{% translate "Business settings" %}{% endblock %}
-{% block topbar_sub %}<p class="topbar-sub">{% translate "Owner and administrators" %}</p>{% endblock %}
 {% block back %}<a class="back" href="{% url 'manager:more' %}" aria-label="{% translate 'Back' %}">{% icon "arrow-left" %}</a>{% endblock %}
 {% block content %}
 <div class="settings-cards">
@@ -16,7 +15,7 @@
     <li data-search-item data-search="{% search_terms 'Payment QR codes and cards' %}"><a class="list-row" href="{% url 'manager:payment_qrs' %}"><span class="list-row-icon">{% icon "qr-code" %}</span><span class="list-row-label">{% translate "Payment QR codes and cards" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
   </ul>
 
-  <p class="hint" data-search-rest>{% translate "These values are used in price and payment calculations. Only the owner and administrators can change them." %}</p>
+  <p class="hint" data-search-rest>{% translate "These values are used in price and payment calculations. They can be changed by the owner, administrators and managers." %}</p>
 
   <form method="post" class="settings-form" novalidate id="settings-form">{% csrf_token %}
     {% if form.non_field_errors %}<ul class="errorlist nonfield">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}

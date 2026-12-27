@@ -378,7 +378,7 @@ faqat `.env` to'ldiriladi — kod o'zgarmaydi.
   mijozga ketmasligi kerak. Izohlar nomzod kartasida menejerga ko'rsatiladi.
 - "Katalogdan topish" tugmasi: mijoz yozgan qism nomi (masalan, "amortizatr", "колодки") sinonimlar va kirill↔lotin
   orqali tushuniladi va katalogdagi mos qismlar taklif qilinadi; bosilsa brend va raqam to'ldiriladi.
-- Ega va adminlar "Biznes sozlamalari" sahifasida AI holatini (o'chiq / yoqilgan, model, byudjet, shu oydagi xarajat)
+- Xodimlar "Biznes sozlamalari" sahifasida AI holatini (o'chiq / yoqilgan, model, byudjet, shu oydagi xarajat)
   va "AI chaqiruvlari va xarajati" sahifasini ko'radi.
 
 ### 10.2. Qoida asosidagi parser (`backend/apps/assistant/parser.py`)

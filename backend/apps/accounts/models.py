@@ -2,9 +2,8 @@
 
 Rollar:
 - owner (ega) — yagona; superuser. Faqat u xodim qo'shadi, rolini o'zgartiradi, o'chiradi/bloklaydi.
-- admin — biznes sozlamalari, katalog, yetkazib beruvchilar ("Admins" guruhi orqali Django admin huquqlari).
-  Superuser EMAS.
-- manager (menejer) — faqat menejer paneli (Django admin'ga kirmaydi).
+- admin va manager (menejer) — huquqlari BIR XIL: so'rovlar, buyurtmalar, katalog, biznes sozlamalari, to'lov kartalari,
+  yetkazib beruvchilar ("Admins" guruhi orqali Django admin huquqlari). Superuser EMAS, xodimlarni boshqarmaydi.
 """
 
 from django.contrib.auth.models import AbstractUser, UserManager
@@ -13,7 +12,7 @@ from django.db import models
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
-from .roles import ADMIN_GROUP_NAME
+from .roles import ADMIN_GROUP_NAME, STAFF_ROLES
 
 
 class StaffUserManager(UserManager):
@@ -56,7 +55,8 @@ class User(AbstractUser):
 
     @property
     def is_admin_role(self) -> bool:
-        return self.is_superuser or self.role in (self.Role.OWNER, self.Role.ADMIN)
+        """Boshqaruv huquqi: ega, administrator va menejer (kirish uchun `is_staff` ham kerak — manager/permissions.py)."""
+        return self.is_superuser or self.is_owner or self.role in STAFF_ROLES
 
     def clean(self):
         super().clean()
@@ -85,13 +85,13 @@ class User(AbstractUser):
             self.sync_role_groups()
 
     def sync_role_groups(self):
-        """Admin roli — "Admins" guruhida (Django admin huquqlari); boshqa rollar guruhdan chiqariladi."""
+        """Administrator va menejer — "Admins" guruhida (Django admin huquqlari); ega guruhga kirmaydi."""
         from django.contrib.auth.models import Group
 
         group = Group.objects.filter(name=ADMIN_GROUP_NAME).first()
         if group is None:
             return
-        if self.role == self.Role.ADMIN:
+        if self.role in STAFF_ROLES:
             self.groups.add(group)
         else:
             self.groups.remove(group)

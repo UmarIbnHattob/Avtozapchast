@@ -259,11 +259,11 @@ def test_order_detail_shows_claim_with_receipt(staff_client, order):
     assert 'name="confirm_advance"' in html
 
 
-# --- QR kodlar (ega va adminlar) ----------------------------------------------------------------------
+# --- QR kodlar (barcha xodimlar) ----------------------------------------------------------------------
 
 
-def test_qr_pages_admin_only(staff_client):
-    assert staff_client.get(reverse("manager:payment_qrs")).status_code == 403
+def test_qr_pages_open_to_manager(staff_client):
+    assert staff_client.get(reverse("manager:payment_qrs")).status_code == 200
 
 
 def test_owner_manages_qr_codes(owner_client):

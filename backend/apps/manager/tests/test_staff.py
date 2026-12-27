@@ -60,7 +60,10 @@ def test_staff_anonymous_redirected_to_login(client):
     assert response.status_code == 302 and reverse("manager:login") in response["Location"]
 
 
-def test_admin_cannot_add_or_edit_staff_via_panel(client, admin_member, manager_user):
+@pytest.mark.parametrize("role", ["admin", "manager"])
+def test_staff_cannot_add_or_edit_staff_via_panel(client, admin_member, manager_user, role):
+    admin_member.role = role
+    admin_member.save()
     client.force_login(admin_member)
     assert client.post(reverse("manager:staff_add"), _add_data()).status_code == 403
     assert not User.objects.filter(username="vali").exists()
@@ -73,7 +76,7 @@ def test_admin_cannot_add_or_edit_staff_via_panel(client, admin_member, manager_
         assert client.post(reverse(f"manager:{name}", args=[manager_user.pk]), {}).status_code == 403
     admin_member.refresh_from_db()
     manager_user.refresh_from_db()
-    assert admin_member.role == "admin" and not admin_member.is_superuser
+    assert admin_member.role == role and not admin_member.is_superuser
     assert manager_user.is_active and manager_user.check_password(PASSWORD)
 
 
@@ -87,7 +90,7 @@ def test_more_page_links(client, owner, admin_member, manager_user):
     assert reverse("admin:accounts_user_changelist") not in content
     client.force_login(manager_user)
     content = client.get(reverse("manager:more")).content.decode()
-    assert reverse("manager:staff") not in content and reverse("manager:settings") not in content
+    assert reverse("manager:staff") not in content and reverse("manager:settings") in content
 
 
 # --- Ega: qo'shish, tahrirlash, bloklash, parol ----------------------------------------------------------
@@ -251,13 +254,11 @@ def _settings_data(**extra):
 
 def test_settings_access(client, owner, admin_member, manager_user):
     url = reverse("manager:settings")
+    for user in (manager_user, admin_member, owner):
+        client.force_login(user)
+        assert client.get(url).status_code == 200
     client.force_login(manager_user)
-    assert client.get(url).status_code == 403
-    assert client.post(url, _settings_data()).status_code == 403
-    client.force_login(admin_member)
-    assert client.get(url).status_code == 200
-    client.force_login(owner)
-    assert client.get(url).status_code == 200
+    assert client.post(url, _settings_data()).status_code == 302
 
 
 def test_settings_save_updates_and_clears_cache(client, admin_member):

@@ -28,7 +28,7 @@ class Command(BaseCommand):
         parser.add_argument("--telegram-id", type=int, help="bot tugmalari va xabarlar uchun Telegram ID")
         role = parser.add_mutually_exclusive_group()
         role.add_argument("--owner", action="store_true", help="sayt egasi (yagona; xodimlarni faqat u qo'shadi)")
-        role.add_argument("--admin", action="store_true", help="administrator (sozlamalar, katalog; superuser emas)")
+        role.add_argument("--admin", action="store_true", help="administrator (huquqlari menejer bilan bir xil; superuser emas)")
         role.add_argument("--manager", action="store_true", help="menejer roliga o'tkazish (mavjud hisob uchun)")
         parser.add_argument(
             "--transfer-owner", action="store_true",

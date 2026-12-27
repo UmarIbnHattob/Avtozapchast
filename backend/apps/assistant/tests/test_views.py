@@ -152,12 +152,12 @@ def test_catalog_suggestions_view(staff_client, inquiry, catalog_part):
     assert "Brake pads" in response.content.decode()
 
 
-def test_usage_page_owner_and_admin_only(staff_client, admin_client_panel):
+def test_usage_page_for_all_staff(staff_client, admin_client_panel):
     AIUsage.objects.create(task=AITask.SUPPLIER_PARSE, model="gpt-6-luna", input_tokens=500, output_tokens=150,
                            estimated_cost_usd=Decimal("0.000125"), success=True, latency_ms=900)
     AIUsage.objects.create(task=AITask.SUPPLIER_PARSE, model="gpt-6-luna", success=False, error="timeout: timeout")
     url = reverse("manager:assistant_usage")
-    assert staff_client.get(url).status_code == 403
+    assert staff_client.get(url).status_code == 200
     response = admin_client_panel.get(url)
     assert response.status_code == 200
     assert response.context["ai"]["calls"] == 2

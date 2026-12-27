@@ -1,11 +1,13 @@
-"""Adminlar guruhi va uning Django admin huquqlari.
+"""Administrator va menejerlarning umumiy guruhi va uning Django admin huquqlari.
 
-Admin — superuser emas: Django admin'da faqat shu ro'yxatdagi huquqlar bilan ishlaydi.
+Biznes egasi qarori (2026-12-28): administrator va menejer huquqlari bir xil — ikkalasi ham "Admins" guruhida turadi.
+Ular superuser emas: Django admin'da faqat shu ro'yxatdagi huquqlar bilan ishlaydi.
 Xodimlar (accounts.User) va guruhlar (auth.Group) bu ro'yxatda yo'q — ularni faqat ega boshqaradi.
 Guruh ma'lumot migratsiyasida yaratiladi va har `migrate` dan keyin to'ldiriladi (yangi modellar huquqi qo'shilsa).
 """
 
 ADMIN_GROUP_NAME = "Admins"
+STAFF_ROLES = ("admin", "manager")  # shu guruhdagi rollar; ega — superuser, guruhga kirmaydi
 
 _FULL = ("add", "change", "delete", "view")
 _EDIT = ("add", "change", "view")
@@ -54,7 +56,7 @@ def sync_admin_group(group_model, permission_model, user_model=None):
         condition |= Q(content_type__app_label=app_label, codename=codename)
     group.permissions.add(*permission_model.objects.filter(condition))
     if user_model is not None:
-        for user in user_model.objects.filter(role="admin").exclude(groups=group):
+        for user in user_model.objects.filter(role__in=STAFF_ROLES).exclude(groups=group):
             user.groups.add(group)
     return group
 

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: autozapchast.uz\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 00:15+0500\n"
+"POT-Creation-Date: 2026-12-28 00:43+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -37,38 +37,38 @@ msgid "Important dates"
 msgstr "Муҳим саналар"
 
 #: backend/apps/accounts/apps.py:9 backend/templates/manager/more.html:37
-#: backend/templates/manager/settings.html:13
+#: backend/templates/manager/settings.html:12
 #: backend/templates/manager/staff_list.html:4
 #: backend/templates/manager/staff_list.html:5
 msgid "Staff"
 msgstr "Ходимлар"
 
-#: backend/apps/accounts/models.py:28
+#: backend/apps/accounts/models.py:27
 msgid "Owner"
 msgstr "Сайт эгаси"
 
-#: backend/apps/accounts/models.py:29 backend/apps/manager/staff_forms.py:21
+#: backend/apps/accounts/models.py:28 backend/apps/manager/staff_forms.py:21
 msgid "Administrator"
 msgstr "Администратор"
 
-#: backend/apps/accounts/models.py:30 backend/apps/manager/staff_forms.py:21
+#: backend/apps/accounts/models.py:29 backend/apps/manager/staff_forms.py:21
 msgid "Manager"
 msgstr "Менежер"
 
-#: backend/apps/accounts/models.py:32
+#: backend/apps/accounts/models.py:31
 msgid "role"
 msgstr "роль"
 
-#: backend/apps/accounts/models.py:33 backend/apps/customers/models.py:24
+#: backend/apps/accounts/models.py:32 backend/apps/customers/models.py:24
 #: backend/apps/manager/assistant_views.py:64
 msgid "phone"
 msgstr "телефон"
 
-#: backend/apps/accounts/models.py:35 backend/apps/customers/models.py:27
+#: backend/apps/accounts/models.py:34 backend/apps/customers/models.py:27
 msgid "Telegram ID"
 msgstr "Telegram ID"
 
-#: backend/apps/accounts/models.py:36
+#: backend/apps/accounts/models.py:35
 msgid ""
 "The manager receives new requests in Telegram and can use the bot's quick "
 "buttons."
@@ -76,15 +76,15 @@ msgstr ""
 "Менежер янги сўровларни Telegram'да олади ва ботнинг тезкор тугмаларидан "
 "фойдалана олади."
 
-#: backend/apps/accounts/models.py:38
+#: backend/apps/accounts/models.py:37
 msgid "receives Telegram notifications"
 msgstr "Telegram билдиришномаларини олади"
 
-#: backend/apps/accounts/models.py:43
+#: backend/apps/accounts/models.py:42
 msgid "staff member"
 msgstr "ходим"
 
-#: backend/apps/accounts/models.py:44
+#: backend/apps/accounts/models.py:43
 msgid "staff"
 msgstr "ходимлар"
 
@@ -5603,7 +5603,7 @@ msgstr ""
 #: backend/templates/manager/payment_qrs.html:6
 #: backend/templates/manager/quote_edit.html:7
 #: backend/templates/manager/rates.html:7
-#: backend/templates/manager/settings.html:7
+#: backend/templates/manager/settings.html:6
 #: backend/templates/manager/staff_form.html:6
 #: backend/templates/manager/staff_list.html:6
 msgid "Back"
@@ -6692,7 +6692,6 @@ msgid "Owner only"
 msgstr "Фақат сайт эгаси"
 
 #: backend/templates/manager/403.html:11
-#: backend/templates/manager/settings.html:6
 msgid "Owner and administrators"
 msgstr "Сайт эгаси ва администраторлар"
 
@@ -6902,7 +6901,7 @@ msgstr "Тезкор амаллар"
 #: backend/templates/manager/more.html:24
 #: backend/templates/manager/rates.html:4
 #: backend/templates/manager/rates.html:5
-#: backend/templates/manager/settings.html:15
+#: backend/templates/manager/settings.html:14
 msgid "Currency rates"
 msgstr "Валюта курслари"
 
@@ -6965,7 +6964,7 @@ msgstr "Жавоб кутаётган янги сўровлар йўқ."
 #: backend/templates/manager/holidays.html:4
 #: backend/templates/manager/holidays.html:5
 #: backend/templates/manager/more.html:25
-#: backend/templates/manager/settings.html:14
+#: backend/templates/manager/settings.html:13
 msgid "Holidays"
 msgstr "Байрам кунлари"
 
@@ -7252,7 +7251,7 @@ msgstr "Бошқарув"
 #: backend/templates/manager/more.html:36
 #: backend/templates/manager/payment_qrs.html:4
 #: backend/templates/manager/payment_qrs.html:5
-#: backend/templates/manager/settings.html:16
+#: backend/templates/manager/settings.html:15
 msgid "Payment QR codes and cards"
 msgstr "Тўлов QR кодлари ва карталар"
 
@@ -8109,19 +8108,19 @@ msgstr "Ушбу курс ўчирилсинми?"
 msgid "No rates yet."
 msgstr "Ҳали курслар йўқ."
 
-#: backend/templates/manager/settings.html:10
+#: backend/templates/manager/settings.html:9
 msgid "Search settings"
 msgstr "Созламаларни қидириш"
 
-#: backend/templates/manager/settings.html:19
+#: backend/templates/manager/settings.html:18
 msgid ""
-"These values are used in price and payment calculations. Only the owner and "
-"administrators can change them."
+"These values are used in price and payment calculations. They can be changed"
+" by the owner, administrators and managers."
 msgstr ""
-"Бу қийматлар нарх ва тўлов ҳисоб-китобларида ишлатилади. Уларни фақат сайт "
-"эгаси ва администраторлар ўзгартира олади."
+"Бу қийматлар нарх ва тўлов ҳисобида ишлатилади. Уларни эга, администратор ва"
+" менежер ўзгартира олади."
 
-#: backend/templates/manager/settings.html:36
+#: backend/templates/manager/settings.html:35
 msgid "Save settings"
 msgstr "Созламаларни сақлаш"
 
@@ -8182,12 +8181,10 @@ msgstr "Киришни тиклаш"
 #: backend/templates/manager/staff_list.html:9
 msgid ""
 "Only the owner can add staff, change roles and block access. Administrators "
-"manage settings, the catalog and suppliers; managers work with requests and "
-"orders."
+"and managers have the same access to everything else."
 msgstr ""
-"Ходим қўшиш, ролларни ўзгартириш ва киришни блоклашни фақат сайт эгаси қила "
-"олади. Администраторлар созламалар, каталог ва етказиб берувчиларни "
-"бошқаради; менежерлар сўровлар ва буюртмалар билан ишлайди."
+"Ходим қўшиш, ролини ўзгартириш ва киришни блоклаш фақат эгада. Қолган ҳамма "
+"нарсада администратор ва менежер ҳуқуқлари бир хил."
 
 #: backend/templates/manager/staff_password.html:13
 msgid ""

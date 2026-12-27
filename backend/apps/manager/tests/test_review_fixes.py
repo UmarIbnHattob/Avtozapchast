@@ -379,13 +379,13 @@ def test_cancel_preview_without_reason(staff_client, quoted_inquiry, manager_use
     assert 'class="disclosure-body stack cancel-form" novalidate' in content  # HTMX brauzer tekshiruvi bilan preview'ni to'xtatmaydi
 
 
-def test_admin_link_only_for_admin(client, quoted_inquiry, manager_user, admin_user_obj):
+def test_catalog_link_for_staff(client, quoted_inquiry, manager_user, admin_user_obj):
     order = _completed_order(quoted_inquiry, manager_user)
     item = order.items.first()
     part = order_services.add_item_to_catalog(item, show_in_catalog=False)
     admin_url = reverse("admin:catalog_part_change", args=[part.pk])
     client.force_login(manager_user)
-    assert admin_url not in client.get(reverse("manager:order", kwargs={"pk": order.pk})).content.decode()
+    assert admin_url in client.get(reverse("manager:order", kwargs={"pk": order.pk})).content.decode()
     client.force_login(admin_user_obj)
     assert admin_url in client.get(reverse("manager:order", kwargs={"pk": order.pk})).content.decode()
 

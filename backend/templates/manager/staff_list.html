@@ -6,7 +6,7 @@
 {% block back %}<a class="back" href="{% url 'manager:more' %}" aria-label="{% translate 'Back' %}">{% icon "arrow-left" %}</a>{% endblock %}
 {% block topbar_action %}<span class="topbar-badge">{% translate "Owner only" %}</span>{% endblock %}
 {% block content %}
-<p class="hint">{% translate "Only the owner can add staff, change roles and block access. Administrators manage settings, the catalog and suppliers; managers work with requests and orders." %}</p>
+<p class="hint">{% translate "Only the owner can add staff, change roles and block access. Administrators and managers have the same access to everything else." %}</p>
 
 {# Telefon: ro'yxat qatorlari; planshet (≥768): jadval #}
 <ul class="list-rows staff-rows">

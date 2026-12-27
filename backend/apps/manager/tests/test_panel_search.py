@@ -39,8 +39,8 @@ def test_settings_page_fields_are_searchable(client, owner):
     assert html.index("data-panel-search") < html.index('id="settings-form"')
 
 
-def test_manager_search_has_no_settings(client, manager_user):
+def test_manager_search_finds_settings(client, manager_user):
     client.force_login(manager_user)
     html = client.get(reverse("manager:more")).content.decode()
     assert "data-panel-search" in html
-    assert reverse("manager:settings") not in html
+    assert f'{reverse("manager:settings")}#field-' in html

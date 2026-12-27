@@ -66,7 +66,7 @@ def test_rate_saved_toast_has_no_exponent(staff_client):
 
 # --- 403 ----------------------------------------------------------------------------------------
 @pytest.mark.django_db
-@pytest.mark.parametrize("name", ["manager:staff", "manager:settings", "manager:payment_qrs", "manager:assistant_usage"])
+@pytest.mark.parametrize("name", ["manager:staff", "manager:staff_add"])
 def test_forbidden_manager_pages_use_panel_shell(staff_client, name):
     response = staff_client.get(reverse(name))
     assert response.status_code == 403

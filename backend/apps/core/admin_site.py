@@ -21,7 +21,7 @@ class PanelAdminSite(AdminSite):
     enable_nav_sidebar = False  # menyu — panelning umumiy pastki / chap menyusi
 
     def has_permission(self, request):
-        """Faqat ega va adminlar (menejerlarga katalog va narx qoidalari yopiq)."""
+        """Ega, administrator va menejer; bo'limlar bo'yicha cheklov — guruh huquqlari (accounts/roles.py)."""
         return super().has_permission(request) and bool(getattr(request.user, "is_admin_role", False))
 
     @method_decorator(never_cache)

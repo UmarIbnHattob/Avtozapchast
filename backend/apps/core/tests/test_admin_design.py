@@ -74,22 +74,18 @@ def test_single_login(client):
     assert response["Location"] == reverse("manager:login") and "_auth_user_id" not in client.session
 
 
-def test_menu_lists_every_section(owner_client):
+@pytest.mark.parametrize("role", ["owner", "admin", "manager"])
+def test_menu_lists_every_section(client, role):
+    client.force_login(User.objects.create_user("xodim", password=PASSWORD, role=role, is_staff=True))
+    owner_client = client
     html = owner_client.get(reverse("manager:more")).content.decode()
+    assert (reverse("manager:staff") in html) is (role == "owner")
     for _title, rows in ADMIN_SECTIONS:
         for label, _icon in rows:
             url = admin_url(label)
             assert f'href="{url}"' in html
             assert owner_client.get(url).status_code == 200, url
     assert "/admin/" not in html
-
-
-def test_manager_has_no_admin_sections(client, manager_user):
-    client.force_login(manager_user)
-    response = client.get(reverse("manager:more"))
-    assert response.status_code == 200
-    html = response.content.decode()
-    assert "/boshqaruv/" not in html
 
 
 @pytest.mark.parametrize("model, page", [

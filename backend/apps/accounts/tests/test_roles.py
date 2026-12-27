@@ -78,31 +78,58 @@ def test_admin_group_has_permissions_and_membership(admin_member, manager_user):
     assert admin_member.has_perm("core.change_businesssettings")
     assert admin_member.has_perm("catalog.add_part")
     assert not admin_member.has_perm("accounts.change_user")
-    assert not manager_user.groups.exists()
-    assert not manager_user.has_perm("core.change_businesssettings")
+    # Menejer huquqlari administratorniki bilan bir xil
+    assert manager_user.get_all_permissions() == admin_member.get_all_permissions()
 
 
 def test_role_change_updates_group(admin_member):
-    admin_member.role = User.Role.MANAGER
-    admin_member.save()
-    assert not admin_member.groups.filter(name=ADMIN_GROUP_NAME).exists()
-    admin_member.role = User.Role.ADMIN
-    admin_member.save()
-    assert admin_member.groups.filter(name=ADMIN_GROUP_NAME).exists()
+    for role, member in ((User.Role.MANAGER, True), (User.Role.OWNER, False), (User.Role.ADMIN, True)):
+        admin_member.role = role
+        admin_member.save()
+        assert admin_member.groups.filter(name=ADMIN_GROUP_NAME).exists() is member
+
+
+def test_existing_managers_get_access_after_migrate(manager_user):
+    """Yangilanishdan oldin qo'shilgan menejerlar: qayta yaratish shart emas."""
+    manager_user.groups.clear()
+    call_command("migrate", verbosity=0)
+    assert User.objects.get(pk=manager_user.pk).has_perm("catalog.add_part")
 
 
 # --- Django admin -----------------------------------------------------------------------------------
 
 
-def test_manager_has_no_django_admin_access(client, manager_user):
+def test_manager_adds_and_edits_parts(client, manager_user):
+    from apps.catalog.models import Brand, Part
+
     client.force_login(manager_user)
-    # Kirgan, lekin roli yetmaydi: qayta kirish so'ralmaydi (aylanib qolmaydi) — tushunarli 403
-    response = client.get(reverse("admin:catalog_part_changelist"), follow=True)
-    assert response.status_code == 403 and len(response.redirect_chain) == 1
-    assert "manager/403.html" in [t.name for t in response.templates]
+    brand = Brand.objects.create(name="KYB")
+    url = reverse("admin:catalog_part_add")
+    page = client.get(url)
+    assert page.status_code == 200 and 'name="in_stock"' in page.content.decode()
+    data = {"brand": brand.pk, "number": "33-9024", "name_uz": "Amortizator", "name_ru": "Амортизатор",
+            "show_in_catalog": "on"}
+    for formset in page.context["inline_admin_formsets"]:
+        data |= {f"{formset.formset.prefix}-{key}": 0 for key in ("TOTAL_FORMS", "INITIAL_FORMS")}
+    response = client.post(url, data)
+    assert response.status_code == 302, response.context["errors"]
+    part = Part.objects.get(number_clean="339024")
+    assert client.get(reverse("admin:catalog_part_change", args=[part.pk])).status_code == 200
 
 
-def test_admin_has_django_admin_access_but_not_staff(client, admin_member, manager_user):
+def test_user_without_staff_flag_has_no_access(client, django_user_model):
+    outsider = django_user_model.objects.create_user(username="oddiy", password=PASSWORD, is_staff=False)
+    client.force_login(outsider)
+    for name in ("admin:catalog_part_changelist", "manager:settings", "manager:payment_qrs"):
+        assert reverse("manager:login") in client.get(reverse(name), follow=True).redirect_chain[-1][0]
+
+
+@pytest.mark.parametrize("username", ["adm", "menejer2"])
+def test_staff_roles_have_admin_access_but_not_staff_section(client, admin_member, manager_user, username,
+                                                             django_user_model):
+    django_user_model.objects.create_user(username="menejer2", password=PASSWORD, role="manager", is_staff=True)
+    admin_member = User.objects.get(username=username)
+    role = admin_member.role
     client.force_login(admin_member)
     assert client.get(reverse("admin:index")).url == reverse("manager:more")
     assert client.get(reverse("admin:catalog_part_changelist")).status_code == 200
@@ -119,11 +146,11 @@ def test_admin_has_django_admin_access_but_not_staff(client, admin_member, manag
     assert manager_user.role == "manager"
     # O'z profilini o'zgartira olmaydi (rolni ko'tarish urinishi)
     response = client.post(reverse("admin:accounts_user_change", args=[admin_member.pk]), {
-        "username": "adm", "role": "owner", "is_active": "on", "is_superuser": "on",
+        "username": username, "role": "owner", "is_active": "on", "is_superuser": "on",
     })
     assert response.status_code == 403
     admin_member.refresh_from_db()
-    assert admin_member.role == "admin" and not admin_member.is_superuser
+    assert admin_member.role == role and not admin_member.is_superuser
     assert client.post(reverse("admin:accounts_user_delete", args=[manager_user.pk]), {"post": "yes"}).status_code == 403
     assert User.objects.filter(pk=manager_user.pk).exists()
 

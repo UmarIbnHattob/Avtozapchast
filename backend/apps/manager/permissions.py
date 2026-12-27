@@ -1,7 +1,7 @@
 """Menejer paneliga kirish huquqi: faqat faol xodimlar (is_staff) — ega, admin yoki menejer.
 
 - staff_required — barcha xodimlar;
-- admin_required — ega va adminlar (biznes sozlamalari va h.k.);
+- admin_required — ega, administrator va menejer (huquqlari bir xil: biznes sozlamalari va h.k.);
 - owner_required — faqat sayt egasi (xodimlarni boshqarish).
 """
 
@@ -33,7 +33,7 @@ def staff_required(view):
 
 
 def admin_required(view):
-    """Faqat ega va admin roli uchun (sozlamalar, katalog, yetkazib beruvchilar)."""
+    """Boshqaruv sahifalari (sozlamalar, to'lov kartalari): ega, administrator va menejer."""
 
     @wraps(view)
     @staff_required

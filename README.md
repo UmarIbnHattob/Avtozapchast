@@ -296,8 +296,7 @@ o'zgartiradi, parolni yangilaydi va kirishni bloklaydi/qaytaradi (hisob va tarix
 | Rol | Nima qila oladi |
 |---|---|
 | Ega (owner) | Hammasi + xodimlarni qo'shish, rolini o'zgartirish, bloklash. Yagona superuser |
-| Administrator | Biznes sozlamalari, katalog, yetkazib beruvchilar, narx qoidalari, sahifalar ("Yana" menyusi, "Admins" guruhi huquqlari), menejer paneli. Xodim qo'sha olmaydi |
-| Menejer | Faqat menejer paneli: so'rovlar, narxlar, buyurtmalar, kurslar, bayramlar. Boshqaruv bo'limlari ko'rinmaydi |
+| Administrator va menejer | Huquqlari **bir xil** (2026-12-28): so'rovlar, buyurtmalar, to'lovlar, katalog, biznes sozlamalari, to'lov kartalari, yetkazib beruvchilar, narx qoidalari, mijozlar, sahifalar ("Admins" guruhi). Xodimlarni ko'rmaydi va boshqara olmaydi |
 
 **Telegram ID nima?** Har bir Telegram akkauntining doimiy raqami (masalan, `123456789`; @username emas, telefon
 raqami ham emas). Bilish uchun: Telegram'da **@userinfobot** ni oching va `/start` bosing — bot "Id: 123456789"
@@ -379,7 +378,7 @@ AI (OpenAI-mos: OpenAI, Gemini, DeepSeek, OpenRouter, Groq, Cloudflare) faqat `.
 `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` berilganda va qoidalar natijasi ishonchsiz bo'lganda chaqiriladi.
 Oylik chegara: `AI_MONTHLY_BUDGET_USD` (standart $5), kunlik limit: `AI_DAILY_LIMIT`. Xarajat hisobi uchun
 `AI_PRICE_INPUT_PER_M` / `AI_PRICE_OUTPUT_PER_M` (1M token narxi, USD). AI'ga mijozning shaxsiy ma'lumoti
-yuborilmaydi. Xarajatni ega va adminlar "Biznes sozlamalari → AI chaqiruvlari va xarajati" sahifasida ko'radi.
+yuborilmaydi. Xarajatni xodimlar "Biznes sozlamalari → AI chaqiruvlari va xarajati" sahifasida ko'radi.
 Batafsil: [docs/10-ai-yordamchi-xarajatlar.md](docs/10-ai-yordamchi-xarajatlar.md).
 
 ### Shaxsiy kompyuterda ishga tushirish (domensiz)

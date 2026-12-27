@@ -142,11 +142,10 @@ def test_non_staff_login_rejected(client, django_user_model):
     assert "_auth_user_id" not in client.session
 
 
-def test_admin_links_only_for_admin(client, manager_user, admin_user_obj):
-    client.force_login(manager_user)
-    assert "/boshqaruv/" not in client.get(reverse("manager:more")).content.decode()
-    client.force_login(admin_user_obj)
-    assert "/boshqaruv/" in client.get(reverse("manager:more")).content.decode()
+def test_admin_links_for_all_staff(client, manager_user, admin_user_obj):
+    for user in (manager_user, admin_user_obj):
+        client.force_login(user)
+        assert "/boshqaruv/" in client.get(reverse("manager:more")).content.decode()
 
 
 # --- Shaxsiy fayllar ----------------------------------------------------------------------
@@ -740,9 +739,8 @@ def test_add_to_catalog(staff_client, quoted_inquiry, manager_user):
     item.refresh_from_db()
     assert item.part == part
     content = staff_client.get(reverse("manager:order", kwargs={"pk": order.pk})).content.decode()
-    # Menejerga admin havolasi ko'rsatilmaydi (u yerda 403), ochiq katalog sahifasi ko'rsatiladi
-    assert reverse("admin:catalog_part_change", args=[part.pk]) not in content
-    assert part.get_absolute_url() in content
+    # Menejer qismni to'g'ridan-to'g'ri tahrirlashga o'tadi
+    assert reverse("admin:catalog_part_change", args=[part.pk]) in content
 
 
 def _completed_order_from(order, user):

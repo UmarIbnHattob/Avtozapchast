@@ -181,7 +181,7 @@ def test_manager_base_renders_with_design_system(client, manager_user, lang):
     nav = re.search(r'<nav class="bottom-nav manager-nav".*?</nav>', html, re.S).group(0)
     for name in ("manager:dashboard", "manager:inquiry_list", "manager:inquiry_add", "manager:order_list", "manager:more"):
         assert f'href="{_url(name, lang)}"' in nav
-    assert "manager:settings" not in nav and _url("manager:settings", lang) not in nav  # oddiy menejer
+    assert f'class="manager-nav-settings" href="{_url("manager:settings", lang)}"' in nav  # chap menyuda (planshet, kompyuter)
     assert "topbar-bell" in html and "data-theme-toggle" in html
     assert not EMOJI_RE.search(nav + html.split("</header>")[0])
 
