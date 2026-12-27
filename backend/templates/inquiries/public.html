@@ -112,7 +112,7 @@ planshetda o'ngda 300px, desktopda 340px yopishqoq xulosa kartasi. Hisob-kitob: 
               <span>{{ quote.line_total|som }}</span>
             </span>
             <span class="amount-row option-ship">
-              <span>{% icon "truck" size=16 %}<span>{% if quote.shipping_label %}{{ quote.shipping_label }}{% else %}{% translate "Shipping from abroad" %}{% endif %}<span class="option-days">{% blocktranslate with min=quote.lead_time_min max=quote.lead_time_max %}{{ min }}–{{ max }} business days{% endblocktranslate %}</span></span></span>
+              <span>{% include "manager/partials/ship_icon.html" with method=quote.shipping_method size=16 %}<span>{% if quote.shipping_label %}{{ quote.shipping_label }}{% else %}{% translate "Shipping from abroad" %}{% endif %}<span class="option-days">{% blocktranslate with min=quote.lead_time_min max=quote.lead_time_max %}{{ min }}–{{ max }} business days{% endblocktranslate %}</span></span></span>
               <span>{% if quote.shipping_price %}{{ quote.shipping_price|som }}{% elif quote.shipping_method %}{% translate "free" context "shipping price" %}{% else %}—{% endif %}</span>
             </span>
             <span class="option-card-total"><span>{% translate "Total for this option" %}</span><span class="price">{{ quote.customer_total|som }}</span></span>

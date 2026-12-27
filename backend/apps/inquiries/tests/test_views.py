@@ -260,6 +260,17 @@ def test_public_page_hides_internal_data(client, quoted_inquiry):
     assert 'value="none"' in html
 
 
+@pytest.mark.parametrize(("method", "icon"), [("air", "plane"), ("road", "truck"), ("rail", "train-front"), ("sea", "ship")])
+def test_public_page_shipping_icon_matches_method(client, quoted_inquiry, method, icon):
+    """Mijoz sahifasidagi belgi yetkazib berish usuliga mos (paneldagi bilan bir xil)."""
+    from apps.inquiries.models import Quote
+
+    Quote.objects.filter(item__inquiry=quoted_inquiry).update(shipping_method=method)
+    html = client.get(quoted_inquiry.get_public_url()).content.decode()
+    option = html[html.index('class="option-days"') - 900:html.index('class="option-days"')]
+    assert f'#{icon}"' in option
+
+
 def test_public_page_statuses(client, inquiry):
     inquiry.clarification_message = "Texpasport rasmini yuboring"
     inquiry.save()
