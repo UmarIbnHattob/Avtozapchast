@@ -17,7 +17,7 @@
     </div>
     <div class="head-meta">
       <span>{% icon "clock" %}{{ order.created_at|date:"d.m.Y H:i" }}</span>
-      {% if order.expected_from %}<span>{% icon "calendar" %}{% translate "Expected" %}: {{ order.expected_from|humandate }} – {{ order.expected_to|humandate }}</span>{% endif %}
+      {% if order.expected_from and order.is_active %}<span>{% icon "calendar" %}{% translate "Expected" %}: {{ order.expected_from|humandate }} – {{ order.expected_to|humandate }}</span>{% endif %}
       {% if order.handed_over_at %}<span>{% icon "circle-check" %}{% translate "Handed over" %}: {{ order.handed_over_at|humandate }}</span>{% endif %}
     </div>
   </section>
@@ -116,7 +116,8 @@
       {% if order.amount_refunded %}<div class="amount-row"><span>{% translate "Refunded" %}</span><span>{{ order.amount_refunded|som }}</span></div>{% endif %}
       {% if is_awaiting %}<div class="amount-row{% if order.advance_due %} is-highlight{% endif %}"><span>{% translate "Advance due" %}</span><span>{{ order.advance_due|som }}</span></div>{% endif %}
       {% if order.is_active %}<div class="amount-row{% if order.balance_due and not is_awaiting %} is-highlight{% endif %}"><span>{% translate "Balance due" %}</span><span>{{ order.balance_due|som }}</span></div>{% endif %}
-      <div class="amount-row {% if profit < 0 %}is-loss{% else %}is-profit{% endif %}"><span>{% translate "Profit (internal)" %}</span><span>{{ profit|som }}</span></div>
+      {# Bekor qilingan buyurtmada foyda olinmaydi — rejadagi summa chalkashtirmasin #}
+      {% if order.status != "cancelled" %}<div class="amount-row {% if profit < 0 %}is-loss{% else %}is-profit{% endif %}"><span>{% translate "Profit (internal)" %}</span><span>{{ profit|som }}</span></div>{% endif %}
     </div>
     {% if order.advance_paid_at %}<p class="hint">{% translate "Advance received on" %}: {{ order.advance_paid_at|humandate }}</p>{% endif %}
     {% if order.is_active %}
@@ -195,7 +196,7 @@
           <div class="amount-row"><span>{{ item.price|som }} × {{ item.quantity }}</span><span>{{ item.line_total|som }}</span></div>
           <div class="amount-row"><span>{% include "manager/partials/ship_icon.html" with method=item.shipping_method %}{{ item.shipping_label|default:"—" }}</span><span>{{ item.shipping_price|som }}</span></div>
           <div class="amount-row"><span>{% translate "Cost" %}{% if item.shipping_cost %} · {% translate "shipping cost" %} {{ item.shipping_cost|som }}{% endif %}{% if item.quote.supplier %} · {{ item.quote.supplier }}{% endif %}</span><span>{{ item.cost_uzs|som }}</span></div>
-          <div class="amount-row {% if item.profit < 0 %}is-loss{% else %}is-profit{% endif %}"><span>{% translate "Profit" %}</span><span>{{ item.profit|som }}</span></div>
+          {% if order.status != "cancelled" %}<div class="amount-row {% if item.profit < 0 %}is-loss{% else %}is-profit{% endif %}"><span>{% translate "Profit" %}</span><span>{{ item.profit|som }}</span></div>{% endif %}
         </div>
         {% if is_completed or order.status == 'returned' %}
           {% if item.part %}

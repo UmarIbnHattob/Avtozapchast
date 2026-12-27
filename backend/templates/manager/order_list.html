@@ -33,7 +33,7 @@
       {% if order.due_now %}<span class="due">{% translate "Due" %}: {{ order.due_now|som }}</span>{% endif %}
     </div>
     <div class="req-meta">
-      {% if order.expected_from %}<span>{% icon "calendar" size=16 %} {{ order.expected_from|humandate }} – {{ order.expected_to|humandate }}</span>{% endif %}
+      {% if order.expected_from and order.is_active %}<span>{% icon "calendar" size=16 %} {{ order.expected_from|humandate }} – {{ order.expected_to|humandate }}</span>{% endif %}
       <span>{{ order.created_at|age }}</span>
       {% if order.region %}<span>· {{ order.region }}</span>{% endif %}
     </div>

@@ -312,6 +312,21 @@ def test_void_advance_then_cancel_order(staff_client, quoted_inquiry, manager_us
     assert order.status == Order.Status.CANCELLED and order.cancellation.refund_amount == 0
 
 
+def test_cancelled_order_hides_expected_dates_and_profit(staff_client, quoted_inquiry, manager_user):
+    order = _paid_order(quoted_inquiry, manager_user)
+    url = reverse("manager:order", kwargs={"pk": order.pk})
+    listing = reverse("manager:order_list") + "?status=all"
+    expected = f"{order.expected_from:%d.%m.%Y} – {order.expected_to:%d.%m.%Y}"
+    html = staff_client.get(url).content.decode()
+    assert expected in html and "Foyda" in html
+    assert expected in staff_client.get(listing).content.decode()
+
+    order_services.cancel_order(order, "voz kechdi", 0, manager_user)
+    html = staff_client.get(url).content.decode()
+    assert expected not in html and "Foyda" not in html
+    assert expected not in staff_client.get(listing).content.decode()
+
+
 def test_confirm_advance_view_rejects_future_date_and_zero_payment(staff_client, quoted_inquiry):
     order = _order(quoted_inquiry)
     url = reverse("manager:order_confirm_advance", kwargs={"pk": order.pk})
