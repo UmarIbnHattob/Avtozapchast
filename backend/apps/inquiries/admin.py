@@ -1,6 +1,8 @@
 from django.contrib import admin
 from django.utils.translation import gettext_lazy as _
 
+from apps.core.admin_site import PanelPageMixin
+
 from .models import Inquiry, InquiryItem, Quote
 
 
@@ -10,7 +12,9 @@ class InquiryItemInline(admin.StackedInline):
 
 
 @admin.register(Inquiry)
-class InquiryAdmin(admin.ModelAdmin):
+class InquiryAdmin(PanelPageMixin, admin.ModelAdmin):
+    panel_list = "manager:inquiry_list"
+    panel_object = "manager:inquiry"
     list_display = ("number", "customer", "channel", "status", "vehicle_label", "vin", "manager", "created_at")
     list_filter = ("status", "channel", "region")
     search_fields = ("number", "vin", "customer__phone", "customer__name", "items__name", "items__part_number")

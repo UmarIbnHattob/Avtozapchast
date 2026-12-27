@@ -2,11 +2,14 @@ from django.contrib import admin
 from django.utils.translation import gettext_lazy as _
 from modeltranslation.admin import TranslationAdmin
 
+from apps.core.admin_site import PanelPageMixin
+
 from .models import BusinessSettings, Counter, Holiday, Region
 
 
 @admin.register(BusinessSettings)
-class BusinessSettingsAdmin(TranslationAdmin):
+class BusinessSettingsAdmin(PanelPageMixin, TranslationAdmin):
+    panel_list = "manager:settings"
     fieldsets = (
         (_("Advance payment"), {"fields": (
             "advance_threshold", "advance_percent_low", "advance_percent_high", "threshold_includes_delivery",
@@ -35,7 +38,8 @@ class BusinessSettingsAdmin(TranslationAdmin):
 
 
 @admin.register(Holiday)
-class HolidayAdmin(TranslationAdmin):
+class HolidayAdmin(PanelPageMixin, TranslationAdmin):
+    panel_list = "manager:holidays"
     list_display = ("date", "name")
     date_hierarchy = "date"
     search_fields = ("name",)

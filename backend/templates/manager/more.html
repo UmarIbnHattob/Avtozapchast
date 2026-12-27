@@ -30,15 +30,21 @@
   <li><a class="list-row" href="{% url 'manager:settings' %}"><span class="list-row-icon">{% icon "settings" %}</span><span class="list-row-label">{% translate "Business settings" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
   <li><a class="list-row" href="{% url 'manager:payment_qrs' %}"><span class="list-row-icon">{% icon "qr-code" %}</span><span class="list-row-label">{% translate "Payment QR codes and cards" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
   {% if request.user.is_owner %}<li><a class="list-row" href="{% url 'manager:staff' %}"><span class="list-row-icon">{% icon "users" %}</span><span class="list-row-label">{% translate "Staff" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>{% endif %}
-  <li><a class="list-row" href="{% url 'admin:catalog_part_changelist' %}"><span class="list-row-icon">{% icon "layout-grid" %}</span><span class="list-row-label">{% translate "Catalog" %}</span>{% icon "external-link" class="list-row-chevron" %}</a></li>
-  <li><a class="list-row" href="{% url 'admin:suppliers_supplier_changelist' %}"><span class="list-row-icon">{% icon "store" %}</span><span class="list-row-label">{% translate "Suppliers" %}</span>{% icon "external-link" class="list-row-chevron" %}</a></li>
-  <li><a class="list-row" href="{% url 'admin:suppliers_pricerule_changelist' %}"><span class="list-row-icon">{% icon "percent" %}</span><span class="list-row-label">{% translate "Price rules" %}</span>{% icon "external-link" class="list-row-chevron" %}</a></li>
-  <li><a class="list-row" href="{% url 'admin:customers_customer_changelist' %}"><span class="list-row-icon">{% icon "users" %}</span><span class="list-row-label">{% translate "Customers" %}</span>{% icon "external-link" class="list-row-chevron" %}</a></li>
-  <li><a class="list-row" href="{% url 'admin:index' %}"><span class="list-row-icon">{% icon "wrench" %}</span><span class="list-row-label">{% translate "Full admin panel" %}</span>{% icon "external-link" class="list-row-chevron" %}</a></li>
+  <li><a class="list-row" href="{% url 'admin:customers_customer_changelist' %}"><span class="list-row-icon">{% icon "user" %}</span><span class="list-row-label">{% translate "Customers" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
 </ul>
+{% for section in admin_sections %}
+<div class="section-head"><h2 class="section-title">{{ section.title }}</h2></div>
+<ul class="list-rows">
+  {% for row in section.rows %}<li><a class="list-row" href="{{ row.url }}"><span class="list-row-icon">{% icon row.icon %}</span><span class="list-row-label">{{ row.label }}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
+  {% endfor %}
+</ul>
+{% endfor %}
 {% endif %}
 
 <form method="post" action="{% url 'manager:logout' %}">{% csrf_token %}
-  <ul class="list-rows"><li><button class="list-row is-danger"><span class="list-row-icon">{% icon "log-out" %}</span><span class="list-row-label">{% translate "Sign out" %}</span></button></li></ul>
+  <ul class="list-rows">
+    {% if request.user.is_admin_role %}<li><a class="list-row" href="{% url 'admin:password_change' %}"><span class="list-row-icon">{% icon "key-round" %}</span><span class="list-row-label">{% translate "Change password" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>{% endif %}
+    <li><button class="list-row is-danger"><span class="list-row-icon">{% icon "log-out" %}</span><span class="list-row-label">{% translate "Sign out" %}</span></button></li>
+  </ul>
 </form>
 {% endblock %}

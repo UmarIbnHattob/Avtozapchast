@@ -1,7 +1,7 @@
 """Xodimlar Django admin'da: qo'shish, tahrirlash, o'chirish — faqat sayt egasi.
 
 Admin va menejer hech kimning hisobini o'zgartira olmaydi (o'z profilini faqat ko'radi; parolini
-/admin/password_change/ da almashtiradi). Superuser va guruh huquqlari roldan kelib chiqadi (`User.save`),
+/manager/boshqaruv/password_change/ da almashtiradi). Superuser va guruh huquqlari roldan kelib chiqadi (`User.save`),
 shuning uchun ular shaklda tahrirlanmaydi. Django admin'ga faqat ega va adminlar kiradi.
 """
 
@@ -11,24 +11,14 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import Group
 from django.utils.translation import gettext_lazy as _
 
+from apps.core.admin_site import PanelPageMixin
+
 from .models import User
 
 
 def is_owner(request) -> bool:
     user = getattr(request, "user", None)
     return bool(user and user.is_authenticated and user.is_active and getattr(user, "is_owner", False))
-
-
-# --- Django admin'ga kirish: faqat ega va adminlar (menejerlar — faqat menejer paneli) ---------------------
-
-_base_has_permission = admin.site.has_permission
-
-
-def _admin_site_has_permission(request):
-    return _base_has_permission(request) and bool(getattr(request.user, "is_admin_role", False))
-
-
-admin.site.has_permission = _admin_site_has_permission
 
 
 class OwnerOnlyMixin:
@@ -48,7 +38,8 @@ class OwnerOnlyMixin:
 
 
 @admin.register(User)
-class UserAdmin(OwnerOnlyMixin, BaseUserAdmin):
+class UserAdmin(PanelPageMixin, OwnerOnlyMixin, BaseUserAdmin):
+    panel_list = "manager:staff"
     list_display = ("username", "first_name", "last_name", "role", "telegram_id", "receives_notifications",
                     "is_active")
     list_filter = ("role", "is_active", "receives_notifications")

@@ -14,7 +14,7 @@ def _is_manager_path(request) -> bool:
         match = resolve(request.path_info)
     except Resolver404:
         return False
-    return match.namespace == "manager" or match.namespace.startswith("manager:")
+    return match.namespace.split(":")[0] in ("manager", "admin")
 
 
 def permission_denied(request, exception=None):

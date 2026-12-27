@@ -1,19 +1,7 @@
-/* To'liq admin panel:
-   - qorong'i / yorug' mavzu tugmasi, tanlov sayt va menejer paneli bilan umumiy ("zap.theme");
-   - planshet va telefonda ro'yxat filtri tepada turadi, bosilganda ochiladi (filtr tanlangan bo'lsa ochiq). */
+/* Boshqaruv bo'limlari: planshet va telefonda ro'yxat filtri tepada turadi, bosilganda ochiladi (filtr tanlangan bo'lsa
+   ochiq). Mavzu, xabarlar va boshqa umumiy harakatlar — js/ui.js. */
 (function () {
   "use strict";
-  var root = document.documentElement;
-  function sync(button) { button.setAttribute("aria-pressed", root.getAttribute("data-theme") === "light" ? "false" : "true"); }
-  document.querySelectorAll("[data-admin-theme]").forEach(function (button) {
-    sync(button);
-    button.addEventListener("click", function () {
-      var next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
-      root.setAttribute("data-theme", next);
-      try { localStorage.setItem("zap.theme", next); } catch (e) { /* maxfiy rejim */ }
-      sync(button);
-    });
-  });
   var filter = document.getElementById("changelist-filter");
   var title = filter && filter.querySelector("h2");
   if (title && window.matchMedia("(max-width: 1100px)").matches) {

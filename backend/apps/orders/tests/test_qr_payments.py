@@ -135,9 +135,10 @@ def test_qr_payment_method_and_translation(qr):
 
 
 def test_qr_admin_pages(admin_client, qr):
-    assert admin_client.get(reverse("admin:orders_paymentqr_changelist")).status_code == 200
+    # Ro'yxatlar menejer panelining o'z sahifasida ochiladi (bitta panel)
+    assert admin_client.get(reverse("admin:orders_paymentqr_changelist")).url == reverse("manager:payment_qrs")
     assert admin_client.get(reverse("admin:orders_paymentqr_change", args=[qr.pk])).status_code == 200
-    assert admin_client.get(reverse("admin:orders_paymentclaim_changelist")).status_code == 200
+    assert admin_client.get(reverse("admin:orders_paymentclaim_changelist")).url == reverse("manager:payment_claims")
 
 
 def test_claim_admin_shows_receipt_link(admin_client, order):

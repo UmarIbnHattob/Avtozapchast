@@ -184,7 +184,8 @@ SETTINGS_GROUPS = (
         "payment_instructions_en",
     )),
     (_("Payment by QR"), ("payment_receipt_required",)),
-    (_("Notifications"), ("sms_notifications_enabled",)),
+    (_("Notifications and services"), ("sms_notifications_enabled", "auto_currency_rates")),
+    (_("Personal data"), ("photo_retention_days",)),
 )
 SETTINGS_FIELDS = tuple(name for _title, names in SETTINGS_GROUPS for name in names)
 
@@ -192,7 +193,7 @@ _LANGUAGE_SUFFIX = {"uz": "O‘zbekcha", "uz_cyrl": "Ўзбекча", "ru": "Р�
 _INT_FIELDS = (
     "advance_percent_low", "advance_percent_high", "cancellation_commission_percent", "return_commission_percent",
     "manager_error_return_commission_percent", "return_period_days", "lead_time_min_days", "lead_time_max_days",
-    "quote_valid_days",
+    "quote_valid_days", "photo_retention_days",
 )
 
 

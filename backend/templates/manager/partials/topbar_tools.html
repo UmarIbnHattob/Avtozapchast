@@ -1,0 +1,6 @@
+{% load i18n ui manager_tags %}{# Mavzu va bildirishnoma tugmalari: panel va boshqaruv bo'limlarida (admin/base_site.html) bir xil #}
+<button class="icon-btn topbar-icon js-only" type="button" data-theme-toggle aria-pressed="true" aria-label="{% translate 'Dark theme' %}">{% icon "moon" class="theme-icon-dark" %}{% icon "sun" class="theme-icon-light" %}</button>
+{% if request.user.is_authenticated %}{% manager_alerts as alerts %}
+<a class="icon-btn topbar-icon topbar-bell" href="{% if alerts.claims and not alerts.new %}{% url 'manager:payment_claims' %}{% else %}{% url 'manager:inquiry_list' %}?status=new{% endif %}"
+   aria-label="{% translate 'Notifications' %}{% if alerts.total %}: {{ alerts.total }}{% endif %}">{% icon "bell" %}{% if alerts.total %}<span class="bell-dot" aria-hidden="true"></span>{% endif %}</a>
+{% endif %}

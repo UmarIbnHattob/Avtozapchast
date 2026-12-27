@@ -1,5 +1,7 @@
 from django.contrib import admin
 
+from apps.core.admin_site import PanelPageMixin
+
 from .models import CountryLogistics, CurrencyRate, PriceRule, Supplier
 
 
@@ -16,7 +18,8 @@ class CountryLogisticsAdmin(admin.ModelAdmin):
 
 
 @admin.register(CurrencyRate)
-class CurrencyRateAdmin(admin.ModelAdmin):
+class CurrencyRateAdmin(PanelPageMixin, admin.ModelAdmin):
+    panel_list = "manager:rates"
     list_display = ("date", "currency", "rate", "source")
     list_filter = ("currency", "source")
     date_hierarchy = "date"

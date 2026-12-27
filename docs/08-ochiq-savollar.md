@@ -54,7 +54,7 @@ Ular ish boshlashga to'sqinlik qilmaydi: tizimda sozlama sifatida qoldiriladi va
 
 ## 8.3. Ochiq savollar bo'yicha tizimdagi vaqtinchalik qarorlar
 
-Barchasi admin paneldagi **Biznes sozlamalari** (`/admin/core/businesssettings/`) da o'zgartiriladi.
+Barchasi paneldagi **Biznes sozlamalari** (`/manager/sozlamalar/`) da o'zgartiriladi.
 
 | № | Savol | Hozirgi qiymat (taxminiy) | Qayerda o'zgartiriladi |
 |---|---|---|---|

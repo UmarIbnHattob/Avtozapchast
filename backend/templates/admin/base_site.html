@@ -1,29 +1,45 @@
 {% extends "admin/base.html" %}
-{% load i18n static ui site_tags %}
-{% comment %} To'liq admin panel (/admin/) — saytning dizayn tizimida (design/design-system.md): tokens.css + css/admin.css.
-Django'ning o'z shablonlari o'zgartirilmaydi, faqat ranglar, shrift, sarlavha va mavzu almashtiriladi. Mavzu sayt va menejer
-paneli bilan umumiy (localStorage "zap.theme"). {% endcomment %}
-{% block title %}{% if subtitle %}{{ subtitle }} · {% endif %}{% if title %}{{ title }} · {% endif %}{{ SITE_DOMAIN }}{% endblock %}
+{% load i18n static ui site_tags admin_urls %}
+{% comment %} Boshqaruv bo'limlari (/manager/boshqaruv/) — menejer panelining o'zi: yuqori panel, menyu va xabarlar umumiy
+(manager/partials/). Jadval va shakllar — Django admin, ranglari css/admin.css da. Panel uslublari CSS qatlamida (@layer panel):
+Django'ning jadval va maydon uslublari ulardan ustun turadi, aks holda ikkalasi bir-birini buzardi. {% endcomment %}
+{% block title %}{% if subtitle %}{{ subtitle }} · {% endif %}{% if cl %}{{ cl.opts.verbose_name_plural|capfirst }} · {% elif title %}{{ title }} · {% endif %}{{ SITE_DOMAIN }}{% endblock %}
 {% block dark-mode-vars %}
   {% theme_script %}
   <meta name="theme-color" content="#14213D">
-  <link rel="icon" href="{% static 'img/icons/favicon.svg' %}" type="image/svg+xml">
+  <meta name="color-scheme" content="dark light">
+  <style>
+    @import url("{% static 'css/components.css' %}") layer(panel);
+    @import url("{% static 'css/manager.css' %}") layer(panel);
+  </style>
+  <script src="{% static 'js/ui.js' %}" defer></script>
   <script src="{% static 'js/admin.js' %}" defer></script>
+  {% include "mobile/_head.html" with app="manager" %}
 {% endblock %}
 {% block responsive %}{{ block.super }}
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <link rel="stylesheet" href="{% static 'fonts/inter/inter.css' %}">
   <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
   <link rel="stylesheet" href="{% static 'css/admin.css' %}">
 {% endblock %}
-{% block branding %}
-<div id="site-name"><a href="{% url 'admin:index' %}"><span class="admin-mark" aria-hidden="true">{% include "includes/logo_mark.html" %}</span><span class="admin-word">autozapchast<span>.uz</span></span></a></div>
+{% block bodyclass %}{% if not is_popup %}manager{% endif %}{% endblock %}
+{% block header %}
+  {% include "manager/partials/nav.html" with nav="more" %}
+  <header class="topbar" data-app-header>
+    {% url 'manager:more' as back_url %}
+    {% if panel_back_url %}{% firstof panel_back_url as back_url %}
+    {% elif opts and not cl %}{% url opts|admin_urlname:'changelist' as list_url %}{% add_preserved_filters list_url as back_url %}{% endif %}
+    <a class="back" href="{{ back_url }}" aria-label="{% translate 'Back' %}">{% icon "arrow-left" %}</a>
+    <div class="topbar-text">
+      <h1 class="topbar-title">{% if cl %}{{ cl.opts.verbose_name_plural|capfirst }}{% else %}{{ title }}{% endif %}</h1>
+      {% if subtitle %}<p class="topbar-sub">{{ subtitle }}</p>{% endif %}
+    </div>
+    {% include "manager/partials/topbar_tools.html" %}
+  </header>
 {% endblock %}
-{% block welcome-msg %}<strong class="admin-user">{% firstof user.get_short_name user.get_username %}</strong>{% endblock %}
-{% block userlinks %}
-<a class="admin-btn is-primary" href="{% url 'manager:dashboard' %}">{% icon "layout-dashboard" size=18 %}<span>{% translate "Manager panel" %}</span></a>
-{% if site_url %}<a class="admin-btn" href="{{ site_url }}">{% icon "external-link" size=18 %}<span>{% translate "View site" %}</span></a>{% endif %}
-{% if user.has_usable_password %}<a class="admin-btn" href="{% url 'admin:password_change' %}">{% icon "lock" size=18 %}<span>{% translate "Change password" %}</span></a>{% endif %}
-{% include "admin/color_theme_toggle.html" %}
-<form id="logout-form" method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button type="submit" class="admin-btn">{% icon "log-out" size=18 %}<span>{% translate "Log out" %}</span></button></form>
-{% endblock %}
-{% block nav-global %}{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block messages %}{% include "includes/messages.html" %}{% endblock %}
+{# Sarlavha yuqori panelda; tanlash oynasida (popup) panel yo'q — sarlavha sahifaning o'zida #}
+{% block content_title %}{% if is_popup and title %}<h1>{{ title }}</h1>{% endif %}{% endblock %}
+{% block content_subtitle %}{% endblock %}
+{% block footer %}{% if not is_popup %}{% include "mobile/_ui.html" %}{% endif %}{% endblock %}

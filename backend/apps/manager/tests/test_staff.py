@@ -231,7 +231,7 @@ def test_staff_list_shows_members(owner_client, manager_user, admin_member):
 def _settings_data(**extra):
     obj = BusinessSettings.objects.get(pk=1)
     data = {
-        "default_markup_percent": "25,5", "price_rounding": "1 000", "quote_valid_days": "7",
+        "default_markup_percent": "25,5", "price_rounding": "1 000", "photo_retention_days": "30", "quote_valid_days": "7",
         "advance_threshold": "50 000 000", "advance_percent_low": "30", "advance_percent_high": "50",
         "cancellation_commission_percent": "20", "return_commission_percent": "20",
         "return_commission_base": "goods_total",
@@ -281,10 +281,10 @@ def test_settings_return_commission_base(client, owner):
     assert BusinessSettings.get().return_commission_base == "item"
 
 
-def test_settings_keeps_fields_not_in_form(client, owner):
-    BusinessSettings.objects.filter(pk=1).update(photo_retention_days=45, auto_currency_rates=True)
+def test_settings_include_photo_retention_and_auto_rates(client, owner):
+    """Avval faqat alohida admin panelda edi: endi hamma sozlama shu sahifada."""
     client.force_login(owner)
-    client.post(reverse("manager:settings"), _settings_data())
+    client.post(reverse("manager:settings"), _settings_data(photo_retention_days="45", auto_currency_rates="on"))
     obj = BusinessSettings.objects.get(pk=1)
     assert obj.photo_retention_days == 45 and obj.auto_currency_rates
 

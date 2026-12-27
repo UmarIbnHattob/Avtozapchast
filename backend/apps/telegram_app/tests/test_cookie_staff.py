@@ -20,7 +20,7 @@ def _flag_mini_app(client):
     session.save()
 
 
-@pytest.mark.parametrize("url", ["/manager/kirish/", "/ru/manager/kirish/", "/en/manager/kirish/", "/admin/login/"])
+@pytest.mark.parametrize("url", ["/manager/kirish/", "/ru/manager/kirish/", "/en/manager/kirish/"])
 def test_staff_login_pages_keep_lax_cookies_in_iframe(client, secure_cookies, url):
     response = client.get(url, HTTP_SEC_FETCH_DEST="iframe")
     assert response.cookies["csrftoken"]["samesite"] == "Lax", url
@@ -36,7 +36,7 @@ def test_staff_login_with_mini_app_flag_keeps_lax_session(client, secure_cookies
 
 def test_admin_login_with_mini_app_flag_keeps_lax_session(client, secure_cookies, admin_user_obj):
     _flag_mini_app(client)
-    response = client.post("/admin/login/", {"username": "admin", "password": "Parol-12345", "next": "/admin/"})
+    response = client.post(reverse("manager:login"), {"username": "admin", "password": "Parol-12345"})
     assert response.status_code == 302
     assert response.cookies["sessionid"]["samesite"] == "Lax"
 

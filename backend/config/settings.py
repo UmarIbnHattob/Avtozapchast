@@ -50,7 +50,7 @@ SITE_URL = env("SITE_URL", default=f"https://{SITE_DOMAIN}").rstrip("/")
 INSTALLED_APPS = [
     # modeltranslation admin'dan oldin bo'lishi shart
     "modeltranslation",
-    "django.contrib.admin",
+    "apps.core.admin_config.PanelAdminConfig",  # django.contrib.admin — menejer paneli ichida (core/admin_site.py)
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",

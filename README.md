@@ -104,7 +104,7 @@ Katalog yordamchi vazifani bajaradi: ilgari olib kelingan va tez-tez so'raladiga
 | `/kirish/`, `/kabinet/`, `/garaj/` | Kirish (Telegram yoki SMS kod), kabinet, garaj |
 | `/tg/` | Telegram Mini App kirish nuqtasi (bot menyusi / "🛒 Ilovani ochish" tugmasi ochadi) |
 | `/manager/` | Menejer paneli (telefon uchun) |
-| `/admin/` | To'liq admin panel: sozlamalar, katalog, xodimlar (4 tilda, sayt dizaynida) |
+| `/manager/boshqaruv/` | Shu panel ichidagi boshqaruv bo'limlari (katalog, narx qoidalari, sahifalar ...) — "Yana" menyusidan ochiladi. Eski `/admin/` manzili shu yerga yo'naltiriladi |
 
 ### Testlar
 
@@ -291,8 +291,8 @@ o'zgartiradi, parolni yangilaydi va kirishni bloklaydi/qaytaradi (hisob va tarix
 | Rol | Nima qila oladi |
 |---|---|
 | Ega (owner) | Hammasi + xodimlarni qo'shish, rolini o'zgartirish, bloklash. Yagona superuser |
-| Administrator | Biznes sozlamalari, katalog, yetkazib beruvchilar, narx qoidalari, sahifalar (`/admin/`, "Admins" guruhi huquqlari), menejer paneli. Xodim qo'sha olmaydi |
-| Menejer | Faqat menejer paneli: so'rovlar, narxlar, buyurtmalar, kurslar, bayramlar. `/admin/` ga kirmaydi |
+| Administrator | Biznes sozlamalari, katalog, yetkazib beruvchilar, narx qoidalari, sahifalar ("Yana" menyusi, "Admins" guruhi huquqlari), menejer paneli. Xodim qo'sha olmaydi |
+| Menejer | Faqat menejer paneli: so'rovlar, narxlar, buyurtmalar, kurslar, bayramlar. Boshqaruv bo'limlari ko'rinmaydi |
 
 **Telegram ID nima?** Har bir Telegram akkauntining doimiy raqami (masalan, `123456789`; @username emas, telefon
 raqami ham emas). Bilish uchun: Telegram'da **@userinfobot** ni oching va `/start` bosing — bot "Id: 123456789"
@@ -304,7 +304,7 @@ Egalikni boshqa hisobga o'tkazish (eski ega admin bo'ladi):
 Parolni unutgan ega: `docker compose exec web python manage.py create_manager <login> --owner` (yangi parol so'raladi).
 
 Keyin menejer panelida **Menyu → Biznes sozlamalari** (standart ustama, oldindan to'lov, komissiyalar, muddatlar,
-telefon, Telegram, to'lov ko'rsatmasi) ni to'ldiring. Qolgan sozlamalar — `/admin/` da.
+telefon, Telegram, to'lov ko'rsatmasi) ni to'ldiring. Hamma sozlamalar shu sahifada.
 Muhim: `seed_reference` faqat sanasi o'zgarmas bayramlarni (joriy va keyingi yil) qo'shadi. Keyingi yillar uchun
 Celery beat har yili **1-dekabrda** keyingi yil bayramlarini o'zi qo'shadi (`seed_next_year_holidays`; qo'lda:
 `seed_reference --only holidays --year 2028`). **Ramazon va Qurbon hayit** sanalari va hukumat qarori bilan
@@ -408,7 +408,7 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml exec web python
 
 Adminlar va menejerlarni keyin panelda qo'shasiz (yuqoridagi "Xodimlar va rollar" bo'limiga qarang).
 
-5. Sayt: http://localhost:8000 · Menejer paneli: http://localhost:8000/manager/ · Admin: http://localhost:8000/admin/
+5. Sayt: http://localhost:8000 · Menejer paneli: http://localhost:8000/manager/
 
 Bu rejimda HTTPS (Caddy) va zaxira nusxa xizmati ishlamaydi. Telegram xabarlaridagi havolalar `localhost` ga
 olib boradi — ular faqat shu kompyuterda ochiladi.

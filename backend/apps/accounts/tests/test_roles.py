@@ -96,18 +96,19 @@ def test_role_change_updates_group(admin_member):
 
 def test_manager_has_no_django_admin_access(client, manager_user):
     client.force_login(manager_user)
-    response = client.get(reverse("admin:index"))
-    assert response.status_code == 302 and "/login/" in response["Location"]
-    assert client.get(reverse("admin:catalog_part_changelist")).status_code == 302
+    # Kirgan, lekin roli yetmaydi: qayta kirish so'ralmaydi (aylanib qolmaydi) — tushunarli 403
+    response = client.get(reverse("admin:catalog_part_changelist"), follow=True)
+    assert response.status_code == 403 and len(response.redirect_chain) == 1
+    assert "manager/403.html" in [t.name for t in response.templates]
 
 
 def test_admin_has_django_admin_access_but_not_staff(client, admin_member, manager_user):
     client.force_login(admin_member)
-    assert client.get(reverse("admin:index")).status_code == 200
+    assert client.get(reverse("admin:index")).url == reverse("manager:more")
     assert client.get(reverse("admin:catalog_part_changelist")).status_code == 200
-    assert client.get(reverse("admin:core_businesssettings_changelist")).status_code == 200
+    assert client.get(reverse("admin:core_businesssettings_changelist")).url == reverse("manager:settings")
     # Xodimlar va guruhlar — yo'q
-    assert client.get(reverse("admin:accounts_user_changelist")).status_code == 403
+    assert client.get(reverse("admin:accounts_user_changelist"), follow=True).status_code == 403
     assert client.get(reverse("admin:accounts_user_add")).status_code == 403
     assert client.get(reverse("admin:auth_group_changelist")).status_code == 403
     response = client.post(reverse("admin:accounts_user_change", args=[manager_user.pk]), {
@@ -135,7 +136,7 @@ def test_admin_can_view_own_profile_only(client, admin_member, manager_user):
 
 def test_owner_manages_staff_in_django_admin(client, owner, manager_user):
     client.force_login(owner)
-    assert client.get(reverse("admin:accounts_user_changelist")).status_code == 200
+    assert client.get(reverse("admin:accounts_user_changelist")).url == reverse("manager:staff")
     response = client.post(reverse("admin:accounts_user_add"), {
         "username": "yangi", "usable_password": "true", "password1": "Kuchli-Parol-2026",
         "password2": "Kuchli-Parol-2026", "first_name": "Yangi", "role": "admin", "phone": "", "telegram_id": "",

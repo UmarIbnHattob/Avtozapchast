@@ -9,6 +9,7 @@ from django.db.models import Sum
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import pgettext_lazy
 
 from apps.catalog.models import Part
 from apps.core.models import Counter, Region
@@ -116,7 +117,7 @@ class Order(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
-        verbose_name = _("order")
+        verbose_name = pgettext_lazy("purchase", "order")  # "tartib" (sort_order) bilan aralashmasin
         verbose_name_plural = _("orders")
 
     def __str__(self):

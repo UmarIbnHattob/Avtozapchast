@@ -43,6 +43,7 @@ from apps.suppliers.models import Currency, CurrencyRate, Supplier
 from apps.suppliers.pricing import default_shipping_price
 
 from . import forms
+from .menu import admin_sections
 from .permissions import is_panel_user, staff_required
 
 PAGE_SIZE = 20
@@ -267,7 +268,7 @@ def _missing_rate_currencies() -> list[str]:
 
 @staff_required
 def more(request):
-    return render(request, "manager/more.html", {"nav": "more"})
+    return render(request, "manager/more.html", {"nav": "more", "admin_sections": admin_sections(request.user)})
 
 
 # --- So'rovlar ro'yxati ----------------------------------------------------------------

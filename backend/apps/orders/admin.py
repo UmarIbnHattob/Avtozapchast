@@ -4,6 +4,8 @@ from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from modeltranslation.admin import TranslationAdmin
 
+from apps.core.admin_site import PanelPageMixin
+
 from .models import (
     Order, OrderCancellation, OrderItem, OrderStatusLog, Payment, PaymentClaim, PaymentQR, ReturnRequest, Shipment,
 )
@@ -34,7 +36,9 @@ class StatusLogInline(admin.TabularInline):
 
 
 @admin.register(Order)
-class OrderAdmin(admin.ModelAdmin):
+class OrderAdmin(PanelPageMixin, admin.ModelAdmin):
+    panel_list = "manager:order_list"
+    panel_object = "manager:order"
     list_display = (
         "number", "customer", "status", "goods_total", "shipping_total", "delivery_fee", "total", "advance_amount",
         "expected_to", "created_at",
@@ -95,16 +99,18 @@ class ShipmentAdmin(admin.ModelAdmin):
 
 
 @admin.register(PaymentQR)
-class PaymentQRAdmin(TranslationAdmin):
+class PaymentQRAdmin(PanelPageMixin, TranslationAdmin):
+    panel_list = "manager:payment_qrs"
     list_display = ("title", "provider", "recipient_name", "card_number", "sort_order", "is_active")
     list_editable = ("sort_order", "is_active")
     list_filter = ("provider", "is_active")
 
 
 @admin.register(PaymentClaim)
-class PaymentClaimAdmin(admin.ModelAdmin):
+class PaymentClaimAdmin(PanelPageMixin, admin.ModelAdmin):
     """Mijozning QR to'lov xabarlari. Tasdiqlash / rad etish — menejer panelida (to'lov qoidalari servisda)."""
 
+    panel_list = "manager:payment_claims"
     list_display = ("order", "amount", "method", "status", "created_at", "decided_by")
     list_filter = ("status", "method")
     search_fields = ("order__number", "order__customer__phone")

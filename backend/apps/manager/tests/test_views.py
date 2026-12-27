@@ -144,9 +144,9 @@ def test_non_staff_login_rejected(client, django_user_model):
 
 def test_admin_links_only_for_admin(client, manager_user, admin_user_obj):
     client.force_login(manager_user)
-    assert "/admin/" not in client.get(reverse("manager:more")).content.decode()
+    assert "/boshqaruv/" not in client.get(reverse("manager:more")).content.decode()
     client.force_login(admin_user_obj)
-    assert "/admin/" in client.get(reverse("manager:more")).content.decode()
+    assert "/boshqaruv/" in client.get(reverse("manager:more")).content.decode()
 
 
 # --- Shaxsiy fayllar ----------------------------------------------------------------------

@@ -61,6 +61,7 @@
         {% if customer.telegram_username %}<a class="btn btn-telegram" href="https://t.me/{{ customer.telegram_username }}" target="_blank" rel="noopener">{% icon "send" %}Telegram</a>
         {% elif customer.telegram_id %}<a class="btn btn-telegram" href="tg://user?id={{ customer.telegram_id }}">{% icon "send" %}Telegram</a>{% endif %}
         {% if customer.instagram_username %}<a class="btn btn-secondary" href="https://instagram.com/{{ customer.instagram_username }}" target="_blank" rel="noopener">{% icon "camera" %}@{{ customer.instagram_username }}</a>{% endif %}
+        {% if request.user.is_admin_role %}<a class="btn btn-secondary" href="{% url 'admin:inquiries_inquiry_change' inquiry.pk %}">{% icon "pencil" %}{% translate "Edit data" %}</a>{% endif %}
       </div>
     </section>
 
