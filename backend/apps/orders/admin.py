@@ -5,6 +5,7 @@ from django.utils.translation import gettext_lazy as _
 from modeltranslation.admin import TranslationAdmin
 
 from apps.core.admin_site import PanelPageMixin
+from apps.notifications.payment_watch import watch_payment_details
 
 from .models import (
     Order, OrderCancellation, OrderItem, OrderStatusLog, Payment, PaymentClaim, PaymentQR, ReturnRequest, Shipment,
@@ -107,6 +108,19 @@ class PaymentQRAdmin(PanelPageMixin, TranslationAdmin):
     list_display = ("title", "provider", "recipient_name", "card_number", "sort_order", "is_active")
     list_editable = ("sort_order", "is_active")
     list_filter = ("provider", "is_active")
+
+    # Rekvizit o'zgarsa — egaga xabar (notifications/payment_watch.py)
+    def save_model(self, request, obj, form, change):
+        with watch_payment_details(request.user):
+            super().save_model(request, obj, form, change)
+
+    def delete_model(self, request, obj):
+        with watch_payment_details(request.user):
+            super().delete_model(request, obj)
+
+    def delete_queryset(self, request, queryset):
+        with watch_payment_details(request.user):
+            super().delete_queryset(request, queryset)
 
 
 @admin.register(PaymentClaim)

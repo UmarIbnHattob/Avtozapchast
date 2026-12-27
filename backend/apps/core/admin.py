@@ -31,6 +31,12 @@ class BusinessSettingsAdmin(PanelPageMixin, TranslationAdmin):
         (_("Notifications and services"), {"fields": ("sms_notifications_enabled", "auto_currency_rates")}),
     )
 
+    def save_model(self, request, obj, form, change):
+        from apps.notifications.payment_watch import watch_payment_details
+
+        with watch_payment_details(request.user):
+            super().save_model(request, obj, form, change)
+
     def has_add_permission(self, request):
         return super().has_add_permission(request) and not BusinessSettings.objects.exists()
 

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: autozapchast.uz\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 00:43+0500\n"
+"POT-Creation-Date: 2026-12-28 00:48+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -90,7 +90,7 @@ msgstr ""
 msgid "The site already has an owner. There can be only one owner."
 msgstr ""
 
-#: backend/apps/accounts/models.py:67 backend/apps/manager/staff_views.py:90
+#: backend/apps/accounts/models.py:67 backend/apps/manager/staff_views.py:91
 msgid "The owner account cannot be deactivated."
 msgstr ""
 
@@ -2959,7 +2959,7 @@ msgid "No rate entered for %(currency)s. Add today's rate first."
 msgstr ""
 
 #: backend/apps/inquiries/services.py:179
-#: backend/apps/manager/tests/test_views.py:510
+#: backend/apps/manager/tests/test_views.py:509
 #: backend/templates/manager/inquiry_detail.html:201
 msgid "Add at least one price option first."
 msgstr ""
@@ -3332,41 +3332,41 @@ msgstr ""
 msgid "Leave empty to use the Uzbek text."
 msgstr ""
 
-#: backend/apps/manager/payment_views.py:62
+#: backend/apps/manager/payment_views.py:63
 #, python-format
 msgid "Payment confirmed: %(amount)s so'm. The customer has been notified."
 msgstr ""
 
-#: backend/apps/manager/payment_views.py:67
+#: backend/apps/manager/payment_views.py:68
 #, python-format
 msgid "Advance still due: %(amount)s so'm."
 msgstr ""
 
-#: backend/apps/manager/payment_views.py:76 backend/apps/manager/views.py:1278
+#: backend/apps/manager/payment_views.py:77 backend/apps/manager/views.py:1278
 #, python-format
 msgid "Advance payment confirmed. Expected: %(from)s – %(to)s."
 msgstr ""
 
-#: backend/apps/manager/payment_views.py:81
+#: backend/apps/manager/payment_views.py:82
 #: backend/apps/manager/tests/test_payment_claims.py:92
 msgid ""
 "The advance is paid in full — confirm the advance payment to start the order."
 msgstr ""
 
-#: backend/apps/manager/payment_views.py:98
+#: backend/apps/manager/payment_views.py:99
 msgid "Payment report rejected. The customer has been notified."
 msgstr ""
 
-#: backend/apps/manager/payment_views.py:111
+#: backend/apps/manager/payment_views.py:113
 #, python-format
 msgid "“%(title)s” added."
 msgstr ""
 
-#: backend/apps/manager/payment_views.py:129
+#: backend/apps/manager/payment_views.py:132
 msgid "Payment details saved."
 msgstr ""
 
-#: backend/apps/manager/payment_views.py:148
+#: backend/apps/manager/payment_views.py:152
 #, python-format
 msgid "“%(title)s” deleted."
 msgstr ""
@@ -3435,35 +3435,35 @@ msgstr ""
 msgid "Without @."
 msgstr ""
 
-#: backend/apps/manager/staff_views.py:61
+#: backend/apps/manager/staff_views.py:62
 #, python-format
 msgid "Staff member added: %(name)s."
 msgstr ""
 
-#: backend/apps/manager/staff_views.py:77
+#: backend/apps/manager/staff_views.py:78
 msgid "Changes saved."
 msgstr ""
 
-#: backend/apps/manager/staff_views.py:95
+#: backend/apps/manager/staff_views.py:96
 #, python-format
 msgid "Access restored: %(name)s."
 msgstr ""
 
-#: backend/apps/manager/staff_views.py:97
+#: backend/apps/manager/staff_views.py:98
 #, python-format
 msgid "Access blocked: %(name)s. The account and its history are kept."
 msgstr ""
 
-#: backend/apps/manager/staff_views.py:118
+#: backend/apps/manager/staff_views.py:119
 #, python-format
 msgid "Password changed: %(name)s."
 msgstr ""
 
-#: backend/apps/manager/staff_views.py:130
+#: backend/apps/manager/staff_views.py:131
 msgid "The password is shown only once. Reset it again if needed."
 msgstr ""
 
-#: backend/apps/manager/staff_views.py:152
+#: backend/apps/manager/staff_views.py:154
 msgid "Settings saved."
 msgstr ""
 
@@ -3529,7 +3529,7 @@ msgstr ""
 msgid "Too many failed login attempts. Try again in %(minutes)s minutes."
 msgstr ""
 
-#: backend/apps/manager/views.py:340 backend/apps/orders/admin.py:137
+#: backend/apps/manager/views.py:340 backend/apps/orders/admin.py:151
 #: bot/handlers/common.py:119 bot/handlers/orders.py:84
 msgid "Open"
 msgstr ""
@@ -3949,6 +3949,94 @@ msgstr ""
 msgid "Notifications"
 msgstr ""
 
+#: backend/apps/notifications/payment_watch.py:58
+msgid "yes"
+msgstr ""
+
+#: backend/apps/notifications/payment_watch.py:58
+msgid "no"
+msgstr ""
+
+#: backend/apps/notifications/payment_watch.py:64
+msgid "Payment app"
+msgstr ""
+
+#: backend/apps/notifications/payment_watch.py:64
+#: backend/templates/orders/_pay_card.html:82
+msgid "Card number"
+msgstr ""
+
+#: backend/apps/notifications/payment_watch.py:64
+#: backend/templates/orders/_pay_card.html:81
+#: backend/templates/orders/_pay_card.html:99
+msgid "Recipient"
+msgstr ""
+
+#: backend/apps/notifications/payment_watch.py:65
+#: backend/templates/manager/payment_qrs.html:18
+msgid "Shown to customers"
+msgstr ""
+
+#: backend/apps/notifications/payment_watch.py:70
+msgid "Title"
+msgstr ""
+
+#: backend/apps/notifications/payment_watch.py:70
+msgid "Note"
+msgstr ""
+
+#: backend/apps/notifications/payment_watch.py:70
+msgid "Payment instructions"
+msgstr ""
+
+#: backend/apps/notifications/payment_watch.py:82
+msgid "QR code image removed"
+msgstr ""
+
+#: backend/apps/notifications/payment_watch.py:84
+msgid "QR code image replaced"
+msgstr ""
+
+#: backend/apps/notifications/payment_watch.py:84
+msgid "QR code image added"
+msgstr ""
+
+#: backend/apps/notifications/payment_watch.py:103
+msgid "⚠️ Payment details changed"
+msgstr ""
+
+#: backend/apps/notifications/payment_watch.py:103
+msgid "added"
+msgstr ""
+
+#: backend/apps/notifications/payment_watch.py:103
+msgid "deleted"
+msgstr ""
+
+#: backend/apps/notifications/payment_watch.py:107
+#, python-format
+msgid "Changed by: %(user)s"
+msgstr ""
+
+#: backend/apps/notifications/payment_watch.py:108
+#, python-format
+msgid "Time: %(time)s"
+msgstr ""
+
+#: backend/apps/notifications/payment_watch.py:123
+msgid ""
+"If you do not recognise this change, check the card right away and block the "
+"employee in the “Staff” section."
+msgstr ""
+
+#: backend/apps/notifications/payment_watch.py:125
+#: backend/apps/notifications/services.py:173
+#: backend/apps/notifications/services.py:274
+#: backend/apps/notifications/services.py:390
+#: backend/apps/notifications/services.py:439
+msgid "Open in panel"
+msgstr ""
+
 #: backend/apps/notifications/services.py:135
 #, python-format
 msgid "Channel: %(channel)s"
@@ -4008,13 +4096,6 @@ msgstr ""
 
 #: backend/apps/notifications/services.py:171
 msgid "🚫 Not found"
-msgstr ""
-
-#: backend/apps/notifications/services.py:173
-#: backend/apps/notifications/services.py:274
-#: backend/apps/notifications/services.py:390
-#: backend/apps/notifications/services.py:439
-msgid "Open in panel"
 msgstr ""
 
 #: backend/apps/notifications/services.py:182 bot/services.py:606
@@ -4256,7 +4337,7 @@ msgid ""
 "%(url)s"
 msgstr ""
 
-#: backend/apps/orders/admin.py:131 backend/apps/orders/models.py:586
+#: backend/apps/orders/admin.py:145 backend/apps/orders/models.py:586
 #: backend/templates/manager/order_detail.html:172
 msgid "receipt"
 msgstr ""
@@ -7685,25 +7766,31 @@ msgid ""
 "enters the amount and sends the receipt."
 msgstr ""
 
-#: backend/templates/manager/payment_qrs.html:17
-msgid "Shown to customers"
+#: backend/templates/manager/payment_qrs.html:9
+msgid "The owner gets a Telegram message about every change here."
 msgstr ""
 
-#: backend/templates/manager/payment_qrs.html:17
+#: backend/templates/manager/payment_qrs.html:9
+msgid ""
+"Your Telegram ID is not set, so the message cannot be delivered. Add it in "
+"the “Staff” section."
+msgstr ""
+
+#: backend/templates/manager/payment_qrs.html:18
 msgid "Hidden"
 msgstr ""
 
-#: backend/templates/manager/payment_qrs.html:26
+#: backend/templates/manager/payment_qrs.html:27
 msgid ""
 "No QR codes or cards yet. Customers see only the payment instructions from "
 "the settings."
 msgstr ""
 
-#: backend/templates/manager/payment_qrs.html:31
+#: backend/templates/manager/payment_qrs.html:32
 msgid "Add QR code or card"
 msgstr ""
 
-#: backend/templates/manager/payment_qrs.html:35
+#: backend/templates/manager/payment_qrs.html:36
 msgid "Payment instructions and receipt settings"
 msgstr ""
 
@@ -8208,15 +8295,6 @@ msgstr ""
 #: backend/templates/orders/_pay_card.html:77
 #, python-format
 msgid "%(t)s QR code"
-msgstr ""
-
-#: backend/templates/orders/_pay_card.html:81
-#: backend/templates/orders/_pay_card.html:99
-msgid "Recipient"
-msgstr ""
-
-#: backend/templates/orders/_pay_card.html:82
-msgid "Card number"
 msgstr ""
 
 #: backend/templates/orders/_pay_card.html:85

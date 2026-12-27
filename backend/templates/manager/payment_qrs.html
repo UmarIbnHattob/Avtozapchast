@@ -6,6 +6,7 @@
 {% block back %}<a class="back" href="{% url 'manager:more' %}" aria-label="{% translate 'Back' %}">{% icon "arrow-left" %}</a>{% endblock %}
 {% block content %}
 <p class="hint">{% translate "Static QR codes (Click, Payme, Uzum, bank app) or a card number. Active ones are shown to customers on the order page when a payment is due; the customer enters the amount and sends the receipt." %}</p>
+<p class="hint">{% translate "The owner gets a Telegram message about every change here." %}{% if request.user.is_owner and not request.user.telegram_id %} <strong>{% translate "Your Telegram ID is not set, so the message cannot be delivered. Add it in the “Staff” section." %}</strong>{% endif %}</p>
 {% if qrs %}
 <ul class="list-rows">
   {% for qr in qrs %}

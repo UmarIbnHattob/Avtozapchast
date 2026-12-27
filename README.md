@@ -298,6 +298,9 @@ o'zgartiradi, parolni yangilaydi va kirishni bloklaydi/qaytaradi (hisob va tarix
 | Ega (owner) | Hammasi + xodimlarni qo'shish, rolini o'zgartirish, bloklash. Yagona superuser |
 | Administrator va menejer | Huquqlari **bir xil** (2026-12-28): so'rovlar, buyurtmalar, to'lovlar, katalog, biznes sozlamalari, to'lov kartalari, yetkazib beruvchilar, narx qoidalari, mijozlar, sahifalar ("Admins" guruhi). Xodimlarni ko'rmaydi va boshqara olmaydi |
 
+To'lov kartasi, QR kod yoki to'lov ko'rsatmalari o'zgarsa, **egaga Telegramda xabar boradi** (kim, eski → yangi qiymat).
+Buning uchun Xodimlar bo'limida eganing Telegram ID'si kiritilgan bo'lishi shart.
+
 **Telegram ID nima?** Har bir Telegram akkauntining doimiy raqami (masalan, `123456789`; @username emas, telefon
 raqami ham emas). Bilish uchun: Telegram'da **@userinfobot** ni oching va `/start` bosing — bot "Id: 123456789"
 deb javob beradi. Telegram ID yangi so'rovlar haqida xabar olish va botdagi tezkor tugmalar (so'rov holatini

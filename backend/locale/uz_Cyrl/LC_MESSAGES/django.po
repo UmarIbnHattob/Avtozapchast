@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: autozapchast.uz\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 00:43+0500\n"
+"POT-Creation-Date: 2026-12-28 00:48+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -92,7 +92,7 @@ msgstr "ходимлар"
 msgid "The site already has an owner. There can be only one owner."
 msgstr "Сайтнинг эгаси аллақачон бор. Сайт эгаси фақат битта бўлиши мумкин."
 
-#: backend/apps/accounts/models.py:67 backend/apps/manager/staff_views.py:90
+#: backend/apps/accounts/models.py:67 backend/apps/manager/staff_views.py:91
 msgid "The owner account cannot be deactivated."
 msgstr "Сайт эгасининг ҳисобини нофаол қилиб бўлмайди."
 
@@ -3082,7 +3082,7 @@ msgid "No rate entered for %(currency)s. Add today's rate first."
 msgstr "%(currency)s учун курс киритилмаган. Аввал бугунги курсни қўшинг."
 
 #: backend/apps/inquiries/services.py:179
-#: backend/apps/manager/tests/test_views.py:510
+#: backend/apps/manager/tests/test_views.py:509
 #: backend/templates/manager/inquiry_detail.html:201
 msgid "Add at least one price option first."
 msgstr "Аввал камида битта нарх вариантини қўшинг."
@@ -3467,22 +3467,22 @@ msgstr "Масалан: пул келиб тушмаган"
 msgid "Leave empty to use the Uzbek text."
 msgstr "Ўзбекча матн ишлатилиши учун бўш қолдиринг."
 
-#: backend/apps/manager/payment_views.py:62
+#: backend/apps/manager/payment_views.py:63
 #, python-format
 msgid "Payment confirmed: %(amount)s so'm. The customer has been notified."
 msgstr "Тўлов тасдиқланди: %(amount)s сўм. Мижозга хабар юборилди."
 
-#: backend/apps/manager/payment_views.py:67
+#: backend/apps/manager/payment_views.py:68
 #, python-format
 msgid "Advance still due: %(amount)s so'm."
 msgstr "Олдиндан тўловнинг тўланмаган қисми: %(amount)s сўм."
 
-#: backend/apps/manager/payment_views.py:76 backend/apps/manager/views.py:1278
+#: backend/apps/manager/payment_views.py:77 backend/apps/manager/views.py:1278
 #, python-format
 msgid "Advance payment confirmed. Expected: %(from)s – %(to)s."
 msgstr "Олдиндан тўлов тасдиқланди. Кутилмоқда: %(from)s – %(to)s."
 
-#: backend/apps/manager/payment_views.py:81
+#: backend/apps/manager/payment_views.py:82
 #: backend/apps/manager/tests/test_payment_claims.py:92
 msgid ""
 "The advance is paid in full — confirm the advance payment to start the "
@@ -3491,20 +3491,20 @@ msgstr ""
 "Олдиндан тўлов тўлиқ тўланди — буюртмани бошлаш учун олдиндан тўловни "
 "тасдиқланг."
 
-#: backend/apps/manager/payment_views.py:98
+#: backend/apps/manager/payment_views.py:99
 msgid "Payment report rejected. The customer has been notified."
 msgstr "Тўлов ҳақида хабар рад этилди. Мижозга хабар юборилди."
 
-#: backend/apps/manager/payment_views.py:111
+#: backend/apps/manager/payment_views.py:113
 #, python-format
 msgid "“%(title)s” added."
 msgstr "“%(title)s” қўшилди."
 
-#: backend/apps/manager/payment_views.py:129
+#: backend/apps/manager/payment_views.py:132
 msgid "Payment details saved."
 msgstr "Тўлов реквизити сақланди."
 
-#: backend/apps/manager/payment_views.py:148
+#: backend/apps/manager/payment_views.py:152
 #, python-format
 msgid "“%(title)s” deleted."
 msgstr "“%(title)s” ўчирилди."
@@ -3583,36 +3583,36 @@ msgstr "@ белгисиз, масалан: autozapchast_uz"
 msgid "Without @."
 msgstr "@ белгисиз."
 
-#: backend/apps/manager/staff_views.py:61
+#: backend/apps/manager/staff_views.py:62
 #, python-format
 msgid "Staff member added: %(name)s."
 msgstr "Ходим қўшилди: %(name)s."
 
-#: backend/apps/manager/staff_views.py:77
+#: backend/apps/manager/staff_views.py:78
 msgid "Changes saved."
 msgstr "Ўзгаришлар сақланди."
 
-#: backend/apps/manager/staff_views.py:95
+#: backend/apps/manager/staff_views.py:96
 #, python-format
 msgid "Access restored: %(name)s."
 msgstr "Кириш тикланди: %(name)s."
 
-#: backend/apps/manager/staff_views.py:97
+#: backend/apps/manager/staff_views.py:98
 #, python-format
 msgid "Access blocked: %(name)s. The account and its history are kept."
 msgstr "Кириш блокланди: %(name)s. Ҳисоб ва унинг тарихи сақланади."
 
-#: backend/apps/manager/staff_views.py:118
+#: backend/apps/manager/staff_views.py:119
 #, python-format
 msgid "Password changed: %(name)s."
 msgstr "Парол ўзгартирилди: %(name)s."
 
-#: backend/apps/manager/staff_views.py:130
+#: backend/apps/manager/staff_views.py:131
 msgid "The password is shown only once. Reset it again if needed."
 msgstr ""
 "Парол фақат бир марта кўрсатилади. Керак бўлса, паролни яна алмаштиринг."
 
-#: backend/apps/manager/staff_views.py:152
+#: backend/apps/manager/staff_views.py:154
 msgid "Settings saved."
 msgstr "Созламалар сақланди."
 
@@ -3681,7 +3681,7 @@ msgstr ""
 "Кириш учун муваффақиятсиз уринишлар жуда кўп. %(minutes)s дақиқадан сўнг "
 "қайта уриниб кўринг."
 
-#: backend/apps/manager/views.py:340 backend/apps/orders/admin.py:137
+#: backend/apps/manager/views.py:340 backend/apps/orders/admin.py:151
 #: bot/handlers/common.py:119 bot/handlers/orders.py:84
 msgid "Open"
 msgstr "Очиқ"
@@ -4122,6 +4122,96 @@ msgstr "Буюртмалар"
 msgid "Notifications"
 msgstr "Билдиришномалар"
 
+#: backend/apps/notifications/payment_watch.py:58
+msgid "yes"
+msgstr "ҳа"
+
+#: backend/apps/notifications/payment_watch.py:58
+msgid "no"
+msgstr "йўқ"
+
+#: backend/apps/notifications/payment_watch.py:64
+msgid "Payment app"
+msgstr "Тўлов иловаси"
+
+#: backend/apps/notifications/payment_watch.py:64
+#: backend/templates/orders/_pay_card.html:82
+msgid "Card number"
+msgstr "Карта рақами"
+
+#: backend/apps/notifications/payment_watch.py:64
+#: backend/templates/orders/_pay_card.html:81
+#: backend/templates/orders/_pay_card.html:99
+msgid "Recipient"
+msgstr "Қабул қилувчи"
+
+#: backend/apps/notifications/payment_watch.py:65
+#: backend/templates/manager/payment_qrs.html:18
+msgid "Shown to customers"
+msgstr "Мижозларга кўрсатилади"
+
+#: backend/apps/notifications/payment_watch.py:70
+msgid "Title"
+msgstr "Сарлавҳа"
+
+#: backend/apps/notifications/payment_watch.py:70
+msgid "Note"
+msgstr "Изоҳ"
+
+#: backend/apps/notifications/payment_watch.py:70
+msgid "Payment instructions"
+msgstr "Тўлов кўрсатмалари"
+
+#: backend/apps/notifications/payment_watch.py:82
+msgid "QR code image removed"
+msgstr "ҚР код расми олиб ташланди"
+
+#: backend/apps/notifications/payment_watch.py:84
+msgid "QR code image replaced"
+msgstr "ҚР код расми алмаштирилди"
+
+#: backend/apps/notifications/payment_watch.py:84
+msgid "QR code image added"
+msgstr "ҚР код расми қўшилди"
+
+#: backend/apps/notifications/payment_watch.py:103
+msgid "⚠️ Payment details changed"
+msgstr "⚠️ Тўлов реквизитлари ўзгарди"
+
+#: backend/apps/notifications/payment_watch.py:103
+msgid "added"
+msgstr "қўшилди"
+
+#: backend/apps/notifications/payment_watch.py:103
+msgid "deleted"
+msgstr "ўчирилди"
+
+#: backend/apps/notifications/payment_watch.py:107
+#, python-format
+msgid "Changed by: %(user)s"
+msgstr "Ким ўзгартирди: %(user)s"
+
+#: backend/apps/notifications/payment_watch.py:108
+#, python-format
+msgid "Time: %(time)s"
+msgstr "Вақти: %(time)s"
+
+#: backend/apps/notifications/payment_watch.py:123
+msgid ""
+"If you do not recognise this change, check the card right away and block the"
+" employee in the “Staff” section."
+msgstr ""
+"Бу ўзгаришдан хабарингиз бўлмаса, картани дарҳол текширинг ва ходимни "
+"“Ходимлар” бўлимида блокланг."
+
+#: backend/apps/notifications/payment_watch.py:125
+#: backend/apps/notifications/services.py:173
+#: backend/apps/notifications/services.py:274
+#: backend/apps/notifications/services.py:390
+#: backend/apps/notifications/services.py:439
+msgid "Open in panel"
+msgstr "Панелда очиш"
+
 #: backend/apps/notifications/services.py:135
 #, python-format
 msgid "Channel: %(channel)s"
@@ -4182,13 +4272,6 @@ msgstr "✅ Нархлар юборилди"
 #: backend/apps/notifications/services.py:171
 msgid "🚫 Not found"
 msgstr "🚫 Топилмади"
-
-#: backend/apps/notifications/services.py:173
-#: backend/apps/notifications/services.py:274
-#: backend/apps/notifications/services.py:390
-#: backend/apps/notifications/services.py:439
-msgid "Open in panel"
-msgstr "Панелда очиш"
 
 #: backend/apps/notifications/services.py:182 bot/services.py:606
 msgid "🆕 New request"
@@ -4446,7 +4529,7 @@ msgid ""
 msgstr ""
 "autozapchast.uz: %(number)s учун тўлов тасдиқланмади. Батафсил: %(url)s"
 
-#: backend/apps/orders/admin.py:131 backend/apps/orders/models.py:586
+#: backend/apps/orders/admin.py:145 backend/apps/orders/models.py:586
 #: backend/templates/manager/order_detail.html:172
 msgid "receipt"
 msgstr "чек"
@@ -8038,15 +8121,23 @@ msgstr ""
 "Фаоллари тўлов вақти келганда мижозларга буюртма саҳифасида кўрсатилади; "
 "мижоз суммани киритади ва чекни юборади."
 
-#: backend/templates/manager/payment_qrs.html:17
-msgid "Shown to customers"
-msgstr "Мижозларга кўрсатилади"
+#: backend/templates/manager/payment_qrs.html:9
+msgid "The owner gets a Telegram message about every change here."
+msgstr "Бу ердаги ҳар бир ўзгариш ҳақида эгага Телеграм орқали хабар боради."
 
-#: backend/templates/manager/payment_qrs.html:17
+#: backend/templates/manager/payment_qrs.html:9
+msgid ""
+"Your Telegram ID is not set, so the message cannot be delivered. Add it in "
+"the “Staff” section."
+msgstr ""
+"Сизнинг Телеграм ИДъингиз киритилмаган, шунинг учун хабар бора олмайди. Уни "
+"“Ходимлар” бўлимида киритинг."
+
+#: backend/templates/manager/payment_qrs.html:18
 msgid "Hidden"
 msgstr "Яширилган"
 
-#: backend/templates/manager/payment_qrs.html:26
+#: backend/templates/manager/payment_qrs.html:27
 msgid ""
 "No QR codes or cards yet. Customers see only the payment instructions from "
 "the settings."
@@ -8054,11 +8145,11 @@ msgstr ""
 "Ҳозирча QR код ҳам, карта ҳам йўқ. Мижозлар фақат созламалардаги тўлов "
 "йўриқномасини кўради."
 
-#: backend/templates/manager/payment_qrs.html:31
+#: backend/templates/manager/payment_qrs.html:32
 msgid "Add QR code or card"
 msgstr "QR код ёки карта қўшиш"
 
-#: backend/templates/manager/payment_qrs.html:35
+#: backend/templates/manager/payment_qrs.html:36
 msgid "Payment instructions and receipt settings"
 msgstr "Тўлов йўриқномаси ва чек созламалари"
 
@@ -8625,15 +8716,6 @@ msgstr "%(t)s QR кодини катталаштириш"
 #, python-format
 msgid "%(t)s QR code"
 msgstr "%(t)s QR коди"
-
-#: backend/templates/orders/_pay_card.html:81
-#: backend/templates/orders/_pay_card.html:99
-msgid "Recipient"
-msgstr "Қабул қилувчи"
-
-#: backend/templates/orders/_pay_card.html:82
-msgid "Card number"
-msgstr "Карта рақами"
 
 #: backend/templates/orders/_pay_card.html:85
 msgid "Save QR"

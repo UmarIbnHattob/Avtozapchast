@@ -1,7 +1,7 @@
 """Menejer paneli: statik QR orqali to'lov.
 
 - Mijozning "To'ladim" xabarlari (chek bilan): ro'yxat, tasdiqlash, rad etish — barcha xodimlar.
-- To'lov QR kodlari (Click, Payme, Uzum, bank): yuklash va boshqarish — faqat ega va adminlar.
+- To'lov QR kodlari (Click, Payme, Uzum, bank): yuklash va boshqarish — barcha xodimlar; har bir o'zgarish haqida egaga xabar boradi.
 Biznes qoidalari `apps.orders.payments` va `record_payment` / `confirm_advance` servislarida.
 """
 
@@ -13,6 +13,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.core.utils import format_amount
+from apps.notifications.payment_watch import watch_payment_details
 from apps.orders import payments as payment_services
 from apps.orders.models import Order, PaymentClaim, PaymentQR
 
@@ -99,7 +100,7 @@ def claim_reject(request, pk):
     return _claim_redirect(request, claim)
 
 
-# --- To'lov QR kodlari va kartalar (ega va adminlar) ----------------------------------------------------
+# --- To'lov QR kodlari va kartalar ----------------------------------------------------
 
 
 @admin_required
@@ -107,7 +108,8 @@ def qr_list(request):
     form = PaymentQRForm(request.POST or None, request.FILES or None)
     if request.method == "POST":
         if form.is_valid():
-            qr = form.save()
+            with watch_payment_details(request.user):
+                qr = form.save()
             messages.success(request, _("“%(title)s” added.") % {"title": qr.title})
             return redirect("manager:payment_qrs")
         _form_errors(request, form)
@@ -125,7 +127,8 @@ def qr_edit(request, pk):
     form = PaymentQRForm(request.POST or None, request.FILES or None, instance=PaymentQR.objects.get(pk=pk))
     if request.method == "POST":
         if form.is_valid():
-            form.save()
+            with watch_payment_details(request.user):
+                form.save()
             messages.success(request, _("Payment details saved."))
             return redirect("manager:payment_qrs")
         _form_errors(request, form)
@@ -142,7 +145,8 @@ def qr_delete(request, pk):
     qr = get_object_or_404(PaymentQR, pk=pk)
     name, storage = qr.image.name, qr.image.storage
     title = qr.title
-    qr.delete()  # mijoz xabarlarida QR bog'lanishi bo'shatiladi (to'lov usuli saqlanib qoladi)
+    with watch_payment_details(request.user):
+        qr.delete()  # mijoz xabarlarida QR bog'lanishi bo'shatiladi (to'lov usuli saqlanib qoladi)
     if name:
         storage.delete(name)
     messages.success(request, _("“%(title)s” deleted.") % {"title": title})

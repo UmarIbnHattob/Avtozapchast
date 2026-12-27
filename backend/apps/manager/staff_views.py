@@ -11,6 +11,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.core.models import BusinessSettings
+from apps.notifications.payment_watch import watch_payment_details
 
 from .permissions import admin_required, owner_required
 from .staff_forms import (
@@ -148,7 +149,8 @@ def business_settings(request):
     form = BusinessSettingsForm(request.POST or None, instance=instance)
     if request.method == "POST":
         if form.is_valid():
-            form.save()  # save() keshni tozalaydi
+            with watch_payment_details(request.user):  # to'lov ko'rsatmalari o'zgarsa — egaga xabar
+                form.save()  # save() keshni tozalaydi
             messages.success(request, _("Settings saved."))
             return redirect("manager:settings")
         _form_errors(request, form)

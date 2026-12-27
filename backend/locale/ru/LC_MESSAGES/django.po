@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: autozapchast.uz\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 00:43+0500\n"
+"POT-Creation-Date: 2026-12-28 00:48+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -92,7 +92,7 @@ msgstr "сотрудники"
 msgid "The site already has an owner. There can be only one owner."
 msgstr "У сайта уже есть владелец. Владелец может быть только один."
 
-#: backend/apps/accounts/models.py:67 backend/apps/manager/staff_views.py:90
+#: backend/apps/accounts/models.py:67 backend/apps/manager/staff_views.py:91
 msgid "The owner account cannot be deactivated."
 msgstr "Учётную запись владельца нельзя деактивировать."
 
@@ -3137,7 +3137,7 @@ msgid "No rate entered for %(currency)s. Add today's rate first."
 msgstr "Не введён курс для %(currency)s. Сначала добавьте курс на сегодня."
 
 #: backend/apps/inquiries/services.py:179
-#: backend/apps/manager/tests/test_views.py:510
+#: backend/apps/manager/tests/test_views.py:509
 #: backend/templates/manager/inquiry_detail.html:201
 msgid "Add at least one price option first."
 msgstr "Сначала добавьте хотя бы один вариант цены."
@@ -3520,22 +3520,22 @@ msgstr "Например: деньги не поступили"
 msgid "Leave empty to use the Uzbek text."
 msgstr "Оставьте пустым, чтобы использовать текст на узбекском."
 
-#: backend/apps/manager/payment_views.py:62
+#: backend/apps/manager/payment_views.py:63
 #, python-format
 msgid "Payment confirmed: %(amount)s so'm. The customer has been notified."
 msgstr "Оплата подтверждена: %(amount)s сум. Клиент уведомлён."
 
-#: backend/apps/manager/payment_views.py:67
+#: backend/apps/manager/payment_views.py:68
 #, python-format
 msgid "Advance still due: %(amount)s so'm."
 msgstr "Осталось внести по предоплате: %(amount)s сум."
 
-#: backend/apps/manager/payment_views.py:76 backend/apps/manager/views.py:1278
+#: backend/apps/manager/payment_views.py:77 backend/apps/manager/views.py:1278
 #, python-format
 msgid "Advance payment confirmed. Expected: %(from)s – %(to)s."
 msgstr "Предоплата подтверждена. Ожидается: %(from)s – %(to)s."
 
-#: backend/apps/manager/payment_views.py:81
+#: backend/apps/manager/payment_views.py:82
 #: backend/apps/manager/tests/test_payment_claims.py:92
 msgid ""
 "The advance is paid in full — confirm the advance payment to start the "
@@ -3544,20 +3544,20 @@ msgstr ""
 "Предоплата внесена полностью — подтвердите предоплату, чтобы запустить "
 "заказ."
 
-#: backend/apps/manager/payment_views.py:98
+#: backend/apps/manager/payment_views.py:99
 msgid "Payment report rejected. The customer has been notified."
 msgstr "Сообщение об оплате отклонено. Клиент уведомлён."
 
-#: backend/apps/manager/payment_views.py:111
+#: backend/apps/manager/payment_views.py:113
 #, python-format
 msgid "“%(title)s” added."
 msgstr "Добавлено: «%(title)s»."
 
-#: backend/apps/manager/payment_views.py:129
+#: backend/apps/manager/payment_views.py:132
 msgid "Payment details saved."
 msgstr "Платёжные реквизиты сохранены."
 
-#: backend/apps/manager/payment_views.py:148
+#: backend/apps/manager/payment_views.py:152
 #, python-format
 msgid "“%(title)s” deleted."
 msgstr "Удалено: «%(title)s»."
@@ -3634,36 +3634,36 @@ msgstr "Без @, например: autozapchast_uz"
 msgid "Without @."
 msgstr "Без @."
 
-#: backend/apps/manager/staff_views.py:61
+#: backend/apps/manager/staff_views.py:62
 #, python-format
 msgid "Staff member added: %(name)s."
 msgstr "Сотрудник добавлен: %(name)s."
 
-#: backend/apps/manager/staff_views.py:77
+#: backend/apps/manager/staff_views.py:78
 msgid "Changes saved."
 msgstr "Изменения сохранены."
 
-#: backend/apps/manager/staff_views.py:95
+#: backend/apps/manager/staff_views.py:96
 #, python-format
 msgid "Access restored: %(name)s."
 msgstr "Доступ восстановлен: %(name)s."
 
-#: backend/apps/manager/staff_views.py:97
+#: backend/apps/manager/staff_views.py:98
 #, python-format
 msgid "Access blocked: %(name)s. The account and its history are kept."
 msgstr "Доступ заблокирован: %(name)s. Учётная запись и её история сохранены."
 
-#: backend/apps/manager/staff_views.py:118
+#: backend/apps/manager/staff_views.py:119
 #, python-format
 msgid "Password changed: %(name)s."
 msgstr "Пароль изменён: %(name)s."
 
-#: backend/apps/manager/staff_views.py:130
+#: backend/apps/manager/staff_views.py:131
 msgid "The password is shown only once. Reset it again if needed."
 msgstr ""
 "Пароль показывается только один раз. При необходимости сбросьте его ещё раз."
 
-#: backend/apps/manager/staff_views.py:152
+#: backend/apps/manager/staff_views.py:154
 msgid "Settings saved."
 msgstr "Настройки сохранены."
 
@@ -3732,7 +3732,7 @@ msgstr ""
 "Слишком много неудачных попыток входа. Повторите попытку через %(minutes)s "
 "мин."
 
-#: backend/apps/manager/views.py:340 backend/apps/orders/admin.py:137
+#: backend/apps/manager/views.py:340 backend/apps/orders/admin.py:151
 #: bot/handlers/common.py:119 bot/handlers/orders.py:84
 msgid "Open"
 msgstr "Открытые"
@@ -4171,6 +4171,96 @@ msgstr "Заказы"
 msgid "Notifications"
 msgstr "Уведомления"
 
+#: backend/apps/notifications/payment_watch.py:58
+msgid "yes"
+msgstr "да"
+
+#: backend/apps/notifications/payment_watch.py:58
+msgid "no"
+msgstr "нет"
+
+#: backend/apps/notifications/payment_watch.py:64
+msgid "Payment app"
+msgstr "Платёжное приложение"
+
+#: backend/apps/notifications/payment_watch.py:64
+#: backend/templates/orders/_pay_card.html:82
+msgid "Card number"
+msgstr "Номер карты"
+
+#: backend/apps/notifications/payment_watch.py:64
+#: backend/templates/orders/_pay_card.html:81
+#: backend/templates/orders/_pay_card.html:99
+msgid "Recipient"
+msgstr "Получатель"
+
+#: backend/apps/notifications/payment_watch.py:65
+#: backend/templates/manager/payment_qrs.html:18
+msgid "Shown to customers"
+msgstr "Показывается клиентам"
+
+#: backend/apps/notifications/payment_watch.py:70
+msgid "Title"
+msgstr "Название"
+
+#: backend/apps/notifications/payment_watch.py:70
+msgid "Note"
+msgstr "Примечание"
+
+#: backend/apps/notifications/payment_watch.py:70
+msgid "Payment instructions"
+msgstr "Инструкция по оплате"
+
+#: backend/apps/notifications/payment_watch.py:82
+msgid "QR code image removed"
+msgstr "Изображение QR-кода удалено"
+
+#: backend/apps/notifications/payment_watch.py:84
+msgid "QR code image replaced"
+msgstr "Изображение QR-кода заменено"
+
+#: backend/apps/notifications/payment_watch.py:84
+msgid "QR code image added"
+msgstr "Изображение QR-кода добавлено"
+
+#: backend/apps/notifications/payment_watch.py:103
+msgid "⚠️ Payment details changed"
+msgstr "⚠️ Платёжные реквизиты изменены"
+
+#: backend/apps/notifications/payment_watch.py:103
+msgid "added"
+msgstr "добавлено"
+
+#: backend/apps/notifications/payment_watch.py:103
+msgid "deleted"
+msgstr "удалено"
+
+#: backend/apps/notifications/payment_watch.py:107
+#, python-format
+msgid "Changed by: %(user)s"
+msgstr "Кто изменил: %(user)s"
+
+#: backend/apps/notifications/payment_watch.py:108
+#, python-format
+msgid "Time: %(time)s"
+msgstr "Время: %(time)s"
+
+#: backend/apps/notifications/payment_watch.py:123
+msgid ""
+"If you do not recognise this change, check the card right away and block the"
+" employee in the “Staff” section."
+msgstr ""
+"Если вы не знаете об этом изменении, сразу проверьте карту и заблокируйте "
+"сотрудника в разделе «Сотрудники»."
+
+#: backend/apps/notifications/payment_watch.py:125
+#: backend/apps/notifications/services.py:173
+#: backend/apps/notifications/services.py:274
+#: backend/apps/notifications/services.py:390
+#: backend/apps/notifications/services.py:439
+msgid "Open in panel"
+msgstr "Открыть в панели"
+
 #: backend/apps/notifications/services.py:135
 #, python-format
 msgid "Channel: %(channel)s"
@@ -4231,13 +4321,6 @@ msgstr "✅ Цены отправлены"
 #: backend/apps/notifications/services.py:171
 msgid "🚫 Not found"
 msgstr "🚫 Не найдено"
-
-#: backend/apps/notifications/services.py:173
-#: backend/apps/notifications/services.py:274
-#: backend/apps/notifications/services.py:390
-#: backend/apps/notifications/services.py:439
-msgid "Open in panel"
-msgstr "Открыть в панели"
 
 #: backend/apps/notifications/services.py:182 bot/services.py:606
 msgid "🆕 New request"
@@ -4492,7 +4575,7 @@ msgid ""
 msgstr ""
 "autozapchast.uz: оплата по %(number)s не подтверждена. Подробнее: %(url)s"
 
-#: backend/apps/orders/admin.py:131 backend/apps/orders/models.py:586
+#: backend/apps/orders/admin.py:145 backend/apps/orders/models.py:586
 #: backend/templates/manager/order_detail.html:172
 msgid "receipt"
 msgstr "чек"
@@ -8091,15 +8174,23 @@ msgstr ""
 "карты. Активные показываются клиентам на странице заказа, когда нужно внести"
 " оплату; клиент вводит сумму и отправляет чек."
 
-#: backend/templates/manager/payment_qrs.html:17
-msgid "Shown to customers"
-msgstr "Показывается клиентам"
+#: backend/templates/manager/payment_qrs.html:9
+msgid "The owner gets a Telegram message about every change here."
+msgstr "О каждом изменении здесь владелец получает сообщение в Telegram."
 
-#: backend/templates/manager/payment_qrs.html:17
+#: backend/templates/manager/payment_qrs.html:9
+msgid ""
+"Your Telegram ID is not set, so the message cannot be delivered. Add it in "
+"the “Staff” section."
+msgstr ""
+"Ваш Telegram ID не указан, поэтому сообщение не дойдёт. Добавьте его в "
+"разделе «Сотрудники»."
+
+#: backend/templates/manager/payment_qrs.html:18
 msgid "Hidden"
 msgstr "Скрыт"
 
-#: backend/templates/manager/payment_qrs.html:26
+#: backend/templates/manager/payment_qrs.html:27
 msgid ""
 "No QR codes or cards yet. Customers see only the payment instructions from "
 "the settings."
@@ -8107,11 +8198,11 @@ msgstr ""
 "QR-кодов и карт пока нет. Клиенты видят только инструкцию по оплате из "
 "настроек."
 
-#: backend/templates/manager/payment_qrs.html:31
+#: backend/templates/manager/payment_qrs.html:32
 msgid "Add QR code or card"
 msgstr "Добавить QR-код или карту"
 
-#: backend/templates/manager/payment_qrs.html:35
+#: backend/templates/manager/payment_qrs.html:36
 msgid "Payment instructions and receipt settings"
 msgstr "Инструкция по оплате и настройки чека"
 
@@ -8672,15 +8763,6 @@ msgstr "Увеличить QR-код %(t)s"
 #, python-format
 msgid "%(t)s QR code"
 msgstr "QR-код %(t)s"
-
-#: backend/templates/orders/_pay_card.html:81
-#: backend/templates/orders/_pay_card.html:99
-msgid "Recipient"
-msgstr "Получатель"
-
-#: backend/templates/orders/_pay_card.html:82
-msgid "Card number"
-msgstr "Номер карты"
 
 #: backend/templates/orders/_pay_card.html:85
 msgid "Save QR"
