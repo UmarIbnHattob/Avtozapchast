@@ -20,6 +20,8 @@ from django.templatetags.static import static
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
+from apps.core import utils
+
 logger = logging.getLogger(__name__)
 register = template.Library()
 
@@ -33,6 +35,12 @@ def icon_names() -> frozenset[str]:
     """Spraytdagi ikonka nomlari (tools/design-assets/build.mjs yaratadi)."""
     path = settings.BASE_DIR / "static" / SPRITE
     return frozenset(re.findall(r'<symbol id="([a-z0-9-]+)"', path.read_text(encoding="utf-8")))
+
+
+@register.filter
+def social_handle(value):
+    """Telegram/Instagram nomi: "nom" → "@nom"; telefon raqami bo'lsa — "@" siz."""
+    return utils.social_handle(value)
 
 
 @register.simple_tag

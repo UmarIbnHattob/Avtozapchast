@@ -204,6 +204,10 @@ html.has-totals-bar { scroll-padding-bottom: calc(var(--sticky-bottom-h, 96px) +
 .search-field input { flex: 1; min-width: 0; padding-left: 44px; }
 .search-field > .icon { position: absolute; left: 14px; top: 16px; color: var(--color-text-muted); pointer-events: none; }
 .search-field .btn { flex: none; }
+/* Panel ichida qidiruv (js/manager.js): mos kelmagan qatorlar */
+.is-filtered { display: none !important; }
+.menu-group { display: flex; flex-direction: column; gap: var(--space-4); }
+.list-row-note { display: block; font-size: 13px; font-weight: 400; color: var(--color-text-muted); }
 .filters { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .filters .chips-scroll { margin-block: -2px; }
 .seg-channel > a .icon { width: 18px; height: 18px; }
@@ -585,6 +589,9 @@ html.has-totals-bar { scroll-padding-bottom: calc(var(--sticky-bottom-h, 96px) +
 /* Sozlamalar: kartochkalar 2 ustunda (planshet), yopishqoq "Saqlash" */
 .settings-cards { display: flex; flex-direction: column; gap: var(--space-4); container-type: inline-size; }
 .settings-grid { display: flex; flex-direction: column; gap: var(--space-4); }
+/* Qidiruvdan ochilgan maydon ajralib turadi */
+.settings-grid .field { scroll-margin: 96px 0 140px; }
+.settings-grid .field:target { border-radius: var(--radius-sm); outline: 2px solid var(--color-accent); outline-offset: 8px; }
 @container (min-width: 720px) {
   .settings-grid { display: block; columns: 2; column-gap: var(--space-4); }
   .settings-grid > .card { break-inside: avoid; margin-bottom: var(--space-4); }

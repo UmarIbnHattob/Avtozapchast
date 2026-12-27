@@ -4,6 +4,8 @@ from django import template
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from apps.manager import menu
+
 register = template.Library()
 
 
@@ -62,3 +64,14 @@ def manager_alerts():
     new = Inquiry.objects.filter(status=Inquiry.Status.NEW).count()
     claims = PaymentClaim.objects.filter(status=PaymentClaim.Status.PENDING).count()
     return {"new": new, "claims": claims, "total": new + claims}
+
+
+@register.simple_tag
+def search_terms(*msgids):
+    """Panel qidiruvi: berilgan matnlarning barcha tillardagi tarjimasi (data-search atributi uchun)."""
+    return menu.search_terms(*msgids)
+
+
+@register.filter
+def field_terms(bound_field):
+    return menu.field_terms(bound_field)

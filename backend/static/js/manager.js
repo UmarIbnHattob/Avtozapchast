@@ -69,6 +69,51 @@
     }, 0);
   });
 
+  // ---- Sahifa ichida qidiruv ("Yana" menyusi, Biznes sozlamalari) ----
+  // Lotin va kirill bir xil topiladi: "to'lov" = "tolov" = "тўлов", "yetkazish" = "етказиш"
+  var CYR = { "а": "a", "б": "b", "в": "v", "г": "g", "ғ": "g", "д": "d", "е": "e", "ё": "yo", "ж": "j", "з": "z", "и": "i", "й": "y",
+    "к": "k", "қ": "q", "л": "l", "м": "m", "н": "n", "о": "o", "ў": "o", "п": "p", "р": "r", "с": "s", "т": "t", "у": "u", "ф": "f",
+    "х": "h", "ҳ": "h", "ц": "s", "ч": "ch", "ш": "sh", "щ": "sh", "ъ": "", "ы": "i", "ь": "", "э": "e", "ю": "yu", "я": "ya" };
+  function searchKey(text) {
+    return (text || "").toLowerCase().replace(/[Ѐ-ӿ]/g, function (c) { return c in CYR ? CYR[c] : c; })
+      .replace(/['’‘ʻʼ`´]/g, "").replace(/ye/g, "e").replace(/ts/g, "s").replace(/x/g, "h").replace(/\s+/g, " ").trim();
+  }
+  function each(selector, scope, fn) { Array.prototype.forEach.call(scope.querySelectorAll(selector), fn); }
+  function itemKey(node) {
+    if (!node._searchKey) node._searchKey = searchKey(node.textContent + " " + (node.getAttribute("data-search") || ""));
+    return node._searchKey;
+  }
+  function panelSearch(input) {
+    var words = searchKey(input.value).split(" ").filter(Boolean);
+    var active = words.length > 0, total = 0;
+    each("[data-search-group]", document, function (group) {
+      var title = group.querySelector("[data-search-title]"), found = 0;
+      var titleKey = title ? itemKey(title) : "";
+      each("[data-search-item]", group, function (item) {
+        var key = titleKey + " " + itemKey(item);
+        var ok = words.every(function (w) { return key.indexOf(w) !== -1; });
+        item.classList.toggle("is-filtered", active && !ok);
+        if (ok && !item.hidden) found += 1;
+      });
+      group.classList.toggle("is-filtered", active ? !found : group.hasAttribute("data-search-only"));
+      total += found;
+    });
+    each("[data-search-rest]", document, function (node) { node.classList.toggle("is-filtered", active); });
+    each("[data-search-empty]", document, function (node) { node.classList.toggle("is-filtered", !active || total > 0); });
+  }
+  document.addEventListener("input", function (event) {
+    if (event.target.matches && event.target.matches("[data-panel-search]")) panelSearch(event.target);
+  });
+  // Enter: natijalar allaqachon ekranda — telefonda klaviatura yopiladi
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Enter" && event.target.matches && event.target.matches("[data-panel-search]")) {
+      event.preventDefault();
+      event.target.blur();
+    }
+  });
+  // Orqaga qaytilganda brauzer maydondagi matnni tiklaydi — ro'yxat ham shunga mos bo'lsin
+  window.addEventListener("pageshow", function () { each("[data-panel-search]", document, panelSearch); });
+
   // Yetkazib beruvchi tanlanganda — uning valyutasi va ustama foizi
   function supplierOptions() {
     var node = document.getElementById("supplier-options");

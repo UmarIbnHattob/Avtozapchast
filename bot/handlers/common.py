@@ -10,6 +10,8 @@ from django.conf import settings
 from django.utils import translation
 from django.utils.translation import gettext as _
 
+from apps.core.utils import social_handle
+
 from .. import keyboards as kb
 from .. import services
 from ..states import LoginForm, RequestForm
@@ -174,7 +176,7 @@ async def contacts(message: Message):
     if info["phone"]:
         lines.append(_("Phone: %(phone)s") % {"phone": esc(info["phone"])})
     if info["telegram"]:
-        lines.append(f"Telegram: @{esc(info['telegram'])}")
+        lines.append(f"Telegram: {esc(social_handle(info['telegram']))}")
     if info["instagram"]:
         lines.append(f"Instagram: @{esc(info['instagram'])}")
     if info["hours"]:

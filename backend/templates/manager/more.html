@@ -5,7 +5,7 @@
 {% block heading %}{% translate "More" context "navigation" %}{% endblock %}
 {% block content %}
 {% manager_alerts as alerts %}
-<section class="card" aria-label="{% translate 'Account' %}">
+<section class="card" data-search-rest aria-label="{% translate 'Account' %}">
   <div class="person">
     <span class="avatar" aria-hidden="true">{{ request.user.first_name|default:request.user.username|slice:":1" }}</span>
     <div class="person-text"><span class="person-name">{{ request.user }}</span><span class="person-sub">{% translate "Signed in as" %} @{{ request.user.username }}</span></div>
@@ -13,38 +13,57 @@
   </div>
 </section>
 
-<div class="section-head"><h2 class="section-title">{% translate "Work" %}</h2></div>
+{% translate "Search sections and settings" as search_label %}{% include "manager/partials/panel_search.html" with placeholder=search_label %}
+
+<section class="menu-group" data-search-group>
+<div class="section-head"><h2 class="section-title" data-search-title>{% translate "Work" %}</h2></div>
 <ul class="list-rows">
-  <li><a class="list-row" href="{% url 'manager:inquiry_list' %}?status=mine"><span class="list-row-icon">{% icon "user" %}</span><span class="list-row-label">{% translate "My open requests" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
-  <li><a class="list-row" href="{% url 'manager:payment_claims' %}"><span class="list-row-icon">{% icon "receipt" %}</span><span class="list-row-label">{% translate "Payments to confirm" %}</span>{% if alerts.claims %}<span class="list-row-count">{{ alerts.claims }}</span>{% endif %}{% icon "chevron-right" class="list-row-chevron" %}</a></li>
-  <li><a class="list-row" href="{% url 'manager:order_list' %}?status=all&amp;returns=1"><span class="list-row-icon">{% icon "rotate-ccw" %}</span><span class="list-row-label">{% translate "Returns and refunds" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
-  <li><a class="list-row" href="{% url 'manager:rates' %}"><span class="list-row-icon">{% icon "arrow-left-right" %}</span><span class="list-row-label">{% translate "Currency rates" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
-  <li><a class="list-row" href="{% url 'manager:holidays' %}"><span class="list-row-icon">{% icon "calendar" %}</span><span class="list-row-label">{% translate "Holidays" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
-  <li><a class="list-row" href="{% url 'manager:app' %}"><span class="list-row-icon">{% icon "download" %}</span><span class="list-row-label">{% translate "Manager app (APK)" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
-  {% if not IN_APP %}<li data-install-app hidden><a class="list-row" href="#"><span class="list-row-icon">{% icon "smartphone" %}</span><span class="list-row-label">{% translate "Install the app" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>{% endif %}
+  <li data-search-item data-search="{% search_terms 'My open requests' %}"><a class="list-row" href="{% url 'manager:inquiry_list' %}?status=mine"><span class="list-row-icon">{% icon "user" %}</span><span class="list-row-label">{% translate "My open requests" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
+  <li data-search-item data-search="{% search_terms 'Payments to confirm' %}"><a class="list-row" href="{% url 'manager:payment_claims' %}"><span class="list-row-icon">{% icon "receipt" %}</span><span class="list-row-label">{% translate "Payments to confirm" %}</span>{% if alerts.claims %}<span class="list-row-count">{{ alerts.claims }}</span>{% endif %}{% icon "chevron-right" class="list-row-chevron" %}</a></li>
+  <li data-search-item data-search="{% search_terms 'Returns and refunds' %}"><a class="list-row" href="{% url 'manager:order_list' %}?status=all&amp;returns=1"><span class="list-row-icon">{% icon "rotate-ccw" %}</span><span class="list-row-label">{% translate "Returns and refunds" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
+  <li data-search-item data-search="{% search_terms 'Currency rates' %}"><a class="list-row" href="{% url 'manager:rates' %}"><span class="list-row-icon">{% icon "arrow-left-right" %}</span><span class="list-row-label">{% translate "Currency rates" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
+  <li data-search-item data-search="{% search_terms 'Holidays' %}"><a class="list-row" href="{% url 'manager:holidays' %}"><span class="list-row-icon">{% icon "calendar" %}</span><span class="list-row-label">{% translate "Holidays" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
+  <li data-search-item data-search="{% search_terms 'Manager app (APK)' %}"><a class="list-row" href="{% url 'manager:app' %}"><span class="list-row-icon">{% icon "download" %}</span><span class="list-row-label">{% translate "Manager app (APK)" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
+  {% if not IN_APP %}<li data-search-item data-search="{% search_terms 'Install the app' %}" data-install-app hidden><a class="list-row" href="#"><span class="list-row-icon">{% icon "smartphone" %}</span><span class="list-row-label">{% translate "Install the app" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>{% endif %}
 </ul>
+</section>
 
 {% if request.user.is_admin_role %}
-<div class="section-head"><h2 class="section-title">{% translate "Administration" %}</h2></div>
+<section class="menu-group" data-search-group>
+<div class="section-head"><h2 class="section-title" data-search-title>{% translate "Administration" %}</h2></div>
 <ul class="list-rows">
-  <li><a class="list-row" href="{% url 'manager:settings' %}"><span class="list-row-icon">{% icon "settings" %}</span><span class="list-row-label">{% translate "Business settings" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
-  <li><a class="list-row" href="{% url 'manager:payment_qrs' %}"><span class="list-row-icon">{% icon "qr-code" %}</span><span class="list-row-label">{% translate "Payment QR codes and cards" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
-  {% if request.user.is_owner %}<li><a class="list-row" href="{% url 'manager:staff' %}"><span class="list-row-icon">{% icon "users" %}</span><span class="list-row-label">{% translate "Staff" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>{% endif %}
-  <li><a class="list-row" href="{% url 'admin:customers_customer_changelist' %}"><span class="list-row-icon">{% icon "user" %}</span><span class="list-row-label">{% translate "Customers" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
+  <li data-search-item data-search="{% search_terms 'Business settings' %}"><a class="list-row" href="{% url 'manager:settings' %}"><span class="list-row-icon">{% icon "settings" %}</span><span class="list-row-label">{% translate "Business settings" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
+  <li data-search-item data-search="{% search_terms 'Payment QR codes and cards' %}"><a class="list-row" href="{% url 'manager:payment_qrs' %}"><span class="list-row-icon">{% icon "qr-code" %}</span><span class="list-row-label">{% translate "Payment QR codes and cards" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
+  {% if request.user.is_owner %}<li data-search-item data-search="{% search_terms 'Staff' %}"><a class="list-row" href="{% url 'manager:staff' %}"><span class="list-row-icon">{% icon "users" %}</span><span class="list-row-label">{% translate "Staff" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>{% endif %}
+  <li data-search-item data-search="{% search_terms 'Customers' %}"><a class="list-row" href="{% url 'admin:customers_customer_changelist' %}"><span class="list-row-icon">{% icon "user" %}</span><span class="list-row-label">{% translate "Customers" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
 </ul>
+</section>
 {% for section in admin_sections %}
-<div class="section-head"><h2 class="section-title">{{ section.title }}</h2></div>
+<section class="menu-group" data-search-group>
+<div class="section-head"><h2 class="section-title" data-search-title>{{ section.title }}</h2></div>
 <ul class="list-rows">
-  {% for row in section.rows %}<li><a class="list-row" href="{{ row.url }}"><span class="list-row-icon">{% icon row.icon %}</span><span class="list-row-label">{{ row.label }}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
+  {% for row in section.rows %}<li data-search-item data-search="{{ row.terms }}"><a class="list-row" href="{{ row.url }}"><span class="list-row-icon">{% icon row.icon %}</span><span class="list-row-label">{{ row.label }}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
   {% endfor %}
 </ul>
+</section>
 {% endfor %}
 {% endif %}
 
-<form method="post" action="{% url 'manager:logout' %}">{% csrf_token %}
+{% if settings_index %}
+{# Faqat qidiruvda chiqadi: natija bosilsa Biznes sozlamalaridagi aynan shu maydon ochiladi #}
+<section class="menu-group is-filtered" data-search-group data-search-only>
+<div class="section-head"><h2 class="section-title">{% translate "Business settings" %}</h2></div>
+<ul class="list-rows">
+  {% for row in settings_index %}<li data-search-item data-search="{{ row.terms }}"><a class="list-row" href="{{ row.url }}"><span class="list-row-icon">{% icon "sliders-horizontal" %}</span><span class="list-row-label">{{ row.label }}<span class="list-row-note">{{ row.group }}</span></span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>
+  {% endfor %}
+</ul>
+</section>
+{% endif %}
+
+<form method="post" action="{% url 'manager:logout' %}" data-search-group>{% csrf_token %}
   <ul class="list-rows">
-    {% if request.user.is_admin_role %}<li><a class="list-row" href="{% url 'admin:password_change' %}"><span class="list-row-icon">{% icon "key-round" %}</span><span class="list-row-label">{% translate "Change password" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>{% endif %}
-    <li><button class="list-row is-danger"><span class="list-row-icon">{% icon "log-out" %}</span><span class="list-row-label">{% translate "Sign out" %}</span></button></li>
+    {% if request.user.is_admin_role %}<li data-search-item data-search="{% search_terms 'Change password' %}"><a class="list-row" href="{% url 'admin:password_change' %}"><span class="list-row-icon">{% icon "key-round" %}</span><span class="list-row-label">{% translate "Change password" %}</span>{% icon "chevron-right" class="list-row-chevron" %}</a></li>{% endif %}
+    <li data-search-item data-search="{% search_terms 'Sign out' %}"><button class="list-row is-danger"><span class="list-row-icon">{% icon "log-out" %}</span><span class="list-row-label">{% translate "Sign out" %}</span></button></li>
   </ul>
 </form>
 {% endblock %}

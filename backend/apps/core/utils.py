@@ -67,7 +67,16 @@ def normalize_phone(value: str | None) -> str:
 def clean_social_username(value: str | None) -> str:
     """"@nom", "https://t.me/nom", "instagram.com/nom/?igsh=..." → "nom" (saytda havola o'zi yig'iladi)."""
     value = re.sub(r"^(?:https?://)?(?:www\.)?(?:t\.me|telegram\.me|instagram\.com)/", "", (value or "").strip(), flags=re.I)
-    return re.split(r"[/?#]", value, maxsplit=1)[0].strip().lstrip("@").strip()
+    value = re.split(r"[/?#]", value, maxsplit=1)[0].strip().lstrip("@").strip()
+    if re.fullmatch(r"\+?\d[\d\s()-]{7,}", value):  # username o'rniga telefon: t.me/+998901234567 ham ishlaydi
+        return "+" + re.sub(r"\D", "", value)
+    return value
+
+
+def social_handle(value: str | None) -> str:
+    """Ko'rsatish uchun: "nom" → "@nom", telefon raqami — "@" siz."""
+    value = value or ""
+    return value if not value or value.startswith("+") else f"@{value}"
 
 
 def is_uzbek_phone(phone: str) -> bool:

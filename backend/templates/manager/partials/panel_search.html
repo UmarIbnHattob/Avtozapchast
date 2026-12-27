@@ -1,0 +1,6 @@
+{% load i18n ui %}{# Sahifa ichida qidiruv (js/manager.js): [data-search-item] lar yoziladigan matn bo'yicha saralanadi. JS o'chiq bo'lsa ko'rinmaydi #}
+<div class="search-field js-only" role="search">
+  {% icon "search" %}
+  <input type="search" data-panel-search placeholder="{{ placeholder }}" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" aria-label="{{ placeholder }}">
+</div>
+<p class="hint is-filtered" data-search-empty role="status">{% translate "Nothing found." %}</p>

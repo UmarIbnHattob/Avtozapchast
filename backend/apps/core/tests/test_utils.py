@@ -15,16 +15,22 @@ from apps.core.utils import (
     normalize_vin,
     percent_of,
     round_up_to,
+    social_handle,
 )
 
 
 @pytest.mark.parametrize("raw,expected", [
     ("autozapchast_uz", "autozapchast_uz"), (" @autozapchast_uz ", "autozapchast_uz"),
     ("https://t.me/autozapchast_uz", "autozapchast_uz"), ("t.me/@autozapchast_uz/", "autozapchast_uz"),
-    ("https://www.instagram.com/auto.zapchast/?igsh=abc123", "auto.zapchast"), ("", ""), (None, ""),
+    ("https://www.instagram.com/auto.zapchast/?igsh=abc123", "auto.zapchast"), ("+998 90 123-45-67", "+998901234567"), ("https://t.me/+998901234567", "+998901234567"),
+    ("", ""), (None, ""),
 ])
 def test_clean_social_username(raw, expected):
     assert clean_social_username(raw) == expected
+
+
+def test_social_handle():
+    assert [social_handle(v) for v in ("nom", "+998901234567", "", None)] == ["@nom", "+998901234567", "", ""]
 
 
 @pytest.mark.django_db
