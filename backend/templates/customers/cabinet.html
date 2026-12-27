@@ -57,7 +57,7 @@
       </ol>
       <div class="active-order-foot">
         {% if active.expected_from %}<span class="active-order-date">{% icon "calendar" size=16 %}<span>{{ active.expected_from|humandate }} – {{ active.expected_to|humandate }}</span></span>{% endif %}
-        {% if active.due_now %}<span class="active-order-due">{% translate "Left to pay" %} <span class="price">{{ active.due_now|som }}</span></span>{% endif %}
+        {% if active.advance_now %}<span class="active-order-due">{% translate "Advance payment" %}: <span class="price">{{ active.advance_now|som }}</span></span>{% elif active.due_now %}<span class="active-order-due">{% translate "Left to pay" %} <span class="price">{{ active.due_now|som }}</span></span>{% endif %}
         {% icon "chevron-right" class="active-order-chevron" %}
       </div>
     </a>
@@ -73,7 +73,7 @@
           <span class="row-main">
             <span class="row-top"><span class="row-title">{{ order.number }}</span><span class="{{ order|status_badge }}">{{ order.get_status_display }}</span></span>
             <span class="row-meta">{{ order.created_at|date:"d.m.Y" }} · {% translate "Total" %}: {{ order.total|som }}{% if order.expected_to and order.is_active %} · {% blocktranslate with d=order.expected_to|humandate %}expected by {{ d }}{% endblocktranslate %}{% endif %}</span>
-            {% if order.due_now %}<span class="row-due">{% translate "Left to pay" %} <span class="price">{{ order.due_now|som }}</span></span>{% endif %}
+            {% if order.advance_now %}<span class="row-due">{% translate "Advance payment" %}: <span class="price">{{ order.advance_now|som }}</span></span>{% elif order.due_now %}<span class="row-due">{% translate "Left to pay" %} <span class="price">{{ order.due_now|som }}</span></span>{% endif %}
           </span>
           {% icon "chevron-right" class="row-chevron" %}
         </a></li>

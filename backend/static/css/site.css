@@ -1085,7 +1085,8 @@ dialog.lightbox[open] .lightbox-slide img { animation: lb-zoom var(--duration-sl
 .profile-form { margin-top: var(--space-4); }
 .profile-edit[open] .profile-form { animation: rise-in var(--duration-base) var(--ease-standard); }
 
-.active-order { display: grid; gap: var(--space-3); border-color: color-mix(in srgb, var(--color-accent) 45%, transparent); }
+/* a.active-order: components.css dagi a.card { display: block } dan ustun bo'lsin, aks holda oraliqlar yo'qoladi */
+a.active-order { display: grid; gap: var(--space-3); border-color: color-mix(in srgb, var(--color-accent) 45%, transparent); }
 .active-order-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
 .active-order-head { flex-wrap: wrap; }
 .active-order-head .overline { margin: 0; color: var(--color-text); }

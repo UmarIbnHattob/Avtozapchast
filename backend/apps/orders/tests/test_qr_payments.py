@@ -407,6 +407,23 @@ def test_cabinet_and_manager_totals_ignore_pending_claims(order):
     assert order.balance_due == order.total
 
 
+def test_cabinet_shows_advance_first_then_balance(client, order, manager_user):
+    """Oldindan to'lov kutilayotganda — oldindan to'lov summasi, tasdiqlangach — qolgan qarz."""
+    from apps.customers.middleware import SESSION_KEY
+
+    session = client.session
+    session[SESSION_KEY] = order.customer_id
+    session.save()
+    url = reverse("customers:cabinet")
+    shown = client.get(url).context["orders"][0]
+    assert shown.advance_now == order.advance_amount
+    assert format_amount(order.advance_amount) in client.get(url).content.decode()
+    order_services.record_payment(order, Payment.Kind.ADVANCE, order.advance_amount, Payment.Method.CASH, manager_user)
+    order_services.confirm_advance(order, user=manager_user)
+    shown = client.get(url).context["orders"][0]
+    assert shown.advance_now == 0 and shown.due_now == order.total - order.advance_amount
+
+
 # --- Mijozga xabar (tasdiqlash / rad etish) -----------------------------------------------------
 
 
