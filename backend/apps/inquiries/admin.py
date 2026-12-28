@@ -1,9 +1,10 @@
 from django.contrib import admin
 from django.utils.translation import gettext_lazy as _
+from modeltranslation.admin import TranslationAdmin
 
 from apps.core.admin_site import PanelPageMixin
 
-from .models import Inquiry, InquiryItem, Quote
+from .models import Inquiry, InquiryItem, Quote, ReplyTemplate
 
 
 class InquiryItemInline(admin.StackedInline):
@@ -43,3 +44,12 @@ class QuoteAdmin(admin.ModelAdmin):
     search_fields = ("part_number", "brand_name", "item__inquiry__number")
     autocomplete_fields = ("part",)
     raw_id_fields = ("item",)
+
+
+@admin.register(ReplyTemplate)
+class ReplyTemplateAdmin(TranslationAdmin):
+    """Tayyor savollar: "Yana" → "Tayyor savollar". Mijozga uning tilidagi matn boradi."""
+
+    list_display = ("title", "text", "is_active", "sort_order")
+    list_editable = ("is_active", "sort_order")
+    fieldsets = ((None, {"fields": ("title", "text", "sort_order", "is_active")}),)

@@ -1,0 +1,18 @@
+{% load i18n zap ui %}{# Narx tarixi: shu qismga oldin berilgan variantlar (faqat xodimga). Parametrlar: history, item, can_reuse, opened #}
+<details class="disclosure price-history"{% if opened %} open{% endif %}>
+  <summary class="link-summary">{% icon "history" %}{% translate "Previous prices" %} ({{ history|length }}){% icon "chevron-down" class="chev" %}</summary>
+  <ul class="disclosure-body history-list">
+    {% for old in history %}
+    <li class="history-row">
+      <div class="history-head"><b>{{ old.created_at|date:"d.m.Y" }}</b><a href="{% url 'manager:inquiry' old.item.inquiry_id %}">{{ old.item.inquiry.number }}</a>{% if old.was_ordered %}<span class="badge badge-soft-success">{% translate "customer ordered" %}</span>{% endif %}</div>
+      <div class="history-part">{{ old.get_kind_display }}{% if old.brand_name %} · {{ old.brand_name }}{% endif %}{% if old.part_number %} · {{ old.part_number }}{% endif %}</div>
+      <div class="amounts">
+        <div class="amount-row"><span>{% translate "Cost" %}{% if old.supplier %}<span class="amount-sub">{{ old.supplier }}</span>{% endif %}</span><span>{{ old.cost|floatformat:"-2" }} {{ old.currency }}</span></div>
+        <div class="amount-row"><span>{% translate "Part price" %} (1 {% translate "pc" %})</span><span>{{ old.sale_price|som }}</span></div>
+        {% if old.shipping_price %}<div class="amount-row"><span>{{ old.shipping_label|default:_("Shipping from abroad") }}{% if old.item.quantity > 1 %} (× {{ old.item.quantity }}){% endif %}</span><span>{{ old.shipping_price|som }}</span></div>{% endif %}
+      </div>
+      {% if can_reuse %}<a class="btn btn-sm btn-secondary" href="{% url 'manager:inquiry' item.inquiry_id %}?item={{ item.pk }}&amp;history={{ old.pk }}#item-{{ item.pk }}">{% icon "copy" %}{% translate "Use this price" %}</a>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</details>

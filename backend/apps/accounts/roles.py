@@ -25,7 +25,8 @@ ADMIN_GROUP_PERMISSIONS = {
     "vehicles": {"vehicletype": _EDIT, "make": _FULL, "vehiclemodel": _FULL, "modification": _FULL},
     "pages": {"page": _FULL},
     "customers": {"customer": _WORK, "garagevehicle": _VIEW},
-    "inquiries": {"inquiry": _WORK, "inquiryitem": _WORK, "quote": _WORK},
+    "inquiries": {"inquiry": _WORK, "inquiryitem": _WORK, "quote": _WORK, "replytemplate": _FULL},
+    "notifications": {"reminderlog": _VIEW},
     "orders": {
         "order": _WORK, "orderitem": _WORK, "orderstatuslog": _VIEW, "payment": _WORK, "shipment": _WORK,
         "ordercancellation": _WORK, "returnrequest": _WORK, "paymentqr": _FULL, "paymentclaim": _VIEW,

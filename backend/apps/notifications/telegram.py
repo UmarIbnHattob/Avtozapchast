@@ -183,3 +183,8 @@ def send_message(chat_id: int, text: str, buttons: list | None = None) -> dict:
         if body.get("ok"):
             logger.warning("Telegram xabari qisqartirilgan oddiy matn bilan qayta yuborildi (chat %s)", chat_id)
     return body
+
+
+def send_photo(chat_id: int, file_id: str, caption: str = "") -> dict:
+    """Shu botga yuborilgan rasmni `file_id` bo'yicha boshqa chatga uzatadi."""
+    return call("sendPhoto", {"chat_id": chat_id, "photo": file_id, "caption": truncate_plain(caption, limit=1000)})

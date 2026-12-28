@@ -10,7 +10,7 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.catalog.models import Part
 from apps.core.models import Counter, Region
-from apps.core.utils import PrivateUploadPath, private_storage, validate_image_size
+from apps.core.utils import PrivateUploadPath, clean_part_number, private_storage, validate_image_size
 from apps.customers.models import Customer
 from apps.suppliers.models import Currency, Supplier
 from apps.vehicles.models import Make, Modification, VehicleModel, VehicleType
@@ -221,6 +221,8 @@ class Quote(models.Model):
     kind = models.CharField(_("type"), max_length=16, choices=Kind.choices, default=Kind.ORIGINAL)
     brand_name = models.CharField(_("brand"), max_length=100, blank=True)
     part_number = models.CharField(_("part number"), max_length=64, blank=True)
+    # Narx tarixi shu raqam bo'yicha topiladi (saqlashda to'ldiriladi)
+    number_clean = models.CharField(_("cleaned number"), max_length=64, blank=True, editable=False, db_index=True)
 
     supplier = models.ForeignKey(
         Supplier, verbose_name=_("supplier"), on_delete=models.SET_NULL, null=True, blank=True
@@ -269,6 +271,13 @@ class Quote(models.Model):
     def __str__(self):
         return f"{self.get_kind_display()} {self.brand_name} {self.part_number} — {self.sale_price}"
 
+    def save(self, *args, **kwargs):
+        self.number_clean = clean_part_number(self.part_number)
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None and "part_number" in update_fields:
+            kwargs["update_fields"] = {*update_fields, "number_clean"}
+        super().save(*args, **kwargs)
+
     @property
     def is_expired(self) -> bool:
         return self.valid_until < timezone.localdate()
@@ -314,3 +323,27 @@ class Quote(models.Model):
     @property
     def profit_total(self) -> int:
         return self.customer_total - self.cost_uzs_total
+
+
+class ReplyTemplate(models.Model):
+    """Tayyor savol: menejer "Mijozdan aniqlik kerak" da bitta bosishda tanlaydi, mijozga uning tilida boradi."""
+
+    title = models.CharField(
+        _("button text"), max_length=60, help_text=_("Short name that managers see on the button.")
+    )
+    text = models.TextField(_("message to the customer"), max_length=500)
+    sort_order = models.PositiveSmallIntegerField(_("sort order"), default=0)
+    is_active = models.BooleanField(_("active"), default=True)
+
+    class Meta:
+        ordering = ["sort_order", "pk"]
+        verbose_name = _("ready question")
+        verbose_name_plural = _("ready questions")
+
+    def __str__(self):
+        return self.title
+
+    def text_for(self, language: str) -> str:
+        """Matn mijoz tilida; shu tilda yozilmagan bo'lsa — o'zbekcha."""
+        code = (language or settings.LANGUAGE_CODE).lower().replace("-", "_")
+        return getattr(self, f"text_{code}", "") or self.text_uz or self.text

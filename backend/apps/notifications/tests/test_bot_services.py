@@ -16,7 +16,7 @@ if str(REPO_DIR) not in sys.path:
     sys.path.insert(0, str(REPO_DIR))
 
 from apps.customers.models import Customer, TelegramLoginToken  # noqa: E402
-from apps.inquiries.models import Inquiry  # noqa: E402
+from apps.inquiries.models import Inquiry, ReplyTemplate  # noqa: E402
 from apps.notifications import services as notify  # noqa: E402
 from bot import services  # noqa: E402
 
@@ -515,7 +515,8 @@ def telegram():
     dp.fsm.storage.storage.clear()
     counter = {"update": 0, "message": 0}
 
-    def send(text=None, user_id=TG_ID, contact=None, callback=None, reply_to=None, lang="uz", concurrent=1):
+    def send(text=None, user_id=TG_ID, contact=None, callback=None, reply_to=None, lang="uz", concurrent=1,
+             photo=None):
         from aiogram.types import Update
         from asgiref.sync import async_to_sync
 
@@ -530,6 +531,8 @@ def telegram():
                 message["entities"] = [{"type": "bot_command", "offset": 0, "length": len(text.split()[0])}]
         if contact is not None:
             message["contact"] = contact
+        if photo is not None:
+            message["photo"] = [{"file_id": photo, "file_unique_id": "u", "width": 90, "height": 90}]
         if reply_to is not None:
             message["reply_to_message"] = {
                 "message_id": 1, "date": 0, "chat": chat, "text": reply_to,
@@ -936,3 +939,77 @@ def test_order_info_shows_goods_and_shipping(quoted_inquiry):
     order.save(update_fields=["shipping_total"])
     info, _subscribed = services.subscribe_by_token("order", order.token, TG_ID, "en")
     assert len(info.extra) == 1
+
+
+# --- Tayyor savollar va mijoz javobi -------------------------------------------------------------------
+
+
+@pytest.fixture
+def asked(inquiry):
+    """Mijozdan aniqlik so'ralgan so'rov (mijoz botga ulangan)."""
+    inquiry.customer.telegram_id = TG_ID
+    inquiry.customer.save()
+    inquiry.status = Inquiry.Status.NEEDS_INFO
+    inquiry.vin = ""
+    inquiry.save()
+    services.set_language(TG_ID, "ru")
+    inquiry.customer.refresh_from_db()
+    return inquiry
+
+
+def test_ready_question_is_sent_in_customer_language(telegram, asked, manager_user, sent,
+                                                     django_capture_on_commit_callbacks):
+    asked.status = Inquiry.Status.NEW
+    asked.save()
+    template = ReplyTemplate.objects.order_by("sort_order").first()
+    out = telegram(callback=f"inq:{asked.pk}:needs_info", user_id=111)
+    data = [b.callback_data for r in out for row in getattr(getattr(r, "reply_markup", None), "inline_keyboard", None)
+            or [] for b in row]
+    assert f"rtpl:{asked.pk}:{template.pk}" in data
+    with django_capture_on_commit_callbacks(execute=True):
+        telegram(callback=f"rtpl:{asked.pk}:{template.pk}", user_id=111)
+    asked.refresh_from_db()
+    assert asked.status == Inquiry.Status.NEEDS_INFO and asked.clarification_message == template.text_ru
+    # Holat tozalangan: keyingi matn mijozga ketib qolmaydi
+    telegram("oddiy matn", user_id=111)
+    asked.refresh_from_db()
+    assert asked.clarification_message == template.text_ru
+
+
+def test_ready_question_only_for_staff(telegram, asked):
+    template = ReplyTemplate.objects.first()
+    telegram(callback=f"rtpl:{asked.pk}:{template.pk}", user_id=777)
+    asked.refresh_from_db()
+    assert asked.clarification_message == ""
+
+
+def test_plain_vin_answers_the_question_instead_of_new_request(telegram, asked, manager_user, sent):
+    out = telegram("JTMHV05J604123456")
+    asked.refresh_from_db()
+    assert asked.number in _texts(out)
+    assert asked.vin == "JTMHV05J604123456" and "JTMHV05J604123456" in asked.customer_comment
+
+
+def test_photo_answer_is_forwarded_to_managers(telegram, asked, manager_user, sent, monkeypatch,
+                                               django_capture_on_commit_callbacks):
+    from apps.notifications import tasks
+
+    photos = []
+    monkeypatch.setattr(tasks.send_telegram_photo, "delay", lambda *args: photos.append(args))
+    with django_capture_on_commit_callbacks(execute=True):
+        out = telegram(photo="FILE1")
+    asked.refresh_from_db()
+    assert asked.number in _texts(out) and asked.customer_comment
+    assert photos and photos[0][:2] == (111, "FILE1") and asked.number in photos[0][2]
+
+
+def test_answer_is_not_guessed_between_two_requests(telegram, asked, inquiry):
+    Inquiry.objects.create(customer=asked.customer, status=Inquiry.Status.NEEDS_INFO)
+    assert services.append_customer_reply(TG_ID, "", "chap tomon") is None
+    # Raqamli xabarga javob berilsa — aniq
+    assert services.append_customer_reply(TG_ID, f"Request {asked.number}", "chap tomon") == asked
+
+
+def test_photo_without_question_gets_a_hint(telegram):
+    services.set_language(TG_ID, "en")
+    assert _texts(telegram(photo="FILE1"))

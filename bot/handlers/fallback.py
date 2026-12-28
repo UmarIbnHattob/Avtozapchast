@@ -25,6 +25,11 @@ async def hint(message: Message) -> None:
 
 @router.message(StateFilter(None), F.text)
 async def unknown_text(message: Message, state: FSMContext):
+    from .orders import accept_answer
+
+    # Menejer aniqlik so'ragan bo'lsa, mijoz "javob berish" ni bosmay yozgani ham shu so'rovga javob
+    if await accept_answer(message):
+        return
     # Mijoz menyusiz to'g'ridan-to'g'ri 17 belgili VIN yuborsa — so'rovni shu VIN bilan boshlaymiz
     vin = services.validate_vin(message.text)
     if vin and is_standard_vin(vin):

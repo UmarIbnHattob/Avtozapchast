@@ -51,19 +51,42 @@ async def my_orders(message: Message, lang: str):
     await message.answer(text, reply_markup=kb.url_kb(buttons))
 
 
+async def accept_answer(message: Message, replied_text: str = "") -> bool:
+    """Menejer savoliga javobni (matn yoki rasm) so'rovga qo'shadi. False — qo'shiladigan so'rov topilmadi."""
+    photo_id = message.photo[-1].file_id if message.photo else ""
+    text = message.text or message.caption or ""
+    inquiry = await db(services.append_customer_reply, message.from_user.id, replied_text, text, photo_id)
+    if inquiry is None:
+        return False
+    await message.answer(
+        _("✅ Thank you! Your answer was added to request %(number)s and sent to the manager.")
+        % {"number": esc(inquiry.number)},
+        reply_markup=kb.main_menu(),
+    )
+    return True
+
+
+@router.message(StateFilter(None), F.photo)
+async def photo_answer(message: Message):
+    """Mijoz rasm yubordi: javob sifatida (raqamli xabarga) yoki shunchaki — aniqlik so'ralgan so'rovga."""
+    replied = message.reply_to_message
+    replied_text = (replied.text or replied.caption or "") if replied else ""
+    if services.parse_number(replied_text) and await accept_answer(message, replied_text):
+        return
+    if await accept_answer(message):
+        return
+    from .fallback import hint
+
+    await hint(message)
+
+
 @router.message(StateFilter(None), F.reply_to_message, F.text, ~F.text.startswith("/"))
 async def reply_to_bot(message: Message, lang: str):
     """Mijoz bot xabariga (masalan, "aniqlik kerak") javob yozdi."""
     replied = message.reply_to_message
     replied_text = replied.text or replied.caption or ""
     if replied.from_user and replied.from_user.is_bot and services.parse_number(replied_text):
-        inquiry = await db(services.append_customer_reply, message.from_user.id, replied_text, message.text)
-        if inquiry is not None:
-            await message.answer(
-                _("✅ Thank you! Your answer was added to request %(number)s and sent to the manager.")
-                % {"number": esc(inquiry.number)},
-                reply_markup=kb.main_menu(),
-            )
+        if await accept_answer(message, replied_text):
             return
     await number_lookup(message, lang)
 

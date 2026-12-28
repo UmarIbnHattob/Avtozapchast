@@ -56,6 +56,10 @@ Belgilar: **MVP** — birinchi ishga tushirishda bo'lishi shart; **2-bosqich**, 
 | 9 | Yetkazib beruvchilar ro'yxati va ishonchliligi; ularning xabaridagi narxni tez kiritish (nusxa olib qo'yish) | 2-bosqich |
 | 10 | Valyuta kursi va narx qoidalari (davlat bo'yicha yetkazish xarajati) | 2-bosqich |
 | 11 | Bir nechta menejer va rollar (admin / menejer) | 2-bosqich |
+| 12 | **Avtomatik eslatmalar**: menejerga javobsiz so'rov, tasdiqlanmagan buyurtma va tekshirilmagan to'lov haqida; mijozga javob berilmagan narx haqida (ko'pi bilan 2 ta xabar). Vaqtlari — Biznes sozlamalari → Eslatmalar | Tayyor |
+| 13 | **Yetkazib beruvchiga tayyor matn** (rus/ingliz): VIN, avtomobil, qismlar; mijozning ismi, telefoni va izohisiz | Tayyor |
+| 14 | **Narx tarixi**: shu raqamga oldin berilgan narxlar va "Shu narxni olish" | Tayyor |
+| 15 | **Tayyor savollar**: bitta bosishda, mijoz tilida (panel va bot). Ro'yxati — Yana → Tayyor savollar | Tayyor |
 
 ## 2.3. Telegram bot
 

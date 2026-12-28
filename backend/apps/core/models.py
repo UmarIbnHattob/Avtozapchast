@@ -166,6 +166,38 @@ class BusinessSettings(models.Model):
         help_text=_("Open question: the rate source is not agreed yet. Off = the manager enters rates."),
     )
 
+    # Avtomatik eslatmalar (apps.notifications.reminders)
+    reminders_enabled = models.BooleanField(
+        _("send automatic reminders"), default=True,
+        help_text=_("Telegram reminders to managers and customers. Off = no reminders at all."),
+    )
+    reminder_from_hour = models.PositiveSmallIntegerField(
+        _("send reminders from, hour"), default=9, validators=[MaxValueValidator(23)],
+        help_text=_("Reminders are sent only between these hours (Tashkent time)."),
+    )
+    reminder_to_hour = models.PositiveSmallIntegerField(
+        _("send reminders until, hour"), default=20, validators=[MaxValueValidator(24)]
+    )
+    reminder_new_minutes = models.PositiveSmallIntegerField(
+        _("remind managers after, minutes"), default=30,
+        help_text=_("New requests, orders to confirm and payments to check that nobody has handled. 0 = off."),
+    )
+    reminder_review_hours = models.PositiveSmallIntegerField(
+        _("remind about requests under review after, hours"), default=4,
+        help_text=_("The request is being reviewed, but prices have not been sent. 0 = off."),
+    )
+    reminder_repeat_hours = models.PositiveSmallIntegerField(
+        _("repeat the reminder every, hours"), default=3,
+        help_text=_("At most 3 reminders about one item. 0 = remind once."),
+    )
+    reminder_quote_days = models.PositiveSmallIntegerField(
+        _("remind the customer about the prices after, days"), default=2,
+        help_text=_("One message if the customer has not answered after the prices were sent. 0 = off."),
+    )
+    reminder_expiry_enabled = models.BooleanField(
+        _("tell the customer one day before the prices expire"), default=True
+    )
+
     updated_at = models.DateTimeField(_("updated at"), auto_now=True)
 
     class Meta:
@@ -200,6 +232,11 @@ class BusinessSettings(models.Model):
             errors["stock_lead_time_max_days"] = _("“To” must not be less than “from”.")
         if self.default_markup_percent is not None and self.default_markup_percent < 0:
             errors["default_markup_percent"] = _("The markup cannot be negative.")
+        if (
+            self.reminder_from_hour is not None and self.reminder_to_hour is not None
+            and self.reminder_from_hour >= self.reminder_to_hour
+        ):
+            errors["reminder_to_hour"] = _("The end hour must be later than the start hour.")
         if self.price_rounding is not None and self.price_rounding < 1:
             errors["price_rounding"] = _("Enter a value of at least 1.")
         if errors:

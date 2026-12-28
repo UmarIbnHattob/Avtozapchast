@@ -34,7 +34,8 @@ from apps.core.utils import clean_part_number, format_amount, format_decimal, is
 from apps.customers.models import Customer
 from apps.customers.security import client_ip, hit, rate_limited
 from apps.inquiries import services as inquiry_services
-from apps.inquiries.models import Channel, Inquiry, InquiryItem, Quote
+from apps.inquiries.models import Channel, Inquiry, InquiryItem, Quote, ReplyTemplate
+from apps.inquiries.supplier_text import supplier_texts
 from apps.orders import services as order_services
 from apps.orders.models import (
     Order, OrderCancellation, OrderItem, OrderStatusLog, Payment, PaymentClaim, ReturnRequest, Shipment,
@@ -457,6 +458,20 @@ QUOTE_COPY_FIELDS = (
 )
 
 
+def _quote_history_initial(source: Quote) -> dict:
+    """Narx tarixidan: qism, yetkazib beruvchi, tannarx va olib kelish usuli ko'chiriladi. Sotuv narxi bugungi
+    kurs bo'yicha qayta hisoblanadi; olib kelish narxi va mijozga izoh ko'chirilmaydi. Hech narsa saqlanmaydi."""
+    # Ombordan berilgan narx: qism hozir omborda bo'lmasligi mumkin — odatdagi (chet eldan) usul qoladi
+    initial = _quote_initial()
+    for name in QUOTE_COPY_FIELDS:
+        if name != "note":
+            value = getattr(source, name)
+            initial[name] = value.pk if name == "supplier" and value else value
+    if source.shipping_method and source.shipping_method != Quote.ShippingMethod.STOCK:
+        initial["shipping_method"] = source.shipping_method
+    return initial
+
+
 def _quote_copy_initial(source: Quote, method: str) -> dict:
     """Variantni boshqa olib kelish usuli bilan nusxalash: qism ma'lumotlari ko'chiriladi, olib kelish narxi,
     xarajati va muddat bo'sh (standart) — menejer yangi usul bo'yicha kiritadi. Hech narsa saqlanmaydi."""
@@ -499,8 +514,10 @@ def _render_inquiry(request, pk, bound_form=None, bound_item_pk=None, status=200
     if copy_method not in Quote.ShippingMethod.values:
         copy_pk = ""
     stock_parts = inquiry_services.stock_parts([item.part_number for item in items])
+    history_pk = request.GET.get("history", "")
     for item in items:
-        item.copy_source = None
+        item.copy_source = item.history_source = None
+        item.price_history = [] if inquiry.status == Inquiry.Status.ACCEPTED else inquiry_services.price_history(item)
         item.stock_part = stock_parts.get(clean_part_number(item.part_number))
         if bound_form is not None and item.pk == bound_item_pk:
             item.quote_form = bound_form
@@ -511,7 +528,14 @@ def _render_inquiry(request, pk, bound_form=None, bound_item_pk=None, status=200
                 if source is not None:
                     item.copy_source = source
                     initial = _quote_copy_initial(source, copy_method)
+            elif history_pk.isdigit() and str(item.pk) == open_item:
+                # Narx tarixidagi "Shu narxni olish": tarix shaklga yozilgan raqam bo'yicha ham chiqadi
+                item.history_source = Quote.objects.select_related("supplier").filter(pk=history_pk).first()
+                if item.history_source is not None:
+                    initial = _quote_history_initial(item.history_source)
             item.quote_form = forms.QuoteForm(initial=initial, prefix=f"q{item.pk}")
+        # Shakl oldindan to'ldirilgan bo'lsa, narx hisobi darhol ko'rinadi
+        item.load_preview = bool(item.quote_form.is_bound or item.copy_source or item.history_source)
         item.form_open = str(item.pk) == open_item or not item.quotes.all()
         for quote in item.quotes.all():
             quote.shipping_alternatives = _shipping_alternatives(quote)
@@ -527,6 +551,9 @@ def _render_inquiry(request, pk, bound_form=None, bound_item_pk=None, status=200
         "orders": inquiry.orders.all(),
         "supplier_options": _supplier_options(),
         "reject_reasons": Inquiry.RejectReason.choices,
+        "supplier_texts": supplier_texts(inquiry, items) if items else [],
+        "reply_templates": _reply_templates(inquiry),
+        "customer_language": dict(settings.LANGUAGES).get(inquiry.customer.language or inquiry.language, ""),
         "brand_suggestions": _brand_suggestions(),
         "note_form": forms.NoteForm(initial={"manager_note": inquiry.manager_note}),
         "reachable": _customer_reachable(inquiry.customer, getattr(inquiry, "notify_chat_id", None)),
@@ -536,6 +563,15 @@ def _render_inquiry(request, pk, bound_form=None, bound_item_pk=None, status=200
         "sidebar": _inquiry_sidebar(request),
         "nav": "inquiries",
     }, status=status)
+
+
+def _reply_templates(inquiry) -> list[dict]:
+    """Tayyor savollar: tugma — xodim tilida, matn — mijoz tilida (panel matnni yozuv maydoniga qo'yadi)."""
+    language = inquiry.customer.language or inquiry.language
+    return [
+        {"title": template.title, "text": template.text_for(language)}
+        for template in ReplyTemplate.objects.filter(is_active=True)
+    ]
 
 
 def _customer_reachable(customer, extra_chat_id=None) -> bool:
@@ -844,6 +880,11 @@ def price_preview(request, item_pk):
     prefix = request.POST.get("_prefix") or f"q{item.pk}"
     form = forms.QuoteForm(request.POST, prefix=prefix)
     context = {"item": item}
+    # Raqam so'rovda bo'lmasa ham, menejer uni shaklga yozishi bilan shu raqam bo'yicha eski narxlar chiqadi
+    typed = clean_part_number(request.POST.get(f"{prefix}-part_number"))
+    context["can_reuse"] = not request.POST.get("_quote")  # tahrirlash sahifasida yangi shakl ochilmaydi
+    if len(typed) >= 4 and typed != clean_part_number(item.part_number):
+        context["price_history"] = inquiry_services.price_history(item, typed)
     # Hisob uchun faqat narxga oid maydonlar kerak — boshqa maydonlar xatosini e'tiborsiz qoldiramiz.
     # Saqlash ham aynan shu maydonlardan (`_calc_quote`) hisoblaydi — preview va saqlangan narx bir xil.
     form.is_valid()

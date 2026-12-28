@@ -746,3 +746,16 @@ fieldset.plain-card > legend + * { clear: both; }
 .percent-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .percent-row .percent-input { flex: 1 1 96px; min-width: 96px; max-width: 160px; }
 .percent-row .percent-input input { padding-right: 34px; padding-left: 14px; }
+
+/* Narx tarixi (so'rovdagi qism va jonli hisob ichida) */
+.history-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.history-row { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-sm); background: var(--color-surface-2); }
+.history-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: 14px; }
+.history-part { color: var(--color-text-muted); font-size: 14px; overflow-wrap: anywhere; }
+.history-row > .btn { justify-self: start; }
+.calc-card .price-history { margin-top: var(--space-3); }
+
+/* Yetkazib beruvchiga matn */
+.supplier-text { font-size: 15px; line-height: 1.5; }
+.supplier-share { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.supplier-share > .btn { flex: 1 1 140px; }

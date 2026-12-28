@@ -50,3 +50,4 @@
   {% elif shipping.profit < 0 %}<div class="preview-error">{% icon "circle-alert" %}<span>{% translate "The shipping price is below the shipping cost!" %}</span></div>{% endif %}
   <p class="calc-summary">{% blocktranslate with goods=goods_total|som shipping=shipping_total|som total=request_total|som percent=advance_percent amount=advance_amount|som %}Whole request with this option: goods {{ goods }} + shipping {{ shipping }} = {{ total }}; advance {{ percent }}% = {{ amount }}{% endblocktranslate %}</p>
 {% endif %}
+{% if price_history %}{% include "manager/partials/price_history.html" with history=price_history opened=True %}{% endif %}

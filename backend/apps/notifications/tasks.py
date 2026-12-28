@@ -148,3 +148,17 @@ def update_currency_rates(force: bool = False):
         )
         saved += 1
     return saved
+
+
+@shared_task
+def send_reminders():
+    """Har 10 daqiqada: javobsiz qolgan ishlar bo'yicha menejer va mijozlarga eslatma (reminders.py)."""
+    from . import reminders
+
+    return reminders.send_due_reminders()
+
+
+@shared_task(bind=True, autoretry_for=(telegram.TelegramError,), retry_backoff=30, max_retries=5)
+def send_telegram_photo(self, chat_id, file_id, caption=""):
+    """Botga kelgan rasmni (file_id bo'yicha) xodimga uzatadi — fayl serverga yuklab olinmaydi."""
+    return bool(telegram.send_photo(chat_id, file_id, caption).get("ok"))

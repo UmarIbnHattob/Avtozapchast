@@ -9,6 +9,7 @@
   <input type="hidden" name="_prefix" value="{{ prefix }}">
   {% if quote %}<input type="hidden" name="_quote" value="{{ quote.pk }}">{% endif %}
   {% if copy_source %}<div class="banner banner-info">{% icon "copy" %}<span>{% blocktranslate with name=copy_source.brand_name|default:"—" number=copy_source.part_number method=copy_source.shipping_label|default:"—" %}Copy of option {{ name }} {{ number }} ({{ method }}). Enter the shipping price and lead time for the new method.{% endblocktranslate %}</span></div>{% endif %}
+  {% if history_source %}<div class="banner banner-info">{% icon "history" %}<span>{% blocktranslate with date=history_source.created_at|date:"d.m.Y" %}Filled in from the price of {{ date }}. The sale price is recalculated at today's rate — check the cost with the supplier.{% endblocktranslate %}</span></div>{% endif %}
   {% if form.non_field_errors %}<ul class="errorlist nonfield">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
 
   <div class="qf-cols">

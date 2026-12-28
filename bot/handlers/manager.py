@@ -98,6 +98,12 @@ async def inquiry_action(callback: CallbackQuery, state: FSMContext):
             % {"number": esc(info)},
             reply_markup=kb.cancel_kb(),
         )
+        templates = await db(services.reply_templates)
+        if templates:
+            await callback.bot.send_message(
+                user_id, _("Or choose a ready question — it is sent to the customer right away:"),
+                reply_markup=kb.reply_templates_kb(inquiry_id, templates),
+            )
         return
 
     result = await db(services.manager_action, user_id, inquiry_id, action)
@@ -116,7 +122,11 @@ async def needs_info_text(message: Message, state: FSMContext):
             await state.clear()
         return
     await state.clear()
-    # Mijozga xabar haqiqatan qaysi kanal orqali ketishiga qarab javob (yolg'on "yuborildi" yo'q)
+    await message.answer(_sent_text(result), reply_markup=kb.main_menu())
+
+
+def _sent_text(result) -> str:
+    """Mijozga xabar haqiqatan qaysi kanal orqali ketishiga qarab javob (yolg'on "yuborildi" yo'q)."""
     if result.channel == "telegram":
         note = _("The message has been sent to the customer in Telegram.")
     elif result.channel == "sms":
@@ -126,7 +136,32 @@ async def needs_info_text(message: Message, state: FSMContext):
         note = "⚠️ " + _(
             "The customer has no Telegram and SMS is off — the message was NOT delivered. Please call: %(phone)s"
         ) % {"phone": esc(phone or "—")}
-    await message.answer("✅ " + esc(result.message) + "\n" + note, reply_markup=kb.main_menu())
+    return "✅ " + esc(result.message) + "\n" + note
+
+
+@router.callback_query(F.data.startswith("rtpl:"))
+async def reply_template(callback: CallbackQuery, state: FSMContext):
+    """Tayyor savol bosildi: mijozga darhol yuboriladi."""
+    parsed = _parse(callback.data)
+    if parsed is None or not parsed[1].isdigit():
+        await callback.answer()
+        return
+    result = await db(services.send_reply_template, callback.from_user.id, parsed[0], int(parsed[1]))
+    if not result.ok:
+        await callback.answer(result.message[:190], show_alert=True)
+        return
+    await callback.answer()
+    if await state.get_state() == ManagerForm.needs_info.state:
+        await state.clear()
+    if callback.message is not None:
+        try:  # ikkinchi marta bosilib, xuddi shu savol qayta ketmasin
+            await callback.bot.delete_message(callback.message.chat.id, callback.message.message_id)
+        except TelegramBadRequest as exc:
+            logger.info("Tugmalar o'chirilmadi: %s", exc)
+    await callback.bot.send_message(
+        callback.from_user.id, _sent_text(result) + "\n\n" + esc(result.inquiry.clarification_message),
+        reply_markup=kb.main_menu(),
+    )
 
 
 @router.message(ManagerForm.needs_info, ~F.text)

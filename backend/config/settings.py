@@ -254,6 +254,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.notifications.tasks.update_currency_rates",
         "schedule": crontab(hour=9, minute=23),
     },
+    # Javobsiz so'rov, tasdiqlanmagan buyurtma/to'lov va javobsiz narxlar bo'yicha eslatmalar (vaqti — sozlamada)
+    "send-reminders": {
+        "task": "apps.notifications.tasks.send_reminders",
+        "schedule": crontab(minute="*/10"),
+    },
     # Har yili 1-dekabrda keyingi yilning sanasi o'zgarmas bayramlari qo'shiladi (hayitlar — admin qo'lda)
     "seed-next-year-holidays": {
         "task": "apps.notifications.tasks.seed_next_year_holidays",

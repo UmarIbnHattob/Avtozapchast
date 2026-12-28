@@ -51,7 +51,7 @@ class Supplier(models.Model):
         verbose_name_plural = _("suppliers")
 
     def __str__(self):
-        return f"{self.name} ({self.get_country_display()})"
+        return f"{self.name} ({self.get_country_display()})" if self.country else self.name
 
 
 class CountryLogistics(models.Model):

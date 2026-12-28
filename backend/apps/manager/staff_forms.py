@@ -188,6 +188,10 @@ SETTINGS_GROUPS = (
         "payment_instructions_en",
     )),
     (_("Payment by QR"), ("payment_receipt_required",)),
+    (_("Reminders"), (
+        "reminders_enabled", "reminder_from_hour", "reminder_to_hour", "reminder_new_minutes",
+        "reminder_review_hours", "reminder_repeat_hours", "reminder_quote_days", "reminder_expiry_enabled",
+    )),
     (_("Notifications and services"), ("sms_notifications_enabled", "auto_currency_rates")),
     (_("Personal data"), ("photo_retention_days",)),
 )
@@ -198,7 +202,8 @@ _INT_FIELDS = (
     "advance_percent_low", "advance_percent_high", "cancellation_commission_percent", "return_commission_percent",
     "manager_error_return_commission_percent", "return_period_days", "lead_time_min_days", "lead_time_max_days",
     "stock_lead_time_min_days", "stock_lead_time_max_days",
-    "quote_valid_days", "photo_retention_days",
+    "quote_valid_days", "photo_retention_days", "reminder_from_hour", "reminder_to_hour", "reminder_new_minutes",
+    "reminder_review_hours", "reminder_repeat_hours", "reminder_quote_days",
 )
 
 

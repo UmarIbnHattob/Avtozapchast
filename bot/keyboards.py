@@ -114,6 +114,13 @@ def from_dicts(buttons: list | None) -> InlineKeyboardMarkup | None:
     return InlineKeyboardMarkup(inline_keyboard=rows) if rows else None
 
 
+def reply_templates_kb(inquiry_id: int, templates: list[tuple[int, str]]) -> InlineKeyboardMarkup:
+    buttons = [
+        InlineKeyboardButton(text=title[:60], callback_data=f"rtpl:{inquiry_id}:{pk}") for pk, title in templates
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=[buttons[i:i + 2] for i in range(0, len(buttons), 2)])
+
+
 def manager_list_kb(lines: list[tuple[int, str]]) -> InlineKeyboardMarkup | None:
     rows = [
         [InlineKeyboardButton(text=label[:60], callback_data=f"inq:{inquiry_id}:show")]

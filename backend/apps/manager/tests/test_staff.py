@@ -241,6 +241,9 @@ def _settings_data(**extra):
         "manager_error_return_commission_percent": "0", "return_period_days": "3",
         "lead_time_min_days": "5", "lead_time_max_days": "21",
         "stock_lead_time_min_days": "1", "stock_lead_time_max_days": "3",
+        "reminders_enabled": "on", "reminder_from_hour": "9", "reminder_to_hour": "20", "reminder_new_minutes": "30",
+        "reminder_review_hours": "4", "reminder_repeat_hours": "3", "reminder_quote_days": "2",
+        "reminder_expiry_enabled": "on",
         "contact_phone": "+998 90 123 45 67", "telegram_username": "@autozapchast_uz", "instagram_username": "",
         "working_hours_uz": "Du–Ju 9:00–18:00", "working_hours_uz_cyrl": "", "working_hours_ru": "",
         "working_hours_en": "",
@@ -305,6 +308,7 @@ def test_settings_include_photo_retention_and_auto_rates(client, owner):
 @pytest.mark.parametrize("extra,field", [
     ({"advance_percent_low": "60", "advance_percent_high": "50"}, "advance_percent_high"),
     ({"lead_time_min_days": "30", "lead_time_max_days": "10"}, "lead_time_max_days"),
+    ({"reminder_from_hour": "20", "reminder_to_hour": "9"}, "reminder_to_hour"),
     ({"default_markup_percent": "-5"}, "default_markup_percent"),
     ({"price_rounding": "0"}, "price_rounding"),
     ({"advance_percent_low": "120"}, "advance_percent_low"),

@@ -16,9 +16,9 @@ import uuid
 from dataclasses import dataclass, field
 
 from apps.core.models import BusinessSettings, Region
-from apps.core.utils import is_valid_vin, normalize_phone, normalize_vin
+from apps.core.utils import is_standard_vin, is_valid_vin, normalize_phone, normalize_vin
 from apps.customers.models import Customer, TelegramLoginToken
-from apps.inquiries.models import Channel, Inquiry, Quote
+from apps.inquiries.models import Channel, Inquiry, Quote, ReplyTemplate
 from apps.inquiries.parsing import match_vehicle  # noqa: F401 — bot/handlers/request.py ishlatadi
 from apps.inquiries.services import (
     change_inquiry_status,
@@ -612,21 +612,50 @@ def _notify_managers_new(inquiry_id: int) -> None:
 # --- Aniqlashtirishga javob ----------------------------------------------------------------
 
 
-def append_customer_reply(telegram_id: int, replied_text: str, text: str) -> Inquiry | None:
-    """Mijoz "aniqlik kerak" xabariga javob berdi → so'rov izohiga qo'shamiz va menejerlarga xabar beramiz."""
-    number = parse_number(replied_text)
+def _awaiting_answer(telegram_id: int) -> Inquiry | None:
+    """Mijozdan aniqlik so'ralgan yagona so'rov. Bir nechta bo'lsa — None: qaysi biriga javobligi noma'lum."""
+    found = list(
+        Inquiry.objects.filter(
+            _visible_filter(telegram_id, get_customer(telegram_id)), status=Inquiry.Status.NEEDS_INFO
+        )[:2]
+    )
+    return found[0] if len(found) == 1 else None
+
+
+def append_customer_reply(telegram_id: int, replied_text: str, text: str, photo_id: str = "") -> Inquiry | None:
+    """Mijoz "aniqlik kerak" xabariga javob berdi → so'rov izohiga qo'shamiz va menejerlarga xabar beramiz.
+
+    `replied_text` — javob berilgan bot xabari (raqami shundan olinadi). Bo'sh bo'lsa (mijoz "javob berish"
+    ni bosmay yozgan) — aniqlik so'ralgan yagona so'rovga qo'shiladi.
+    `photo_id` — mijoz yuborgan rasmning Telegram file_id si: rasm menejerlarga Telegram'da uzatiladi, serverda
+    saqlanmaydi (shaxsiy ma'lumot minimal)."""
     text = (text or "").strip()
-    if not number or not number.startswith("Z-") or not text:
+    if not text and not photo_id:
         return None
-    customer = get_customer(telegram_id)
-    inquiry = Inquiry.objects.filter(_visible_filter(telegram_id, customer), number=number).first()
+    if replied_text:
+        number = parse_number(replied_text)
+        if not number or not number.startswith("Z-"):
+            return None
+        customer = get_customer(telegram_id)
+        inquiry = Inquiry.objects.filter(_visible_filter(telegram_id, customer), number=number).first()
+    else:
+        inquiry = _awaiting_answer(telegram_id)
     if inquiry is None or not inquiry.is_open:
         return None
+    fields = ["customer_comment", "updated_at"]
+    vin = validate_vin(text)
+    if vin and is_standard_vin(vin) and not inquiry.vin:
+        inquiry.vin = vin
+        fields.append("vin")
+    if photo_id:
+        with translation.override(settings.LANGUAGE_CODE):
+            text = " ".join(x for x in (_("[photo sent in Telegram]"), text) if x)
     stamp = timezone.localtime().strftime("%d.%m.%Y %H:%M")
     entry = f"[{stamp}] {text[:2000]}"
     inquiry.customer_comment = f"{inquiry.customer_comment}\n{entry}".strip() if inquiry.customer_comment else entry
-    inquiry.save(update_fields=["customer_comment", "updated_at"])
+    inquiry.save(update_fields=fields)
     from apps.notifications import services as notify
+    from apps.notifications.tasks import send_telegram_photo
 
     def send():
         try:
@@ -637,6 +666,10 @@ def append_customer_reply(telegram_id: int, replied_text: str, text: str) -> Inq
                         notify._esc(text[:2000]),
                     ]
                 )
+                if photo_id:
+                    for chat_id in notify.manager_chat_ids():
+                        send_telegram_photo.delay(chat_id, photo_id, _("Photo for request %(number)s") % {
+                            "number": inquiry.number})
                 notify.notify_managers(message, notify.inquiry_manager_buttons(inquiry))
         except Exception:  # noqa: BLE001
             logger.exception("Menejerlarga mijoz javobi yuborilmadi")
@@ -714,6 +747,21 @@ def manager_can_act(telegram_id: int, inquiry_id: int) -> tuple[bool, str]:
     if inquiry.status == Inquiry.Status.ACCEPTED:
         return False, _("The request has already become an order.")
     return True, inquiry.number
+
+
+def reply_templates() -> list[tuple[int, str]]:
+    """Tayyor savollar tugmalari: [(id, tugma matni)] — xodim tilida."""
+    return [(t.pk, t.title) for t in ReplyTemplate.objects.filter(is_active=True)[:12]]
+
+
+def send_reply_template(telegram_id: int, inquiry_id: int, template_id: int) -> ActionResult:
+    """Tayyor savolni mijozga uning tilida yuboradi (holat — "aniqlik kerak")."""
+    template = ReplyTemplate.objects.filter(pk=template_id, is_active=True).first()
+    inquiry = Inquiry.objects.select_related("customer").filter(pk=inquiry_id).first()
+    if template is None or inquiry is None:
+        return ActionResult(False, _("Request not found.") if inquiry is None else _("This question was removed."))
+    text = template.text_for(inquiry.customer.language or inquiry.language)
+    return manager_action(telegram_id, inquiry_id, "needs_info", text)
 
 
 def latest_open_inquiries(limit: int = 10) -> list[Inquiry]:

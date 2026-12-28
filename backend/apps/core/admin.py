@@ -28,6 +28,10 @@ class BusinessSettingsAdmin(PanelPageMixin, TranslationAdmin):
             "contact_phone", "telegram_username", "instagram_username", "working_hours", "payment_instructions",
         )}),
         (_("Payment by QR"), {"fields": ("payment_receipt_required",)}),
+        (_("Reminders"), {"fields": (
+            "reminders_enabled", "reminder_from_hour", "reminder_to_hour", "reminder_new_minutes",
+            "reminder_review_hours", "reminder_repeat_hours", "reminder_quote_days", "reminder_expiry_enabled",
+        )}),
         (_("Notifications and services"), {"fields": ("sms_notifications_enabled", "auto_currency_rates")}),
     )
 

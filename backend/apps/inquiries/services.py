@@ -4,6 +4,7 @@ import datetime as dt
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Exists, OuterRef
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -131,6 +132,29 @@ def stock_parts(numbers) -> dict:
         return {}
     parts = Part.objects.filter(in_stock=True, number_clean__in=clean).select_related("brand").order_by("-pk")
     return {part.number_clean: part for part in parts}
+
+
+PRICE_HISTORY_LIMIT = 5
+
+
+def price_history(item: InquiryItem, number: str | None = None) -> list[Quote]:
+    """Shu qismga oldin berilgan narxlar (yangisi birinchi): raqam bo'yicha; raqam yozilmagan bo'lsa —
+    shu modeldagi avtomobilga xuddi shu nomdagi qism. Shu so'rovning o'z variantlari kirmaydi."""
+    from apps.orders.models import Order, OrderItem
+
+    clean = clean_part_number(item.part_number if number is None else number)
+    history = Quote.objects.exclude(item__inquiry_id=item.inquiry_id)
+    if clean:
+        history = history.filter(number_clean=clean)
+    elif item.inquiry.model_id and item.name.strip():
+        history = history.filter(item__name__iexact=item.name.strip(), item__inquiry__model_id=item.inquiry.model_id)
+    else:
+        return []
+    return list(
+        history.select_related("supplier", "item__inquiry")
+        .annotate(was_ordered=Exists(OrderItem.objects.filter(quote=OuterRef("pk")).exclude(order__status=Order.Status.CANCELLED)))
+        .order_by("-created_at", "-pk")[:PRICE_HISTORY_LIMIT]
+    )
 
 
 def quote_defaults(in_stock: bool = False) -> dict:

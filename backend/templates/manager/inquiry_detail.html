@@ -99,6 +99,8 @@
     </div>
     {% endif %}
 
+    {% if item.price_history %}{% include "manager/partials/price_history.html" with history=item.price_history can_reuse=editable %}{% endif %}
+
     {% if editable %}
     {% with has_quotes=item.quotes.all %}
     <details class="disclosure">
@@ -132,12 +134,17 @@
       <div class="disclosure-body stack">
         {% url 'manager:quote_add' item.pk as action %}
         {% url 'manager:price_preview' item.pk as preview_url %}
-        {% include "manager/partials/quote_form.html" with form=item.quote_form action=action preview_url=preview_url prefix=item.quote_form.prefix load_preview=item.quote_form.is_bound|default:item.copy_source copy_source=item.copy_source submit_label=_("Save option") %}
+        {% include "manager/partials/quote_form.html" with form=item.quote_form action=action preview_url=preview_url prefix=item.quote_form.prefix load_preview=item.load_preview copy_source=item.copy_source history_source=item.history_source submit_label=_("Save option") %}
       </div>
     </details>
     {% endif %}
   </section>
   {% endfor %}
+
+  {# --- Yetkazib beruvchidan narx so'rash: tayyor matn (mijoz ma'lumotlarisiz) --- #}
+  {% if editable and supplier_texts %}
+  <button type="button" class="btn btn-secondary btn-block btn-lg" data-sheet-open="sheet-supplier">{% icon "store" %}{% translate "Message for the supplier" %}</button>
+  {% endif %}
 
   {# --- Holat amallari --- #}
   {% if editable %}
@@ -221,13 +228,45 @@
     <button type="button" class="icon-btn sheet-close" data-sheet-close aria-label="{% translate 'Close' %}">{% icon "x" %}</button></div>
   <form method="post" action="{% url 'manager:inquiry_status' inquiry.pk %}" class="sheet-body stack">{% csrf_token %}
     <input type="hidden" name="status" value="needs_info">
+    {% if reply_templates %}
+    <div class="field">
+      <span class="field-label" id="reply-templates">{% translate "Ready questions" %}</span>
+      <div class="chips" role="group" aria-labelledby="reply-templates">
+        {% for reply in reply_templates %}<button type="button" class="chip" aria-pressed="false" data-insert-into="needs-msg" data-insert-text="{{ reply.text }}">{{ reply.title }}</button>{% endfor %}
+      </div>
+      <p class="help">{% if customer_language %}{% blocktranslate %}The text is inserted in the customer's language: {{ customer_language }}. You can choose several.{% endblocktranslate %}{% endif %}</p>
+    </div>
+    {% endif %}
     <div class="field">
       <label class="field-label" for="needs-msg">{% translate "Message to the customer" %}</label>
-      <textarea id="needs-msg" name="message" rows="4" required placeholder="{% translate 'e.g. Please send the VIN or a photo of the old part' %}">{{ inquiry.clarification_message }}</textarea>
+      <textarea id="needs-msg" name="message" rows="4" required placeholder="{% translate 'e.g. Please send the VIN or a photo of the old part' %}"></textarea>
     </div>
     <button class="btn btn-primary btn-block btn-lg">{% icon "send" %}{% translate "Send to customer" %}</button>
   </form>
 </dialog>
+{% if supplier_texts %}
+<dialog class="sheet" id="sheet-supplier" aria-labelledby="sheet-supplier-title">
+  <span class="sheet-grabber" aria-hidden="true"></span>
+  <div class="sheet-head"><h2 class="sheet-title" id="sheet-supplier-title">{% translate "Message for the supplier" %}</h2>
+    <button type="button" class="icon-btn sheet-close" data-sheet-close aria-label="{% translate 'Close' %}">{% icon "x" %}</button></div>
+  <div class="sheet-body stack">
+    <div class="segmented" role="radiogroup" aria-label="{% translate 'Language' %}">
+      {% for option in supplier_texts %}<label><input type="radio" name="supplier-language" value="{{ option.code }}" data-shows="supplier-{{ option.code }}"{% if forloop.first %} checked{% endif %}><span>{{ option.label }}</span></label>{% endfor %}
+    </div>
+    {% for option in supplier_texts %}
+    <div class="stack" id="supplier-{{ option.code }}"{% if not forloop.first %} hidden{% endif %}>
+      <textarea id="supplier-text-{{ option.code }}" class="supplier-text" lang="{{ option.code }}" rows="11" spellcheck="false" autocomplete="off" aria-label="{% translate 'Message for the supplier' %}: {{ option.label }}">{{ option.text }}</textarea>
+      <button type="button" class="btn btn-primary btn-block btn-lg" data-copy-from="supplier-text-{{ option.code }}">{% icon "copy" %}{% translate "Copy" %}</button>
+      <div class="supplier-share">
+        <button type="button" class="btn btn-secondary" data-share-from="supplier-text-{{ option.code }}" hidden>{% icon "send" %}{% translate "Share" %}</button>
+        <a class="btn btn-secondary" href="https://wa.me/?text={{ option.text|urlencode:'' }}" data-link-from="supplier-text-{{ option.code }}" data-link-base="https://wa.me/?text=" target="_blank" rel="noopener">{% icon "message-circle" %}WhatsApp</a>
+      </div>
+    </div>
+    {% endfor %}
+    <p class="hint">{% translate "The customer's name, phone and comment are not included. Part names are translated automatically: check them before sending." %}</p>
+  </div>
+</dialog>
+{% endif %}
 <dialog class="sheet" id="sheet-decline" aria-labelledby="sheet-decline-title">
   <span class="sheet-grabber" aria-hidden="true"></span>
   <div class="sheet-head"><h2 class="sheet-title" id="sheet-decline-title">{% translate "Declined by customer" %}</h2>

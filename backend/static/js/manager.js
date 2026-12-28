@@ -35,10 +35,61 @@
     if (text && window.zapToast) window.zapToast(text, "success");
   }
 
+  function fieldText(element, attribute) {
+    return document.getElementById(element.getAttribute(attribute)).value.trim();
+  }
+
+  function syncChips(field) {
+    document.querySelectorAll('[data-insert-into="' + field.id + '"]').forEach(function (chip) {
+      chip.setAttribute("aria-pressed", field.value.indexOf(chip.getAttribute("data-insert-text")) >= 0);
+    });
+  }
+  document.addEventListener("input", function (event) {
+    if (event.target.id && document.querySelector('[data-insert-into="' + event.target.id + '"]')) syncChips(event.target);
+  });
+  // Til tanlash: faqat tanlangan tildagi matn ko'rinadi (ikkinchisidagi tahrir yo'qolmaydi)
+  document.addEventListener("change", function (event) {
+    if (!event.target.matches || !event.target.matches("input[data-shows]")) return;
+    document.querySelectorAll('input[name="' + event.target.name + '"][data-shows]').forEach(function (radio) {
+      document.getElementById(radio.getAttribute("data-shows")).hidden = !radio.checked;
+    });
+  });
+  if (navigator.share) {
+    document.querySelectorAll("[data-share-from]").forEach(function (b) { b.hidden = false; });
+  }
+
   document.addEventListener("click", function (event) {
     var button = event.target.closest("[data-copy]");
     if (button) {
       copyText(button.getAttribute("data-copy")).then(function () { copied(button); }, function () {});
+      return;
+    }
+    // Maydondagi (menejer tahrirlagan) matn: nusxa olish, telefonning "Ulashish" oynasi, WhatsApp havolasi
+    var fromButton = event.target.closest("[data-copy-from]");
+    if (fromButton) {
+      copyText(fieldText(fromButton, "data-copy-from")).then(function () { copied(fromButton); }, function () {});
+      return;
+    }
+    var shareButton = event.target.closest("[data-share-from]");
+    if (shareButton) {
+      navigator.share({ text: fieldText(shareButton, "data-share-from") }).catch(function () {}); // bekor qilindi
+      return;
+    }
+    var textLink = event.target.closest("[data-link-from]");
+    if (textLink) {
+      textLink.href = textLink.getAttribute("data-link-base") + encodeURIComponent(fieldText(textLink, "data-link-from"));
+      return;
+    }
+    // Tayyor savol: bosilsa matn maydonga qo'shiladi, yana bosilsa olib tashlanadi
+    var chip = event.target.closest("[data-insert-into]");
+    if (chip) {
+      var field = document.getElementById(chip.getAttribute("data-insert-into"));
+      var text = chip.getAttribute("data-insert-text");
+      var value = field.value;
+      field.value = value.indexOf(text) >= 0
+        ? value.replace(text, "").replace(/\n{2,}/g, "\n").trim()
+        : (value.trim() ? value.trim() + "\n" : "") + text;
+      syncChips(field);
       return;
     }
     var confirmButton = event.target.closest("[data-confirm-click]");

@@ -15,6 +15,7 @@ ADMIN_SECTIONS = (
     (_("Prices and supply"), (
         ("suppliers.supplier", "store"), ("suppliers.pricerule", "percent"), ("suppliers.countrylogistics", "globe"),
     )),
+    (_("Work with customers"), (("inquiries.replytemplate", "message-circle"),)),
     (_("Website"), (
         ("pages.page", "file-text"), ("core.region", "map-pin"), ("mobile.apprelease", "smartphone"),
     )),
